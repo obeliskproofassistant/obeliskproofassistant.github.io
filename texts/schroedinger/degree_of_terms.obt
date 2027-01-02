@@ -1,0 +1,72 @@
+# texts/schroedinger/degree_of_terms.obt
+# The terms A(n) of the Dyson series of a semigroup P and a bounded operator V(w) that is linear in w: A(n)(t) x has the degree n in w, in the sense of difference_degree.obt, and
+# A(n) for r w is r^n times A(n) for w. So A(n)(t) x is a form of degree n in w. From the Theorem on the analytic dependence of the kernel on the potential, section 6.5 of the
+# author's thesis on Schroedinger operators (#19).
+#
+#   IsTermSequence P V b A   A(0) = P and A(n + 1)(t) x = -(the integral of P(t - s) V A(n)(s) x over 0 <= s <= t), for 0 <= t <= b
+#   degree_of_integral       an integral over s has a degree below n if the integrand has it for each s
+#   degree_of_terms          A(n)(t) x has a degree below n + 1 in w
+#   terms_of_multiple        the terms for r V are r^n A(n)
+# [WHY] The premise IsTermSequence has no continuity and no bounds: so the same theorems serve each construction of the terms.
+use "dyson_expansion.obt" ;
+use "../functional_analysis/difference_degree.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: on R with P(t) = 1 and V x = x: A(n)(t) x = (-t)^n/n! x. Counterexample: the same with A(n)(t) x = t^n/n! x.
+abbrevFm IsTermSequence (P : TimeFamily K E) (V : Fun K E E) (b : Scalar) (A : (Pi (n : Nat) -> TimeFamily K E)) := (Both (Forall (t : Scalar) (x : Vec E) -> ((A zero) t) x =_E (P t) x)
+  (Forall (n : Nat) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) -> IsCurveIntegral K E (duhamelCurve K E P V (A n) t x) 0 t (-_E (((A (succ n)) t) x)))) ;
+Schema zero_if_doubled (x : Vec E) (e : x =_E x +_E x) : x =_E 0_E := (eq_trans (calc x =_E (x +_E x) -_E x by algebra) (eq_trans (eq_map (z. z -_E x) (eq_sym e)) (calc x -_E x =_E 0_E by algebra))) ;
+Schema equal_from_negatives (x y : Vec E) (h : -_E x =_E -_E y) : x =_E y := (eq_trans (calc x =_E -_E (-_E x) by algebra) (eq_trans (eq_map (z. -_E z) h) (calc -_E (-_E y) =_E y by algebra))) ;
+Schema neg_additive : IsAdditiveMap (vecs E) (vecs E) (fn (z : Vec E) => -_E z) := (fn (x y : Vec E) => (calc -_E (x +_E y) =_E -_E x +_E (-_E y) by algebra)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema curve_integral_of_zero (u : Path K E) (t : Scalar) (t0 : 0 <= t) (z : (Forall (s : Scalar) (s0 : 0 <= s) (st : s <= t) -> u s =_E 0_E)) (x : Vec E) (i : IsCurveIntegral K E u 0 t x) : x =_E 0_E :=
+  (zero_if_doubled (curve_integral_unique em complete t0 i (curve_integral_sum em i i)
+    (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) => eq_trans (z s s0 st) (eq_trans (calc 0_E =_E 0_E +_E 0_E by algebra) (eq_sym (eq_map (z. z +_E z) (z s s0 st))))))) ;
+Schema integral_of_difference (u v : Path K E) (t : Scalar) (x y : Vec E) (i : IsCurveIntegral K E u 0 t x) (j : IsCurveIntegral K E v 0 t y) : IsCurveIntegral K E (fn (s : Scalar) => u s -_E v s) 0 t (x -_E y) :=
+  (curve_integral_sum em i (integral_through em (minus_linear em) (fst (fzero_lt_one K)) (minus_bounded em E) j)) ;
+Section (W : AbelianGroup) (D : (Pi (w : el W) -> prop)) (s : HasSums W (vecs E) D) ;
+let Vecs := (vecs E) ;
+Schema degree_of_integral (t : Scalar) (t0 : 0 <= t) (n : Nat) : (Forall (r : (Pi (s : Scalar) (w : el W) -> Vec E)) (q : (Pi (w : el W) -> Vec E)) (h : (Forall (s : Scalar) (s0 : 0 <= s) (st : s <= t) -> HasDegreeBelow W Vecs D n (r s)))
+    (i : (Forall (w : el W) (d : D w) -> IsCurveIntegral K E (fn (s : Scalar) => (r s) w) 0 t (q w))) -> HasDegreeBelow W Vecs D n q) :=
+  (nat_rec (n. (Forall (r : (Pi (s : Scalar) (w : el W) -> Vec E)) (q : (Pi (w : el W) -> Vec E)) (h : (Forall (s : Scalar) (s0 : 0 <= s) (st : s <= t) -> HasDegreeBelow W Vecs D n (r s)))
+      (i : (Forall (w : el W) (d : D w) -> IsCurveIntegral K E (fn (s : Scalar) => (r s) w) 0 t (q w))) -> HasDegreeBelow W Vecs D n q))
+    (fn (r : (Pi (s : Scalar) (w : el W) -> Vec E)) (q : (Pi (w : el W) -> Vec E)) (h : (Forall (s : Scalar) (s0 : 0 <= s) (st : s <= t) -> HasDegreeBelow W Vecs D zero (r s))) (i : (Forall (w : el W) (d : D w) -> IsCurveIntegral K E (fn (s : Scalar) => (r s) w) 0 t (q w))) (w : el W) (d : D w) =>
+      curve_integral_of_zero em complete t0 (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) => (h s s0 st) w d) (i w d))
+    (n. o. (fn (r : (Pi (s : Scalar) (w : el W) -> Vec E)) (q : (Pi (w : el W) -> Vec E)) (h : (Forall (s : Scalar) (s0 : 0 <= s) (st : s <= t) -> HasDegreeBelow W Vecs D (succ n) (r s))) (i : (Forall (w : el W) (d : D w) -> IsCurveIntegral K E (fn (s : Scalar) => (r s) w) 0 t (q w))) (a : el W) (d : D a) =>
+      o (fn (s : Scalar) (w : el W) => (r s) (gadd W w a) -_E (r s) w) (fn (w : el W) => q (gadd W w a) -_E q w) (fn (c : Scalar) (c0 : 0 <= c) (ct : c <= t) => (h c c0 ct) a d)
+        (fn (w : el W) (e : D w) => integral_of_difference em complete (i (gadd W w a) (s w a e d)) (i w e)))) n) ;
+Section (P : TimeFamily K E) (lP : FamilyLinear K E P) (V : (Pi (w : el W) -> Fun K E E)) (lV : (Forall (w : el W) (d : D w) -> IsAdditiveMap (vecs E) (vecs E) (V w)))
+  (aV : (Forall (w h : el W) (d : D w) (e : D h) (x : el (vecs E)) -> Id (el (vecs E)) ((V (gadd W w h)) x) (gadd (vecs E) ((V w) x) ((V h) x))))
+  (b : (rel (ring K))) (A : (Pi (w : el W) (n : Nat) -> TimeFamily K E)) (a : (Forall (w : el W) (d : D w) -> IsTermSequence K E P (V w) b (A w))) ;
+let termAt n t x := (fn (w : el W) => (((A w) n) t) x) ;
+Schema degree_of_next (n : Nat) (x : Vec E) (h : (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) -> HasDegreeBelow W Vecs D (succ n) (termAt n t x))) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) : HasDegreeBelow W Vecs D (succ (succ n)) (fn (w : el W) => -_E ((((A w) (succ n)) t) x)) :=
+  ((degree_of_integral em complete s t0 (succ (succ n))) (fn (c : Scalar) (w : el W) => (P (t - c)) ((V w) ((((A w) n) c) x))) (fn (w : el W) => -_E ((((A w) (succ n)) t) x))
+    (fn (c : Scalar) (c0 : 0 <= c) (ct : c <= t) => (degree_of_image W Vecs Vecs D s (fn (z : Vec E) => (P (t - c)) z) (fst (lP (t - c))) (succ (succ n))) (fn (w : el W) => (V w) ((((A w) n) c) x))
+      ((degree_of_product s lV aV (succ n)) (termAt n c x) (h c c0 (fle_trans ct tb))))
+    (fn (w : el W) (d : D w) => (snd (a w d)) n t t0 tb x)) ;
+Schema degree_of_terms (x : Vec E) (n : Nat) : (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) -> HasDegreeBelow W Vecs D (succ n) (termAt n t x)) :=
+  (nat_rec (n. (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) -> HasDegreeBelow W Vecs D (succ n) (termAt n t x)))
+    (fn (t : Scalar) (t0 : 0 <= t) (tb : t <= b) => (degree_same s (succ zero)) (fn (w : el W) => (P t) x) (termAt zero t x) (fn (w : el W) (d : D w) => eq_sym ((fst (a w d)) t x)) (degree_of_constant s))
+    (n. h. (fn (t : Scalar) (t0 : 0 <= t) (tb : t <= b) => (degree_same s (succ (succ n))) (fn (w : el W) => -_E (-_E ((((A w) (succ n)) t) x))) (termAt (succ n) t x) (fn (w : el W) (d : D w) => (calc -_E (-_E ((((A w) (succ n)) t) x)) =_E (((A w) (succ n)) t) x by algebra))
+      ((degree_of_image s (neg_additive E) (succ (succ n))) (fn (w : el W) => -_E ((((A w) (succ n)) t) x)) (degree_of_next em complete s lP lV aV a h t0 tb)))) n) ;
+End ;
+End ;
+Section (P : TimeFamily K E) (lP : FamilyLinear K E P) (V V' : Fun K E E) (lV : IsLinear K E E V) (r : (rel (ring K))) (m : (Forall (x : el (vecs E)) -> Id (el (vecs E)) (V' x) (scaled E r (V x)))) (b : (rel (ring K))) (A B : (Pi (n : Nat) -> TimeFamily K E)) (a : IsTermSequence K E P V b A) (a' : IsTermSequence K E P V' b B) ;
+let multiplier n := (powered K r 1 n) ;
+Schema terms_multiple_curve (n : Nat) (x y : Vec E) (e : y =_E multiplier n \Scaling_E x) (c : Scalar) : multiplier (succ n) \Scaling_E ((P c) (V x)) =_E (P c) (V' y) :=
+  (eq_sym (eq_trans (eq_map (z. (P c) (V' z)) e) (eq_trans (eq_map (z. (P c) z) (eq_trans (m (multiplier n \Scaling_E x)) (eq_trans (eq_map (z. r \Scaling_E z) ((snd lV) (multiplier n) x)) (eq_sym (mul_scaled r (multiplier n) (V x)))))) ((snd (lP c)) (multiplier (succ n)) (V x))))) ;
+Schema terms_of_multiple (x : Vec E) (n : Nat) : (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) -> ((B n) t) x =_E multiplier n \Scaling_E (((A n) t) x)) :=
+  (nat_rec (n. (Forall (t : Scalar) (t0 : 0 <= t) (tb : t <= b) -> ((B n) t) x =_E multiplier n \Scaling_E (((A n) t) x)))
+    (fn (t : Scalar) (t0 : 0 <= t) (tb : t <= b) => eq_trans ((fst a') t x) (eq_trans (eq_sym ((fst a) t x)) (eq_sym (one_scaled (((A zero) t) x)))))
+    (n. h. (fn (t : Scalar) (t0 : 0 <= t) (tb : t <= b) => equal_from_negatives
+      (eq_trans (eq_sym (curve_integral_unique em complete t0
+          (integral_through em number_map_linear fabs_nonneg (number_map_bounded E (multiplier (succ n))) ((snd a) n t t0 tb x))
+          ((snd a') n t t0 tb x) (fn (c : Scalar) (c0 : 0 <= c) (ct : c <= t) => terms_multiple_curve em complete lP lV m a a' (h c c0 (fle_trans ct tb)))))
+        (scaled_neg (multiplier (succ n)) (((A (succ n)) t) x))))) n) ;
+End ;
+End ;

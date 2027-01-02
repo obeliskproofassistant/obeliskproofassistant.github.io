@@ -1,0 +1,89 @@
+# texts/functional_analysis/kernel_unique.obt
+# The kernel of an operator from L^1 to the bounded functions (kernel_of_operator.obt) is unique up to a null set, and its essential bound is the bound of the operator.
+#
+#   IsZeroRow d x              the integral of d(x, y) f(y) over y is 0 for each integrable f
+#   zero_rows                  if d has these integrals 0 for the functions of a dense sequence of vectors, then for all f
+#   kernels_equal              two bounded measurable kernels of A are equal almost everywhere on E x F
+#   kernel_essential_bound     if |A f| <= D |f| for all f, then |k| <= D almost everywhere, for each bounded measurable kernel k of A
+#
+# Idea: the exceptional null sets of countably many functions f form one null set, so almost every row of the difference d of two kernels is 0 in the sense of IsZeroRow. By the theorem of Fubini
+# the integral of d u is 0 for each bump u(x, y).
+use "kernel_of_operator.obt" ;
+use "../integration/kernel_images.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (pr : SimpleProducts K X L) ;
+open normed_signs K ;
+Schema kernels_from_tests (k l : NumFun K X) (C D : Scalar) (mk : IsMeasurable K X L I k) (kb : (Forall (x : X) -> |k x| <= C)) (ml : IsMeasurable K X L I l) (lb : (Forall (x : X) -> |l x| <= D)) (chi : (Pi (n : Nat) -> NumFun K X)) (cut : IsCutSequence K X L I chi)
+    (h : (Forall (u : NumFun K X) (lu : L u) -> (Exists (Q : Scalar) * Both (IntegralIs K X L I (fn (x : X) => k x * u x) Q) (IntegralIs K X L I (fn (x : X) => l x * u x) Q)))) : HoldsAlmost K X L I (fn (x : X) => k x = l x) :=
+  (equal_from_tests em complete w cc un uc pr (fn (u : NumFun K X) (lu : L u) (u0 : (Forall (x : X) -> 0 <= u x)) => h u lu) (fst (fst cut))
+    (fn (x : X) => exists_elim (n. o. exists_intro (nadd n zero) (cut_near_one_not_zero (o zero))) ((fst (snd cut)) x half fhalf_pos))
+    (fn (n : Nat) => cut_bounded_square em K complete X L I w cc un uc pr (chi n) (fn (x : X) => k x - l x) ((fst (fst cut)) n) (measurable_difference em complete w cc un uc mk ml) (C + D)
+      (null_subset (null_empty w) (fn (x : X) (z : Not (|k x - l x| <= C + D)) => z (fle_trans (norm_sub_le K (fieldNormed K) (k x) (l x)) (fle_add_both (kb x) (lb x))))))) ;
+Schema same_tests_from_gap (k l : NumFun K X) (C D : Scalar) (mk : IsMeasurable K X L I k) (kb : (Forall (x : X) -> |k x| <= C)) (ml : IsMeasurable K X L I l) (lb : (Forall (x : X) -> |l x| <= D)) (u : NumFun K X) (lu : L u) (z : (Forall (Q : Scalar) (q : IntegralIs K X L I (fn (x : X) => (k x - l x) * u x) Q) -> Q = 0)) :
+    (Exists (Q : Scalar) * Both (IntegralIs K X L I (fn (x : X) => k x * u x) Q) (IntegralIs K X L I (fn (x : X) => l x * u x) Q)) :=
+  (exists_elim (P. p. exists_elim (Q. q. exists_intro Q (both (transport (t. IntegralIs K X L I (fn (x : X) => k x * u x) t) (group_sub_zero (z (P - Q)
+      (integral_is_same em complete w (integral_is_difference em complete w p q) (fn (x : X) => (calc k x * u x - l x * u x = (k x - l x) * u x by algebra))))) p) q))
+    (simple_times_bounded em complete w cc un uc pr ml lb lu)) (simple_times_bounded em complete w cc un uc pr mk kb lu)) ;
+Schema kernels_from_gap (k l : NumFun K X) (C D : Scalar) (mk : IsMeasurable K X L I k) (kb : (Forall (x : X) -> |k x| <= C)) (ml : IsMeasurable K X L I l) (lb : (Forall (x : X) -> |l x| <= D)) (chi : (Pi (n : Nat) -> NumFun K X)) (cut : IsCutSequence K X L I chi)
+    (z : (Forall (u : NumFun K X) (lu : L u) (Q : Scalar) (q : IntegralIs K X L I (fn (x : X) => (k x - l x) * u x) Q) -> Q = 0)) : HoldsAlmost K X L I (fn (x : X) => k x = l x) :=
+  (kernels_from_tests em complete w cc un uc pr mk kb ml lb cut (fn (u : NumFun K X) (lu : L u) => same_tests_from_gap em complete w cc un uc pr mk kb ml lb lu (z u lu))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E I) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
+  (M : NormedSpace K) (R : (Pi (f : NumFun K (el (vecs F))) (x : el (vecs M)) -> prop)) (m : IsMeanSpace K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J M R)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (ccF : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs F)))) (cp : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) (all : (Forall (A : (LargeType 0)) -> UniqueChoice A (rel (ring K))))
+  (b : (Pi (i : Nat) -> el (vecs M))) (dense : IsDenseSequence K M b) ;
+open normed_signs K ;
+let Pt := (XYPairs (Vec E) (Vec F)) ;
+let BumpE := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let BumpF := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
+let BumpP := (fn (f : NumFun K Pt) => IsBump K (normedProduct K E F) f) ;
+let Double := (fn (f : NumFun K Pt) => iterated K (Vec E) (Vec F) I J f) ;
+# See the head of the file.
+# Example: d = 0, for each x. Counterexample: d = 1, for each x.
+abbrevFm IsZeroRow (d : NumFun K Pt) (x : Vec E) := (Forall (f : NumFun K (Vec F)) (i : IsIntegrable K (Vec F) BumpF J f) -> IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => d (xyPair (Vec E) (Vec F) x y) * f y) 0) ;
+Section (d : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) (D : (rel (ring K))) (D0 : fle K (rzero (ring K)) D) (db : (Forall (p : XYPairs (el (vecs E)) (el (vecs F))) -> fle K (fabs K (d p)) D)) ;
+Schema zero_row_from_dense (u : (Pi (i : Nat) -> NumFun K (Vec F))) (hu : (Forall (i : Nat) -> R (u i) (b i))) (x : Vec E) (z : (Forall (i : Nat) -> IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => d (xyPair (Vec E) (Vec F) x y) * u i y) 0)) : IsZeroRow em K complete E F I S J T M R m cc ccF cp all b dense d x :=
+  (fn (f : NumFun K (Vec F)) (i : IsIntegrable K (Vec F) BumpF J f) => exists_elim (v. r. bounded_factor_limit em K complete (Vec F) BumpF J T ccF (all Nat) (all (Vec F)) (fn (y : Vec F) => d (xyPair (Vec E) (Vec F) x y)) D D0 (fn (y : Vec F) => db (xyPair (Vec E) (Vec F) x y)) f 0
+      (fn (e : Scalar) (e0 : 0 < e) => exists_elim (j. o. exists_intro (u j) (exists_intro 0 (both (exists_intro (|v -_M b j|_M) (both (mean_space_difference em complete T m r (hu j)) o)) (both (z j) (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc 0 - 0 = 0 by algebra)) fabs_zero)) (fmul_nonneg D0 (fst e0))))))) (dense v e e0)))
+    ((fst (fst m)) f i)) ;
+Schema zero_rows (z : (Forall (f : NumFun K (Vec F)) (i : IsIntegrable K (Vec F) BumpF J f) -> HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => d (xyPair (Vec E) (Vec F) x y) * f y) 0))) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IsZeroRow em K complete E F I S J T M R m cc ccF cp all b dense d x) :=
+  (exists_elim (u. hu. null_subset
+      (almost_each em K complete (Vec E) BumpE I S cc (fn (i : Nat) (x : Vec E) => IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => d (xyPair (Vec E) (Vec F) x y) * u i y) 0) (fn (i : Nat) => z (u i) (fst ((snd (snd m)) (u i) (b i) (hu i))))) (fn (x : Vec E) (n : Not (IsZeroRow em K complete E F I S J T M R m cc ccF cp all b dense d x)) (h : (Forall (i : Nat) -> IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => d (xyPair (Vec E) (Vec F) x y) * u i y) 0)) => n (zero_row_from_dense D0 db hu h)))
+    (function_choice K (Vec F) ccF (fn (i : Nat) (u : NumFun K (Vec F)) => R u (b i)) (fn (i : Nat) => (snd (fst m)) (b i)))) ;
+End ;
+Schema zero_rows_test (d : NumFun K Pt) (z : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IsZeroRow em K complete E F I S J T M R m cc ccF cp all b dense d x)) (u : NumFun K Pt) (bu : IsBump K (normedProduct K E F) u) (Q : Scalar) (q : IntegralIs K Pt BumpP Double (fn (p : Pt) => d p * u p) Q) : Q = 0 :=
+  (exists_elim (h. o. exists_elim (N. n. integral_determined em complete S
+        (integral_is_same_outside em complete S (null_or S (fst n) z) (fst o)
+          (fn (x : Vec E) (a : Not (Or (N x) (Not (IsZeroRow em K complete E F I S J T M R m cc ccF cp all b dense d x)))) => integral_determined em complete T ((snd n) x (fn (l : N x) => a (or_left l)))
+            ((by_contradiction em (IsZeroRow em K complete E F I S J T M R m cc ccF cp all b dense d x) (l. a (or_right l))) (slice K (Vec E) (Vec F) u x) (exists_intro (J (slice K (Vec E) (Vec F) u x)) (integral_is_simple em complete T (bump_slice bu))))))
+        (integral_of_zero_function em complete S)) (snd o))
+    (finite_of_integral em complete S T (bump_slices T) (bumps_are_a_class (normedProduct K E F)) (all (Vec E)) q)) ;
+# ---- two kernels ----
+Section (A : (Pi (v : el (vecs M)) -> NumFun K (el (vecs E)))) (k l : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) (C D : (rel (ring K)))
+  (mk : IsMeasurable K (XYPairs (el (vecs E)) (el (vecs F))) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) => IsBump K (normedProduct K E F) f) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) => iterated K (el (vecs E)) (el (vecs F)) I J f) k) (kb : (Forall (p : XYPairs (el (vecs E)) (el (vecs F))) -> fle K (fabs K (k p)) C))
+  (ml : IsMeasurable K (XYPairs (el (vecs E)) (el (vecs F))) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) => IsBump K (normedProduct K E F) f) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) => iterated K (el (vecs E)) (el (vecs F)) I J f) l) (lb : (Forall (p : XYPairs (el (vecs E)) (el (vecs F))) -> fle K (fabs K (l p)) D))
+  (hk : IsKernelOfOperator em K complete E F I S J T M R m A k) (hl : IsKernelOfOperator em K complete E F I S J T M R m A l) ;
+Schema kernel_gap_bound (p : Pt) : |k p - l p| <= C + D := (fle_trans (norm_sub_le K (fieldNormed K) (k p) (l p)) (fle_add_both (kb p) (lb p))) ;
+Schema kernel_gap_rows (f : NumFun K (Vec F)) (i : IsIntegrable K (Vec F) BumpF J f) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => (k (xyPair (Vec E) (Vec F) x y) - l (xyPair (Vec E) (Vec F) x y)) * f y) 0) :=
+  (exists_elim (v. r. almost_two em complete S cc (hk f v r) (hl f v r)
+      (fn (x : Vec E) (p : IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * f y) (A v x)) (q : IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => l (xyPair (Vec E) (Vec F) x y) * f y) (A v x)) =>
+        transport (t. IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => (k (xyPair (Vec E) (Vec F) x y) - l (xyPair (Vec E) (Vec F) x y)) * f y) t) (calc A v x - A v x = 0 by algebra)
+          (integral_is_same em complete T (integral_is_difference em complete T p q) (fn (y : Vec F) => (calc k (xyPair (Vec E) (Vec F) x y) * f y - l (xyPair (Vec E) (Vec F) x y) * f y = (k (xyPair (Vec E) (Vec F) x y) - l (xyPair (Vec E) (Vec F) x y)) * f y by algebra)))))
+    ((fst (fst m)) f i)) ;
+Schema kernel_gap_zero_rows : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IsZeroRow em K complete E F I S J T M R m cc ccF cp all b dense (fn (p : Pt) => k p - l p) x) :=
+  (zero_rows (fle_trans (fabs_nonneg (k (xyPair (Vec E) (Vec F) 0_E 0_F) - l (xyPair (Vec E) (Vec F) 0_E 0_F))) (kernel_gap_bound cc ccF cp all dense mk kb ml lb hk hl (xyPair (Vec E) (Vec F) 0_E 0_F))) (fn (p : Pt) => kernel_gap_bound cc ccF cp all dense mk kb ml lb hk hl)
+    (fn (f : NumFun K (Vec F)) (i : IsIntegrable K (Vec F) BumpF J f) => kernel_gap_rows cc ccF cp all dense mk kb ml lb hk hl i)) ;
+Schema kernel_gap_tests (u : NumFun K Pt) (bu : IsBump K (normedProduct K E F) u) (Q : Scalar) (q : IntegralIs K Pt BumpP Double (fn (p : Pt) => (k p - l p) * u p) Q) : Q = 0 :=
+  (zero_rows_test (kernel_gap_zero_rows cc ccF cp all dense mk kb ml lb hk hl) bu q) ;
+Schema kernels_equal : HoldsAlmost K Pt BumpP Double (fn (p : Pt) => k p = l p) :=
+  (kernels_from_gap em complete (bump_product S T) cp (all Nat) (all Pt) (bump_products (normedProduct K E F)) mk kb ml lb (plateaus_cut em K complete (normedProduct K E F) Double)
+    (fn (u : NumFun K Pt) (bu : IsBump K (normedProduct K E F) u) (Q : Scalar) (q : IntegralIs K Pt BumpP Double (fn (p : Pt) => (k p - l p) * u p) Q) => kernel_gap_tests cc ccF cp all dense mk kb ml lb hk hl bu q)) ;
+End ;
+Schema kernel_essential_bound (uv : UniqueChoice (NumFun K (Vec F)) (Vec M)) (cn : CountableChoice Nat) (A : (Pi (v : Vec M) -> NumFun K (Vec E))) (k : NumFun K Pt) (C D : Scalar) (D0 : 0 <= D) (mk : IsMeasurable K Pt BumpP Double k) (kb : (Forall (p : Pt) -> |k p| <= C)) (hk : IsKernelOfOperator em K complete E F I S J T M R m A k)
+    (o : IsOperatorToBounded K M (Vec E) BumpE I A D) : HoldsAlmost K Pt BumpP Double (fn (p : Pt) => |k p| <= D) :=
+  (exists_elim (l. q. null_subset (kernels_equal cc ccF cp all dense mk kb (fst (fst q)) (snd (fst q)) hk (snd q))
+      (fn (p : Pt) (n : Not (|k p| <= D)) (e : k p = l p) => n (fle_trans (fle_of_eq (eq_map (z. |z|) e)) ((snd (fst q)) p))))
+    (operator_has_kernel em complete S T m cc ccF all dense uv cp cn D0 o)) ;
+End ;

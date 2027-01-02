@@ -1,0 +1,91 @@
+# texts/integration/slope_integral.obt
+# The integral of the derivative of an integrable function in one direction is 0.
+#
+# How to read the names (I is a measure on the normed space E, given by its integral on the bumps; HasIntegralOn is in functional_analysis/partial_measures.obt):
+#   IsSlopeAlong a g f      s -> f(t + s a) has the derivative s -> g(t + s a), for each t
+#   quot n t                (f(t + h a) - f(t)) / h for h = (1/2)^n
+# Proved, if I does not change under translations and g is the derivative of f in the direction a:
+# - step_quotient_size: |quot n t| <= C, if |g(t + r a)| <= C for 0 <= r <= 1;
+# - slope_integral_zero: if f is integrable and |quot n t| <= G t for an integrable G and all n and t, then the integral of g is 0.
+#
+# Proof: the integral of quot n is 0, and quot n t tends to g(t). So the theorem on dominated convergence applies.
+# [WHY] No product of integrals is needed, so there is no choice of coordinates, and the direction a is any vector.
+use "derivative_integral.obt" ;
+use "averaged_translates.obt" ;
+use "../functional_analysis/partial_measures.obt" ;
+use "../functional_analysis/partial_slow_functions.obt" ;
+use "../functional_analysis/smooth_multiplier.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Vec E) -> Scalar) ;
+# Example: E = K^2, a = (1, 0), f(t1, t2) = t1 t2 and g(t1, t2) = t2.
+# Counterexample: the same with g(t1, t2) = t1.
+abbrevFm IsSlopeAlong (a : Vec E) (g f : RealMap) := (Forall (t : Vec E) (u v : Scalar) ->
+  IsCurvePrimitive K (fieldNormed K) (fn (s : Scalar) => g ((lineThrough K E t a) s)) (fn (s : Scalar) => f ((lineThrough K E t a) s)) u v) ;
+Schema slope_along_product (a : Vec E) (f' f g' g : RealMap) (h : IsSlopeAlong K E a f' f) (k : IsSlopeAlong K E a g' g) :
+  IsSlopeAlong K E a (fn (t : Vec E) => f' t * g t + f t * g' t) (fn (t : Vec E) => f t * g t) :=
+  (fn (t : Vec E) (u v : Scalar) => primitive_product (h t u v) (k t u v)
+    (primitive_continuous (h t u v))
+    (primitive_continuous (k t u v))) ;
+Schema quotient_error_plain (h x y u e : Scalar) (h0 : 0 < h) (l : |x - y - h * u| <= h * e) : |inv h * (x - y) - u| <= e :=
+  (fle_trans (transport (z. |inv h * (x - y) - u| <= z) (undone_factor e (fpos_ne_zero h0))
+    (calc |inv h * (x - y) - u| = |inv h * (x - y - h * u)| by sym quotient_error_split (finv_left (fpos_ne_zero h0))
+      = |inv h| * |x - y - h * u| by fabs_mul = inv h * |x - y - h * u| by fabs_of_nonneg (fst (finv_pos h0))
+      <= inv h * (h * e) by fmul_le (fst (finv_pos h0)) l)) fle_refl) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K)
+  (I : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K)))
+  (w : BumpIntegral K E I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K)))
+  (uc : UniqueChoice (el (vecs E)) (rel (ring K))) (ti : TranslationInvariant K E I) (a : el (vecs E)) (g f : (Pi (t : el (vecs E)) -> rel (ring K)))
+  (sl : IsSlopeAlong K E a g f) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Vec E) -> Scalar) ;
+let Bumps := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let Has f z := (HasIntegralOn K E I f z) ;
+let Line := (fieldNormed K) ;
+let quot n := (fn (t : Vec E) => inv (halvings K n) * (f (t +_E (halvings K n) \Scaling_E a) - f t)) ;
+Schema value_after_no_step (t : Vec E) : f (t +_E 0 \Scaling_E a) = f t := (eq_map (z. f z) (line_start t a)) ;
+Schema step_quotient_size (C : Scalar) (n : Nat) (t : Vec E) (b : (Forall (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) -> |g (t +_E r \Scaling_E a)| <= C)) :
+  |(quot n) t| <= C :=
+  (calc |inv (halvings K n) * (f (t +_E (halvings K n) \Scaling_E a) - f t)| = |inv (halvings K n)| * |f (t +_E (halvings K n) \Scaling_E a) - f t| by fabs_mul
+    = inv (halvings K n) * |f (t +_E (halvings K n) \Scaling_E a) - f t| by fabs_of_nonneg (fst (finv_pos (halving_positive K n)))
+    <= inv (halvings K n) * (halvings K n * C) by fmul_le (fst (finv_pos (halving_positive K n)))
+      (transport (z. |f (t +_E (halvings K n) \Scaling_E a) - z| <= halvings K n * C) (value_after_no_step em complete w cc un uc ti sl t)
+        (transport (z. |f (t +_E (halvings K n) \Scaling_E a) - f (t +_E 0 \Scaling_E a)| <= z * C) (calc halvings K n - 0 = halvings K n by algebra)
+          (flat_bound em K Line complete (fn (s : Scalar) => g ((lineThrough K E t a) s)) (fn (s : Scalar) => f ((lineThrough K E t a) s)) C 0 (halvings K n)
+            (fst (halving_positive K n)) ((sl t) 0 (halvings K n)) (fn (r : Scalar) (l : 0 <= r) (m : r <= halvings K n) => b r l
+              (fle_trans m halving_below_one)))))
+    = C by undone_factor (fpos_ne_zero halving_positive)) ;
+Schema step_quotient_near (t : Vec E) (e d : Scalar) (n : Nat)
+  (h : Both (0 < d) (SlopeNear K Line (fn (s : Scalar) => f ((lineThrough K E t a) s)) 0 1 (g ((lineThrough K E t a) 0)) e 0 d))
+  (l : halvings K n * 1 <= half * d) : |(quot n) t - g t| <= e :=
+  (quotient_error_plain E halving_positive
+    (transport (z. |f (t +_E (halvings K n) \Scaling_E a) - f t - halvings K n * g z| <= halvings K n * e) (line_start t a)
+      (transport (z. |f (t +_E (halvings K n) \Scaling_E a) - z - halvings K n * g ((lineThrough K E t a) 0)| <= halvings K n * e)
+        (value_after_no_step em complete w cc un uc ti sl t)
+        (transport (z. |f (t +_E (halvings K n) \Scaling_E a) - f ((lineThrough K E t a) 0) - z * g ((lineThrough K E t a) 0)| <= z * e)
+          (calc halvings K n - 0 = halvings K n by algebra)
+          ((snd h) 0 (halvings K n) fle_refl (fst (halving_positive K n)) halving_below_one (close_to_itself Line (fst h))
+            (transport (z. |z| < d) (calc halvings K n = halvings K n - 0 by algebra) (fle_lt_trans
+              (calc |halvings K n| = halvings K n by fabs_of_nonneg (fst (halving_positive K n)) = halvings K n * 1 by algebra <= half * d by l)
+              (fhalf_less (fst h))))))))) ;
+Schema step_quotients_tend (t : Vec E) : TendsTo K (fn (n : Nat) => (quot n) t) (g t) :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_elim (d. h. eventually_map
+      (n. l. step_quotient_near em complete w cc un uc ti sl h l)
+      (halvings_tend_to_zero em complete (fst (fzero_lt_one K)) (fhalf_of_pos (fst h))))
+    ((sl t) 0 1 0 fle_refl (fst (fzero_lt_one K)) e e0)) ;
+Schema step_quotients_total (J : Scalar) (j : Has f J) (n : Nat) : Has (quot n) 0 :=
+  (transport (z. Has (quot n) z) (calc inv (halvings K n) * (J - J) = 0 by algebra)
+    (integral_is_multiple em complete w (inv (halvings K n)) (integral_is_difference em complete w
+      (pulled_integral w (ti ((halvings K n) \Scaling_E a)) j) j))) ;
+# See the head of the file.
+Schema slope_integral_zero (J : Scalar) (j : Has f J) (G : RealMap) (T : Scalar) (k : Has G T)
+  (b : (Forall (n : Nat) (t : Vec E) -> |inv (halvings K n) * (f (t +_E (halvings K n) \Scaling_E a) - f t)| <= G t)) : Has g 0 :=
+  (exists_elim (C. h. transport (z. Has g z) (tends_unique (snd h) (tends_constant 0)) (fst h))
+    (dominated_convergence em K complete (Vec E) Bumps I w cc un uc (fn (n : Nat) => quot n) (fn (n : Nat) => 0)
+      (fn (n : Nat) => step_quotients_total em complete w cc un uc ti sl j n) (fn (t : Vec E) => False) (null_empty w) G T k
+      (fn (t : Vec E) (o : Not False) (n : Nat) => b n t) g
+      (fn (t : Vec E) (o : Not False) => step_quotients_tend em complete w cc un uc ti sl t))) ;
+End ;

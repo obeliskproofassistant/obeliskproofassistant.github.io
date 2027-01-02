@@ -1,0 +1,114 @@
+# texts/schroedinger/perturbed_conjugation.obt
+# A bounded operator V is added to an accretive operator A on a Hilbert space, where -A generates the contraction semigroup P. Then e^(-t(A + V)) exists, with norm at most e^(Mt).
+# If a closed linear relation is kept by V and by the semigroups of two such operators A and A', up to numbers k(t), then it is kept by the semigroups of A + V and A' + V too.
+# With the relation "u = e^(c . x) v" this is the step from -L to -L + V for the conjugated operator of Davies (chapter 6 of the author's thesis on Schroedinger operators, #19).
+#
+#   lifted                     V + M, which is accretive if |V x| <= M |x|
+#   perturbed_exists           e^(-t(A + V)) exists; no symmetry of V is needed
+#   contraction_unit_resolvent (1 + A)^(-1), as first_step_formula.obt needs it
+#   conjugated_perturbed       the theorem on the relation
+# [WHY] The proof of the last theorem uses the product formula with the step P(h) (1 - h V), which needs no estimate of the relation: it may be unbounded.
+use "carried_semigroups.obt" ;
+use "first_step_formula.obt" ;
+use "semigroup_compare.obt" ;
+use "../functional_analysis/energy_growth.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema unit_step_below (q r t : Scalar) (r0 : 0 <= r) (h : r + (1 * 1) * q <= t) : q <= t := (fle_trans (fle_add_nonneg q r0) (fle_trans (fle_of_eq (calc q + r = r + (1 * 1) * q by algebra)) h)) ;
+Schema cross_and_lift (c x v m : Scalar) (x0 : 0 <= x) (a : |c| <= x * v + x * v) (b : v <= m * x) : 0 <= c + m * (x * x + x * x) :=
+  (fle_trans (fsub_nonneg (fle_trans (fle_trans fle_abs (fle_of_eq (fabs_neg c))) (fle_trans a (fle_trans (fle_add_both (fmul_le x0 b) (fmul_le x0 b)) (fle_of_eq (calc x * (m * x) + x * (m * x) = m * (x * x + x * x) by algebra)))))) (fle_of_eq (calc m * (x * x + x * x) - (-c) = c + m * (x * x + x * x) by algebra))) ;
+Schema lifted_size (q v m x : Scalar) (v0 : 0 <= v) (b : v <= m * x) (e : q <= (v * v + v * v) + ((m * m) * (x * x) + (m * m) * (x * x))) : q <= ((m * m + m * m) + (m * m + m * m)) * (x * x) :=
+  (fle_trans e (fle_trans (fle_add_both (fle_add_both (fsquare_le v0 b) (fsquare_le v0 b)) fle_refl) (fle_of_eq (calc ((m * x) * (m * x) + (m * x) * (m * x)) + ((m * m) * (x * x) + (m * m) * (x * x)) = ((m * m + m * m) + (m * m + m * m)) * (x * x) by algebra)))) ;
+Schema two_doubled_squares (m : Scalar) : 0 <= (m * m + m * m) + (m * m + m * m) := (fadd_nonneg (fadd_nonneg (fsquare_nonneg m) (fsquare_nonneg m)) (fadd_nonneg (fsquare_nonneg m) (fsquare_nonneg m))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema growing_of_raised (G(x : Vec E)(y : Vec E) : prop) (V : Fun K E E) (M : Scalar) (M0 : 0 <= M) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d) (S : TimeFamily K E)
+  (g : IsGeneratedBy K E (x. y. G x ((y -_E M \Scaling_E x) -_E V x)) S) : (Exists (T : TimeFamily K E) * IsGrowingSemigroup K E (x. y. (sumGraph K E (x. y. G x y) V) x y) d T) :=
+  (exists_intro (timesNumbers K E (fn (t : Scalar) => inv (d t)) S) (growing_from_raised M0 i g)) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+# x -> x - h V x
+# Example: 3 x, for h = 2 and V = -1.
+abbrevTerm stepBy (V : Operator E) (h : Real) : Operator E := (fn (x : Vec) => x - complex h \Scaling (V x)) ;
+Schema relation_after_step (Rel : Relation E) (dR : KeepsDifferences E Rel) (lC : GraphKeepsMultiples E Rel) (V : Operator E) (pot : (Forall (v u : Vec) (c : Rel v u) -> Rel (V v) (V u))) (h : Real) (v u : Vec) (c : Rel v u) : Rel ((stepBy E V h) v) ((stepBy E V h) u) :=
+  (dR v (complex h \Scaling (V v)) u (complex h \Scaling (V u)) c (lC (complex h) (V v) (V u) (pot v u c))) ;
+Schema multiple_after_step (V : Operator E) (lV : IsLinearOperator E V) (h c : Real) (x : Vec) : (stepBy E V h) (complex c \Scaling x) = complex c \Scaling (stepBy E V h) x :=
+  (eq_trans (eq_map (p. complex c \Scaling x - complex h \Scaling p) ((snd lV) (complex c) x)) (eq_trans (eq_map (p. complex c \Scaling x - p) (eq_trans (scale_product (complex h) (complex c) (V x)) (eq_trans (eq_map (r. r \Scaling (V x)) (rmul_comm (cf_ring (field_of E)) (complex h) (complex c))) (eq_sym (scale_product (complex c) (complex h) (V x)))))) (eq_sym (scale_difference_of_vectors (complex c) x (complex h \Scaling (V x)))))) ;
+Schema relation_after_both (Rel : Relation E) (k : Real) (S Q Q' : Operator E) (free : (Forall (v u : Vec) (c : Rel v u) -> Rel (complex k \Scaling Q' v) (Q u))) (s : (Forall (v u : Vec) (c : Rel v u) -> Rel (S v) (S u))) (v u : Vec) (c : Rel v u) :
+  Rel (complex k \Scaling Q' (S v)) (Q (S u)) := (free (S v) (S u) (s v u c)) ;
+Schema multiple_after_both (Q S : Operator E) (c : Real) (x : Vec) (q : (Forall (x : Vec) -> Q (complex c \Scaling x) = complex c \Scaling Q x)) (s : S (complex c \Scaling x) = complex c \Scaling S x) : Q (S (complex c \Scaling x)) = complex c \Scaling Q (S x) :=
+  (eq_trans (eq_map (p. Q p) s) (q (S x))) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (cc : CountableChoice (Path (RealField E) (normedFrom E n nq))) (uc : UniqueChoice (Sigma (t : rel (ring (RealField E))) * Vector E) (Vector E)) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+Section (H : Relation E) (l : IsGraphSubspace E H) (a : AccretiveGraph E H) (P : (Pi (t : Real) -> Operator E)) (g : IsGeneratedBy Reals N (x. z. H x z) P) ;
+Schema unit_rest_below (J : Operator E) (o : IsStep Reals N (x. y. H x y) 1_R J) : BoundedBy Reals N N (fn (w : Vec) => w - J w) 1_R :=
+  (fn (w : Vec) => exists_elim (z. k. (transport (p. n p <=_R 1_R *_R n w) (eq_trans (calc z = (J w + z) - J w by algebra) (eq_map (p. p - J w) (eq_trans (eq_map (p. J w + p) (eq_sym (scale_one E z))) (snd k))))
+      (norm_from_squares nq (unit_step_below Reals (sqnorm z) (sqnorm (J w)) (sqnorm w) (square_nonneg E (J w)) (transport (p. sqnorm (J w) +_R (1_R *_R 1_R) *_R sqnorm z <=_R sqnorm p) (snd k) (accretive_step a (fst k) (fst (fzero_lt_one Reals)))))))) ((fst (fst o)) w)) ;
+Schema contraction_unit_resolvent : (Exists (J : Operator E) * IsUnitResolvent Reals N (x. y. H x y) J) :=
+  (exists_elim (J. o. exists_intro J (unit_resolvent_parts (graph_keeps_real em hs cc uc l) (snd o) (unit_rest_below em hs cc uc l a g (snd o)))) (first_step_of em (fst hs) (hilbert_is_banach hs) cc uc g)) ;
+Section (V : Operator E) (lV : IsLinearOperator E V) (M : Real) (M0 : 0_R <=_R M) (bV : BoundedBy Reals N N V M) (d : (Pi (t : Real) -> Real)) (i : IsDecay Reals M d) ;
+let lifted := (fn (x : Vec) => V x + complex M \Scaling x) ;
+let GL := (fn (x z : Vec) => z = lifted x) ;
+let lVr := (both (fst lV) (fn (c : Real) (x : Vec) => (snd lV) (complex c) x)) ;
+Schema lifted_linear : IsLinearOperator E lifted :=
+  (both (fn (x y : Vec) => eq_trans (eq_map2 (p. q. p + q) ((fst lV) x y) (scale_sum_of_vectors (complex M) x y)) (calc (V x + V y) + (complex M \Scaling x + complex M \Scaling y) = (V x + complex M \Scaling x) + (V y + complex M \Scaling y) by algebra))
+    (fn (c : Complex) (x : Vec) => eq_trans (eq_map2 (p. q. p + q) ((snd lV) c x) (eq_trans (scale_product (complex M) c x) (eq_trans (eq_map (r. r \Scaling x) (rmul_comm (cf_ring (field_of E)) (complex M) c)) (eq_sym (scale_product c (complex M) x))))) (eq_sym (scale_sum_of_vectors c (V x) (complex M \Scaling x))))) ;
+Schema lifted_accretive (x : Vec) : 0_R <=_R Cross E x (lifted x) :=
+  (fle_trans (cross_and_lift Reals (Cross E x (V x)) (n x) (n (V x)) M (snd (nq x)) (cross_by_norms nq x (V x)) (bV x))
+    (fle_of_eq (eq_sym (eq_trans (cross_add_right x (V x) (complex M \Scaling x)) (eq_map (r. Cross E x (V x) +_R r) (eq_trans (cross_flip x (complex M \Scaling x)) (eq_trans (cross_left_scale M x x) (eq_trans (eq_map (r. M *_R r) (cross_self x)) (eq_map (r. M *_R (r +_R r)) (eq_sym (fst (nq x)))))))))))) ;
+Schema lifted_squares (x : Vec) : sqnorm (lifted x) <=_R ((M *_R M +_R M *_R M) +_R (M *_R M +_R M *_R M)) *_R sqnorm x :=
+  (transport (r. sqnorm (lifted x) <=_R ((M *_R M +_R M *_R M) +_R (M *_R M +_R M *_R M)) *_R r) (fst (nq x)) (lifted_size Reals (sqnorm (lifted x)) (n (V x)) M (n x) (snd (nq (V x))) (bV x)
+    (fle_trans (square_of_sum_le (V x) (complex M \Scaling x)) (fle_of_eq (eq_map2 (r. s. (r +_R r) +_R (s +_R s)) (eq_sym (fst (nq (V x)))) (eq_trans (square_real_multiple M x) (eq_map (r. (M *_R M) *_R r) (eq_sym (fst (nq x)))))))))) ;
+Schema lifted_start : 0 = lifted 0 := (eq_sym (linear_zero Reals N N lifted (both (fst (lifted_linear em hs cc uc l a g lV M0 bV i)) (fn (c : Real) (x : Vec) => (snd (lifted_linear em hs cc uc l a g lV M0 bV i)) (complex c) x)))) ;
+Schema lifted_sub (x x' : Vec) : lifted (x - x') = lifted x - lifted x' := (linear_sub Reals N N lifted (both (fst (lifted_linear em hs cc uc l a g lV M0 bV i)) (fn (c : Real) (x : Vec) => (snd (lifted_linear em hs cc uc l a g lV M0 bV i)) (complex c) x)) x x') ;
+Schema lifted_subspace : IsGraphSubspace E GL :=
+  (both (lifted_start em hs cc uc l a g lV M0 bV i) (both (fn (x x' z z' : Vec) (k : GL x z) (k' : GL x' z') => eq_trans (eq_map2 (p. q. p - q) k k') (eq_sym (lifted_sub em hs cc uc l a g lV M0 bV i)))
+    (fn (c : Complex) (x z : Vec) (k : GL x z) => eq_trans (eq_map (p. c \Scaling p) k) (eq_sym ((snd (lifted_linear em hs cc uc l a g lV M0 bV i)) c x))))) ;
+Schema lifted_graph_accretive : AccretiveGraph E GL := (fn (x z : Vec) (k : GL x z) => transport (p. 0_R <=_R Cross E x p) (eq_sym k) (lifted_accretive em hs cc uc l a g lV M0 bV i)) ;
+Schema lifted_graph_squares : SquaresBounded E H GL (fhalf Reals) ((M *_R M +_R M *_R M) +_R (M *_R M +_R M *_R M)) :=
+  (fn (x z y : Vec) (o : H x z) (k : GL x y) => (fle_trans (fle_of_eq (eq_map (p. sqnorm p) k)) (fle_trans (lifted_squares em hs cc uc l a g lV M0 bV i x) (fle_trans (fle_add_nonneg (((M *_R M +_R M *_R M) +_R (M *_R M +_R M *_R M)) *_R sqnorm x) (fmul_nonneg Reals (fhalf Reals) (sqnorm z) (fst (fhalf_pos Reals)) (square_nonneg z)))
+    (fle_of_eq (value_sum_flipped Reals (((M *_R M +_R M *_R M) +_R (M *_R M +_R M *_R M)) *_R sqnorm x) (fhalf Reals *_R sqnorm z))))))) ;
+Schema lifted_generated : (Exists (S : TimeFamily Reals N) * IsGeneratedBy Reals N (x. z. (GraphSum E H GL) x z) S) :=
+  (sum_generated em hs cc uc l (lifted_subspace em hs cc uc l a g lV M0 bV i) (fn (x z : Vec) (k : H x z) => exists_intro (lifted x) refl) a (sum_accretive a (lifted_graph_accretive em hs cc uc l a g lV M0 bV i)) (two_doubled_squares Reals M) (lifted_graph_squares em hs cc uc l a g lV M0 bV i) g) ;
+let Raised := (fn (x z : Vec) => H x ((z - complex M \Scaling x) - V x)) ;
+Schema sum_to_raised (x z : Vec) (k : (GraphSum E H GL) x z) : Raised x z :=
+  (exists_elim (p. k. exists_elim (q. j. (transport (r. H x r) (eq_trans (calc p = ((p + (V x + complex M \Scaling x)) - complex M \Scaling x) - V x by algebra) (eq_map (r. (r - complex M \Scaling x) - V x) (eq_trans (eq_map (r. p + r) (eq_sym (fst (snd j)))) (snd (snd j))))) (fst j))) k) k) ;
+Schema raised_to_sum (x z : Vec) (k : Raised x z) : (GraphSum E H GL) x z :=
+  (graph_sum_pair E H GL x ((z - complex M \Scaling x) - V x) (lifted x) z k refl (calc ((z - complex M \Scaling x) - V x) + (V x + complex M \Scaling x) = z by algebra)) ;
+Schema raised_is_generated (S : TimeFamily Reals N) (gS : IsGeneratedBy Reals N (x. z. (GraphSum E H GL) x z) S) : IsGeneratedBy Reals N (x. z. Raised x z) S :=
+  (generated_same (fn (x z : Vec) (k : (GraphSum E H GL) x z) => sum_to_raised em hs cc uc l a g lV M0 bV i k) (fn (x z : Vec) (k : Raised x z) => raised_to_sum em hs cc uc l a g lV M0 bV i k) gS) ;
+# e^(-t(A + V))
+Schema perturbed_exists : (Exists (T : TimeFamily Reals N) * IsGrowingSemigroup Reals N (x. y. (sumGraph Reals N (x. y. H x y) V) x y) d T) :=
+  (exists_elim (S. gS. growing_of_raised M0 i (raised_is_generated em hs cc uc l a g lV M0 bV i gS)) (lifted_generated em hs cc uc l a g lV M0 bV i)) ;
+# the product formula for it
+Schema perturbed_formula (T : TimeFamily Reals N) (gT : IsGrowingSemigroup Reals N (x. y. (sumGraph Reals N (x. y. H x y) V) x y) d T) (b : Real) (b0 : pos E b) (x : Vec) : ProductFormula Reals N (splitStep Reals N P (firstStep Reals N V)) T b x :=
+  (exists_elim (J. u. (first_step_formula em (fst hs) u (generated_domain_dense em (fst hs) (hilbert_is_banach hs) cc uc g) g lVr M0 bV i gT b0)) (contraction_unit_resolvent em hs cc uc l a g)) ;
+End ;
+End ;
+# Rel v u stands for "u = W v" for a multiplication W. k(h) P'(h) is the operator W^-1 P(h) W.
+# Example: the identity as Rel, P' = P and k = 1.
+Section (H H' : Relation E) (l : IsGraphSubspace E H) (a : AccretiveGraph E H) (l' : IsGraphSubspace E H') (a' : AccretiveGraph E H') (P P' : (Pi (t : Real) -> Operator E)) (g : IsGeneratedBy Reals N (x. z. H x z) P) (g' : IsGeneratedBy Reals N (x. z. H' x z) P')
+  (V : Operator E) (lV : IsLinearOperator E V) (M : Real) (M0 : 0_R <=_R M) (bV : BoundedBy Reals N N V M) (d : (Pi (t : Real) -> Real)) (i : IsDecay Reals M d)
+  (T T' : TimeFamily Reals N) (gT : IsGrowingSemigroup Reals N (x. y. (sumGraph Reals N (x. y. H x y) V) x y) d T) (gT' : IsGrowingSemigroup Reals N (x. y. (sumGraph Reals N (x. y. H' x y) V) x y) d T')
+  (Rel : Relation E) (dR : KeepsDifferences E Rel) (lC : GraphKeepsMultiples E Rel) (cl : GraphIsClosed E Rel) (k : (Pi (t : Real) -> Real)) (kp : (Forall (s t : Real) -> k (s +_R t) =_R k s *_R k t)) (k0 : k 0_R =_R 1_R)
+  (free : (Forall (h : Real) (h0 : 0_R <=_R h) (v u : Vec) (c : Rel v u) -> Rel (complex (k h) \Scaling (P' h) v) ((P h) u))) (pot : (Forall (v u : Vec) (c : Rel v u) -> Rel (V v) (V u))) ;
+let F := (splitStep Reals N P (firstStep Reals N V)) ;
+let F' := (splitStep Reals N P' (firstStep Reals N V)) ;
+Schema one_step_carried (h : Real) (h0 : 0_R <=_R h) (v u : Vec) (c : Rel v u) : Rel (complex (k h) \Scaling (F' h) v) ((F h) u) :=
+  (relation_after_both (fn (v u : Vec) (c : Rel v u) => free h h0 v u c) (fn (v u : Vec) (c : Rel v u) => relation_after_step dR lC pot h c) c) ;
+Schema step_keeps_real (h c : Real) (x : Vec) : (F' h) (complex c \Scaling x) = complex c \Scaling (F' h) x :=
+  (multiple_after_both E (P' h) (stepBy E V h) c x (fn (x : Vec) => ((snd ((fst g') h)) c x)) (multiple_after_step lV)) ;
+# if u = W v, then e^(-t(A + V)) u = W (k(t) T'(t) v)
+Schema conjugated_perturbed (v u : Vec) (c : Rel v u) (t : Real) (t0 : 0_R <=_R t) : Rel (complex (k t) \Scaling (T' t) v) ((T t) u) :=
+  (limits_carried lC cl kp k0 (fn (h c : Real) (x : Vec) => step_keeps_real em hs cc uc l a l' a' g g' lV M0 bV i gT gT' dR lC cl kp k0 free pot) (fn (h : Real) (h0 : 0_R <=_R h) (v u : Vec) (c : Rel v u) => one_step_carried em hs cc uc l a l' a' g g' lV M0 bV i gT gT' dR lC cl kp k0 free pot h0 c) c t0 (fle_add_nonneg t (fst (fzero_lt_one Reals)))
+    (perturbed_formula em hs cc uc l a g lV M0 bV i gT (fadd_pos_right Reals t 1_R t0 fzero_lt_one)) (perturbed_formula em E hs n nq cc uc H' l' a' P' g' V lV M M0 bV d i T' gT' (t +_R 1_R) (fadd_pos_right Reals t 1_R t0 fzero_lt_one) v)) ;
+End ;
+End ;

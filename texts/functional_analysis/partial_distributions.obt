@@ -1,0 +1,217 @@
+# texts/functional_analysis/partial_distributions.obt
+# Distributions in several variables: the continuous linear functionals on the test functions, their order on each compact set, and their partial derivatives.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Definition 3.36, Proposition 3.40 (i) to (iii), Example 3.41 (iv),
+# Definition 3.43, Lemma 3.44 and Example 3.45 (ii). The case of one variable is in distributions.obt, which has the same steps.
+#
+# How to read the names (X, I, move, V, m, ev, p as in partial_function_space.obt, with the weights 1; S j is the compact set number j):
+#   wordAfter I a i           the word a with the letter i added at its end; the derivative by it takes the derivative by i first, then the one by a
+#   testPartOn j              the elements of V whose partial derivatives are 0 outside of S j
+#   IsTestSpaceOn             the elements of V are the smooth functions that are 0 outside of one of the sets S j
+#   IsDistributionOn L        L is linear and continuous for the topology of union_of_spaces.obt
+#   IsBelowOrderOn j L n C    |L x| <= C p n x for all x that are 0 outside of S j
+#   IsPartialDifferentiation q d   d x is the partial derivative of x in the direction q
+#   derivedFunctional d L     the functional x -> -L (d x), the partial derivative of the distribution L
+# Proved:
+# - partial_distribution_order, partial_distribution_from_order: a linear L is a distribution exactly if for each j there are n and C with IsBelowOrderOn j L n C (3.40);
+# - partial_evaluation_is_distribution: x -> (D^a x)(t) is a distribution; for a = nil I it is the delta distribution at t;
+# - partial_differentiation_exists: the map d exists for each direction; it is linear (partial_derivative_of_sum, partial_derivative_of_multiple)
+#   and continuous (partial_differentiation_continuous);
+# - partial_derivative_is_distribution: the partial derivative of a distribution is a distribution (3.44), so one of each order, step by step;
+# - partial_derivative_of_evaluation: the partial derivative of x -> (D^a x)(t) by i is x -> -(D^(a i) x)(t) (3.45).
+use "partial_function_space.obt" ;
+use "union_of_spaces.obt" ;
+use "one_seminorm.obt" ;
+
+Section (I : (LargeType 0)) ;
+let Word := (List I) ;
+# Example: a = 0 1 and q = 2: the word 0 1 2.
+abbrevTerm wordAfter (a : Word) (q : I) : Word := (list_rec (b. Word) (cons I q (nil I)) (i. b. c. (cons I i c)) a) ;
+Schema length_after (a : Word) (q : I) : Id Nat (wordLength I (wordAfter I a q)) (succ (wordLength I a)) :=
+  (list_rec (b. Id Nat (wordLength I (wordAfter I b q)) (succ (wordLength I b))) refl
+    (i. b. h. eq_map (n. succ n) h) a) ;
+Schema longer_word_fits (a : Word) (q : I) (n i : Nat) (l : Id Nat n (nadd (wordLength I a) i)) : Id Nat (succ n) (nadd (wordLength I (wordAfter I a q)) i) :=
+  (eq_trans (eq_map (u. succ u) l)
+    (eq_sym
+      (eq_trans
+        (eq_map (u. nadd u i) (length_after a q)) nadd_succ_left))) ;
+End ;
+
+Section (K : OrderedField) (X I : (LargeType 0)) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V))
+  (ev : (Pi (x : el V) -> WordValues K X I)) ;
+open normed_signs K ;
+open groups_signs ;
+# Example: X = K^2, q = 0 and d x = the partial derivative of x by the coordinate 0.
+# Counterexample: the partial derivative by the coordinate 1.
+abbrevFm IsPartialDifferentiation (q : I) (d : (Pi (x : el V) -> el V)) :=
+  (Forall (x : el V) (k : (List I)) (t : X) -> ((ev (d x)) k) t = ((ev x) (wordAfter I k q)) t) ;
+End ;
+Section (K : OrderedField) (X I : (LargeType 0)) ;
+open normed_signs K ;
+# The partial derivatives of the partial derivative g (cons I q (nil I)).
+# Example: X = K^2, g those of t1 t2 and q = 1, the direction of t1: those of t2.
+abbrevTerm laterWords (q : I) (g : WordValues K X I) : WordValues K X I := (fn (a : (List I)) (t : X) => (g (wordAfter I a q)) t) ;
+End ;
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) ;
+open normed_signs K ;
+# Example: L x = x(0) and d the partial derivative by the coordinate 0: x -> -(d x)(0).
+abbrevTerm derivedFunctional (d : (Pi (x : el V) -> el V)) (L : SizeOn K V m) : SizeOn K V m := (fn (x : el V) => -(L (d x))) ;
+End ;
+Section (K : OrderedField) (X I : (LargeType 0)) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> WordValues K X I))
+  (J : (LargeType 0)) (S : (Pi (j : J) -> Sets X)) ;
+open normed_signs K ;
+open groups_signs ;
+# Example: X = K^2 and S j = the ball with the radius j around 0, for j = 0, 1, ...: the smooth functions that are 0 for |t| > j.
+abbrevTerm testPartOn : (Pi (j : J) -> Sets (el V)) := (fn (j : J) (x : el V) => (Forall (k : (List I)) (t : X) (o : Not ((S j) t)) -> ((ev x) k) t = 0)) ;
+End ;
+Section (K : OrderedField) (X I : (LargeType 0)) (move : (Pi (i : I) (s : rel (ring K)) (x : X) -> X)) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> WordValues K X I)) (J : (LargeType 0)) (S : (Pi (j : J) -> Sets X)) ;
+open normed_signs K ;
+open groups_signs ;
+# Example: V = the smooth functions on X = K^2 with compact support, with the same sets S j.
+# Counterexample: V = the Schwartz space on K^2: e^(-|t|^2) is not 0 outside of a bounded set.
+abbrevFm IsTestSpaceOn := (Both (Both (IsLinearReading K X I V m ev) (Forall (x : el V) -> Both (IsPartialChain K X I move (ev x))
+  (Exists (j : J) * ((testPartOn K X I V m ev J S) j) x)))
+  (Both (Forall (g : WordValues K X I) (c : IsPartialChain K X I move g) (j : J) (z : (Forall (k : (List I)) (t : X) (o : Not ((S j) t)) -> (g k) t = 0)) ->
+    (Exists (x : el V) * (Forall (k : (List I)) (t : X) -> ((ev x) k) t = (g k) t)))
+    (Forall (x : el V) (z : (Forall (k : (List I)) (t : X) -> ((ev x) k) t = 0)) -> x =_V 0_V))) ;
+End ;
+
+Section (K : OrderedField) (X I : (LargeType 0)) (move : (Pi (i : I) (s : rel (ring K)) (x : X) -> X)) ;
+open normed_signs K ;
+Schema later_words_chain (q : I) (g : WordValues K X I) (c : IsPartialChain K X I move g) : IsPartialChain K X I move (laterWords K X I q g) :=
+  (fn (a : (List I)) (i : I) (t : X) (u v : Scalar) => ((((c (wordAfter I a q)) i) t) u) v) ;
+End ;
+
+Section (K : OrderedField) (X I : (LargeType 0)) (move : (Pi (i : I) (s : rel (ring K)) (x : X) -> X)) (start : X) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K X I)) (w : PointWeights K X)
+  (p : (Pi (n : Nat) -> SizeOn K V m)) (lin : IsLinearReading K X I V m ev) (sz : IsWordSize K X I V m ev w p)
+  (only : (Forall (x : el V) (z : (Forall (k : (List I)) (t : X) -> Id (rel (ring K)) (((ev x) k) t) (rzero (ring K)))) -> Id (el V) x (gzero V))) ;
+open normed_signs K ;
+open groups_signs ;
+Schema partial_same_values_same (x y : el V) (h : (Forall (k : (List I)) (t : X) -> ((ev x) k) t = ((ev y) k) t)) : x =_V y :=
+  (group_sub_zero ((only (x -_V y)) (fn (k : (List I)) (t : X) => (calc ((ev (x -_V y)) k) t = ((ev x) k) t -
+  ((ev y) k) t by word_evaluated_difference move start vl lin sz = ((ev y) k) t - ((ev y) k) t by (h k) t at ((ev x) k) t = 0 by algebra)))) ;
+Schema partial_differentiation_from_choice (q : I) (ex : (Forall (x : el V) ->
+  (Exists (y : el V) * (Forall (k : (List I)) (t : X) -> ((ev y) k) t = ((ev x) (wordAfter I k q)) t)))) (uc : UniqueChoice (el V) (el V)) :
+  (Exists (d : (Pi (x : el V) -> el V)) * IsPartialDifferentiation K X I V m ev q d) :=
+  ((uc (fn (x y : el V) => (Forall (k : (List I)) (t : X) -> ((ev y) k) t = ((ev x) (wordAfter I k q)) t)))
+  (fn (x : el V) => exists_elim (y. h. exists_intro y (both h (fn (z : el V)
+  (h' : (Forall (k : (List I)) (t : X) -> ((ev z) k) t = ((ev x) (wordAfter I k q)) t)) => partial_same_values_same move start vl lin sz only
+  (fn (k : (List I)) (t : X) => eq_trans ((h' k) t) (eq_sym ((h k) t)))))) (ex x))) ;
+Section (q : I) (d : (Pi (x : el V) -> el V)) (dd : IsPartialDifferentiation K X I V m ev q d) ;
+Schema partial_derivative_of_sum (x y : el V) : d (x +_V y) =_V d x +_V d y :=
+  (partial_same_values_same move start vl lin sz only (fn (k : (List I)) (t : X) =>
+  (calc ((ev (d (x +_V y))) k) t = ((ev (x +_V y)) (wordAfter I k q)) t by ((dd (x +_V y)) k) t = ((ev x) (wordAfter I k q)) t +
+  ((ev y) (wordAfter I k q)) t by word_evaluated_sum move start vl lin sz = ((ev (d x)) k) t + ((ev y) (wordAfter I k q)) t by sym ((dd x) k) t at
+  ((ev x) (wordAfter I k q)) t = ((ev (d x)) k) t + ((ev (d y)) k) t by sym ((dd y) k) t at ((ev y) (wordAfter I k q)) t =
+  ((ev (d x +_V d y)) k) t by sym word_evaluated_sum move start vl lin sz))) ;
+Schema partial_derivative_of_multiple (c : Scalar) (x : el V) : d (m c x) =_V m c (d x) :=
+  (partial_same_values_same move start vl lin sz only (fn (k : (List I)) (t : X) =>
+  (calc ((ev (d (m c x))) k) t = ((ev (m c x)) (wordAfter I k q)) t by ((dd (m c x)) k) t = c *
+  ((ev x) (wordAfter I k q)) t by word_evaluated_multiple move start vl lin sz = c * ((ev (d x)) k) t by sym ((dd x) k) t at ((ev x) (wordAfter I k q)) t =
+  ((ev (m c (d x))) k) t by sym word_evaluated_multiple move start vl lin sz))) ;
+Schema partial_derivative_size (wi : (Forall (n : Nat) (t : X) -> |(w n) t| <= |(w (succ n)) t|)) (n : Nat) (x : el V) : (p n) (d x) <= (p (succ n)) x :=
+  (word_size_is_smallest move start vl lin sz (fn (k : (List I)) (i : Nat) (l : Id Nat n (nadd (wordLength I k) i)) (t : X) =>
+  (calc |(w n) t| * |((ev (d x)) k) t| = |(w n) t| * |((ev x) (wordAfter I k q)) t| by
+  ((dd x) k) t <= |(w (succ n)) t| * |((ev x) (wordAfter I k q)) t| by fmul_le_right fabs_nonneg ((wi n) t) <= (p (succ n)) x by
+  (((((word_size_is_bound move start vl lin sz (succ n) x) (wordAfter I k q)) i) (longer_word_fits l)) t)))) ;
+Schema partial_minus_of_sum (a b : Scalar) : -(a + b) = -a + (-b) := (calc -(a + b) = -a + (-b) by algebra) ;
+Schema partial_minus_of_multiple (c a : Scalar) : -(c * a) = c * (-a) := (calc -(c * a) = c * (-a) by algebra) ;
+Schema partial_derived_functional_linear (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L) : IsLinearFunctional K V (c. x. m c x)
+  (derivedFunctional K V m d L) := (both (fn (x y : el V) => eq_trans (eq_map (z. -z)
+  (eq_trans (eq_map (z. L z) (partial_derivative_of_sum move start vl lin sz only dd x y)) (((fst l) (d x)) (d y))))
+  (partial_minus_of_sum move start vl lin sz only dd)) (fn (c : Scalar) (x : el V) => eq_trans
+  (eq_map (z. -z) (eq_trans (eq_map (z. L z) (partial_derivative_of_multiple move start vl lin sz only dd c x)) (((snd l) c) (d x))))
+  (partial_minus_of_multiple move start vl lin sz only dd))) ;
+End ;
+End ;
+
+# ---- the order of a distribution ----
+Section (K : OrderedField) (X I : (LargeType 0)) (move : (Pi (i : I) (s : rel (ring K)) (x : X) -> X)) (start : X) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K X I))
+  (p : (Pi (n : Nat) -> SizeOn K V m)) (lin : IsLinearReading K X I V m ev) (sz : IsWordSize K X I V m ev (flatWeight K X) p) (J : (LargeType 0))
+  (S : (Pi (j : J) -> Sets X)) ;
+open normed_signs K ;
+open groups_signs ;
+Schema partial_zero_has_no_values (k : (List I)) (t : X) : ((ev 0_V) k) t = 0 :=
+  (calc ((ev 0_V) k) t = ((ev (0_V -_V 0_V)) k) t by eq_map (z. ((ev z) k) t) (calc 0_V =_V 0_V -_V 0_V by algebra) at ((ev 0_V) k) t = ((ev 0_V) k) t -
+  ((ev 0_V) k) t by word_evaluated_difference move start vl lin sz = 0 by algebra) ;
+Schema partial_test_part_subspace (j : J) : IsSubspaceOf K V (c. x. m c x) ((testPartOn K X I V m ev J S) j) :=
+  (both (fn (k : (List I)) (t : X) (o : Not ((S j) t)) => partial_zero_has_no_values move start vl lin sz S)
+  (both (fn (x y : el V) (h : ((testPartOn K X I V m ev J S) j) x) (h' : ((testPartOn K X I V m ev J S) j) y) (k : (List I)) (t : X) (o : Not ((S j) t)) =>
+  (calc ((ev (x +_V y)) k) t = ((ev x) k) t + ((ev y) k) t by word_evaluated_sum move start vl lin sz = 0 + ((ev y) k) t by ((h k) t) o at
+  ((ev x) k) t = 0 + 0 by ((h' k) t) o at ((ev y) k) t = 0 by algebra))
+  (fn (c : Scalar) (x : el V) (h : ((testPartOn K X I V m ev J S) j) x) (k : (List I)) (t : X) (o : Not ((S j) t)) =>
+  (calc ((ev (m c x)) k) t = c * ((ev x) k) t by word_evaluated_multiple move start vl lin sz = c * 0 by ((h k) t) o = 0 by algebra)))) ;
+Schema partial_size_grows (n i : Nat) (x : el V) : (p n) x <= (p (nadd n i)) x :=
+  (word_size_is_smallest move start vl lin sz (fn (k : (List I)) (i' : Nat) (l : Id Nat n (nadd (wordLength I k) i')) (t : X) =>
+  ((((word_size_is_bound move start vl lin sz (nadd n i) x) k) (nadd i' i)) (eq_trans (eq_map (z. nadd z i) l) nadd_assoc)) t)) ;
+Schema partial_test_size_nonneg (n : Nat) (x : el V) : 0 <= (p n) x := word_weighted_nonneg move start vl lin sz ;
+# Example: L x = x(0) with n = 0 and C = 1; L x = 3 x'(0) with n = 1 and C = 3.
+# Counterexample: L x = x'(0) with n = 0, for each C.
+abbrevFm IsBelowOrderOn (j : J) (L : SizeOn K V m) (n : Nat) (C : Scalar) :=
+  (Both (0 <= C) (Forall (x : el V) (a : ((testPartOn K X I V m ev J S) j) x) -> |L x| <= C * (p n) x)) ;
+# Example: L x = x(0); L x = the sum of all x^(k)(k), which has no single n for all sets S j.
+# Counterexample: L x = x(0)^2, which is not linear.
+abbrevFm IsDistributionOn (L : SizeOn K V m) := (Both (IsLinearFunctional K V (c. x. m c x) L)
+  (IsContinuousFunctional K V m (FineSize K V m Nat p J (testPartOn K X I V m ev J S)) (fineFamily K V m Nat p J (testPartOn K X I V m ev J S)) L)) ;
+Schema partial_distribution_order (L : SizeOn K V m) (h : IsDistributionOn K X I move start V m vl ev p lin sz J S L) (j : J) :
+  (Exists (n : Nat) * (Exists (C : Scalar) * IsBelowOrderOn K X I move start V m vl ev p lin sz J S j L n C)) :=
+  (exists_elim (s. g. exists_elim (D. b. exists_elim (n. a. exists_elim
+  (C. c. exists_intro n (exists_intro (D * C) (both (fmul_nonneg (fst b) (fst c))
+  (fn (x : el V) (a : ((testPartOn K X I V m ev J S) j) x) => (calc |L x| <= D * s x by ((snd b) x) a <= D * (C * (p n) x) by fmul_le (fst b)
+  ((snd c) x) = D * C * (p n) x by algebra))))) a) (finite_sum_below_one (fn (n i : Nat) (x : el V) => partial_size_grows move start vl lin sz S) (fst g)))
+  (snd g)) (fine_functional_below vl (word_seminorms move start vl lin sz) (fst h) (snd h) j)) ;
+Schema partial_distribution_from_order (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L)
+  (h : (Forall (j : J) -> (Exists (n : Nat) * (Exists (C : Scalar) * IsBelowOrderOn K X I move start V m vl ev p lin sz J S j L n C))))
+  : IsDistributionOn K X I move start V m vl ev p lin sz J S L := (both l
+  (fine_functional_continuous vl (word_seminorms move start vl lin sz) l
+  (fn (j : J) => exists_elim (n. a. exists_elim (C. b. below_on_part_by vl (word_seminorms move start vl lin sz) finite_sum_one (fst b) (snd b)) a) (h j)))) ;
+
+# ---- the delta distribution ----
+Schema partial_evaluation_is_distribution (k : (List I)) (t : X) : IsDistributionOn K X I move start V m vl ev p lin sz J S (fn (x : el V) => ((ev x) k) t) :=
+  (partial_distribution_from_order (both (fn (x y : el V) => word_evaluated_sum move start vl lin sz)
+  (fn (c : Scalar) (x : el V) => word_evaluated_multiple move start vl lin sz))
+  (fn (j : J) => exists_intro (wordLength I k) (exists_intro 1 (both (fst (fzero_lt_one K))
+  (fn (x : el V) (a : ((testPartOn K X I V m ev J S) j) x) => (calc |((ev x) k) t| <= (p (wordLength I k)) x by word_value_below_size move start vl lin sz
+  (fn (n : Nat) (t : X) => fle_refl) = 1 * (p (wordLength I k)) x by algebra)))))) ;
+End ;
+
+# ---- derivatives ----
+Section (K : OrderedField) (X I : (LargeType 0)) (move : (Pi (i : I) (s : rel (ring K)) (x : X) -> X)) (start : X) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K X I))
+  (p : (Pi (n : Nat) -> SizeOn K V m)) (lin : IsLinearReading K X I V m ev) (sz : IsWordSize K X I V m ev (flatWeight K X) p) (J : (LargeType 0))
+  (S : (Pi (j : J) -> Sets X)) ;
+open normed_signs K ;
+open groups_signs ;
+Schema partial_shifted_exists (q : I) (ts : IsTestSpaceOn K X I move V m ev J S) (x : el V) :
+  (Exists (y : el V) * (Forall (k : (List I)) (t : X) -> ((ev y) k) t = ((ev x) (wordAfter I k q)) t)) :=
+  (exists_elim (j. a. ((((fst (snd ts)) (laterWords K X I q (ev x))) (later_words_chain (fst ((snd (fst ts)) x)))) j)
+  (fn (k : (List I)) (t : X) (o : Not ((S j) t)) => ((a (wordAfter I k q)) t) o)) (snd ((snd (fst ts)) x))) ;
+Schema partial_differentiation_exists (q : I) (ts : IsTestSpaceOn K X I move V m ev J S) (uc : UniqueChoice (el V) (el V)) :
+  (Exists (d : (Pi (x : el V) -> el V)) * IsPartialDifferentiation K X I V m ev q d) :=
+  (partial_differentiation_from_choice move start vl lin sz (snd (snd ts)) (fn (x : el V) => partial_shifted_exists start vl lin sz ts) uc) ;
+Section (q : I) (d : (Pi (x : el V) -> el V)) (dd : IsPartialDifferentiation K X I V m ev q d) ;
+Schema partial_part_keeps_derivative (j : J) (x : el V) (a : ((testPartOn K X I V m ev J S) j) x) : ((testPartOn K X I V m ev J S) j) (d x) :=
+  (fn (k : (List I)) (t : X) (o : Not ((S j) t)) => eq_trans (((dd x) k) t) (((a (wordAfter I k q)) t) o)) ;
+Schema partial_test_derivative_size (ts : IsTestSpaceOn K X I move V m ev J S) (n : Nat) (x : el V) : (p n) (d x) <= (p (succ n)) x :=
+  (partial_derivative_size move start vl lin sz (snd (snd ts)) dd (fn (n : Nat) (t : X) => fle_refl)) ;
+# Lemma 3.44 of the notes
+Schema partial_derivative_is_distribution (ts : IsTestSpaceOn K X I move V m ev J S) (L : SizeOn K V m)
+  (h : IsDistributionOn K X I move start V m vl ev p lin sz J S L) : IsDistributionOn K X I move start V m vl ev p lin sz J S (derivedFunctional K V m d L) :=
+  (partial_distribution_from_order (partial_derived_functional_linear move start vl lin sz (snd (snd ts)) dd (fst h))
+  (fn (j : J) => exists_elim (n. a. exists_elim (C. b. exists_intro (succ n)
+  (exists_intro C (both (fst b) (fn (x : el V) (a : ((testPartOn K X I V m ev J S) j) x) =>
+  (fle_eq (eq_sym fabs_neg) refl (calc |L (d x)| <= C * (p n) (d x) by ((snd b) (d x)) (partial_part_keeps_derivative move start vl lin sz dd a) <= C *
+  (p (succ n)) x by fmul_le (fst b) (partial_test_derivative_size start vl lin sz dd ts))))))) a) (partial_distribution_order h j))) ;
+# the derivative of x -> x^(k)(t) is x -> -x^(k+1)(t)
+Schema partial_derivative_of_evaluation (k : (List I)) (t : X) (x : el V) :
+  (derivedFunctional K V m d (fn (x : el V) => ((ev x) k) t)) x = -(((ev x) (wordAfter I k q)) t) := (eq_map (z. -z) (((dd x) k) t)) ;
+# d is a continuous map of the test functions into themselves
+Schema partial_differentiation_continuous (ts : IsTestSpaceOn K X I move V m ev J S) (j : J) (n : Nat) : IsBelowOnPart K V m Nat p J
+  (testPartOn K X I V m ev J S) j (fn (x : el V) => (p n) (d x)) := (below_on_part_by vl (word_seminorms move start vl lin sz) (finite_sum_one p (succ n))
+  (fst (fzero_lt_one K)) (fn (x : el V) (a : ((testPartOn K X I V m ev J S) j) x) =>
+  (calc |(p n) (d x)| = (p n) (d x) by fabs_of_nonneg (partial_test_size_nonneg move start vl lin sz S) <=
+  (p (succ n)) x by partial_test_derivative_size start vl lin sz dd ts = 1 * (p (succ n)) x by algebra))) ;
+End ;
+End ;

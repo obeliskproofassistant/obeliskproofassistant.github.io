@@ -1,0 +1,108 @@
+# texts/functional_analysis/slope_defects.obt
+# The values f' - r f for the functions f with a continuous derivative and compact support, on the line or on the half line.
+# For Example 2.25 of E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020).
+#
+# How to read the names (IsCompactCurve, IsCompactIntegral, the allowed left ends O: compact_curves.obt; IsCurveSlope: compact_slopes.obt):
+#   IsWeightPair r e d     e' = - r e, d' = r d and e d = 1, as for e(t) = e^(-r t) and d(t) = e^(r t)
+# Proved, with the integral I:
+# - weighted_total_linear: I(e (f + a g)) = I(e f) + a I(e g);
+# - weighted_total_zero: I(e (f' - r f)) = 0;
+# - weighted_solution: if I(e h) = 0, then h = f' - r f for such a function f.
+use "compact_slopes.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Prim f F := (Forall (a b : Scalar) -> IsCurvePrimitive K (fieldNormed K) f F a b) ;
+# Example: r = 1, e(t) = e^(-t) and d(t) = e^t.
+# Counterexample: r = 1, e = d = 1.
+abbrevFm IsWeightPair (r : Scalar) (e d : RealMap) := (Both (Both (Prim (fn (t : Scalar) => (-r) * e t) e) (Prim (fn (t : Scalar) => r * d t) d))
+  (Forall (t : Scalar) -> e t * d t = 1)) ;
+Schema slope_minus_multiple (r e f f' : Scalar) : (-r) * e * f + e * f' = e * (f' + (-r) * f) := (calc (-r) * e * f + e * f' = e * (f' + (-r) * f) by algebra) ;
+Schema weighted_combination (e f g a : Scalar) : e * f + a * (e * g) = e * (f + a * g) := (calc e * f + a * (e * g) = e * (f + a * g) by algebra) ;
+Schema solved_slope_value (r e d P h : Scalar) (u : e * d = 1) : r * d * P + d * (e * h) + (-r) * (d * P) = h :=
+  (calc r * d * P + d * (e * h) + (-r) * (d * P) = e * d * h by algebra = 1 * h by u = h by algebra) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (O : (Pi (a : (rel (ring K))) -> prop))
+  (cc : CountableChoice (Path K (fieldNormed K)))
+  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (I : (Pi (f : (Pi (t : (rel (ring K))) -> (rel (ring K)))) -> (rel (ring K))))
+    (j : IsCompactIntegral K O I)
+  (r : (rel (ring K))) (e d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (w : IsWeightPair K r e d) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Prim f F := (Forall (a b : Scalar) -> IsCurvePrimitive K Line f F a b) ;
+let Good f := (IsCompactCurve K O f) ;
+Schema weight_is_curve (a b : Scalar) : CurveContinuous K Line e a b := (primitive_continuous ((fst (fst w)) a b)) ;
+Schema inverse_weight_is_curve (a b : Scalar) : CurveContinuous K Line d a b := (primitive_continuous ((snd (fst w)) a b)) ;
+Schema weighted_good (f : RealMap) (p : Good f) : Good (fn (t : Scalar) => e t * f t) :=
+  (compact_times em (fn (a b : Scalar) => weight_is_curve em complete cc us j w) p) ;
+Schema unweighted_good (f : RealMap) (p : Good f) : Good (fn (t : Scalar) => d t * f t) :=
+  (compact_times em (fn (a b : Scalar) => inverse_weight_is_curve em complete cc us j w) p) ;
+Schema weighted_total_linear (f g : RealMap) (p : Good f) (q : Good g) (a : Scalar) : I (fn (t : Scalar) => e t * (f t + a * g t)) = I
+  (fn (t : Scalar) => e t * f t) + a * I (fn (t : Scalar) => e t * g t) :=
+  proof
+    let ef := (fn (t : Scalar) => e t * f t)
+    let eg := (fn (t : Scalar) => e t * g t)
+    have pf : Good ef by weighted_good em complete cc us j w p
+    have pg : Good eg by weighted_good em complete cc us j w q
+    have pa : Good (fn (t : Scalar) => a * eg t) by compact_multiple em pg
+    have h : I (fn (t : Scalar) => ef t + a * eg t) = I (fn (t : Scalar) => e t * (f t + a * g t)) by total_of_equal em complete cc us j
+      (compact_sum em pf pa) (weighted_good em complete cc us j w (compact_sum em p (compact_multiple em a q)))
+      (fn (t : Scalar) => weighted_combination)
+    show I (fn (t : Scalar) => e t * (f t + a * g t)) = I ef + a * I eg by eq_trans (eq_sym h) (eq_trans (total_of_sum em complete cc us j pf pa)
+      (eq_map (x. I ef + x) (total_of_multiple em complete cc us j a pg)))
+  qed ;
+Schema shifted_slope_good (f f' : RealMap) (p : IsCurveSlope K O f f') : Good (fn (t : Scalar) => f' t + (-r) * f t) :=
+  (compact_sum em (snd (fst p)) (compact_multiple em (-r) (fst (fst p)))) ;
+# See the head of the file.
+Schema weighted_total_zero (f f' : RealMap) (p : IsCurveSlope K O f f') : I (fn (t : Scalar) => e t * (f' t + (-r) * f t)) = 0 :=
+  (total_of_slope em complete cc us j (weighted_good em complete cc us j w (fst (fst p)))
+    (weighted_good em complete cc us j w (shifted_slope_good em complete cc us j w p))
+    (fn (a b : Scalar) => primitive_same_both
+      (fn (t : Scalar) => slope_minus_multiple) (fn (t : Scalar) => refl)
+      (primitive_product ((fst (fst w)) a b) ((snd p) a b) (weight_is_curve em complete cc us j w) ((fst (fst (fst p))) a b)))) ;
+# The primitive of a function with integral 0 has compact support.
+Schema compact_primitive (h : RealMap) (p : Good h) (z : I h = 0) : (Exists (P : RealMap) * Both (Good P) (Prim h P)) :=
+  proof
+    obtain (G : RealMap) where g by line_primitive_exists em complete cc us (fst p)
+    obtain (a : Scalar) where q1 by snd p
+    obtain (b : Scalar) where q by q1
+    let ab := (fst (snd q))
+    let hz := (snd (snd q))
+    let P := (fn (t : Scalar) => G t + (-G a))
+    have pr : Prim h P by (fn (u v : Scalar) => primitive_same_growth (fn (x y : Scalar) (i : u <= x) (i1 : x <= y) (i2 : y <= v) => corrected_growth (G x)
+      (G y) (G a)) ((fst g) u v))
+    have at_a : P a = 0 by (calc G a + (-G a) = 0 by algebra)
+    have at_b : P b = 0 by eq_trans (eq_sym (j h G p (fst g) a b ab hz)) z
+    have left : (Forall (t : Scalar) (l : t <= a) -> P t = 0) by (fn (t : Scalar) (l : t <= a) => eq_trans (eq_sym (flat_where_zero em complete O l pr
+      (fn (x : Scalar) (i : t <= x) (i1 : x <= a) => (fst hz) x i1))) at_a)
+    have right : (Forall (t : Scalar) (l : b <= t) -> P t = 0) by (fn (t : Scalar) (l : b <= t) => eq_trans (flat_where_zero em complete O l pr
+      (fn (x : Scalar) (i : b <= x) (i1 : x <= t) => (snd hz) x i)) at_b)
+    show (Exists (P : RealMap) * Both (Good P) (Prim h P)) by exists_intro P (both (both (fn (u v : Scalar) => primitive_continuous (pr u v))
+      (exists_intro a (exists_intro b (both (fst q) (both ab (both left right)))))) pr)
+  qed ;
+Section (h P : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (p : Good h) (gP : Good P) (q : Prim (fn (t : Scalar) => e t * h t) P) ;
+let eh := (fn (t : Scalar) => e t * h t) ;
+let f := (fn (t : Scalar) => d t * P t) ;
+let f' := (fn (t : Scalar) => r * d t * P t + d t * eh t) ;
+Schema solution_good : Good f := (unweighted_good em complete cc us j w gP) ;
+Schema solution_slope_good : Good f' :=
+  (compact_sum em
+    (compact_same em K O (fn (t : Scalar) => r * f t) (fn (t : Scalar) => r * d t * P t) (compact_multiple em (solution_good em complete cc us j w p gP q))
+      (fn (t : Scalar) => (calc r * (d t * P t) = r * d t * P t by algebra)))
+    (unweighted_good em complete cc us j w (weighted_good em complete cc us j w p))) ;
+Schema solution_primitive (a b : Scalar) : IsCurvePrimitive K Line f' f a b :=
+  (primitive_product ((snd (fst w)) a b) (q a b) (inverse_weight_is_curve em complete cc us j w) ((fst gP) a b)) ;
+Schema solution_is_slope : IsCurveSlope K O f f' := (both (both (solution_good em complete cc us j w p gP q)
+  (solution_slope_good em complete cc us j w p gP q)) (fn (a b : Scalar) => solution_primitive em complete cc us j w p gP q)) ;
+End ;
+# See the head of the file.
+Schema weighted_solution (h : RealMap) (p : Good h) (z : I (fn (t : Scalar) => e t * h t) = 0) :
+  (Exists (f f' : RealMap) * Both (IsCurveSlope K O f f') (Forall (t : Scalar) -> f' t + (-r) * f t = h t)) :=
+  (exists_elim (P. q. exists_intro (fn (t : Scalar) => d t * P t) (exists_intro (fn (t : Scalar) => r * d t * P t + d t * (e t * h t))
+    (both (solution_is_slope em complete cc us j w p (fst q) (snd q))
+    (fn (t : Scalar) => solved_slope_value ((snd w) t)))))
+    (compact_primitive em complete cc us j w (weighted_good em complete cc us j w p) z)) ;
+End ;

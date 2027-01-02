@@ -1,0 +1,105 @@
+# texts/functional_analysis/small_adjoint_domain.obt
+# The closure of a closable operator, and two operators with a dense domain whose adjoint has a small domain.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Proposition 2.5, Examples 2.9 and 2.10. The examples of the notes
+# are in L^2(R); here they are stated for each inner product space with the property that is used.
+#
+# How to read the names (operators are given by their graphs, unbounded_selfadjoint.obt; AdjointGraph G w v says T* w = v):
+#   HasOneValue G         G x z and G x z' only for z = z': G is the graph of an operator
+#   rankOneGraph D f u    x -> f(x) u for x in D
+#   IsSquareBounded D f   |f(x)|^2 <= C |x|^2 for all x in D
+#   HasSmallSources G u   for each n and each e > 0 there is x with T x = u(n) and |x|^2 <= e
+# Proved:
+# - closable_closure: if the graph of T is part of a closed graph with one value for each x, then the closure of the graph of T is the graph of an operator, closed, and part of each closed extension;
+# - rank_one_adjoint: if D is dense and f is not bounded on D, then T x = f(x) u has T* w = v exactly for w orthogonal to u and v = 0;
+# - no_adjoint_domain: with small sources of a sequence u to which only 0 is orthogonal, the domain of T* is 0.
+#
+# [WHY] Example 2.9 has f(x) = the integral of g x for a bounded g that is not in L^2, and D = the x with g x integrable. Example 2.10 has T x = the sum of x(n) e(n) on the smooth functions with
+# compact support: a function with x(n) = 1 that is 0 at the other whole numbers may be as small as one likes in L^2. Only these two properties enter the proofs.
+use "essential_selfadjoint.obt" ;
+use "closed_subspace.obt" ;
+use "hilbert_basis.obt" ;
+use "resolvent_set.obt" ;
+
+Section (K : OrderedField) ;
+open field_signs K ;
+Schema share_undone_in (p y : F) (y0 : 0 < y) : inv y * (p * y) = p := (calc inv y * (p * y) = inv y * y * p by algebra = 1 * p by finv_left
+  (fpos_ne_zero y0) = p by algebra) ;
+Schema share_moved_in (a r t : F) : a * (r * t) = a * t * r := (calc a * (r * t) = a * t * r by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Set := (Subset (vectors E)) ;
+# Example: G x z = (z = 2 x).
+# Counterexample: G x z = (x = z z) on R.
+abbrevFm HasOneValue (G : Relation E) := (Forall (x z z' : Vec) (g : G x z) (g' : G x z') -> z = z') ;
+# See the head of the file.
+Schema closable_closure (G H : Relation E) (l : IsGraphSubspace E G) (to : (Forall (x z : Vec) (a : G x z) -> H x z)) (c : GraphIsClosed E H)
+  (o : HasOneValue E H) :
+  Both (Both (IsGraphSubspace E (closureGraph E G)) (HasOneValue E (closureGraph E G)))
+    (Both (GraphIsClosed E (closureGraph E G)) (Forall (H' : Relation E) (to' : (Forall (x z : Vec) (a : G x z) -> H' x z)) (c' : GraphIsClosed E H')
+      (x z : Vec) (h : (closureGraph E G) x z) -> H' x z)) :=
+  (both (both (closure_linear l) (fn (x z z' : Vec) (g : (closureGraph E G) x z) (g' : (closureGraph E G) x z') => o x z z' (closure_inside c to g)
+    (closure_inside c to g')))
+    (both closure_is_closed (fn (H' : Relation E) (to' : (Forall (x z : Vec) (a : G x z) -> H' x z)) (c' : GraphIsClosed E H') (x z : Vec)
+      (h : (closureGraph E G) x z) => closure_inside c' to' h))) ;
+
+Schema left_product_nothing (x : Vec) : inner 0 x =_C 0_C := (product_turned right_nothing) ;
+
+# ---- Example 2.9 ----
+Section (D : Set) (f : (Pi (x : Vec) -> Complex)) (u : Vec) ;
+# Example: D = the continuous functions with compact support in L^2(R) and f(x) = the integral of x.
+abbrevTerm rankOneGraph : Relation E := (fn (x z : Vec) => Both (D x) (z = f x \Scaling u)) ;
+# Example: f(x) = <g, x> with C = |g|^2.
+# Counterexample: the example of rankOneGraph: a function with the values 1/n on an interval of length n has the integral 1 and |x|^2 = 1/n.
+abbrevFm IsSquareBounded := (Exists (C : Real) * (Forall (x : Vec) (m : D x) -> sqabs (f x) <=_R C *_R sqnorm x)) ;
+Schema adjoint_value_of_rank_one (w v : Vec) (a : (AdjointGraph E (rankOneGraph E D f u)) w v) (x : Vec) (m : D x) : f x *_C inner w u =_C inner v x :=
+  (eq_trans (eq_sym ip_scale_right) (a x (f x \Scaling u) (both m refl))) ;
+Schema value_times_vector (w v : Vec) (a : (AdjointGraph E (rankOneGraph E D f u)) w v) (b : Complex) (h : inner w u *_C b =_C complex 1_R) (x : Vec) (m : D x)
+  : f x \Scaling u = inner v x \Scaling (b \Scaling u) :=
+  (calc f x \Scaling u = f x \Scaling (complex 1_R \Scaling u) by sym scale_one = f x \Scaling ((inner w u *_C b) \Scaling u) by sym h in Complex
+    = f x \Scaling (inner w u \Scaling (b \Scaling u)) by sym scale_product = (f x *_C inner w u) \Scaling (b \Scaling u) by scale_product = inner v x \Scaling
+      (b \Scaling u) by adjoint_value_of_rank_one a m in Complex) ;
+Schema bound_by_share (p q r y t : Real) (y0 : pos E y) (h : p *_R y =_R q *_R t) (k : q <=_R r) (t0 : 0_R <=_R t) : p <=_R finv Reals y *_R t *_R r :=
+  (fle_eq (share_undone_in y0) share_moved_in
+    (fmul_le (fst (finv_pos y0)) (fle_trans (fle_of_eq Reals (p *_R y) (q *_R t) h) (fmul_le_right Reals q r t t0 k)))) ;
+Schema bounded_by_adjoint (em : ExcludedMiddle) (w v : Vec) (a : (AdjointGraph E (rankOneGraph E D f u)) w v) (n : inner w u ≠_C 0_C) : IsSquareBounded E D f u
+  :=
+  proof
+    let b := (scalarInverse (field_of E) (inner w u))
+    have h : inner w u *_C b =_C complex 1_R by eq_trans (rmul_comm (inner w u) b)
+      (scalar_inverse_left (field_of E) (inner w u) (fn (z : sqabs (inner w u) =_R 0_R) => n (product_zero z)))
+    have y0 : pos E (sqnorm u) by fpos_of_nonneg (square_nonneg u) (fn (z : sqnorm u =_R 0_R) => n
+      (eq_trans (eq_map (r. inner w r) (square_definite z)) right_nothing))
+    show IsSquareBounded E D f u by exists_intro (finv Reals (sqnorm u) *_R sqnorm (b \Scaling u) *_R sqnorm v) (fn (x : Vec) (m : D x) =>
+      transport (r. sqabs (f x) <=_R r) (eq_sym (rmul_assoc (ring Reals) (finv Reals (sqnorm u) *_R sqnorm (b \Scaling u)) (sqnorm v) (sqnorm x)))
+        (bound_by_share D f u y0
+        (eq_trans (eq_sym (square_scale (f x) u)) (eq_trans (eq_map (z. sqnorm z) (value_times_vector a h m)) (square_scale (inner v x) (b \Scaling u))))
+        (cauchy_schwarz v x) square_nonneg))
+  qed ;
+# See the head of the file.
+Schema rank_one_adjoint (em : ExcludedMiddle) (d : IsDense E D) (n : Not (IsSquareBounded E D f u)) (w v : Vec)
+  (a : (AdjointGraph E (rankOneGraph E D f u)) w v) : Both (inner w u =_C 0_C) (v = 0) :=
+  proof
+    have o : inner w u =_C 0_C by by_contradiction em (z. n (bounded_by_adjoint em a z))
+    show Both (inner w u =_C 0_C) (v = 0) by both o (dense_perp_zero d (fn (x : Vec) (m : D x) => eq_trans (eq_sym (adjoint_value_of_rank_one a m))
+      (eq_trans (eq_map (r. f x *_C r) o) (ring_mul_zero (cf_ring (field_of E)) (f x)))))
+  qed ;
+Schema rank_one_adjoint_back (w : Vec) (o : inner w u =_C 0_C) : (AdjointGraph E (rankOneGraph E D f u)) w 0 :=
+  (fn (x z : Vec) (g : (rankOneGraph E D f u) x z) => eq_trans (eq_map (r. inner w r) (snd g)) (eq_trans ip_scale_right (eq_trans (eq_map (r. f x *_C r) o)
+    (eq_trans (ring_mul_zero (cf_ring (field_of E)) (f x)) (eq_sym (left_product_nothing x)))))) ;
+End ;
+
+# ---- Example 2.10 ----
+Section (G : Relation E) (u : (Pi (n : Nat) -> Vec)) ;
+# Example: the operator of Example 2.10 in the notes, with u(n) = e(n).
+# Counterexample: G x z = (z = x) and u(n) = e(n) of length 1.
+abbrevFm HasSmallSources := (Forall (n : Nat) (e : Real) (p : pos E e) -> (Exists (x : Vec) * Both (G x (u n)) (sqnorm x <=_R e))) ;
+Schema no_adjoint_domain (h : HasSmallSources E G u) (t : (Forall (w : Vec) (o : (Forall (n : Nat) -> inner w (u n) =_C 0_C)) -> w = 0)) (w v : Vec)
+  (a : (AdjointGraph E G) w v) : w = 0 :=
+  (t w (fn (n : Nat) => product_zero (fzero_of_small Reals (sqabs (inner w (u n))) (modulus_nonneg (inner w (u n))) (e. p. exists_elim (d. q. exists_elim (x. k.
+      transport (r. sqabs r <=_R e) (eq_sym (a x (u n) (fst k))) (fle_trans (cauchy_schwarz v x)
+        (fle_trans (fmul_le (square_nonneg v) (snd k)) (transport (r. r <=_R e) (rmul_comm d (sqnorm v)) (snd (snd q))))))
+    (h n d (fst q))) (small_factor Reals (sqnorm v) e (square_nonneg v) p))))) ;
+End ;
+End ;

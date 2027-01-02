@@ -1,0 +1,102 @@
+# texts/functional_analysis/rough_starts.obt
+# The equation v' = -A v for a start x that need not be in the domain of A: v(t) = T(t) x is the only solution for t > 0 that tends to x for t -> 0, if the semigroup
+# T = e^(-tA) maps every vector into the domain of A at each time t > 0. cauchy_problem.obt has the case of x in the domain.
+#
+#   SolvesAfterStart x v      v(t) tends to x for t -> 0, and v solves the equation on each interval [s, s + a] with s > 0
+#   orbit_solves_after_start  v does, if v(t) = T(t) x for t >= 0
+#   solution_after_start      each such v is T(t) x for t >= 0
+#
+# [WHY] The second part is the theorem for [s, t] with s -> 0: v(t) = T(t - s) v(s), and v(s) is near T(s) x.
+use "cauchy_problem.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema time_below_three (p q r : Scalar) (p0 : 0 < p) (q0 : 0 < q) (r0 : 0 < r) : (Exists (t : Scalar) * Both (0 < t) (Both (Both (t <= p) (t <= q)) (t <= r))) := 
+  (exists_elim (c. a. exists_elim (t. k. exists_intro t (both (fst k) (both (both (fle_trans (fst (snd k)) (fst (snd a))) (fle_trans (fst (snd k)) (snd (snd a)))) (snd (snd k))))) (smaller_above (fst a) r0)) (smaller_above p0 q0)) ;
+Schema size_moved_time (p r h : Scalar) (o : |p - (r + r)| < h) : |p - r - r| < h := (transport (z. |z| < h) (calc p - (r + r) = p - r - r by algebra) o) ;
+Schema positive_or_zero (em : ExcludedMiddle) (t : Scalar) (t0 : 0 <= t) : Or (0 < t) (t = 0) := (or_elim (e. or_right e) (n. or_left (both t0 (fn (e : 0 = t) => n (eq_sym e)))) (em (t = 0))) ;
+End ;
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+# u(p) - u(q) is (q - p) z up to (q - p) e, for all p <= q near t: u has the derivative -z at t.
+# Example: u(t) = x - t z. Counterexample: u(t) = x + t z, if z is not 0.
+abbrevFm FallsWithSlope (u : Path K E) (t : Scalar) (z : Vec E) := (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (h : Scalar) * Both (0 < h) (Forall (p q : Scalar) (pq : p <= q) (k : |p - t| < h) (k' : |q - t| < h) -> IsNear K E ((q - p) * e) (u p -_E u q) ((q - p) \Scaling_E z)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K)) (T : TimeFamily K E) (l : FamilyLinear K E T)
+  (s : IsSemigroup K E T) (c : StronglyContinuous K E T)
+    (M w : rel (ring K)) (M0 : flt K (rzero (ring K)) M) (d : (Pi (t : rel (ring K)) -> rel (ring K))) (i : IsDecay K w d)
+      (b : (Forall (t : rel (ring K)) (t0 : fle K (rzero (ring K)) t) -> BoundedBy K E E (T t) (rmul (ring K) M (finv K (d t))))) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: on R with T(t) = e^(-t) and x = 1: v(t) = e^(-t).
+# Counterexample: the same with v(t) = e^(-t) for t > 0 and v(0) = 2.
+abbrevFm SolvesAfterStart (x : Vec E) (v : Path K E) :=
+  (Both (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (h : Scalar) * Both (0 < h) (Forall (t : Scalar) (t0 : 0 <= t) (k : t <= h) -> IsNear K E e (v t) x)))
+    (Forall (r a : Scalar) (r0 : 0 < r) (a0 : 0 <= a) -> (Exists (u u' : Path K E) * Both (SolvesCauchy em K complete E T l s c M w M0 d i b (v r) a u u') (Forall (t : Scalar) (t0 : 0 <= t) (ta : t <= a) -> v (r + t) =_E u t)))) ;
+Schema orbit_solves_after_start (smooth : (Forall (r : Scalar) (r0 : 0 < r) (x : Vec E) -> (Exists (y : Vec E) * HasSlope0 K E T ((T r) x) y))) (x : Vec E) (v : Path K E) (o : (Forall (t : Scalar) (t0 : 0 <= t) -> v t =_E (T t) x)) : SolvesAfterStart em K complete E T l s c M w M0 d i b x v :=
+  (both (fn (e : Scalar) (e0 : 0 < e) => exists_elim (h. k. exists_intro h (both (fst k) (fn (t : Scalar) (t0 : 0 <= t) (a : t <= h) => near_replaced (eq_sym (o t t0)) refl ((snd k) t t0 a)))) (c x e e0))
+    (fn (r a : Scalar) (r0 : 0 < r) (a0 : 0 <= a) => transport (z. (Exists (u u' : Path K E) * Both (SolvesCauchy em K complete E T l s c M w M0 d i b z a u u') (Forall (t : Scalar) (t0 : 0 <= t) (ta : t <= a) -> v (r + t) =_E u t))) (eq_sym (o r (fst r0)))
+      (exists_elim (y. g. exists_intro (fn (t : Scalar) => (T t) ((T r) x)) (exists_intro (fn (t : Scalar) => (T t) y)
+      (both (semigroup_solves em complete l s c M0 i b g a0) (fn (t : Scalar) (t0 : 0 <= t) (ta : t <= a) => eq_trans (o (r + t) (fadd_nonneg (fst r0) t0)) (eq_trans (eq_map (z. (T z) x) (calc r + t = t + r by algebra)) ((snd s) t r t0 (fst r0) x)))))) (smooth r r0 x)))) ;
+Section (x : Vec E) (r : Scalar) (r0 : 0 < r) (y : Vec E) (g : HasSlope0 K E T ((T r) x) y) ;
+Schema time_within (p : Scalar) (k : |p - (r + r)| < r) : Both (0 <= p - r) (p - r <= r + r) :=
+  (both (calc 0 = (p - (r + r)) + (-(p - (r + r))) by algebra <= (p - (r + r)) + r by fle_add_both fle_refl (fle_trans fneg_le_abs (fst k)) = p - r by algebra)
+    (calc p - r = (p - (r + r)) + r by algebra <= r + r by fle_add_both (fle_trans fle_abs (fst k)) fle_refl)) ;
+Schema orbit_moved_time (p : Scalar) (p0 : 0 <= p - r) : (T (p - r)) ((T r) x) =_E (T p) x := (eq_trans (eq_sym ((snd s) (p - r) r p0 (fst r0) x)) (eq_map (z. (T z) x) (calc p - r + r = p by algebra))) ;
+Schema orbit_falls_twice : FallsWithSlope K E (fn (t : Scalar) => (T t) x) (r + r) ((T r) y) :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_elim (h. k. exists_elim (h'. k'. exists_intro h' (both (fst k') (fn (p q : Scalar) (pq : p <= q) (o : |p - (r + r)| < h') (o' : |q - (r + r)| < h') =>
+      transport (h. IsNear K E (h * e) ((T p) x -_E (T q) x) (h \Scaling_E ((T r) y))) (calc q - r - (p - r) = q - p by algebra) (near_replaced
+        (eq_trans (calc (T r) x -_E (T (q - r)) ((T r) x) -_E ((T r) x -_E (T (p - r)) ((T r) x)) =_E (T (p - r)) ((T r) x) -_E (T (q - r)) ((T r) x) by algebra)
+          (eq_map2 (v. w. v -_E w) (orbit_moved_time em complete l s c M0 i b r0 g (fst (time_within em complete l s c M0 i b r0 g (flt_le_trans o (snd (snd k')))))) (orbit_moved_time em complete l s c M0 i b r0 g (fst (time_within em complete l s c M0 i b r0 g (flt_le_trans o' (snd (snd k')))))))) refl
+        ((snd k) (p - r) (q - r) (fst (time_within em complete l s c M0 i b r0 g (flt_le_trans o (snd (snd k'))))) (fle_add_both pq fle_refl) (snd (time_within em complete l s c M0 i b r0 g (flt_le_trans o' (snd (snd k')))))
+          (flt_le_trans (size_moved_time o) (fst (snd k'))) (flt_le_trans (size_moved_time o') (fst (snd k'))))))))
+      (smaller_above (fst k) r0)) ((value_primitive em complete l s c M0 i b g (fst (fadd_pos_right (fst r0) r0))) r (fst r0) (fle_add_nonneg (fst r0)) e e0)) ;
+Schema slope_after_moving : HasSlope0 K E T ((T (r + r)) x) ((T r) y) :=
+  (transport (z. HasSlope0 K E T z ((T r) y)) (eq_sym ((snd s) r r (fst r0) (fst r0) x)) (slope_moves l s (fst r0) (fst (time_bound_pos em complete l s c M0 i b (fst r0))) (b r (fst r0)) g)) ;
+End ;
+# T(t) x has the derivative -A T(t) x at each t > 0.
+Schema orbit_slope_later (smooth : (Forall (r : Scalar) (r0 : 0 < r) (x : Vec E) -> (Exists (y : Vec E) * HasSlope0 K E T ((T r) x) y))) (x : Vec E) (t : Scalar) (t0 : 0 < t) :
+    (Exists (z : Vec E) * Both (HasSlope0 K E T ((T t) x) z) (FallsWithSlope K E (fn (t : Scalar) => (T t) x) t z)) :=
+  (exists_elim (y. g. exists_intro ((T (half * t)) y) (transport (r. Both (HasSlope0 K E T ((T r) x) ((T (half * t)) y)) (FallsWithSlope K E (fn (t : Scalar) => (T t) x) r ((T (half * t)) y))) (fhalf_sum t)
+      (both (slope_after_moving em complete l s c M0 i b (fhalf_of_pos t0) g) (orbit_falls_twice em complete l s c M0 i b (fhalf_of_pos t0) g)))) (smooth (half * t) (fhalf_of_pos t0) x)) ;
+Section (x : Vec E) (v : Path K E) (f : SolvesAfterStart em K complete E T l s c M w M0 d i b x v) ;
+Schema start_taken : v 0 =_E x :=
+  (sub_norm_zero (fle_with_room (fn (e : Scalar) (e0 : 0 < e) => exists_elim (h. k. fle_trans ((snd k) 0 fle_refl (fst (fst k))) (fle_of_eq (calc e = 0 + e by algebra))) ((fst f) e e0)))) ;
+Schema value_from_time (r t : Scalar) (r0 : 0 < r) (rt : r <= t) : v t =_E (T (t - r)) (v r) :=
+  (exists_elim (u. a. exists_elim (u'. k. eq_trans (eq_trans (eq_map (z. v z) (calc t = r + (t - r) by algebra)) ((snd k) (t - r) (fsub_nonneg rt) fle_refl)) (solution_is_semigroup (fsub_nonneg rt) (fst k))) a) ((snd f) r (t - r) r0 (fsub_nonneg rt))) ;
+Schema orbit_from_time (r t : Scalar) (r0 : 0 < r) (rt : r <= t) : (T t) x =_E (T (t - r)) ((T r) x) :=
+  (eq_trans (eq_map (z. (T z) x) (calc t = t - r + r by algebra)) ((snd s) (t - r) r (fsub_nonneg rt) (fst r0) x)) ;
+Schema gap_from_time (e r t : Scalar) (r0 : 0 < r) (rt : r <= t) (k : IsNear K E e (v r) x) (k' : IsNear K E e ((T r) x) x) : IsNear K E ((M * inv (d t)) * (e + e)) (v t) ((T t) x) :=
+  (near_replaced (eq_sym (value_from_time f r0 rt)) (eq_sym (orbit_from_time f r0 rt))
+    (near_through (l (t - r)) (fst (time_bound_pos em complete l s c M0 i b (fle_trans (fst r0) rt))) (one_bound em complete l s c M0 i b (fsub_nonneg rt) (less_after_loss em complete l s c M0 i b (fst r0))) (near_trans k (near_flip k')))) ;
+Schema solution_after_start (t : Scalar) (t0 : 0 <= t) : v t =_E (T t) x :=
+  (or_elim
+    (p. (fn (Q0 : 0 < M * inv (d t)) => sub_norm_zero (fle_with_room (fn (e : Scalar) (e0 : 0 < e) => (fn (e1 : 0 < inv (M * inv (d t)) * (half * e)) =>
+        exists_elim (h. k. exists_elim (h'. k'. exists_elim (r. a.
+              fle_trans (gap_from_time f (fst a) (snd (snd a)) ((snd k) r (fst (fst a)) (fst (fst (snd a)))) ((snd k') r (fst (fst a)) (snd (fst (snd a)))))
+                (fle_of_eq (eq_trans (calc (M * inv (d t)) * (inv (M * inv (d t)) * (half * e) + inv (M * inv (d t)) * (half * e)) = ((M * inv (d t)) * inv (M * inv (d t))) * (half * e + half * e) by algebra)
+                  (eq_trans (eq_map2 (y. z. y * z) (finv_right (fpos_ne_zero Q0)) (fhalf_sum e)) (calc 1 * e = 0 + e by algebra)))))
+            (time_below_three (fst k) (fst k') p)) (c x (inv (M * inv (d t)) * (half * e)) e1)) ((fst f) (inv (M * inv (d t)) * (half * e)) e1))
+      (fmul_pos (finv_pos Q0) (fhalf_of_pos e0))))) (time_bound_pos em complete l s c M0 i b t0))
+    (p. eq_trans (eq_map (z. v z) p) (eq_trans (start_taken f) (eq_trans (eq_sym ((fst s) x)) (eq_map (z. (T z) x) (eq_sym p)))))
+    (positive_or_zero em t0)) ;
+End ;
+End ;
+# ---- the same for a growing semigroup with the operator A in growing_semigroup.obt ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K)) (w : rel (ring K)) (d : (Pi (t : rel (ring K)) -> rel (ring K))) (i : IsDecay K w d)
+  (G : (Pi (x y : el (vecs E)) -> prop)) (T : TimeFamily K E) (g : IsGrowingSemigroup K E (x. y. G x y) d T) ;
+open normed_signs K ;
+Schema growing_unit_bound : (Forall (t : Scalar) (t0 : 0 <= t) -> BoundedBy K E E (T t) (1 * inv (d t))) := (fn (t : Scalar) (t0 : 0 <= t) => transport (c. BoundedBy K E E (T t) c) (calc inv (d t) = 1 * inv (d t) by algebra) ((fst (snd (snd g))) t t0)) ;
+# v is a solution of v' = -A v for t > 0 and tends to x for t -> 0.
+# Example: on R with A x = x and x = 1: v(t) = e^(-t). Counterexample: the same with v(t) = e^(-2 t).
+abbrevFm IsSolutionFrom (x : Vec E) (v : Path K E) := (SolvesAfterStart em K complete E T (fst g) (fst (snd g)) (fst (snd (snd (snd g)))) 1 w (fzero_lt_one K) d i (growing_unit_bound em K complete E w d i G T g) x v) ;
+Section (smooth : (Forall (r : Scalar) (r0 : 0 < r) (x : Vec E) -> (Exists (y : Vec E) * HasSlope0 K E T ((T r) x) y))) ;
+Schema growing_orbit_solves (x : Vec E) (v : Path K E) (o : (Forall (t : Scalar) (t0 : 0 <= t) -> v t =_E (T t) x)) : IsSolutionFrom em K complete E w d i G T g x v :=
+  (orbit_solves_after_start smooth o) ;
+Schema growing_orbit_slope (x : Vec E) (t : Scalar) (t0 : 0 < t) : (Exists (z : Vec E) * Both (HasSlope0 K E T ((T t) x) z) (FallsWithSlope K E (fn (t : Scalar) => (T t) x) t z)) :=
+  (orbit_slope_later em complete (fst g) (fst (snd g)) (fst (snd (snd (snd g)))) fzero_lt_one i (growing_unit_bound em complete i g) smooth t0) ;
+End ;
+Schema growing_only_solution (x : Vec E) (v : Path K E) (f : IsSolutionFrom em K complete E w d i G T g x v) (t : Scalar) (t0 : 0 <= t) : v t =_E (T t) x :=
+  (solution_after_start f t0) ;
+End ;

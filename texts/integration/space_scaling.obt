@@ -1,0 +1,73 @@
+# texts/integration/space_scaling.obt
+# The integral over K^n of f(c x) for a number c > 0: it is k times the integral of f, with a number k > 0 that does not depend on f.
+# (k is c^(-n); its value is not needed for quotients of two integrals.) For one variable see line_scaling.obt.
+#
+#   IsStretchedBy        f(c .) is a bump with the integral k I(f), for each bump f
+#   product_stretched    for a product of two spaces
+#   power_stretched      for K^n
+#   integral_stretched_by   the same for all integrable functions
+use "line_scaling.obt" ;
+use "power_translation.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+# For each bump f, x -> f(c x) is a bump, and its integral is k times that of f.
+# Example: the line, c = 2 and k = 1/2. Counterexample: the line, c = 2 and k = 1.
+abbrevFm IsStretchedBy (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) (c k : Scalar) :=
+  (Forall (f : NumFun K (Vec E)) (h : IsBump K E f) -> Both (IsBump K E (fn (x : Vec E) => f (c \Scaling_E x))) (I (fn (x : Vec E) => f (c \Scaling_E x)) = k * I f)) ;
+Section (c : Scalar) (c0 : 0 < c) ;
+Schema scaled_gap_size (N : Scalar) (x y : Vec E) : N * |c \Scaling_E x -_E c \Scaling_E y|_E = (N * c) * |x -_E y|_E :=
+  (eq_trans
+    (eq_map (z. N * z) (eq_trans
+      (eq_map (z. |z|_E) (eq_sym (scaled_sub c x y)))
+      (eq_trans (norm_scaled c (x -_E y)) (eq_map (z. z * |x -_E y|_E) (fabs_of_nonneg (fst c0))))))
+    (calc N * (c * |x -_E y|_E) = (N * c) * |x -_E y|_E by algebra)) ;
+Schema scaled_vector_far (R : Scalar) (x : Vec E) (h : inv c * R <= |x|_E) : R <= |c \Scaling_E x|_E :=
+  (fle_eq (stretch_back c0)
+    (eq_sym (eq_trans norm_scaled (eq_map (z. z * |x|_E) (fabs_of_nonneg (fst c0))))) (fmul_le (fst c0) h)) ;
+Schema bump_stretched (f : NumFun K (Vec E)) (p : IsBump K E f) : IsBump K E (fn (x : Vec E) => f (c \Scaling_E x)) :=
+  (exists_elim (N. a. (exists_elim (R. b. (make_bump (fmul_nonneg (fst (fst b)) (fst c0)) (fmul_nonneg (fst (finv_pos c0)) (snd (fst b)))
+      (fn (x y : Vec E) => (fle_trans (((fst (snd b)) (c \Scaling_E x)) (c \Scaling_E y)) (fle_of_eq (scaled_gap_size c0))))
+      (fn (x : Vec E) (h : inv c * R <= |x|_E) => (((snd (snd b)) (c \Scaling_E x)) (scaled_vector_far c0 h))))) a)) p) ;
+Schema integral_stretched_by (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) (w : BumpIntegral K E I) (k : Scalar) (k0 : 0 < k) (j : IsStretchedBy K E I c k) (f : NumFun K (Vec E)) (R : Scalar) (q : IntegralIs K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I f R) :
+    IntegralIs K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I (fn (x : Vec E) => f (c \Scaling_E x)) (k * R) :=
+  (pulled_with_factor K (Vec E) (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I (fn (f : NumFun K (Vec E)) => IsBump K E f) I k (fn (x : Vec E) => c \Scaling_E x) (fst k0) w j f R q) ;
+End ;
+End ;
+
+Section (K : OrderedField) (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E I) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
+  (c a b : (rel (ring K))) (c0 : flt K (rzero (ring K)) c) (i : IsStretchedBy K E I c a) (j : IsStretchedBy K F J c b) ;
+open normed_signs K ;
+let EF := (normedProduct K E F) ;
+let Both2 := (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) => iterated K (Vec E) (Vec F) I J f) ;
+let BumpE := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let inner f := (fn (x : Vec E) => J (fn (y : Vec F) => f (xyPair (Vec E) (Vec F) x y))) ;
+Schema inner_is_bump (f : NumFun K (XYPairs (Vec E) (Vec F))) (h : IsBump K (normedProduct K E F) f) : IsBump K E (inner f) := (snd ((bump_slices E T) f h)) ;
+Schema inner_stretched (f : NumFun K (XYPairs (Vec E) (Vec F))) (h : IsBump K (normedProduct K E F) f) (x : Vec E) : b * (inner f) (c \Scaling_E x) = J (fn (y : Vec F) => f (xyPair (Vec E) (Vec F) (c \Scaling_E x) (c \Scaling_F y))) :=
+  (eq_sym (snd ((j (fn (y : Vec F) => f (xyPair (Vec E) (Vec F) (c \Scaling_E x) y))) ((fst ((bump_slices E T) f h)) (c \Scaling_E x))))) ;
+Schema outer_stretched (f : NumFun K (XYPairs (Vec E) (Vec F))) (h : IsBump K (normedProduct K E F) f) : I (fn (x : Vec E) => b * (inner f) (c \Scaling_E x)) = b * (a * I (inner f)) :=
+  (eq_trans
+    (snd (simple_multiple K (Vec E) BumpE I S b (fn (x : Vec E) => (inner f) (c \Scaling_E x)) (fst ((i (inner f)) (inner_is_bump S T c0 i j h)))))
+    (eq_map (z. b * z) (snd ((i (inner f)) (inner_is_bump S T c0 i j h))))) ;
+Schema iterated_stretched (f : NumFun K (XYPairs (Vec E) (Vec F))) (h : IsBump K (normedProduct K E F) f) : Both2 (fn (p : XYPairs (Vec E) (Vec F)) => f (c \Scaling_EF p)) = (a * b) * Both2 f :=
+  (eq_trans
+    (eq_sym
+      (snd (simple_same K (Vec E) BumpE I S (fn (x : Vec E) => b * (inner f) (c \Scaling_E x)) (fst (simple_multiple K (Vec E) BumpE I S b (fn (x : Vec E) => (inner f) (c \Scaling_E x)) (fst ((i (inner f)) (inner_is_bump S T c0 i j h)))))
+        (fn (x : Vec E) => J (fn (y : Vec F) => f (xyPair (Vec E) (Vec F) (c \Scaling_E x) (c \Scaling_F y)))) (fn (x : Vec E) => inner_stretched S T c0 i j h))))
+    (eq_trans (outer_stretched S T c0 i j h) (calc b * (a * I (inner f)) = (a * b) * I (inner f) by algebra))) ;
+Schema product_stretched : IsStretchedBy K (normedProduct K E F) Both2 c (a * b) :=
+  (fn (f : NumFun K (XYPairs (Vec E) (Vec F))) (h : IsBump K (normedProduct K E F) f) => (both (bump_stretched c0 h) (iterated_stretched S T c0 i j h))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (c : (rel (ring K))) (c0 : flt K (rzero (ring K)) c) ;
+open normed_signs K ;
+let Ones n := (powerIntegral K I n) ;
+Schema point_stretched : IsStretchedBy K (zeroNormed K) (Ones zero) c 1 :=
+  (fn (f : NumFun K (Vec (zeroNormed K))) (h : IsBump K (zeroNormed K) f) => (both (bump_stretched c0 h) (eq_sym rone_left))) ;
+Schema line_stretched : IsStretchedBy K (fieldNormed K) I c (inv c) := (fn (f : NumFun K Scalar) (h : IsBump K (fieldNormed K) f) => (both (bump_scaled c0 h) (line_scaled em K complete I v c c0 f h))) ;
+Schema power_stretched (n : Nat) : (Exists (k : Scalar) * Both (0 < k) (IsStretchedBy K (normedPower K n) (Ones n) c k)) :=
+  (nat_rec (n. (Exists (k : Scalar) * Both (0 < k) (IsStretchedBy K (normedPower K n) (Ones n) c k)))
+    (exists_intro 1 (both fzero_lt_one (point_stretched em complete v c0)))
+    (n. h. (exists_elim (k. o. (exists_intro (k * inv c) (both (fmul_pos (fst o) (finv_pos c0))
+      (product_stretched (power_integral (line_integral_laws em complete v)) (line_integral_laws em complete v) c0 (snd o) (line_stretched em complete v c0))))) h)) n) ;
+End ;

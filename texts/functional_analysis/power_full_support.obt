@@ -1,0 +1,38 @@
+# texts/functional_analysis/power_full_support.obt
+# The usual integrals on the line K and on K^n have full support (full_support.obt): a bump u >= 0 with u(a) > 0 has an integral > 0.
+# So the statements about kernels with this premise (simon_criterion.obt, complex_simon_criterion.obt, point_mass_map.obt) hold there.
+# Idea for the line: u >= u(a)/2 on an interval from a to the right. For K^n: if the integral were 0, then u would be 0 outside of a null set. But u > 0 on a ball around a, and a ball is not a null set (../integration/ball_not_null.obt).
+use "full_support.obt" ;
+use "line_tails.obt" ;
+use "../integration/ball_not_null.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+Schema half_when_near (s t : Scalar) (l : |s - t| < half * t) : half * t <= s :=
+  (calc half * t = (half * t + half * t) - half * t by algebra = t - half * t by fhalf_sum <= s by fsub_exchange (calc t - s = -(s - t) by algebra <= | -(s - t)| by fle_abs <= |s - t| by fle_of_eq (fabs_neg (s - t)) <= half * t by fst l)) ;
+Schema right_side_near (a r t : Scalar) (r0 : 0 < r) (l : a <= t) (l' : t <= a + half * r) : |t - a| < r :=
+  (fle_lt_trans (fle_trans (fle_of_eq (fabs_of_nonneg (fsub_nonneg l))) (calc t - a <= a + half * r - a by fle_add_both l' fle_refl = half * r by algebra)) (fhalf_less r0)) ;
+Schema line_full_support : HasFullSupport K Line I :=
+  (fn (u : NumFun K Scalar) (b : IsBump K Line u) (u0 : (Forall (x : Scalar) -> 0 <= u x)) (a : Scalar) (p : 0 < u a) => exists_elim (r. h. exists_elim (N. k.
+      flt_le_trans (fmul_pos (fhalf_of_pos (fst h)) (fhalf_of_pos p)) (fle_trans (fle_of_eq (calc half * r * (half * u a) = (a + half * r - a) * (half * u a) by algebra))
+        (bump_total_above em complete v b (fle_add_nonneg (fst (fhalf_of_pos (fst h)))) (fn (t : Scalar) => both (u0 t) (fle_trans (fle_abs (u t)) ((snd k) t)))
+          (fn (t : Scalar) (l : a <= t) (l' : t <= a + half * r) => half_when_near em complete v ((snd h) t (right_side_near em complete v (fst h) l l'))))))
+    (bump_bounded b)) ((bump_continuous_map b) a (half * u a) (fhalf_of_pos p))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (n : Nat) ;
+open normed_signs K ;
+let E := (normedPower K n) ;
+let Bump := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let J := (powerIntegral K I n) ;
+let w := (power_integral K I (line_integral_laws em K complete I v) n) ;
+Schema nonzero_when_near (s t : Scalar) (l : |s - t| < t) : s ≠ 0 :=
+  (fn (e : s = 0) => flt_not_le l (fle_trans fle_abs (fle_of_eq (eq_trans (eq_sym (fabs_neg t)) (eq_map (z. |z|) (calc -t = 0 - t by algebra = s - t by eq_sym e)))))) ;
+Schema power_full_support (cc : CountableChoice (Pi (k : Nat) -> NumFun K (Vec E))) : HasFullSupport K E J :=
+  (fn (u : NumFun K (Vec E)) (b : Bump u) (u0 : (Forall (x : Vec E) -> 0 <= u x)) (a : Vec E) (p : 0 < u a) => or_elim
+    (l. false_elim (exists_elim (r. h. ball_not_null em K complete I v n cc (fn (x : Vec E) => u x ≠ 0) (nonneg_integral_zero em complete w cc u0
+        (transport (z. IntegralIs K (Vec E) Bump J u z) (fle_antisym l (simple_nonneg w b u0)) (integral_is_simple em complete w b)))
+        a (half * r) (fhalf_of_pos (fst h)) (fn (x : Vec E) (k : |x -_E a|_E <= half * r) => nonzero_when_near em K complete I v n (u x) (u a) ((snd h) x (fle_lt_trans k (fhalf_less (fst h)))))) ((bump_continuous_map b) a (u a) p)))
+    (l. l) (fle_or_lt (J u) 0)) ;
+End ;

@@ -1,0 +1,187 @@
+# texts/functional_analysis/transform_slopes.obt
+# The partial derivatives of an integral transform in one of several variables: across the direction of the transform they go under the integral.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): a step for Theorem 2.92 in several variables.
+#
+# How to read the names (V, U, R, i, f, foot as in line_restrictions.obt):
+#   IsLineTransform g F      F is linear on U, (F y)(s) is the integral of g(s r) y(r) over all r, |g| <= 1, and g(s r) is continuous in r
+#   lineTransform F x        the function t -> (F (R t x))(f t): the transform of x in the direction i alone
+# Proved:
+# - transform_value_bound: |(F y)(s)| <= 2 M if (1 + |r|)^2 |y(r)| <= M for all r;
+# - transform_slope_across: for a direction j with f(a j) = 0 the partial derivative of lineTransform F x is lineTransform F (d j x);
+# - transform_slope_along: the partial derivative in the direction i is t -> ((F (R t x))')(f t).
+use "line_restrictions.obt" ;
+use "fourier_inversion.obt" ;
+use "generator_resolvents.obt" ;
+
+Section (K : OrderedField) (U : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el U) -> el U)) (ev : (Pi (x : el U) -> Derivatives K)) ;
+open normed_signs K ;
+# Example: g = cos, and (F y)(s) = the integral of cos(s r) y(r).
+# Counterexample: g r = e^r, which is not bounded.
+abbrevFm IsLineTransform (g : (Pi (r : Scalar) -> Scalar)) (F : (Pi (x : el U) -> el U)) :=
+  (Both (Both (IsLinearMapOf K U m ev F) (IsTransformWith K U m ev g F))
+  (Both (Forall (r : Scalar) -> |g r| <= 1) (Forall (s u v : Scalar) -> CurveContinuous K (fieldNormed K) (fn (r : Scalar) => g (s * r)) u v))) ;
+End ;
+Section (K : OrderedField) (E : NormedSpace K) (V : (LargeType 0)) (f : (Pi (t : el (vecs E)) -> rel (ring K))) (U : AbelianGroup)
+  (eU : (Pi (x : el U) -> Derivatives K))
+  (R : (Pi (t : el (vecs E)) (x : V) -> el U)) ;
+open normed_signs K ;
+# Example: E = K^2, f (t1, t2) = t1 and F with the kernel cos: the integral of cos(t1 r) x(r, t2) over all r.
+abbrevTerm lineTransform (F : (Pi (x : el U) -> el U)) : (Pi (x : V) (t : Vec E) -> Scalar) := (fn (x : V) (t : Vec E) => ((eU (F (R t x))) zero) (f t)) ;
+End ;
+
+# ---- the bound of the integral ----
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema doubled_size_bound (x y P h : Scalar) (e : x = y) (l : |x| <= P * h + P * h) : |y| <= (P + P) * h :=
+  (transport (z. |z| <= (P + P) * h) e (fle_trans l (fle_of_eq (calc P * h + P * h = (P + P) * h by algebra)))) ;
+Schema square_base_nonneg (r x : Scalar) (r0 : 0 <= r) (x0 : 0 <= x) : 0 <= (1 + r) * ((1 + r) * x) :=
+  (fmul_nonneg (fst (one_and_more_pos r0)) (fmul_nonneg (fst (one_and_more_pos r0)) x0)) ;
+End ;
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
+  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (U : AbelianGroup) (mU : (Pi (c : rel (ring K)) (x : el U) -> el U))
+  (vU : VectorSpaceLaws K U (c. x. mU c x)) (eU : (Pi (x : el U) -> Derivatives K)) (pU : (Pi (n : Nat) -> SizeOn K U mU)) (sU : IsSchwartzLine K U mU eU pU)
+  (g : (Pi (r : rel (ring K)) -> rel (ring K))) (F : (Pi (x : el U) -> el U)) (tF : IsLineTransform K U mU eU g F) ;
+open normed_signs K ;
+open groups_signs ;
+let at1 y s := (((eU y) zero) s) ;
+Schema transform_value_bound (y : el U) (s M : Scalar) (h : (Forall (r : Scalar) -> (1 + |r|) * ((1 + |r|) * |at1 y r|) <= M)) : |at1 (F y) s| <= M + M :=
+  (line_integral_bound em complete
+    (fn (r : Scalar) => (calc (1 + |r|) * ((1 + |r|) * |g (s * r) * at1 y r|) = (1 + |r|) * ((1 + |r|) * (|g (s * r)| * |at1 y r|)) by fabs_mul
+      = |g (s * r)| * ((1 + |r|) * ((1 + |r|) * |at1 y r|)) by algebra
+      <= 1 * ((1 + |r|) * ((1 + |r|) * |at1 y r|)) by fmul_le_right (square_base_nonneg fabs_nonneg fabs_nonneg)
+        ((fst (snd tF)) (s * r)) = (1 + |r|) * ((1 + |r|) * |at1 y r|) by algebra <= M by h r))
+    (fn (u v : Scalar) => weight_times_continuous em complete cc us vU (fst sU) (snd sU) (((snd (snd tF)) s)))
+    cc us (((snd (fst tF)) y) s)) ;
+Schema transform_of_difference (x y : el U) : F (x -_U y) =_U F x -_U F y := (group_hom_sub (x. y. ((fst (fst (fst tF))) x) y) x y) ;
+Schema line_value_minus (x y : el U) (s : Scalar) : at1 (x -_U y) s = at1 x s - at1 y s := (evaluated_difference vU (fst (fst sU)) (snd sU)) ;
+Schema line_value_multiple (c : Scalar) (x : el U) (s : Scalar) : at1 (mU c x) s = c * at1 x s := (evaluated_multiple vU (fst (fst sU)) (snd sU)) ;
+Schema transform_difference_value (x y : el U) (s : Scalar) : at1 (F x) s - at1 (F y) s = at1 (F (x -_U y)) s :=
+  (calc at1 (F x) s - at1 (F y) s = at1 (F x -_U F y) s by sym line_value_minus em complete cc us vU sU tF
+    = at1 (F (x -_U y)) s by eq_map (z. at1 z s) (eq_sym (transform_of_difference em complete cc us vU sU tF x y))) ;
+Schema transform_error_value (x y z : el U) (c s : Scalar) : at1 (F x) s - at1 (F y) s - c * at1 (F z) s = at1 (F (x -_U y -_U mU c z)) s :=
+  (calc at1 (F x) s - at1 (F y) s - c * at1 (F z) s = at1 (F (x -_U y)) s - c * at1 (F z) s by transform_difference_value em complete cc us vU sU tF
+    = at1 (F (x -_U y)) s - at1 (mU c (F z)) s by sym line_value_multiple em complete cc us vU sU tF
+    = at1 (F (x -_U y)) s - at1 (F (mU c z)) s by eq_map (w. at1 w s) (eq_sym (((snd (fst (fst tF))) c) z)) at at1 (mU c (F z)) s
+    = at1 (F (x -_U y -_U mU c z)) s by transform_difference_value em complete cc us vU sU tF) ;
+End ;
+
+# ---- across the direction of the transform ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
+  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (E : NormedSpace K) (I : (LargeType 0)) (a : (Pi (i : I) -> el (vecs E))) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K (el (vecs E)) I))
+  (p : (Pi (n : Nat) -> SizeOn K V m)) (ss : IsSchwartzSpaceOn K E I a V m ev p) (d : (Pi (i : I) (x : el V) -> el V)) (dd : AreDerivativesBy K E I a V m ev d)
+  (U : AbelianGroup) (mU : (Pi (c : rel (ring K)) (x : el U) -> el U)) (vU : VectorSpaceLaws K U (c. x. mU c x)) (eU : (Pi (x : el U) -> Derivatives K))
+  (pU : (Pi (n : Nat) -> SizeOn K U mU)) (sU : IsSchwartzLine K U mU eU pU)
+  (i : I) (f : (Pi (t : el (vecs E)) -> rel (ring K))) (r : IsReadOff K E I a f) (md : IsMainDirection K E I a i f)
+  (R : (Pi (t : el (vecs E)) (x : el V) -> el U)) (lr : IsLineReading K E I a i f V ev U eU R)
+  (g : (Pi (r : rel (ring K)) -> rel (ring K))) (F : (Pi (x : el U) -> el U)) (tF : IsLineTransform K U mU eU g F) ;
+open normed_signs K ;
+open groups_signs ;
+let Line := (fieldNormed K) ;
+let move := (axisMove K E I a) ;
+let foot := (footOf K E I a i f) ;
+let at0 x t := (((ev x) (nil I)) t) ;
+let at1 y s := (((eU y) zero) s) ;
+let two := (succ (succ zero)) ;
+let L := (lineTransform K E (el V) f U eU R F) ;
+Section (j : I) (z : Id (rel (ring K)) (f (a j)) (rzero (ring K))) ;
+Schema cross_value (x : el V) (q s : Scalar) (t : Vec E) : at1 (R (move j q t) x) s = at0 x (move j q (move i s (foot t))) :=
+  (eq_trans (((lr (move j q t)) x) s) (eq_map (w. at0 x w)
+    (eq_trans (eq_map (w. move i s w) (foot_across em r md z q t))
+      (moves_exchange em r md i j s q (foot t))))) ;
+Schema crossed_far (q s : Scalar) (t : Vec E) : |s| <= |move j q (move i s (foot t))|_E :=
+  (fle_eq (eq_map (w. |w|) (eq_trans (read_across em r md z q (move i s (foot t))) (read_from_foot em r md s t)))
+    refl ((fst (snd r)) (move j q (move i s (foot t))))) ;
+Schema crossed_value_bound (x : el V) (q s : Scalar) (t : Vec E) : (1 + |s|) * ((1 + |s|) * 1) * |at0 x (move j q (move i s (foot t)))| <= (p two) x :=
+  (fle_trans (fmul_le_right fabs_nonneg (line_weight_below_space (crossed_far em complete cc us vl ss dd vU sU r md lr tF z q s t) two))
+    (space_weighted_value em vl ss two x (move j q (move i s (foot t))))) ;
+Schema base_square_large (s : Scalar) : 1 <= (1 + |s|) * ((1 + |s|) * 1) := (growing_weight_large two s) ;
+Schema regrouped_square (s x : Scalar) : (1 + |s|) * ((1 + |s|) * x) = (1 + |s|) * ((1 + |s|) * 1) * x :=
+  (calc (1 + |s|) * ((1 + |s|) * x) = (1 + |s|) * ((1 + |s|) * 1) * x by algebra) ;
+Section (x : el V) (t : el (vecs E)) ;
+let P := ((p two) (d j (d j x))) ;
+let path y s := (fn (h : Scalar) => at0 y (move j h (move i s (foot t)))) ;
+Schema second_values_small (s h : Scalar) : |at0 (d j (d j x)) (move j h (move i s (foot t)))| <= inv ((1 + |s|) * ((1 + |s|) * 1)) * P :=
+  (bound_without_factor em vl ss dd vU sU r md lr (base_square_large em complete cc us vl ss dd vU sU r md lr tF z)
+    (crossed_value_bound em complete cc us vl ss dd vU sU r md lr tF z)) ;
+Schema cross_second_order (s u v : Scalar) : (1 + |s|) * ((1 + |s|) * |at0 x (move j v (move i s (foot t))) - at0 x (move j u (move i s (foot t))) -
+  (v - u) * at0 (d j x) (move j u (move i s (foot t)))|) <= P * ((v - u) * (v - u)) :=
+  (fle_eq (eq_sym (regrouped_square em complete cc us vl ss dd vU sU r md lr tF z)) refl
+    (bound_with_factor em vl ss dd vU sU r md lr
+      (base_square_large em complete cc us vl ss dd vU sU r md lr tF z)
+        (fle_trans (second_order_error em K complete (path x s) (path (d j x) s) (path (d j (d j x)) s) (inv ((1 + |s|) * ((1 + |s|) * 1)) * P)
+        (fn (u v : Scalar) => space_slope em vl ss dd)
+        (fn (u v : Scalar) => space_slope em vl ss dd)
+        (fn (h : Scalar) => second_values_small em complete cc us vl ss dd vU sU r md lr tF z) u v)
+        (fle_of_eq (calc inv ((1 + |s|) * ((1 + |s|) * 1)) * P * ((v - u) * (v - u)) = inv ((1 + |s|) * ((1 + |s|) * 1)) *
+          (P * ((v - u) * (v - u))) by algebra))))) ;
+Schema cross_first_order (s u v : Scalar) : (1 + |s|) * ((1 + |s|) * |at0 (d j x) (move j v (move i s (foot t))) - at0 (d j x)
+  (move j u (move i s (foot t)))|) <= P * |v - u| :=
+  (fle_eq (eq_sym (regrouped_square em complete cc us vl ss dd vU sU r md lr tF z)) refl
+    (bound_with_factor em vl ss dd vU sU r md lr
+      (base_square_large em complete cc us vl ss dd vU sU r md lr tF z)
+        (fle_trans (first_moves em K complete (path x s) (path (d j x) s) (path (d j (d j x)) s) (inv ((1 + |s|) * ((1 + |s|) * 1)) * P)
+        (fn (u v : Scalar) => space_slope em vl ss dd)
+        (fn (u v : Scalar) => space_slope em vl ss dd)
+        (fn (h : Scalar) => second_values_small em complete cc us vl ss dd vU sU r md lr tF z) v u)
+        (fle_of_eq (calc inv ((1 + |s|) * ((1 + |s|) * 1)) * P * |v - u| = inv ((1 + |s|) * ((1 + |s|) * 1)) * (P * |v - u|) by algebra))))) ;
+let Ru u y := (R (move j u t) y) ;
+Schema cross_error_value (u v s : Scalar) : at1 (Ru v x -_U Ru u x -_U mU (v - u) (Ru u (d j x))) s = at0 x (move j v (move i s (foot t))) - at0 x
+  (move j u (move i s (foot t))) -
+  (v - u) * at0 (d j x) (move j u (move i s (foot t))) :=
+  (calc at1 (Ru v x -_U Ru u x -_U mU (v - u) (Ru u (d j x))) s = at1 (Ru v x -_U Ru u x) s - at1 (mU (v - u) (Ru u (d j x))) s
+      by line_value_minus em complete cc us vU sU tF
+    = at1 (Ru v x) s - at1 (Ru u x) s - at1 (mU (v - u) (Ru u (d j x))) s by line_value_minus em complete cc us vU sU tF
+    = at1 (Ru v x) s - at1 (Ru u x) s - (v - u) * at1 (Ru u (d j x)) s by line_value_multiple em complete cc us vU sU tF
+    = at0 x (move j v (move i s (foot t))) - at1 (Ru u x) s - (v - u) * at1 (Ru u (d j x)) s by cross_value em complete cc us vl ss dd vU sU r md lr tF z
+    = at0 x (move j v (move i s (foot t))) - at0 x (move j u (move i s (foot t))) - (v - u) * at1
+      (Ru u (d j x)) s by cross_value em complete cc us vl ss dd vU sU r md lr tF z
+    = at0 x (move j v (move i s (foot t))) - at0 x (move j u (move i s (foot t))) - (v - u) * at0 (d j x)
+      (move j u (move i s (foot t))) by cross_value em complete cc us vl ss dd vU sU r md lr tF z) ;
+Schema cross_error_bound (u v s : Scalar) : (1 + |s|) * ((1 + |s|) * |at1 (Ru v x -_U Ru u x -_U mU (v - u) (Ru u (d j x))) s|) <= P * ((v - u) * (v - u)) :=
+  (transport (w. (1 + |s|) * ((1 + |s|) * |w|) <= P * ((v - u) * (v - u))) (eq_sym (cross_error_value em complete cc us vl ss dd vU sU r md lr tF z x t u v s))
+    (cross_second_order em complete cc us vl ss dd vU sU r md lr tF z)) ;
+Schema cross_transform_second (u v q : Scalar) : |at1 (F (Ru v x)) q - at1 (F (Ru u x)) q - (v - u) * at1 (F (Ru u (d j x))) q| <= (P + P) *
+  ((v - u) * (v - u)) :=
+  (doubled_size_bound (eq_sym (transform_error_value em complete cc us vU sU tF))
+    (transform_value_bound em complete cc us vU sU tF q (fn (s : Scalar) => cross_error_bound em complete cc us vl ss dd vU sU r md lr tF z x t u v s))) ;
+Schema cross_transform_first (u v q : Scalar) : |at1 (F (Ru v (d j x))) q - at1 (F (Ru u (d j x))) q| <= (P + P) * |v - u| :=
+  (fle_eq (eq_map (w. |w|)
+      (eq_sym (transform_difference_value em complete cc us vU sU tF (Ru v (d j x)) (Ru u (d j x)) q)))
+    (calc P * |v - u| + P * |v - u| = (P + P) * |v - u| by algebra)
+    (transform_value_bound em complete cc us vU sU tF (fn (s : Scalar) =>
+      fle_eq (eq_map (w. (1 + |s|) * ((1 + |s|) * |w|)) (eq_sym (calc at1 (Ru v (d j x) -_U Ru u (d j x)) s = at1 (Ru v (d j x)) s - at1 (Ru u (d j x)) s
+            by line_value_minus em complete cc us vU sU tF
+          = at0 (d j x) (move j v (move i s (foot t))) - at1 (Ru u (d j x)) s by cross_value em complete cc us vl ss dd vU sU r md lr tF z
+          = at0 (d j x) (move j v (move i s (foot t))) - at0 (d j x) (move j u
+            (move i s (foot t))) by cross_value em complete cc us vl ss dd vU sU r md lr tF z))) refl
+        (cross_first_order em complete cc us vl ss dd vU sU r md lr tF z x t s u v)))) ;
+Schema cross_size_nonneg : 0 <= P + P := (fadd_nonneg (space_size_nonneg em vl ss) (space_size_nonneg em vl ss)) ;
+Schema cross_transform_same (y : el V) (h : Scalar) : at1 (F (Ru h y)) (f t) = L y (move j h t) :=
+  (eq_map (w. at1 (F (Ru h y)) w) (eq_sym (read_across em r md z h t))) ;
+Schema transform_slope_across (u v : Scalar) : IsCurvePrimitive K Line (fn (h : Scalar) => L (d j x) (move j h t)) (fn (h : Scalar) => L x (move j h t)) u v :=
+  (primitive_same_both (fn (h : Scalar) => cross_transform_same em complete cc us vl ss dd vU sU r md lr tF z x)
+    (fn (h : Scalar) => cross_transform_same em complete cc us vl ss dd vU sU r md lr tF z x)
+    (slope_from_squares K (fn (h : Scalar) => at1 (F (Ru h x)) (f t)) (fn (h : Scalar) => at1 (F (Ru h (d j x))) (f t)) (P + P)
+      (cross_size_nonneg em complete cc us vl ss dd vU sU r md lr tF z t)
+      (fn (q q' : Scalar) => cross_transform_second em complete cc us vl ss dd vU sU r md lr tF z)
+        (fn (q q' : Scalar) => cross_transform_first em complete cc us vl ss dd vU sU r md lr tF z) u v)) ;
+End ;
+End ;
+# ---- in the direction of the transform ----
+Section (D : (Pi (y : el U) -> el U)) (dU : IsDifferentiation K U mU eU D) (x : el V) (t : el (vecs E)) ;
+let LD := (lineTransform K E (el V) f U eU R (fn (y : el U) => D (F y))) ;
+Schema along_axis_value (y : (Pi (x : el U) -> el U)) (h : Scalar) : at1 (y (R t x)) (h + f t) = at1 (y (R (move i h t) x)) (f (move i h t)) :=
+  (eq_trans (eq_map (w. at1 (y (R t x)) w) (eq_trans (gcomm h (f t)) (eq_sym (read_on_axis em r md h t))))
+    (eq_map (w. at1 (y w) (f (move i h t)))
+      (line_reading_same em vl ss dd vU sU r md lr x (eq_sym (foot_on_axis em r md h t))))) ;
+Schema transform_slope_along (u v : Scalar) : IsCurvePrimitive K Line (fn (h : Scalar) => LD x (move i h t))
+  (fn (h : Scalar) => L x (move i h t)) u v :=
+  (primitive_same_both
+    (fn (h : Scalar) => eq_trans (eq_sym (((dU (F (R t x))) zero) (h + f t)))
+      (along_axis_value em complete cc us vl ss dd vU sU r md lr tF dU x t (fn (y : el U) => D (F y)) h))
+    (fn (h : Scalar) => along_axis_value em complete cc us vl ss dd vU sU r md lr tF dU)
+    (primitive_shifted K Line ((eU (F (R t x))) (succ zero)) ((eU (F (R t x))) zero) (u + f t) (v + f t) u v (f t) fle_refl fle_refl
+      (((element_chain em vU (fst sU) (snd sU) (F (R t x))) zero) (u + f t) (v + f t)))) ;
+End ;
+End ;

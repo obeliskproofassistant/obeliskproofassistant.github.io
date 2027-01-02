@@ -37,7 +37,7 @@ SKIP_DIRS = {
 }
 
 # The libraries over MKTD3 and MKTDS (tools/library_outlines.py of set_theory_prover) and the pages of their theory files.
-LIBRARIES = {"Analysis", "DifferentialGeometry", "FunctionalAnalysis", "SelectorProofs", "texts"}
+LIBRARIES = {"Analysis", "DifferentialGeometry", "FunctionalAnalysis", "SelectorProofs", "Thesis", "texts"}
 
 DIRECTIONAL_ARROW_PATTERN = re.compile(
     r"(?:"

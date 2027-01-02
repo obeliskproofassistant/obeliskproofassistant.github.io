@@ -1,0 +1,103 @@
+# texts/integration/slope_of_limits.obt
+# The limit p of functions F(k) of one real number with slopes at 0 has a slope at 0, if the steps of the difference F(k)(x) - F(k)(0) are at most |x| A / 2^k.
+# No integral and no choice is used. For the first derivatives in x of the kernel of a Schroedinger operator (#19), where F(k) cuts the integral of Duhamel at the time t/4^k.
+# HasSlopeAtZero: slope_of_power_series.obt.
+#
+#   HasNearSlope K f c e    f(x) = f(0) + x c up to |x| e, for x near 0
+# Proved:
+# - near_slopes_close: two such numbers c, c' differ by at most e + e';
+# - slope_from_near_slopes: a function with such a c for each e > 0 has a slope at 0 (the supremum of the numbers c - e), and it is within e of each c;
+# - tail_of_steps: v(N) is within 2 c / 2^N of the limit of v, if |v(k + 1) - v(k)| <= c / 2^k;
+# - slope_of_limits: the statement above; the slope of p is within 2 A / 2^k of that of F(k);
+# - slopes_within: if the changes of f and f' from 0 to x differ by at most |x| B, then their slopes differ by at most B;
+# - slope_at_most: if |f(x) - f(0)| <= |x| B for x near 0, then the slope is at most B.
+use "uniform_slopes.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Fn := (NumFun K Scalar) ;
+# f(x) is within |x| e of f(0) + x c for x near 0
+# Example: f(x) = |x|, c = 0 and e = 1. Counterexample: f(x) = |x|, c = 0 and e = 1/2.
+abbrevFm HasNearSlope (f : NumFun K Scalar) (c e : Scalar) := (Exists (r : Scalar) * Both (0 < r) (Forall (x : Scalar) (x1 : |x| <= 1) (h : |x| <= r) -> |(f x - f 0) - x * c| <= |x| * e)) ;
+Schema summands_swapped (a b : Scalar) : a + b = b + a := (calc a + b = b + a by algebra) ;
+Schema with_nothing (a : Scalar) : a + 0 = a := (calc a + 0 = a by algebra) ;
+Schema summands_regrouped (a b c : Scalar) : (a + b) + c = a + (b + c) := (calc (a + b) + c = a + (b + c) by algebra) ;
+Schema near_slopes_apart (D x c c' e e' : Scalar) (x0 : 0 < x) (h : |D - x * c| <= |x| * e) (h' : |D - x * c'| <= |x| * e') : |c - c'| <= e + e' :=
+  (size_divided x0 (fle_trans (fle_of_eq (eq_map (z. |z|) (calc x * (c - c') = (-(D - x * c)) + (D - x * c') by algebra)))
+    (fle_trans fabs_triangle (fle_trans (fle_add_both (fle_trans (fle_of_eq (fabs_neg (D - x * c))) h) h') (fle_of_eq (calc |x| * e + |x| * e' = |x| * (e + e') by algebra)))))) ;
+Schema near_slopes_close (f : Fn) (c c' e e' : Scalar) (s : HasNearSlope K f c e) (s' : HasNearSlope K f c' e') : |c - c'| <= e + e' :=
+  (exists_elim (r. h. (exists_elim (r'. h'. (exists_elim (q. k. (exists_elim (q'. k'.
+      (near_slopes_apart (fst k')
+        ((snd h) q' (slope_size_of_step (fst k') (snd (snd k'))) (slope_size_of_step (fst k') (fle_trans (fst (snd k')) (fst (snd k)))))
+        ((snd h') q' (slope_size_of_step (fst k') (snd (snd k'))) (slope_size_of_step (fst k') (fle_trans (fst (snd k')) (snd (snd k)))))))
+      (common_radius (fst k) (fzero_lt_one K)))) (common_radius (fst h) (fst h')))) s')) s) ;
+Schema slope_changed (D x c c' e e' : Scalar) (h : |D - x * c| <= |x| * e) (l : |c - c'| <= e') : |D - x * c'| <= |x| * (e + e') :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (calc D - x * c' = (D - x * c) + x * (c - c') by algebra)))
+    (fle_trans (fabs_triangle (D - x * c) (x * (c - c'))) (fle_trans (fle_add_both h (fle_trans (fle_of_eq fabs_mul) (fmul_le (fabs_nonneg x) l))) (fle_of_eq (calc |x| * e + |x| * e' = |x| * (e + e') by algebra))))) ;
+Schema moved_left (a b s : Scalar) (l : a - b <= s) : a <= s + b := (fle_eq (calc (a - b) + b = a by algebra) (refl (s + b)) (fle_add l)) ;
+Schema size_from_sides (c c' e : Scalar) (h : c - e <= c') (k : c' <= c + e) : |c - c'| <= e :=
+  (fabs_le (fle_eq (calc (c - e) + (e - c') = c - c' by algebra) (calc c' + (e - c') = e by algebra) (fle_add h)) (fle_eq (calc c' + (-c) = -(c - c') by algebra) (calc (c + e) + (-c) = e by algebra) (fle_add k))) ;
+Schema lower_end_below (f : Fn) (c c' e e' : Scalar) (s : HasNearSlope K f c e) (s' : HasNearSlope K f c' e') : c - e <= c' + e' :=
+  (fle_eq (calc c + (-e) = c - e by algebra) (calc ((e + e') + c') + (-e) = c' + e' by algebra) (fle_add (moved_left (fle_trans fle_abs (near_slopes_close s s'))))) ;
+let Lower f z := (Exists (c : Scalar) * (Exists (e : Scalar) * Both (HasNearSlope K f c e) (z = c - e))) ;
+Schema slope_from_near_slopes (complete : SupremumLaw K) (f : Fn) (h : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (c : Scalar) * HasNearSlope K f c e))) :
+    (Exists (c : Scalar) * Both (HasSlopeAtZero K f c) (Forall (c' e : Scalar) (s : HasNearSlope K f c' e) -> |c' - c| <= e)) :=
+  (exists_elim (c1. h1. (exists_elim (c. sc.
+    ((fn (near : (Forall (c' e : Scalar) (s : HasNearSlope K f c' e) -> |c' - c| <= e)) => (exists_intro c (both
+        (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (c2. h2. (exists_elim (r. k. (exists_intro r (both (fst k) (fn (x : Scalar) (x1 : |x| <= 1) (l : |x| <= r) =>
+          (transport (z. |(f x - f 0) - x * c| <= |x| * z) (fhalf_sum e) (slope_changed ((snd k) x x1 l) (near c2 (half * e) h2))))))) h2)) (h (half * e) (fhalf_of_pos e0)))) near)))
+      (fn (c' e : Scalar) (s : HasNearSlope K f c' e) => (size_from_sides ((fst sc) (c' - e) (exists_intro c' (exists_intro e (both s refl))))
+        ((snd sc) (c' + e) (fn (z : Scalar) (lz : Lower f z) => (exists_elim (a. ha. (exists_elim (b. hb. (fle_trans (fle_of_eq (snd hb)) (lower_end_below (fst hb) s))) ha)) lz)))))))
+    (complete (fn (z : Scalar) => Lower f z) (exists_intro (c1 - 1) (exists_intro c1 (exists_intro 1 (both h1 refl))))
+      (exists_intro (c1 + 1) (fn (z : Scalar) (lz : Lower f z) => (exists_elim (a. ha. (exists_elim (b. hb. (fle_trans (fle_of_eq (snd hb)) (lower_end_below (fst hb) h1))) ha)) lz)))))) (h 1 fzero_lt_one)) ;
+Schema two_shares_step (u v w c p : Scalar) (h : |v - w| <= p) (k : |w - u| + (p + p) <= c) : |v - u| + (half * p + half * p) <= c :=
+  (fle_trans (fle_eq (eq_map (z. |v - u| + z) (eq_sym (fhalf_sum p))) (summands_regrouped (|v - w|) (|w - u|) p)
+      (fle_add (fle_trans (fle_of_eq (eq_map (z. |z|) (calc v - u = (v - w) + (w - u) by algebra))) fabs_triangle)))
+    (fle_trans (fle_add (|w - u| + p) h) (fle_trans (fle_of_eq (calc p + (|w - u| + p) = |w - u| + (p + p) by algebra)) k))) ;
+Schema powered_multiplied (x A : Scalar) (k : Nat) : powered K half (x * A) k = x * powered K half A k :=
+  (nat_rec (k. powered K half (x * A) k = x * powered K half A k) refl (k. h. (eq_trans (eq_map (z. half * z) h) (calc half * (x * powered K half A k) = x * (half * powered K half A k) by algebra))) k) ;
+let halving := (both (fst (fhalf_pos K)) (fsub_pos half_is_small)) ;
+Schema steps_kept (v : (Pi (k : Nat) -> Scalar)) (c : Scalar) (h : (Forall (k : Nat) -> |v (succ k) - v k| <= powered K half c k)) (N n : Nat) :
+    |v (nadd N n) - v N| + (powered K half c (nadd N n) + powered K half c (nadd N n)) <= powered K half c N + powered K half c N :=
+  (nat_rec (n. |v (nadd N n) - v N| + (powered K half c (nadd N n) + powered K half c (nadd N n)) <= powered K half c N + powered K half c N)
+    (fle_of_eq (eq_trans (eq_map (z. z + (powered K half c N + powered K half c N)) (zero_distance (v N))) (calc 0 + (powered K half c N + powered K half c N) = powered K half c N + powered K half c N by algebra)))
+    (n. ih. (two_shares_step (h (nadd N n)) ih)) n) ;
+Schema tail_of_steps (v : (Pi (k : Nat) -> Scalar)) (a c : Scalar) (c0 : 0 <= c) (h : (Forall (k : Nat) -> |v (succ k) - v k| <= powered K half c k)) (l : TendsTo K v a) (N : Nat) :
+    |a - v N| <= powered K half c N + powered K half c N :=
+  (tends_le (tends_abs (tends_difference (tends_shift N l) (tends_constant (v N)))) (tends_constant (powered K half c N + powered K half c N))
+    (fn (n : Nat) => (fle_trans (fle_eq (with_nothing (|v (nadd N n) - v N|)) (refl (|v (nadd N n) - v N| + (powered K half c (nadd N n) + powered K half c (nadd N n))))
+      (fle_add_both (fle_refl (|v (nadd N n) - v N|)) (fadd_nonneg (powered_nonneg halving c0 (nadd N n)) (powered_nonneg halving c0 (nadd N n))))) (steps_kept h)))) ;
+Schema slope_at_most (f : Fn) (c B r : Scalar) (r0 : 0 < r) (s : HasSlopeAtZero K f c) (h : (Forall (x : Scalar) (x1 : |x| <= 1) (l : |x| <= r) -> |f x - f 0| <= |x| * B)) : |c| <= B :=
+  (fle_with_room (fn (e : Scalar) (e0 : 0 < e) => (fle_eq (eq_map (z. |z|) (calc c - 0 = c by algebra)) summands_swapped
+    (near_slopes_close K f c 0 e B (s e e0) (exists_intro r (both r0 (fn (x : Scalar) (x1 : |x| <= 1) (l : |x| <= r) =>
+      (fle_trans (fle_of_eq (eq_map (z. |z|) (calc (f x - f 0) - x * 0 = f x - f 0 by algebra))) (h x x1 l))))))))) ;
+Schema near_slope_wider (f : Fn) (c e e' : Scalar) (l : e <= e') (s : HasNearSlope K f c e) : HasNearSlope K f c e' :=
+  (exists_elim (r. h. (exists_intro r (both (fst h) (fn (x : Scalar) (x1 : |x| <= 1) (k : |x| <= r) => (fle_trans ((snd h) x x1 k) (fmul_le fabs_nonneg l)))))) s) ;
+Schema near_by_other (P0 Q c x a e : Scalar) (h : |P0 - Q| <= |x| * a) (k : |Q - x * c| <= |x| * e) : |P0 - x * c| <= |x| * (a + e) :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (calc P0 - x * c = (P0 - Q) + (Q - x * c) by algebra)))
+    (fle_trans fabs_triangle (fle_trans (fle_add_both h k) (fle_of_eq (calc |x| * a + |x| * e = |x| * (a + e) by algebra))))) ;
+Schema slopes_within (f f' : Fn) (c c' B : Scalar) (h : (Forall (x : Scalar) (x1 : |x| <= 1) -> |(f x - f 0) - (f' x - f' 0)| <= |x| * B)) (s : HasSlopeAtZero K f c) (s' : HasSlopeAtZero K f' c') : |c' - c| <= B :=
+  (fle_with_room (fn (e : Scalar) (e0 : 0 < e) => (fle_trans (near_slopes_close K f c' c (B + half * e) (half * e)
+      (exists_elim (r. k. (exists_intro r (both (fst k) (fn (x : Scalar) (x1 : |x| <= 1) (l : |x| <= r) => (near_by_other (h x x1) ((snd k) x x1 l)))))) (s' (half * e) (fhalf_of_pos e0)))
+      (s (half * e) (fhalf_of_pos e0))) (fle_of_eq (eq_trans (summands_regrouped B (half * e) (half * e)) (eq_map (z. B + z) (fhalf_sum e))))))) ;
+Section (complete : SupremumLaw K) (F : (Pi (k : Nat) -> NumFun K (rel (ring K)))) (p : NumFun K (rel (ring K))) (A : (rel (ring K))) (A0 : 0 <= A)
+  (steps : (Forall (k : Nat) (x : (rel (ring K))) (x1 : |x| <= 1) -> |((F (succ k)) x - (F (succ k)) 0) - ((F k) x - (F k) 0)| <= |x| * powered K half A k))
+  (slopes : (Forall (k : Nat) -> (Exists (c : (rel (ring K))) * HasSlopeAtZero K (F k) c))) (lim : (Forall (x : (rel (ring K))) (x1 : |x| <= 1) -> TendsTo K (fn (k : Nat) => (F k) x) (p x))) ;
+let left_ k := (powered K half A k + powered K half A k) ;
+Schema limit_differences (k : Nat) (x : Scalar) (x1 : |x| <= 1) : |(p x - p 0) - ((F k) x - (F k) 0)| <= |x| * left_ k :=
+  (fle_trans (tail_of_steps (fmul_nonneg (fabs_nonneg x) A0)
+      (fn (k : Nat) => (fle_trans (steps k x x1) (fle_of_eq (eq_sym (powered_multiplied (|x|) A k)))))
+      (tends_difference (lim x x1) (lim 0 (fle_trans (fle_of_eq fabs_zero) (fst (fzero_lt_one K))))) k)
+    (fle_of_eq (eq_trans (eq_map (z. z + z) (powered_multiplied (|x|) A k)) (calc |x| * powered K half A k + |x| * powered K half A k = |x| * left_ k by algebra)))) ;
+Schema limit_near_slope (k : Nat) (c e : Scalar) (e0 : 0 < e) (s : HasSlopeAtZero K (F k) c) : HasNearSlope K p c (left_ k + e) :=
+  (exists_elim (r. h. (exists_intro r (both (fst h) (fn (x : Scalar) (x1 : |x| <= 1) (l : |x| <= r) =>
+    (near_by_other (limit_differences complete A0 steps slopes lim x1) ((snd h) x x1 l)))))) (s e e0)) ;
+Schema some_near_slope (em : ExcludedMiddle) (e : Scalar) (e0 : 0 < e) : (Exists (c : Scalar) * HasNearSlope K p c e) :=
+  (exists_elim (k. l. (exists_elim (c. s. (exists_intro c (near_slope_wider
+      (fle_eq (refl (left_ k + half * e)) (fhalf_sum e) (fle_add_both (fle_eq refl fhalf_sum (fle_add_both l l)) (fle_refl (half * e)))) (limit_near_slope complete A0 steps slopes lim (fhalf_of_pos e0) s)))) (slopes k)))
+    (powered_small em K complete half halving A A0 (half * (half * e)) (fhalf_of_pos (fhalf_of_pos e0)))) ;
+Schema slope_of_limits (em : ExcludedMiddle) : (Exists (c : Scalar) * Both (HasSlopeAtZero K p c) (Forall (k : Nat) (c' : Scalar) (s : HasSlopeAtZero K (F k) c') -> |c' - c| <= powered K half A k + powered K half A k)) :=
+  (exists_elim (c. h. (exists_intro c (both (fst h) (fn (k : Nat) (c' : Scalar) (s : HasSlopeAtZero K (F k) c') => (fle_with_room (fn (e : Scalar) (e0 : 0 < e) => ((snd h) c' (left_ k + e) (limit_near_slope complete A0 steps slopes lim e0 s))))))))
+    (slope_from_near_slopes complete (fn (e : Scalar) (e0 : 0 < e) => (some_near_slope complete A0 steps slopes lim em e0)))) ;
+End ;
+End ;

@@ -1,0 +1,50 @@
+# texts/analysis/listed_combinations.obt
+# From a sequence b of vectors to a sequence that comes near to all finite sums of multiples of the b(j).
+#
+#   listedCombination r b k n     the n-th sum of k multiples r(m) b(j), in a walk through all choices
+#   listedVector r b n            all these sums for all k, in one sequence
+#   IsNearCombinations r b x      for each e > 0 some of these sums has a distance of at most e from x
+#   near_combinations_zero, near_combinations_plus     0 is such an x, and with x also x + c b(j) for each number c and each j, if the numbers r(m) are dense
+#   combinations_dense            if such x come near to every vector, then listedVector is a dense sequence
+use "dense_points.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) (r : (Pi (n : Nat) -> rel (ring K))) (b : (Pi (j : Nat) -> el (vecs E))) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: for k = 1 the vectors r(m) b(j). For k = 0 only 0.
+abbrevTerm listedCombination (k n : Nat) : Vec E :=
+  ((nat_rec (k. (Pi (n : Nat) -> Vec E)) (fn (n : Nat) => 0_E) (k. s. (fn (n : Nat) => s (fst (walk n)) +_E (r (fst (walk (snd (walk n))))) \Scaling_E (b (snd (walk (snd (walk n))))))) k) n) ;
+# See the head of the file.
+# Example: walk(0) = (0, 0), so the vector for n = 0 is 0.
+abbrevTerm listedVector (n : Nat) : Vec E := (listedCombination K E r b (fst (walk n)) (snd (walk n))) ;
+# See the head of the file.
+# Example: E = R^2 with the two unit vectors b(0), b(1): each x. Counterexample: b(j) = (1, 0) for all j, and x = (0, 1).
+abbrevFm IsNearCombinations (x : Vec E) := (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (k : Nat) * (Exists (n : Nat) * |x -_E listedCombination K E r b k n|_E <= e))) ;
+Schema near_combinations_zero : IsNearCombinations K E r b 0_E := (fn (e : Scalar) (e0 : 0 < e) => exists_intro zero (exists_intro zero (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|_E) (calc 0_E -_E 0_E =_E 0_E by algebra)) norm_zero)) (fst e0)))) ;
+Schema next_combination (k n m j : Nat) : (Exists (p : Nat) * listedCombination K E r b (succ k) p =_E listedCombination K E r b k n +_E (r m) \Scaling_E (b j)) :=
+  (exists_elim (q. f. exists_elim (p. g. exists_intro p
+      (transport (u. listedCombination K E r b k (fst (walk p)) +_E (r (fst (walk (snd (walk p))))) \Scaling_E (b (snd (walk (snd (walk p))))) =_E listedCombination K E r b k u +_E (r m) \Scaling_E (b j)) (fst g)
+        (transport (u. listedCombination K E r b k (fst (walk p)) +_E (r (fst (walk (snd (walk p))))) \Scaling_E (b (snd (walk (snd (walk p))))) =_E listedCombination K E r b k (fst (walk p)) +_E (r u) \Scaling_E (b j)) (fst f)
+          (transport (u. listedCombination K E r b k (fst (walk p)) +_E (r (fst (walk (snd (walk p))))) \Scaling_E (b (snd (walk (snd (walk p))))) =_E listedCombination K E r b k (fst (walk p)) +_E (r (fst (walk q))) \Scaling_E (b u)) (snd f)
+            (transport (u. listedCombination K E r b k (fst (walk p)) +_E (r (fst (walk (snd (walk p))))) \Scaling_E (b (snd (walk (snd (walk p))))) =_E listedCombination K E r b k (fst (walk p)) +_E (r (fst (walk u))) \Scaling_E (b (snd (walk u)))) (snd g) refl)))))
+    (walk_reaches_pair K n q)) (walk_reaches_pair K m j)) ;
+Schema share_of_size (T e : Scalar) (T0 : 0 <= T) (e0 : 0 < e) : Both (0 < e * inv (T + 1)) (e * inv (T + 1) * T <= e) :=
+  proof
+    have p : 0 < T + 1 by (fpos_of_nonneg (fadd_nonneg T0 (fst (fzero_lt_one K))) (fn (z : T + 1 = 0) => flt_not_le fzero_lt_one (calc 1 <= 1 + T by fle_add_nonneg T0 = T + 1 by algebra = 0 by z)))
+    show Both (0 < e * inv (T + 1)) (e * inv (T + 1) * T <= e) by (both (fmul_pos e0 (finv_pos p)) (calc e * inv (T + 1) * T <= e * inv (T + 1) * (T + 1) by fmul_le (fst (fmul_pos e0 (finv_pos p))) (fle_add_nonneg (fst (fzero_lt_one K))) = e * (inv (T + 1) * (T + 1)) by algebra = e * 1 by finv_left (fpos_ne_zero p) = e by algebra))
+  qed ;
+Schema listed_multiple_moved (c d : Scalar) (y x z : Vec E) : (x +_E c \Scaling_E y) -_E (z +_E d \Scaling_E y) =_E (x -_E z) +_E ((c - d) y) :=
+  (transport (u. (x +_E c \Scaling_E y) -_E (z +_E d \Scaling_E y) =_E (x -_E z) +_E u) (eq_sym (sub_scaled c d y)) (calc (x +_E c \Scaling_E y) -_E (z +_E d \Scaling_E y) =_E (x -_E z) +_E (c \Scaling_E y -_E d \Scaling_E y) by algebra)) ;
+Schema near_combinations_plus (dense : IsDenseSequence K (fieldNormed K) r) (x : Vec E) (h : IsNearCombinations K E r b x) (c : Scalar) (j : Nat) : IsNearCombinations K E r b (x +_E c \Scaling_E (b j)) :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_elim (k. s. exists_elim (n. l. exists_elim (m. q. exists_elim (p. f. exists_intro (succ k) (exists_intro p
+      (transport (u. |x +_E c \Scaling_E (b j) -_E u|_E <= e) (eq_sym f) (calc |x +_E c \Scaling_E (b j) -_E (listedCombination K E r b k n +_E (r m) \Scaling_E (b j))|_E
+          <= |x -_E listedCombination K E r b k n|_E + |(c - r m) (b j)|_E by (transport (u. |u|_E <= |x -_E listedCombination K E r b k n|_E + |(c - r m) (b j)|_E) (eq_sym (listed_multiple_moved r b c (r m) (b j) x (listedCombination K E r b k n))) norm_triangle)
+          <= half * e + half * e by fle_add_both l (calc |(c - r m) (b j)|_E = |c - r m| * |b j|_E by norm_scaled <= half * e * inv (|b j|_E + 1) * |b j|_E by fmul_le_right norm_nonneg q <= half * e by snd (share_of_size K E r b (|b j|_E) (half * e) norm_nonneg (fhalf_of_pos e0)))
+          = e by fhalf_sum e))))
+    (next_combination r b k n m j)) (dense c (half * e * inv (|b j|_E + 1)) (fst (share_of_size K E r b (|b j|_E) (half * e) norm_nonneg (fhalf_of_pos e0))))) s) (h (half * e) (fhalf_of_pos e0))) ;
+Schema combinations_dense (h : (Forall (x : Vec E) (e : Scalar) (e0 : 0 < e) -> (Exists (y : Vec E) * Both (IsNearCombinations K E r b y) (|x -_E y|_E <= e)))) : IsDenseSequence K E (fn (n : Nat) => listedVector K E r b n) :=
+  (fn (x : Vec E) (e : Scalar) (e0 : 0 < e) => exists_elim (y. m. exists_elim (k. s. exists_elim (n. l. exists_elim (p. f. exists_intro p
+      (transport (u. |x -_E listedCombination K E r b u (snd (walk p))|_E <= e) (eq_sym (fst f)) (transport (u. |x -_E listedCombination K E r b k u|_E <= e) (eq_sym (snd f))
+        (calc |x -_E listedCombination K E r b k n|_E = |(x -_E y) +_E (y -_E listedCombination K E r b k n)|_E by algebra <= |x -_E y|_E + |y -_E listedCombination K E r b k n|_E by norm_triangle <= half * e + half * e by fle_add_both (snd m) l = e by fhalf_sum e))))
+    (walk_reaches_pair K k n)) s) ((fst m) (half * e) (fhalf_of_pos e0))) (h x (half * e) (fhalf_of_pos e0))) ;
+End ;

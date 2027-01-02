@@ -1,0 +1,106 @@
+# texts/functional_analysis/form_from_differences.obt
+# If f has an expansion at 0 into forms c(0) + c(1) + .. , where c(n) has degree n, then the difference of order n of c(n) with the steps h_1, .., h_n is the derivative of f of order n at 0
+# in these directions: it is the limit of r^(-n) times the same difference of f with the steps r h_1, .., r h_n. So bounds of the differences of f give bounds of the derivative.
+# For Theorem frechet_analyticity_in_v, section 6.5 of the author's thesis on Schroedinger operators (#19).
+#
+#   differences_rescaled     differences of w -> q(r w)
+#   differences_of_degree    a map of degree below n has no differences of order n
+#   difference_near_form     the limit above, with a bound of the error
+#   derivative_form_bound               the bound of the derivative
+use "sharp_differences.obt" ;
+use "difference_degree.obt" ;
+use "taylor_differences.obt" ;
+use "../integration/series.obt" ;
+use "../integration/density_of_functional.obt" ;
+
+Section (K : OrderedField) (W : NormedSpace K) ;
+open normed_signs K ;
+let Fn := (Pi (w : Vec W) -> Scalar) ;
+let StepList := (Pi (k : Nat) -> Vec W) ;
+let Dn hs n q := (differencesAlong K W hs n q) ;
+# The sum of the norms of the steps hs(0), .., hs(n - 1).
+# Example: hs(k) = 1 on the line: then it is n.
+abbrevTerm stepsTotal (hs : StepList) (n : Nat) : Scalar := nat_rec (k. Scalar) 0 (k. x. x + |hs k|_W) n ;
+Schema differences_from_same (hs : StepList) (n : Nat) : (Forall (q q' : Fn) (e : (Forall (w : Vec W) -> q w = q' w)) (w : Vec W) -> (Dn hs n q) w = (Dn hs n q') w) :=
+  (nat_rec (n. (Forall (q q' : Fn) (e : (Forall (w : Vec W) -> q w = q' w)) (w : Vec W) -> (Dn hs n q) w = (Dn hs n q') w)) (fn (q q' : Fn) (e : (Forall (w : Vec W) -> q w = q' w)) (w : Vec W) => (e w))
+    (n. f. (fn (q q' : Fn) (e : (Forall (w : Vec W) -> q w = q' w)) (w : Vec W) => (f (fn (w : Vec W) => q (w +_W hs n) - q w) (fn (w : Vec W) => q' (w +_W hs n) - q' w) (fn (w : Vec W) => (eq_map2 (x. y. x - y) (e (w +_W hs n)) (e w))) w))) n) ;
+Schema differences_from_sum (hs : StepList) (n : Nat) : (Forall (q q' : Fn) (w : Vec W) -> (Dn hs n (fn (w : Vec W) => q w + q' w)) w = (Dn hs n q) w + (Dn hs n q') w) :=
+  (nat_rec (n. (Forall (q q' : Fn) (w : Vec W) -> (Dn hs n (fn (w : Vec W) => q w + q' w)) w = (Dn hs n q) w + (Dn hs n q') w)) (fn (q q' : Fn) (w : Vec W) => refl)
+    (n. f. (fn (q q' : Fn) (w : Vec W) => (eq_trans ((differences_from_same hs n) (fn (w : Vec W) => (q (w +_W hs n) + q' (w +_W hs n)) - (q w + q' w)) (fn (w : Vec W) => (q (w +_W hs n) - q w) + (q' (w +_W hs n) - q' w)) (fn (w : Vec W) => (calc (q (w +_W hs n) + q' (w +_W hs n)) - (q w + q' w) = (q (w +_W hs n) - q w) + (q' (w +_W hs n) - q' w) by algebra)) w)
+      (f (fn (w : Vec W) => q (w +_W hs n) - q w) (fn (w : Vec W) => q' (w +_W hs n) - q' w) w)))) n) ;
+Schema differences_multiplied (c : Scalar) (hs : StepList) (n : Nat) : (Forall (q : Fn) (w : Vec W) -> (Dn hs n (fn (w : Vec W) => c * q w)) w = c * (Dn hs n q) w) :=
+  (nat_rec (n. (Forall (q : Fn) (w : Vec W) -> (Dn hs n (fn (w : Vec W) => c * q w)) w = c * (Dn hs n q) w)) (fn (q : Fn) (w : Vec W) => refl)
+    (n. f. (fn (q : Fn) (w : Vec W) => (eq_trans ((differences_from_same hs n) (fn (w : Vec W) => c * q (w +_W hs n) - c * q w) (fn (w : Vec W) => c * (q (w +_W hs n) - q w)) (fn (w : Vec W) => (calc c * q (w +_W hs n) - c * q w = c * (q (w +_W hs n) - q w) by algebra)) w)
+      (f (fn (w : Vec W) => q (w +_W hs n) - q w) w)))) n) ;
+Schema differences_rescaled (r : Scalar) (hs : StepList) (n : Nat) : (Forall (q : Fn) (w : Vec W) -> (Dn (fn (k : Nat) => r \Scaling_W hs k) n q) (r \Scaling_W w) = (Dn hs n (fn (w : Vec W) => q (r \Scaling_W w))) w) :=
+  (nat_rec (n. (Forall (q : Fn) (w : Vec W) -> (Dn (fn (k : Nat) => r \Scaling_W hs k) n q) (r \Scaling_W w) = (Dn hs n (fn (w : Vec W) => q (r \Scaling_W w))) w)) (fn (q : Fn) (w : Vec W) => refl)
+    (n. f. (fn (q : Fn) (w : Vec W) => (eq_trans (f (fn (w : Vec W) => q (w +_W r \Scaling_W hs n) - q w) w)
+      ((differences_from_same hs n) (fn (w : Vec W) => q (r \Scaling_W w +_W r \Scaling_W hs n) - q (r \Scaling_W w)) (fn (w : Vec W) => q (r \Scaling_W (w +_W hs n)) - q (r \Scaling_W w)) (fn (w : Vec W) => (eq_map (y. q y - q (r \Scaling_W w)) (eq_sym (scaled_add r w (hs n))))) w)))) n) ;
+Schema differences_of_degree (hs : StepList) (n : Nat) : (Forall (q : Fn) (d : HasDegreeBelow (vecs W) (additive (ring K)) (fn (w : Vec W) => (Id Nat zero zero)) n q) (w : Vec W) -> (Dn hs n q) w = 0) :=
+  (nat_rec (n. (Forall (q : Fn) (d : HasDegreeBelow (vecs W) (additive (ring K)) (fn (w : Vec W) => (Id Nat zero zero)) n q) (w : Vec W) -> (Dn hs n q) w = 0)) (fn (q : Fn) (d : (Forall (w : Vec W) (o : (Id Nat zero zero)) -> q w = 0)) (w : Vec W) => (d w refl))
+    (n. f. (fn (q : Fn) (d : HasDegreeBelow (vecs W) (additive (ring K)) (fn (w : Vec W) => (Id Nat zero zero)) (succ n) q) (w : Vec W) => (f (fn (w : Vec W) => q (w +_W hs n) - q w) (d (hs n) refl) w))) n) ;
+Schema steps_total_nonneg (hs : StepList) (n : Nat) : 0 <= stepsTotal K W hs n := (nat_rec (n. 0 <= stepsTotal K W hs n) (fle_refl 0) (n. f. (fadd_nonneg f (norm_nonneg (hs n)))) n) ;
+Schema steps_total_scaled (r : Scalar) (r0 : 0 <= r) (hs : StepList) (n : Nat) : stepsTotal K W (fn (k : Nat) => r \Scaling_W hs k) n = r * stepsTotal K W hs n :=
+  (nat_rec (n. stepsTotal K W (fn (k : Nat) => r \Scaling_W hs k) n = r * stepsTotal K W hs n) (calc 0 = r * 0 by algebra)
+    (n. f. (eq_trans (eq_map2 (x. y. x + y) f (eq_trans (norm_scaled r (hs n)) (eq_map (y. y * |hs n|_W) (fabs_of_nonneg r0)))) (calc r * stepsTotal K W hs n + r * |hs n|_W = r * (stepsTotal K W hs n + |hs n|_W) by algebra))) n) ;
+Schema differences_from_small (hs : StepList) (n : Nat) : (Forall (q : Fn) (R b : Scalar) (small : (Forall (w : Vec W) (l : |w|_W <= R + stepsTotal K W hs n) -> |q w| <= b)) (w : Vec W) (l : |w|_W <= R) -> |(Dn hs n q) w| <= powered K (1 + 1) 1 n * b) :=
+  (nat_rec (n. (Forall (q : Fn) (R b : Scalar) (small : (Forall (w : Vec W) (l : |w|_W <= R + stepsTotal K W hs n) -> |q w| <= b)) (w : Vec W) (l : |w|_W <= R) -> |(Dn hs n q) w| <= powered K (1 + 1) 1 n * b))
+    (fn (q : Fn) (R b : Scalar) (small : (Forall (w : Vec W) (l : |w|_W <= R + 0) -> |q w| <= b)) (w : Vec W) (l : |w|_W <= R) => (fle_trans (small w (fle_trans l (fle_of_eq (calc R = R + 0 by algebra)))) (fle_of_eq (calc b = 1 * b by algebra))))
+    (n. f. (fn (q : Fn) (R b : Scalar) (small : (Forall (w : Vec W) (l : |w|_W <= R + (stepsTotal K W hs n + |hs n|_W)) -> |q w| <= b)) (w : Vec W) (l : |w|_W <= R) =>
+      (fle_trans (f (fn (w : Vec W) => q (w +_W hs n) - q w) R (b + b) (fn (w : Vec W) (l : |w|_W <= R + stepsTotal K W hs n) => (fle_trans fabs_triangle (fle_add_both
+          (small (w +_W hs n) (fle_trans (norm_triangle w (hs n)) (fle_trans (fle_add_both l (fle_refl (|hs n|_W))) (fle_of_eq (calc (R + stepsTotal K W hs n) + |hs n|_W = R + (stepsTotal K W hs n + |hs n|_W) by algebra)))))
+          (fle_trans (fle_of_eq (fabs_neg (q w))) (small w (fle_trans l (fle_trans (fle_add_nonneg (R + stepsTotal K W hs n) (norm_nonneg (hs n))) (fle_of_eq (calc (R + stepsTotal K W hs n) + |hs n|_W = R + (stepsTotal K W hs n + |hs n|_W) by algebra)))))))) ) w l)
+        (fle_of_eq (calc powered K (1 + 1) 1 n * (b + b) = (1 + 1) * powered K (1 + 1) 1 n * b by algebra))))) n) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema power_of_scaled (r x b : Scalar) (n : Nat) : powered K (r * x) b n = powered K r 1 n * powered K x b n :=
+  (nat_rec (n. powered K (r * x) b n = powered K r 1 n * powered K x b n) (calc b = 1 * b by algebra) (n. f. (eq_trans (eq_map (y. r * x * y) f) (calc r * x * (powered K r 1 n * powered K x b n) = r * powered K r 1 n * (x * powered K x b n) by algebra))) n) ;
+Schema power_of_positive (r : Scalar) (r0 : 0 < r) (n : Nat) : 0 < powered K r 1 n := (nat_rec (n. 0 < powered K r 1 n) fzero_lt_one (n. f. (fmul_pos r0 f)) n) ;
+Schema power_factor_removed (p x y : Scalar) (p0 : 0 < p) (l : p * x <= p * y) : x <= y :=
+  (calc x = 1 * x by algebra = inv p * p * x by sym finv_left (fpos_ne_zero p0) = inv p * (p * x) by algebra <= inv p * (p * y) by (fmul_le (fst (finv_pos p0)) l) = inv p * p * y by algebra = 1 * y by finv_left (fpos_ne_zero p0) = y by algebra) ;
+Schema form_below_numbers (p x q y v : Scalar) (p0 : 0 < p) (l : |q - p * x| <= p * y) (k : |q| <= p * v) : |x| <= y + v :=
+  (power_factor_removed p0 (fle_trans (fle_of_eq (eq_sym (eq_trans fabs_mul (eq_map (u. u * |x|) (fabs_of_nonneg (fst p0))))))
+    (fle_trans (fle_of_eq (eq_map (u. |u|) (calc p * x = -(q - p * x) + q by algebra))) (fle_trans (fabs_triangle (-(q - p * x)) q) (fle_trans (fle_add_both (fle_trans (fle_of_eq (fabs_neg (q - p * x))) l) k) (fle_of_eq (calc p * y + p * v = p * (y + v) by algebra))))))) ;
+End ;
+
+Section (K : OrderedField) (W : NormedSpace K) (f : (Pi (w : (el (vecs W))) -> (rel (ring K)))) (c : (Pi (m : Nat) (w : (el (vecs W))) -> (rel (ring K)))) (b : (Pi (n : Nat) -> (rel (ring K)))) ;
+open normed_signs K ;
+let Everywhere := (fn (w : Vec W) => (Id Nat zero zero)) ;
+# c(0) + c(1) + .. is an expansion of f at 0 into forms c(m) of degree m, with the errors b(n) |w|^n.
+# Example: f the exponential function on the line, c(m)(w) = w^m / m!. Counterexample: f(w) = |w| on the line.
+abbrevFm IsFormExpansion := Both (Forall (m : Nat) -> HasDegreeBelow (vecs W) (additive (ring K)) Everywhere (succ m) (c m)) (Both (Forall (m : Nat) (r : Scalar) (w : Vec W) -> (c m) (r \Scaling_W w) = powered K r 1 m * (c m) w) (Forall (n : Nat) (w : Vec W) (l : |w|_W <= 1) -> |f w - psum K (fn (m : Nat) => (c m) w) n| <= powered K (|w|_W) (b n) n)) ;
+Section (em : ExcludedMiddle) (complete : SupremumLaw K) (i : IsFormExpansion K W f c b) ;
+let partSum n := (fn (w : Vec W) => psum K (fn (m : Nat) => (c m) w) n) ;
+Schema part_sum_degree (n : Nat) : HasDegreeBelow (vecs W) (additive (ring K)) Everywhere n (partSum n) :=
+  (nat_rec (n. HasDegreeBelow (vecs W) (additive (ring K)) Everywhere n (partSum n)) (fn (w : Vec W) (o : (Id Nat zero zero)) => refl)
+    (n. j. ((degree_sum (vecs W) (additive (ring K)) Everywhere (fn (w h : Vec W) (o o' : (Id Nat zero zero)) => refl) (succ n)) (partSum n) (c n) ((degree_larger (vecs W) (additive (ring K)) Everywhere (fn (w h : Vec W) (o o' : (Id Nat zero zero)) => refl) n) (partSum n) j) ((fst i) n))) n) ;
+Section (hs : (Pi (k : Nat) -> (el (vecs W)))) (n : Nat) (b0 : (fle K (rzero (ring K)) (b (succ n)))) ;
+let total := (stepsTotal K W hs n) ;
+let formValue := ((differencesAlong K W hs n (c n)) 0_W) ;
+let steps r := (fn (k : Nat) => r \Scaling_W hs k) ;
+let Dr r q := ((differencesAlong K W (steps r) n q) 0_W) ;
+let errorSize := (powered K (1 + 1) 1 n * powered K total (b (succ n)) (succ n)) ;
+let restOf := (fn (w : Vec W) => f w - (partSum n w + (c n) w)) ;
+Schema form_rescaled (r : Scalar) : Dr r (c n) = powered K r 1 n * formValue :=
+  (eq_trans (eq_map (y. (differencesAlong K W (steps r) n (c n)) y) (eq_sym (scaled_zero W r)))
+    (eq_trans ((differences_rescaled r hs n) (c n) 0_W) (eq_trans ((differences_from_same hs n) (fn (w : Vec W) => (c n) (r \Scaling_W w)) (fn (w : Vec W) => powered K r 1 n * (c n) w) (fn (w : Vec W) => ((fst (snd i)) n r w)) 0_W) ((differences_multiplied (powered K r 1 n) hs n) (c n) 0_W)))) ;
+Schema expansion_split (r : Scalar) : Dr r f = Dr r (partSum n) + Dr r (c n) + Dr r restOf :=
+  (eq_trans ((differences_from_same (steps r) n) f (fn (w : Vec W) => (partSum n w + (c n) w) + restOf w) (fn (w : Vec W) => (calc f w = (partSum n w + (c n) w) + (f w - (partSum n w + (c n) w)) by algebra)) 0_W)
+    (eq_trans ((differences_from_sum (steps r) n) (fn (w : Vec W) => partSum n w + (c n) w) restOf 0_W) (eq_map (y. y + Dr r restOf) ((differences_from_sum (steps r) n) (partSum n) (c n) 0_W)))) ;
+Schema expansion_rest_within (r : Scalar) (r0 : 0 <= r) (l : r * total <= 1) (w : Vec W) (k : |w|_W <= 0 + stepsTotal K W (steps r) n) : |restOf w| <= powered K (r * total) (b (succ n)) (succ n) :=
+  (fle_trans ((snd (snd i)) (succ n) w (fle_trans k (fle_trans (fle_of_eq (eq_trans (calc 0 + stepsTotal K W (steps r) n = stepsTotal K W (steps r) n by algebra) (steps_total_scaled r0))) l)))
+    (powered_base_larger em complete (norm_nonneg w) (fle_trans k (fle_of_eq (eq_trans (calc 0 + stepsTotal K W (steps r) n = stepsTotal K W (steps r) n by algebra) (steps_total_scaled r0)))) b0 (succ n))) ;
+Schema rest_differences (r : Scalar) (r0 : 0 <= r) (l : r * total <= 1) : |Dr r restOf| <= powered K r 1 n * (r * errorSize) :=
+  (fle_trans ((differences_from_small (steps r) n) restOf 0 (powered K (r * total) (b (succ n)) (succ n)) (fn (w : Vec W) (k : |w|_W <= 0 + stepsTotal K W (steps r) n) => (expansion_rest_within em complete i b0 r0 l k)) 0_W (fle_of_eq (norm_zero W)))
+    (fle_of_eq (eq_trans (eq_map (y. powered K (1 + 1) 1 n * y) (power_of_scaled r total (b (succ n)) (succ n))) (calc powered K (1 + 1) 1 n * (r * powered K r 1 n * powered K total (b (succ n)) (succ n)) = powered K r 1 n * (r * (powered K (1 + 1) 1 n * powered K total (b (succ n)) (succ n))) by algebra)))) ;
+Schema difference_near_form (r : Scalar) (r0 : 0 <= r) (l : r * total <= 1) : |Dr r f - powered K r 1 n * formValue| <= powered K r 1 n * (r * errorSize) :=
+  (fle_trans (fle_of_eq (eq_map (y. |y|) (eq_trans (eq_map (y. y - powered K r 1 n * formValue) (eq_trans (expansion_split em complete i hs b0 r) (eq_map2 (x. y. x + y + Dr r restOf) ((differences_of_degree (steps r) n) (partSum n) (part_sum_degree em complete i) 0_W) (form_rescaled em complete i hs b0 r))))
+      (calc 0 + powered K r 1 n * formValue + Dr r restOf - powered K r 1 n * formValue = Dr r restOf by algebra)))) (rest_differences em complete i b0 r0 l)) ;
+Schema derivative_form_bound (rr Bk : (Pi (k : Nat) -> Scalar)) (B : Scalar) (pos : (Forall (k : Nat) -> 0 < rr k)) (short : (Forall (k : Nat) -> rr k * total <= 1)) (down : TendsTo K rr 0) (lim : TendsTo K Bk B) (le : (Forall (k : Nat) -> |Dr (rr k) f| <= powered K (rr k) 1 n * Bk k)) : |formValue| <= B :=
+  (fle_trans (tends_le (tends_constant (|formValue|)) (tends_sum (tends_times_constant em complete errorSize down) lim) (fn (k : Nat) => (form_below_numbers (power_of_positive (pos k)) (difference_near_form em complete i b0 (fst (pos k)) (short k)) (le k))))
+    (fle_of_eq (calc 0 * errorSize + B = B by algebra))) ;
+End ;
+End ;
+End ;

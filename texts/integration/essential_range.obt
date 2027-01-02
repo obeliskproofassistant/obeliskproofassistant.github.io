@@ -1,0 +1,159 @@
+# texts/integration/essential_range.obt
+# The essential range of a complex function W: almost every value of W lies in it, and W is real almost everywhere exactly if the essential range is real.
+# So the multiplication by W on L^2 is self-adjoint if and only if its essential range, which is its spectrum, is real.
+# From chapter 1 of the author's thesis on Schroedinger operators (#19), theorem "Spectrum of a multiplication operator".
+#
+#   almost_every_value_essential   the first statement, for the pair (a, b) of the real and the imaginary part
+#   real_essential_range           the second one
+#   selfadjoint_by_range           the third one
+#   power_selfadjoint_by_range     the third one for L^2(K^n)
+#
+# Idea of the first: if (a(x), b(x)) is not essential, then x is in one of countably many null sets {y : |s - a(y)| <= r and |t - b(y)| <= r}, for numbers s and t of a dense sequence and r = 1/(n + 1).
+use "l2_complex_bound.obt" ;
+use "power_complex_multiplier.obt" ;
+use "../analysis/dense_points.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema two_step_gap (s u v e : Scalar) (h : |s - u| <= half * (half * e)) (k : |s - v| <= half * (half * e)) : |u - v| <= half * e :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (calc u - v = (s - v) + (-(s - u)) by algebra))) (fle_trans (fabs_triangle (s - v) (-(s - u))) (fle_trans (fle_add_both k (fle_trans (fle_of_eq fabs_neg) h)) (fle_of_eq (fhalf_sum K (half * e)))))) ;
+Schema square_below_half (u e : Scalar) (h : |u| <= half * e) : u * u <= (half * e) * (half * e) := (fle_trans (fle_of_eq (eq_sym (fabs_square u))) (fmul_le_both (fabs_nonneg u) h (fabs_nonneg u) h)) ;
+Schema half_squares_below (e : Scalar) (e0 : 0 < e) : (half * e) * (half * e) + (half * e) * (half * e) < e * e :=
+  (flt_eq refl (eq_trans (calc ((half * e) * (half * e) + (half * e) * (half * e)) + ((half * e) * (half * e) + (half * e) * (half * e)) = (half * e + half * e) * (half * e + half * e) by algebra)
+      (eq_trans (eq_map (z. z * (half * e + half * e)) (fhalf_sum e)) (eq_map (z. e * z) (fhalf_sum e))))
+    (half_below_twice (fadd_pos_right (fst (fmul_pos (fmul_pos (fhalf_pos K) e0) (fmul_pos (fhalf_pos K) e0))) (fmul_pos (fmul_pos (fhalf_pos K) e0) (fmul_pos (fhalf_pos K) e0))))) ;
+Schema gap_square_from_halves (u v e : Scalar) (e0 : 0 < e) (h : |u| <= half * e) (k : |v| <= half * e) : u * u + v * v < e * e :=
+  (fle_lt_trans (fle_add_both (square_below_half h) (square_below_half k)) (half_squares_below e0)) ;
+Schema own_negative_is_zero (t : Scalar) (h : -t = t) : t = 0 :=
+  (eq_trans (eq_sym fhalf_sum) (eq_trans (calc half * t + half * t = half * (t + t) by algebra) (eq_trans (eq_map (z. half * (z + t)) (eq_sym h)) (calc half * (-t + t) = 0 by algebra)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (a b : NumFun K X) ;
+open normed_signs K ;
+let Null T := (IsNull K X L I T) ;
+let DiscAt c d e := (fn (y : X) => (c - a y) * (c - a y) + (d - b y) * (d - b y) < e * e) ;
+# c + i d is in the essential range of a + i b.
+# Example: a = 1, b = 0, c = 1 and d = 0. Counterexample: the same with c = 2.
+abbrevFm IsEssentialPair (c d : Scalar) := (Forall (e : Scalar) (e0 : 0 < e) -> Not (Null (DiscAt c d e))) ;
+let Box s t r := (fn (y : X) => Both (|s - a y| <= r) (|t - b y| <= r)) ;
+# a(y) and b(y) are at most 1/(n + 1) away from the numbers i and j of the dense sequence.
+# Example: a = 0, b = 0 and i = j, where the number i is 0. Counterexample: a = 2, where the number i is 0.
+abbrevFm IsNearListed (i j n : Nat) (y : X) := (Both (|listedNumber K i - a y| <= freciprocal K n) (|listedNumber K j - b y| <= freciprocal K n)) ;
+let listed := (fn (i j n : Nat) (y : X) => IsNearListed em K complete X L I w cc a b i j n y) ;
+let Bad i j n := (fn (x : X) => Both (Null (listed i j n)) (listed i j n x)) ;
+let SomeBad := (fn (x : X) => (Exists (i : Nat) * (Exists (j : Nat) * (Exists (n : Nat) * (Bad i j n) x)))) ;
+Schema bad_box_null (T : (Pi (x : X) -> prop)) : Null (fn (x : X) => Both (Null T) (T x)) :=
+  (or_elim (h. null_subset h (fn (x : X) (o : Both (Null T) (T x)) => snd o)) (h. null_subset (null_empty w) (fn (x : X) (o : Both (Null T) (T x)) => h (fst o))) (em (Null T))) ;
+Schema triple_union_null (T : (Pi (i j n : Nat) (x : X) -> prop)) (h : (Forall (i j n : Nat) -> Null (T i j n))) : Null (fn (x : X) => (Exists (i : Nat) * (Exists (j : Nat) * (Exists (n : Nat) * T i j n x)))) :=
+  (null_union em K complete X L I w cc (fn (i : Nat) (x : X) => (Exists (j : Nat) * (Exists (n : Nat) * T i j n x))) (fn (i : Nat) =>
+    null_union em K complete X L I w cc (fn (j : Nat) (x : X) => (Exists (n : Nat) * T i j n x)) (fn (j : Nat) => null_union em complete w cc (fn (n : Nat) => h i j n)))) ;
+Schema bad_sets_null (D : (Pi (i j n : Nat) (x : X) -> prop)) : Null (fn (x : X) => (Exists (i : Nat) * (Exists (j : Nat) * (Exists (n : Nat) * Both (Null (D i j n)) (D i j n x))))) :=
+  (triple_union_null em K complete X L I w cc a b (fn (i j n : Nat) (x : X) => Both (Null (D i j n)) (D i j n x)) (fn (i j n : Nat) => bad_box_null em complete w cc a b)) ;
+Schema box_in_disc (s t r e : Scalar) (e0 : 0 < e) (l : r <= half * (half * e)) (x y : X) (h : (Box s t r) x) (k : (Box s t r) y) : (DiscAt (a x) (b x) e) y :=
+  (gap_square_from_halves e0 (two_step_gap (fle_trans (fst h) l) (fle_trans (fst k) l)) (two_step_gap (fle_trans (snd h) l) (fle_trans (snd k) l))) ;
+Schema dense_number (c : Scalar) (n : Nat) : (Exists (i : Nat) * |listedNumber K i - c| <= freciprocal K n) :=
+  (exists_elim (i. h. exists_intro i (fle_trans (fle_of_eq (norm_sub_flip K (fieldNormed K) (listedNumber K i) c)) h)) ((listed_dense em complete) c (freciprocal K n) (freciprocal_pos K n))) ;
+Schema bad_from_disc (x : X) (e : Scalar) (e0 : 0 < e) (o : Null (DiscAt (a x) (b x) e)) : SomeBad x :=
+  (exists_elim (N. h. exists_elim (i. s. exists_elim (j. t. exists_intro i (exists_intro j (exists_intro (nadd N zero)
+        (both (null_subset o (fn (y : X) (k : listed i j (nadd N zero) y) => box_in_disc em complete w cc e0 (h zero) (both s t) k)) (both s t)))))
+      (dense_number em complete w cc a b (b x) (nadd N zero))) (dense_number em complete w cc a b (a x) (nadd N zero)))
+    (freciprocals_vanish em K complete (half * (half * e)) (fmul_pos fhalf_pos (fmul_pos fhalf_pos e0)))) ;
+Schema disc_from_no_pair (c d : Scalar) (n : Not (IsEssentialPair em K complete X L I w cc a b c d)) : (Exists (e : Scalar) * Both (0 < e) (Null (DiscAt c d e))) :=
+  (by_contradiction em (o. n (fn (e : Scalar) (e0 : 0 < e) (h : Null (DiscAt c d e)) => o (exists_intro e (both e0 h))))) ;
+Schema almost_every_value_essential : Null (fn (x : X) => Not (IsEssentialPair em K complete X L I w cc a b (a x) (b x))) :=
+  (null_subset (bad_sets_null em complete w cc a b listed) (fn (x : X) (n : Not (IsEssentialPair em K complete X L I w cc a b (a x) (b x))) =>
+    exists_elim (e. h. bad_from_disc em complete w cc (fst h) (snd h)) (disc_from_no_pair n))) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) ;
+open l2_signs Z X L I rpart ipart ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+Section (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X))))
+  (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z)))))
+  (pr : (SimpleProducts (cf_reals Z) X L)) (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup)
+  (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z))))
+  (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop))
+  (s : (IsL2Space Z X L I rpart ipart G m B Q R)) ;
+let Vec := (el G) ;
+let Mul V := (mulReal Z X V) ;
+let MulC W := (mulComplex Z X W) ;
+let Meas f := (IsMeasurable K X L I f) ;
+let Parts f := (HasMeasurableParts em Z complete X L I w rpart ipart join p f) ;
+let Size W := (partsSize em Z complete X L I w rpart ipart join p W) ;
+
+let Graph W := (ComplexGraph em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W) ;
+Section (W : Fun) ;
+let real := (fn (x : X) => rpart (W x)) ;
+let imag := (fn (x : X) => ipart (W x)) ;
+Schema gap_square_by_parts (c z : Complex) : (sqabs (c -_Z z)) = (rpart c + (-(rpart z))) * (rpart c + (-(rpart z))) + (ipart c + (-(ipart z))) * (ipart c + (-(ipart z))) :=
+  (eq_trans (square_by_parts p) (eq_trans (eq_map (y. y * y + ipart (c -_Z z) * ipart (c -_Z z)) (eq_trans (sum_real_part p c (-_Z z)) (eq_map (y. rpart c + y) (neg_real_part p z))))
+    (eq_map (y. (rpart c + (-(rpart z))) * (rpart c + (-(rpart z))) + y * y) (eq_trans (sum_imag_part p c (-_Z z)) (eq_map (y. ipart c + y) (neg_imag_part p z)))))) ;
+Schema essential_from_pair (c : Complex) (h : IsEssentialPair em K complete X L I w cc real imag (rpart c) (ipart c)) : EssentialNumber em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W c :=
+  (fn (e : Scalar) (e0 : 0 < e) (n : IsNull K X L I (fn (x : X) => (sqabs (c -_Z (W x))) < e * e)) => h e e0 (null_subset n (fn (x : X) (k : (rpart c + (-(real x))) * (rpart c + (-(real x))) + (ipart c + (-(imag x))) * (ipart c + (-(imag x))) < e * e) =>
+    flt_eq (eq_sym (gap_square_by_parts em complete w p cc un uc pr l s W)) refl k))) ;
+Schema real_by_imag (z : Complex) (h : (ipart z) = 0) : (conj z) =_Z z :=
+  (parts_equal p (conj_real_part p z) (eq_trans (conj_imag_part p z) (eq_trans (eq_map (y. -y) h) (eq_trans (calc -0 = 0 by algebra) (eq_sym h))))) ;
+Schema imag_of_real (z : Complex) (h : (conj z) =_Z z) : (ipart z) = 0 := (own_negative_is_zero (eq_trans (eq_sym (conj_imag_part p z)) (eq_map (y. ipart y) h))) ;
+Schema real_if_range_real (r : (Forall (c : Complex) (k : EssentialNumber em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W c) -> (conj c) =_Z c)) : ((Same (fn (x : X) => (conj (W x)))) W) :=
+  (null_subset (almost_every_value_essential em complete w cc real imag) (fn (x : X) (n : Not ((conj (W x)) =_Z (W x))) (h : IsEssentialPair em K complete X L I w cc real imag (real x) (imag x)) =>
+    n (r (W x) (essential_from_pair h)))) ;
+Schema far_from_reals (c z : Complex) (h : (conj z) =_Z z) : |ipart c| * |ipart c| <= (sqabs (c -_Z z)) :=
+  (fle_trans (fle_of_eq (eq_trans (fabs_square (ipart c)) (eq_trans (calc ipart c * ipart c = (ipart c + (-0)) * (ipart c + (-0)) by algebra) (eq_map (y. (ipart c + (-y)) * (ipart c + (-y))) (eq_sym (imag_of_real em complete w p cc un uc pr l s W h))))))
+    (fle_trans (fle_add_nonneg ((ipart c + (-(ipart z))) * (ipart c + (-(ipart z)))) (fsquare_nonneg (rpart c + (-(rpart z))))) (fle_of_eq (eq_trans (calc (ipart c + (-(ipart z))) * (ipart c + (-(ipart z))) + (rpart c + (-(rpart z))) * (rpart c + (-(rpart z))) = (rpart c + (-(rpart z))) * (rpart c + (-(rpart z))) + (ipart c + (-(ipart z))) * (ipart c + (-(ipart z))) by algebra)
+      (eq_sym (gap_square_by_parts em complete w p cc un uc pr l s W)))))) ;
+Schema range_real_if_real (e : ((Same (fn (x : X) => (conj (W x)))) W)) (c : Complex) (k : EssentialNumber em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W c) : (conj c) =_Z c :=
+  (real_by_imag em complete w p cc un uc pr l s W (by_contradiction em (n. k (|ipart c|) (fabs_pos n) (null_subset e (fn (x : X) (g : (sqabs (c -_Z (W x))) < |ipart c| * |ipart c|) (h : (conj (W x)) =_Z (W x)) =>
+    flt_not_le g (far_from_reals em complete w p cc un uc pr l s W h)))))) ;
+# W is real almost everywhere exactly if each number of the essential range is real
+Schema real_essential_range : Both (Forall (r : (Forall (c : Complex) (k : EssentialNumber em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W c) -> (conj c) =_Z c)) -> ((Same (fn (x : X) => (conj (W x)))) W)) (Forall (e : ((Same (fn (x : X) => (conj (W x)))) W)) (c : Complex) (k : EssentialNumber em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W c) -> (conj c) =_Z c) :=
+  (both (fn (r : (Forall (c : Complex) (k : EssentialNumber em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W c) -> (conj c) =_Z c)) => real_if_range_real r) (fn (e : ((Same (fn (x : X) => (conj (W x)))) W)) (c : Complex) (k : EssentialNumber em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W c) => range_real_if_real e k)) ;
+# ---- the multiplication by W ----
+Section (co : (Forall (c : (rel (ring (cf_reals Z)))) -> (IsMeasurable (cf_reals Z) X L I (fn (x : X) => c)))) (q : (SpaceLaws Z G m B Q)) (mW : (Parts W)) (seen : (SeenBySquares em Z complete X L I w rpart ipart join p)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+Schema selfadjoint_by_range : Both (Forall (a : (SelfAdjointGraph Space (Graph W))) (c : Complex) (k : EssentialNumber em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W c) -> (conj c) =_Z c) (Forall (r : (Forall (c : Complex) (k : EssentialNumber em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W c) -> (conj c) =_Z c)) -> (SelfAdjointGraph Space (Graph W))) :=
+  (both (fn (a : (SelfAdjointGraph Space (Graph W))) (c : Complex) (k : EssentialNumber em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W c) => range_real_if_real ((fst (complex_selfadjoint_exact cc un uc pr l s co q mW seen)) a) k)
+    (fn (r : (Forall (c : Complex) (k : EssentialNumber em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W c) -> (conj c) =_Z c)) => (snd (complex_selfadjoint_exact cc un uc pr l s co q mW seen)) (real_if_range_real r))) ;
+End ;
+End ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (I : (Pi (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) -> (rel (ring (cf_reals Z)))))
+  (v : (GivesLineValues (cf_reals Z) I)) (n : Nat) ;
+let K := (cf_reals Z) ;
+let Real := (rel (ring K)) ;
+let Number := (rel (cf_ring Z)) ;
+let Space := (normedPower K n) ;
+open power_signs K I n ;
+Section (cc : (CountableChoice (Pi (n' : Nat) -> (NumFun K Points)))) (un : (UniqueChoice Nat (rel (ring K))))
+  (uc : (UniqueChoice Points (rel (ring K)))) ;
+let PowerSimple := (power_simple_integral em Z complete rpart ipart join p I v n) ;
+let Laws := (power_l2_laws em Z complete rpart ipart join p I v n cc un uc) ;
+let Products := (bump_products K (normedPower K n)) ;
+
+
+# G with m, B, Q is the space L^2(K^n), and R f v says that v is the class of f.
+Section (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z))))
+  (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z Points)) (v : (el G)) -> prop))
+  (s : (IsL2Space Z Points Simple Power rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q)) (W : (ComplexFun Z Points))
+  (mW : (HasMeasurableParts em Z complete Points Simple Power PowerSimple rpart ipart join p W)) ;
+let L2 := (mkInnerProductSpace Z G m B Q q) ;
+let A := (ComplexGraph em Z complete Points Simple Power PowerSimple rpart ipart join p cc un uc Products Laws G m B Q R s W) ;
+let Conjugate := (ComplexGraph em Z complete Points Simple Power PowerSimple rpart ipart join p cc un uc Products Laws G m B Q R s (fn (x : Points) => ((cf_conj Z) (W x)))) ;
+let Constants := (fn (c : Real) => (power_constant_measurable em Z complete rpart ipart join p I v n cc un uc c)) ;
+Schema power_selfadjoint_by_range :
+    (Both (Forall (a : (SelfAdjointGraph L2 A)) (c : Number) (k : (EssentialNumber em Z complete Points Simple Power PowerSimple rpart ipart join p cc un uc Products Laws G m B Q R s W c)) -> (Id Number ((cf_conj Z) c) c)) (Forall (r : (Forall (c : Number) (k : (EssentialNumber em Z complete Points Simple Power PowerSimple rpart ipart join p cc un uc Products Laws G m B Q R s W c)) -> (Id Number ((cf_conj Z) c) c))) -> (SelfAdjointGraph L2 A))) :=
+  (selfadjoint_by_range Constants mW (power_seen cc un uc)) ;
+End ;
+End ;
+End ;

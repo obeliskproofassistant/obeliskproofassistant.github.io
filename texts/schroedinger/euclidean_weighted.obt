@@ -1,0 +1,96 @@
+# texts/schroedinger/euclidean_weighted.obt
+# The Gaussian on K^r in the norm |f|_b = sup |f(y)| e^(b L(y)) for the Euclidean length L, with the constants of chapter 5 of the author's thesis on Schroedinger operators (#19).
+# Here A is the integral of e^(-s^2/(4t)), so A^(-r) = (4 pi t)^(-r/2), and g is the heat kernel at the time t > 0.
+#
+#   decay_peak             x e^(-x) <= e^(-1) for x >= 0
+#   half_length_peak       (s/2) e^(-s^2/(8t)) <= (t/e)^(1/2)
+#   heat_length_weighted   g(y) <= A^(-r) e^(b^2 t) e^(-b L(y))
+#   heat_linear_weighted   (m + L(y)/2) g(y) <= A^(-r) (m + (t/e)^(1/2)) e^(2 b^2 t) e^(-b L(y)) for m >= 0
+#   HasLengthBound         |f|_b <= N
+use "euclidean_reduced_kernel.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema two_halved : half * (1 + 1) = 1 := fhalf_double ;
+Schema halves_squared : (half * (1 + 1)) * (half * (1 + 1)) = 1 := (eq_trans (eq_map (z. z * z) (two_halved K)) (calc 1 * 1 = 1 by algebra)) ;
+Schema two_halves_bounded (m h q g r e : Scalar) (m0 : 0 <= m) (h0 : 0 <= h) (q0 : 0 <= q) (q1 : q <= 1) (w : q * q = g) (l : h * q <= r) (o : q <= e) : (m + h) * g <= (m + r) * e :=
+  (fle_trans (fle_of_eq (eq_trans (eq_map (z. (m + h) * z) (eq_sym w)) (calc (m + h) * (q * q) = ((m + h) * q) * q by algebra)))
+    (fmul_le_both (fmul_nonneg (fadd_nonneg m0 h0) q0) (fle_trans (fle_of_eq (calc (m + h) * q = m * q + h * q by algebra)) (fle_add_both (fle_trans (fmul_le m0 q1) (fle_of_eq (calc m * 1 = m by algebra))) l)) q0 o)) ;
+End ;
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) ;
+open normed_signs K ;
+Schema decay_of_sum_is (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) : d (s + t) = d s * d t := ((snd (fst i)) s t s0 t0) ;
+Schema decay_not_negative (s : Scalar) (s0 : 0 <= s) : 0 <= d s := (fst (fst ((fst (snd i)) s s0))) ;
+Schema decay_over_two_halves (x : Scalar) (x0 : 0 <= x) : d (half * x) * d (half * x) = d x :=
+  (eq_trans (eq_sym (decay_of_sum_is em complete i (fmul_nonneg (fst (fhalf_pos K)) x0) (fmul_nonneg (fst (fhalf_pos K)) x0))) (eq_map (z. d z) (fhalf_sum x))) ;
+Schema half_decay_squared : d half * d half = d 1 := (transport (z. d z * d z = d 1) (calc half * 1 = half by algebra) (decay_over_two_halves em complete i (fst (fzero_lt_one K)))) ;
+Schema decay_above_line (s : Scalar) (s0 : 0 <= s) : 1 - s <= d s :=
+  (fle_eq (calc (1 - d s) + (d s - s) = 1 - s by algebra) (calc s + (d s - s) = d s by algebra) (fle_add_both (decay_loss em complete i s0) (fle_refl (d s - s)))) ;
+Schema peak_before (s x : Scalar) (s0 : 0 <= s) (x0 : 0 <= x) (e : s + x = 1) : x * d x <= d 1 :=
+  (fle_trans (fmul_le_right (decay_not_negative em complete i x0) (fle_trans (fle_of_eq (eq_trans (calc x = (s + x) - s by algebra) (eq_map (z. z - s) e))) (decay_above_line em complete i s0)))
+    (fle_of_eq (eq_trans (eq_sym (decay_of_sum_is em complete i s0 x0)) (eq_map (z. d z) e)))) ;
+Schema line_below_growth (s : Scalar) (s0 : 0 <= s) : (1 + s) * d s <= 1 :=
+  (fle_trans (fmul_le_right (decay_not_negative em complete i s0) (fle_trans (fle_of_eq (calc 1 + s = 1 + s * 1 by algebra)) (growth_above_line (fst (fzero_lt_one K)) i em complete s0))) (fle_of_eq (finv_left (fpos_ne_zero (fst ((fst (snd i)) s s0)))))) ;
+Schema peak_after (s : Scalar) (s0 : 0 <= s) : (1 + s) * d (1 + s) <= d 1 :=
+  (fle_trans (fle_of_eq (eq_trans (eq_map (z. (1 + s) * z) (decay_of_sum_is em complete i (fst (fzero_lt_one K)) s0)) (calc (1 + s) * (d 1 * d s) = d 1 * ((1 + s) * d s) by algebra)))
+    (fle_trans (fmul_le (decay_not_negative em complete i (fst (fzero_lt_one K))) (line_below_growth em complete i s0)) (fle_of_eq (calc d 1 * 1 = d 1 by algebra)))) ;
+Schema decay_size_at_most (s : Scalar) (s0 : 0 <= s) : d s <= 1 := (snd ((fst (snd i)) s s0)) ;
+Schema decay_peak_early (x : Scalar) (x0 : 0 <= x) (x1 : x <= 1) : x * d x <= d 1 := (peak_before em complete i (fsub_nonneg x1) x0 (calc (1 - x) + x = 1 by algebra)) ;
+Schema decay_peak_late (x : Scalar) (x1 : 1 <= x) : x * d x <= d 1 := (transport (z. z * d z <= d 1) (calc 1 + (x - 1) = x by algebra) (peak_after em complete i (fsub_nonneg x1))) ;
+Schema decay_peak (x : Scalar) (x0 : 0 <= x) : x * d x <= d 1 :=
+  (or_elim (o. (decay_peak_early em complete i x0 o)) (o. (decay_peak_late em complete i (fst o))) (fle_or_lt x 1)) ;
+Section (k t : (rel (ring K))) (k0 : (fle K (rzero (ring K)) k)) (t0 : (flt K (rzero (ring K)) t)) (e : (Id (rel (ring K)) (rmul (ring K) k (rmul (ring K) (rmul (ring K) (radd (ring K) (rone (ring K)) (rone (ring K))) (radd (ring K) (rone (ring K)) (rone (ring K)))) t)) (rone (ring K)))) ;
+Schema quarter_square_is (s : Scalar) : (half * s) * (half * s) = t * (k * (s * s)) :=
+  (calc (half * s) * (half * s) = ((half * s) * (half * s)) * 1 by algebra = ((half * s) * (half * s)) * (k * ((1 + 1) * (1 + 1) * t)) by eq_sym e
+    = (half * (1 + 1)) * (half * (1 + 1)) * (t * (k * (s * s))) by algebra = 1 * (t * (k * (s * s))) by halves_squared = t * (k * (s * s)) by algebra) ;
+Schema half_length_peak (s rt : Scalar) (rt0 : 0 <= rt) (rt2 : rt * rt = t) : (half * s) * d (half * (k * (s * s))) <= rt * d half :=
+  (fle_of_square_le (fmul_nonneg rt0 (decay_not_negative em complete i (fst (fhalf_pos K))))
+    (fle_eq
+      (calc t * ((k * (s * s)) * d (k * (s * s))) = (t * (k * (s * s))) * d (k * (s * s)) by algebra = ((half * s) * (half * s)) * d (k * (s * s)) by eq_sym (quarter_square_is em complete i k0 t0 e s)
+        = ((half * s) * (half * s)) * (d (half * (k * (s * s))) * d (half * (k * (s * s)))) by eq_sym (decay_over_two_halves em complete i (fmul_nonneg k0 (fsquare_nonneg s))) = ((half * s) * d (half * (k * (s * s)))) * ((half * s) * d (half * (k * (s * s)))) by algebra)
+      (calc t * d 1 = (rt * rt) * d 1 by eq_sym rt2 = (rt * rt) * (d half * d half) by eq_sym (half_decay_squared em complete i) = (rt * d half) * (rt * d half) by algebra)
+      (fmul_le (fst t0) (decay_peak em complete i (fmul_nonneg k0 (fsquare_nonneg s)))))) ;
+Section (b : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b)) (s : (rel (ring K))) (s0 : (fle K (rzero (ring K)) s)) ;
+Schema fourth_nonneg : 0 <= (1 + 1) * (1 + 1) * t := (inverse_rate_nonneg t0) ;
+Schema bell_by_decay : d (k * (s * s)) <= inv (d (t * (b * b))) * d (b * s) :=
+  (transport (z. d (k * (s * s)) <= inv (d z) * d (b * s)) (calc ((1 + 1) * (1 + 1) * t) * ((half * b) * (half * b)) = (half * (1 + 1)) * (half * (1 + 1)) * (t * (b * b)) by algebra = 1 * (t * (b * b)) by halves_squared = t * (b * b) by algebra)
+    (transport (z. d (k * (s * s)) <= inv (d (((1 + 1) * (1 + 1) * t) * ((half * b) * (half * b)))) * d (b * z)) (fabs_of_nonneg s0) (bell_below_decay i (fourth_nonneg em complete i k0 t0 e b0 s0) k0 e b0 s))) ;
+Schema half_rate_inverse : (half * k) * ((1 + 1) * ((1 + 1) * (1 + 1) * t)) = 1 :=
+  (calc (half * k) * ((1 + 1) * ((1 + 1) * (1 + 1) * t)) = (half * (1 + 1)) * (k * ((1 + 1) * (1 + 1) * t)) by algebra = 1 * (k * ((1 + 1) * (1 + 1) * t)) by two_halved = 1 * 1 by e = 1 by algebra) ;
+Schema half_bell_by_decay : d (half * (k * (s * s))) <= inv (d ((t + t) * (b * b))) * d (b * s) :=
+  (transport (z. d z <= inv (d ((t + t) * (b * b))) * d (b * s)) (calc (half * k) * (s * s) = half * (k * (s * s)) by algebra)
+    (transport (z. d ((half * k) * (s * s)) <= inv (d z) * d (b * s)) (calc ((1 + 1) * ((1 + 1) * (1 + 1) * t)) * ((half * b) * (half * b)) = (half * (1 + 1)) * (half * (1 + 1)) * ((t + t) * (b * b)) by algebra = 1 * ((t + t) * (b * b)) by halves_squared = (t + t) * (b * b) by algebra)
+      (transport (z. d ((half * k) * (s * s)) <= inv (d (((1 + 1) * ((1 + 1) * (1 + 1) * t)) * ((half * b) * (half * b)))) * d (b * z)) (fabs_of_nonneg s0)
+        (bell_below_decay i (fmul_nonneg (fst (two_positive t0)) (fourth_nonneg em complete i k0 t0 e b0 s0)) (fmul_nonneg (fst (fhalf_pos K)) k0) (half_rate_inverse em complete i k0 t0 e b0 s0) b0 s)))) ;
+Schema linear_bell_by_decay (m rt : Scalar) (m0 : 0 <= m) (rt0 : 0 <= rt) (rt2 : rt * rt = t) : (m + half * s) * d (k * (s * s)) <= ((m + rt * d half) * inv (d ((t + t) * (b * b)))) * d (b * s) :=
+  (fle_trans (two_halves_bounded m0 (fmul_nonneg (fst (fhalf_pos K)) s0) (decay_not_negative em complete i (fmul_nonneg (fst (fhalf_pos K)) (fmul_nonneg k0 (fsquare_nonneg s)))) (decay_size_at_most em complete i (fmul_nonneg (fst (fhalf_pos K)) (fmul_nonneg k0 (fsquare_nonneg s)))) (decay_over_two_halves em complete i (fmul_nonneg k0 (fsquare_nonneg s)))
+      (half_length_peak em complete i k0 t0 e s rt0 rt2) (half_bell_by_decay em complete i k0 t0 e b0 s0))
+    (fle_of_eq (calc (m + rt * d half) * (inv (d ((t + t) * (b * b))) * d (b * s)) = ((m + rt * d half) * inv (d ((t + t) * (b * b)))) * d (b * s) by algebra))) ;
+End ;
+End ;
+End ;
+
+Section (K : OrderedField) (n : Nat) (L : NumFun K (el (vecs (normedPower K n)))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (b : (rel (ring K))) ;
+open normed_signs K ;
+# |f|_b <= N for the Euclidean length L: |f(y)| <= N e^(-b L(y)) for all y, where d(s) = e^(-s)
+# Example: f(y) = e^(-b L(y)) and N = 1. Counterexample: f = 1 on the line, b = 1 and any N.
+abbrevFm HasLengthBound (f : NumFun K (Vec (normedPower K n))) (N : Scalar) := (Forall (y : Vec (normedPower K n)) -> |f y| <= N * d (b * L y)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (n : Nat) (L : NumFun K (el (vecs (normedPower K n)))) (l : IsEuclideanLength K n L) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (t A : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) (A0 : (flt K (rzero (ring K)) A)) (b : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b)) ;
+open normed_signs K ;
+let F := (normedPower K n) ;
+let g := (powerWeight K (gaussWeight K d A (heatRate K t)) n) ;
+let front := (powered K (inv A) 1 n) ;
+Schema heat_front_nonneg : 0 <= front := (nat_rec (n. 0 <= powered K (inv A) 1 n) (fst (fzero_lt_one K)) (n. o. (fmul_nonneg (fst (finv_pos A0)) o)) n) ;
+Schema heat_by_length (y : Vec F) : g (gzero (vecs F) -_F y) = front * d (heatRate K t * (L y * L y)) :=
+  (eq_trans ((gauss_closed_form i (fst (heat_rate_positive t0)) (inv A) n) (gzero (vecs F) -_F y))
+    (eq_map (z. front * d (heatRate K t * z)) (eq_trans (eq_map (z. (squaredLength K n) z) (gzero_left (-_F y))) (eq_trans ((length_of_opposite K n) y) (eq_sym (snd (l y))))))) ;
+Schema heat_length_weighted (y : Vec F) : g (gzero (vecs F) -_F y) <= (front * inv (d (t * (b * b)))) * d (b * L y) :=
+  (fle_trans (fle_of_eq (heat_by_length em complete l i t0 A0 b0 y)) (fle_trans (fmul_le (heat_front_nonneg em complete l i t0 A0 b0) (bell_by_decay em complete i (fst (heat_rate_positive t0)) t0 (heat_rate_inverse t0) b0 (fst (l y))))
+    (fle_of_eq (calc front * (inv (d (t * (b * b))) * d (b * L y)) = (front * inv (d (t * (b * b)))) * d (b * L y) by algebra)))) ;
+Schema heat_linear_weighted (m rt : Scalar) (m0 : 0 <= m) (rt0 : 0 <= rt) (rt2 : rt * rt = t) (y : Vec F) : (m + half * L y) * g (gzero (vecs F) -_F y) <= (front * ((m + rt * d half) * inv (d ((t + t) * (b * b))))) * d (b * L y) :=
+  (fle_trans (fle_of_eq (eq_trans (eq_map (z. (m + half * L y) * z) (heat_by_length em complete l i t0 A0 b0 y)) (calc (m + half * L y) * (front * d (heatRate K t * (L y * L y))) = front * ((m + half * L y) * d (heatRate K t * (L y * L y))) by algebra)))
+    (fle_trans (fmul_le (heat_front_nonneg em complete l i t0 A0 b0) (linear_bell_by_decay em complete i (fst (heat_rate_positive t0)) t0 (heat_rate_inverse t0) b0 (fst (l y)) m0 rt0 rt2))
+      (fle_of_eq (calc front * (((m + rt * d half) * inv (d ((t + t) * (b * b)))) * d (b * L y)) = (front * ((m + rt * d half) * inv (d ((t + t) * (b * b))))) * d (b * L y) by algebra)))) ;
+End ;

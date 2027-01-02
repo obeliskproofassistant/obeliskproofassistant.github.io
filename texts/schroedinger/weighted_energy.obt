@@ -1,0 +1,107 @@
+# texts/schroedinger/weighted_energy.obt
+# The Laplacian L with a weight P on L^2(K^r): let G multiply by P, and let P(x + h a) change slowly (ChangesSlowly, weighted_second_difference.obt). Then
+#
+#   weighted_pair_value      Re <G x, G y> is the integral of P^2 (Re f Re g + Im f Im g), if x and y are the classes of f and g and the parts of f and g are bumps
+#   smooth_energy_below      2 Re <G x, G L x> <= 2 A |G x|^2, if x is the class of a smooth function with bounded support
+#
+# For P = e^phi this is the inequality -2 Re <e^phi x, e^phi H x> <= 2 a^2 |e^phi x|^2 of the proof of Davies and Gaffney, with H = -L and the bound a of the gradient of phi.
+use "smooth_functions.obt" ;
+use "smooth_vectors.obt" ;
+use "../integration/weighted_second_difference.obt" ;
+use "../functional_analysis/energy_growth.obt" ;
+
+Section (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+Schema weighted_pair_part (s : Scalar) (z w : Complex) : (rpart (conj (complex s *_Z z) *_Z (complex s *_Z w))) = (s * s * (rpart z)) * (rpart w) + (s * s * (ipart z)) * (ipart w) :=
+  (calc (rpart (conj (complex s *_Z z) *_Z (complex s *_Z w))) = (rpart (complex s *_Z z)) * (rpart (complex s *_Z w)) + (ipart (complex s *_Z z)) * (ipart (complex s *_Z w)) by (product_real_part p)
+    = (s * (rpart z)) * (rpart (complex s *_Z w)) + (ipart (complex s *_Z z)) * (ipart (complex s *_Z w)) by (real_times_real_part p)
+    = (s * (rpart z)) * (s * (rpart w)) + (ipart (complex s *_Z z)) * (ipart (complex s *_Z w)) by (real_times_real_part p)
+    = (s * (rpart z)) * (s * (rpart w)) + (s * (ipart z)) * (ipart (complex s *_Z w)) by (real_times_imag_part p)
+    = (s * (rpart z)) * (s * (rpart w)) + (s * (ipart z)) * (s * (ipart w)) by (real_times_imag_part p)
+    = (s * s * (rpart z)) * (rpart w) + (s * s * (ipart z)) * (ipart w) by algebra) ;
+End ;
+
+Section (K : OrderedField) (G : AbelianGroup) (phi : (Pi (v : el G) -> rel (ring K))) (add : (Forall (u v : el G) -> Id (rel (ring K)) (phi (gadd G u v)) (radd (ring K) (phi u) (phi v)))) ;
+open normed_signs K ;
+Schema additive_on_sum (y : (Pi (j : Nat) -> el G)) (r : Nat) : phi (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (y j))) r) = psum K (fn (j : Nat) => phi (y j)) r :=
+  (nat_rec (k. phi (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (y j))) k) = psum K (fn (j : Nat) => phi (y j)) k) (group_hom_zero G (u. v. add u v))
+    (k. h. (eq_trans (add (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (y j))) k) (y k)) (eq_map (z. z + phi (y k)) h))) r) ;
+Schema additive_on_opposite (y : (Pi (j : Nat) -> el G)) (r : Nat) : phi (oppositeSum G r y) = -(psum K (fn (j : Nat) => phi (y j)) r) :=
+  (eq_trans (group_hom_neg (u. v. add u v) (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (y j))) r)) (eq_map (z. -z) (additive_on_sum add y r))) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema doubled_shares_below (u v : (Pi (j : Nat) -> Scalar)) (r : Nat) (A U V : Scalar) (h : psum K u r <= A * U) (k : psum K v r <= A * V) : psum K (fn (j : Nat) => (u j + v j) + (u j + v j)) r <= (A + A) * (U + V) :=
+  (calc psum K (fn (j : Nat) => (u j + v j) + (u j + v j)) r = psum K (fn (j : Nat) => u j + v j) r + psum K (fn (j : Nat) => u j + v j) r by psum_sum (fn (j : Nat) => u j + v j) (fn (j : Nat) => u j + v j) r
+    = (psum K u r + psum K v r) + (psum K u r + psum K v r) by (eq_map (c. c + c) (psum_sum u v r)) <= (A * U + A * V) + (A * U + A * V) by fle_add_both (fle_add_both h k) (fle_add_both h k) = (A + A) * (U + V) by algebra) ;
+Schema twice_turned_back (a b c : Scalar) (h : a = -b) (k : b <= c) : -a <= c := (fle_trans (fle_of_eq (calc -a = -(-b) by h = b by algebra)) k) ;
+End ;
+
+Section (E : InnerProductSpace) (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E)))))) (join : (Pi (s t : (rel (ring (cf_reals (field_of E))))) -> (rel (cf_ring (field_of E))))) (p : (HasRealParts (field_of E) rpart ipart join)) ;
+open inner_signs E ;
+Schema cross_as_part (x y : Vec) : Cross E x y =_R rpart (inner x y) +_R rpart (inner x y) :=
+  (eq_trans (eq_sym (real_real_part p (Cross E x y))) (eq_trans (eq_map (z. rpart z) (cross_real x y))
+    (eq_trans ((fst (fst (snd p))) (inner x y) (inner y x)) (eq_map (t. rpart (inner x y) +_R t) (eq_trans (eq_map (z. rpart z) (ip_hermitian y x)) (conj_real_part p (inner x y))))))) ;
+Schema square_as_part (x : Vec) : sqnorm x =_R rpart (inner x x) := (eq_trans (eq_sym (real_real_part p (sqnorm x))) (eq_map (z. rpart z) (square_real x))) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (E : NormedSpace (cf_reals Z)) (J : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) E J)
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs E)))) (v : (el G)) -> prop))
+  (s : (IsL2Space Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+  (P : NumFun (cf_reals Z) (el (vecs E))) (gP : IsBoundedSteady (cf_reals Z) E P) (W : (Map G G)) (jW : (MapsVectors (ComplexFun Z (el (vecs E))) (IsL2 Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart) G R (mulReal Z (el (vecs E)) P) W)) ;
+let K := (cf_reals Z) ;
+let X := (el (vecs E)) ;
+let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+open l2_signs Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart ;
+open normed_signs (cf_reals Z) ;
+let Parts f := (HasSimpleParts Z (el (vecs E)) (fn (h : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E h)) rpart ipart f) ;
+Schema parts_in (f : Fun) (b : Parts f) : InL2 f := (simple_parts_in_l2 em complete w p bump_products b) ;
+Schema parts_with_weight (f : Fun) (b : Parts f) : Parts (((mulReal Z X P) f)) :=
+  (both (bump_same (steady_times_bump gP (fst b)) (fn (x : X) => eq_sym (real_times_real_part p)))
+    (bump_same (steady_times_bump gP (snd b)) (fn (x : X) => eq_sym (real_times_imag_part p)))) ;
+Schema double_weight_times (f g : NumFun K X) (a : Bump f) (b : Bump g) : Bump (fn (x : X) => (P x * P x * f x) * g x) :=
+  ((bump_products E) (fn (x : X) => P x * P x * f x) (bump_same (steady_times_bump gP (steady_times_bump gP a)) (fn (x : X) => calc P x * (P x * f x) = P x * P x * f x by algebra)) g b) ;
+# See the head of the file.
+Schema weighted_pair_value (f g : Fun) (a : Parts f) (b : Parts g) (x y : (el G)) (i : (R f x)) (k : (R g y)) :
+    (rpart (B (W x) (W y))) = J (fn (z : X) => (P z * P z * (rpart (f z))) * (rpart (g z))) + J (fn (z : X) => (P z * P z * (ipart (f z))) * (ipart (g z))) :=
+  (integral_determined em complete w
+    (fst ((fst (snd s)) ((mulReal Z X P) f) ((mulReal Z X P) g) (parts_in em complete p w s q gP jW (parts_with_weight em complete p w s q gP jW a)) (parts_in em complete p w s q gP jW (parts_with_weight em complete p w s q gP jW b)) (W x) (W y)
+      (jW f (parts_in em complete p w s q gP jW a) x i) (jW g (parts_in em complete p w s q gP jW b) y k)))
+    (integral_is_same em complete w
+      (integral_is_sum em complete w (integral_is_simple em complete w (double_weight_times em complete p w s q gP jW (fst a) (fst b))) (integral_is_simple em complete w (double_weight_times em complete p w s q gP jW (snd a) (snd b)))) (fn (z : X) => eq_sym (weighted_pair_part Z rpart ipart join p (P z) (f z) (g z))))) ;
+Section (iv : TranslationInvariant (cf_reals Z) E J) (N : NumFun (cf_reals Z) (el (vecs E))) (gN : IsBoundedSteady (cf_reals Z) E N) (pn : (Forall (x : X) -> P x * N x = 1)) (change0 : (Forall (x b : X) -> 0 <= (weightChange K E P N b) x))
+  (a : (Pi (j : Nat) -> (el (vecs E)))) (r : Nat) (A : Scalar) (slow : ChangesSlowly K E P N a r A) (lW : (Forall (u v : (el G)) -> Id (el G) (W (gadd G u v)) (gadd G (W u) (W v)))) ;
+Section (f : (ComplexFun Z (el (vecs E)))) (g : (Pi (j : Nat) -> (ComplexFun Z (el (vecs E))))) (second : (Forall (j : Nat) -> (PartsSecondDerivative Z E rpart ipart (a j) f (g j)))) ;
+Schema real_shares_below : psum K (fn (j : Nat) => J (fn (z : X) => (P z * P z * (rpart (f z))) * (rpart ((g j) z)))) r <= A * J (fn (z : X) => (P z * P z * (rpart (f z))) * (rpart (f z))) :=
+  (fle_trans (weighted_second_below K E J w iv P N gP gN pn (fn (x : X) => (rpart (f x))) (fst (fst (fst (second zero)))) change0 a (fn (j : Nat) => (fn (x : X) => (rpart ((g j) x)))) (fn (j : Nat) => (real_second p (second j))) r A slow)
+    (fle_of_eq (eq_map (c. A * c) (eq_sym (weight_with_lift w iv gP gN pn (fst (fst (fst (second zero)))) change0))))) ;
+Schema imag_shares_below : psum K (fn (j : Nat) => J (fn (z : X) => (P z * P z * (ipart (f z))) * (ipart ((g j) z)))) r <= A * J (fn (z : X) => (P z * P z * (ipart (f z))) * (ipart (f z))) :=
+  (fle_trans (weighted_second_below K E J w iv P N gP gN pn (fn (x : X) => (ipart (f x))) (snd (fst (fst (second zero)))) change0 a (fn (j : Nat) => (fn (x : X) => (ipart ((g j) x)))) (fn (j : Nat) => (imag_second p (second j))) r A slow)
+    (fle_of_eq (eq_map (c. A * c) (eq_sym (weight_with_lift w iv gP gN pn (snd (fst (fst (second zero)))) change0))))) ;
+Section (x : (el G)) (i : (R f x)) (y : (Pi (j : Nat) -> (el G))) (k : (Forall (j : Nat) -> (R (g j) (y j)))) ;
+let Re j := (J (fn (z : X) => (P z * P z * (rpart (f z))) * (rpart ((g j) z)))) ;
+let Im j := (J (fn (z : X) => (P z * P z * (ipart (f z))) * (ipart ((g j) z)))) ;
+Schema cross_in_direction (j : Nat) : Cross Space (W x) (W (y j)) = (Re j + Im j) + (Re j + Im j) :=
+  (eq_trans (cross_as_part Space rpart ipart join p (W x) (W (y j))) (eq_map (c. c + c) (weighted_pair_value em complete p w s q gP jW (fst (fst (second zero))) (snd (fst (second j))) i (k j)))) ;
+Schema cross_added (u v : (el G)) : Cross Space (W x) (W (gadd G u v)) = Cross Space (W x) (W u) + Cross Space (W x) (W v) := (eq_trans (eq_map (c. Cross Space (W x) c) (lW u v)) (cross_add_right Space (W x) (W u) (W v))) ;
+Schema cross_of_opposite_sum : Cross Space (W x) (W (oppositeSum G r y)) = -(psum K (fn (j : Nat) => (Re j + Im j) + (Re j + Im j)) r) :=
+  (eq_trans (additive_on_opposite K G (fn (v : (el G)) => Cross Space (W x) (W v)) (fn (u v : (el G)) => cross_added em complete p w s gP jW iv gN pn change0 slow lW second i k) y r)
+    (eq_map (c. -c) (psum_same K (fn (j : Nat) => Cross Space (W x) (W (y j))) (fn (j : Nat) => (Re j + Im j) + (Re j + Im j)) (fn (j : Nat) => cross_in_direction em complete p w s gP jW iv gN pn change0 slow lW second i k) r))) ;
+Schema class_square_value : (nsq Space (W x)) = J (fn (z : X) => (P z * P z * (rpart (f z))) * (rpart (f z))) + J (fn (z : X) => (P z * P z * (ipart (f z))) * (ipart (f z))) :=
+  (eq_trans (square_as_part Space rpart ipart join p (W x)) (weighted_pair_value em complete p w s q gP jW (fst (fst (second zero))) (fst (fst (second zero))) i i)) ;
+Schema class_energy_below : -(Cross Space (W x) (W (oppositeSum G r y))) <= (A + A) * (nsq Space (W x)) :=
+  (twice_turned_back (cross_of_opposite_sum em complete p w s q gP jW iv gN pn change0 slow lW second i k)
+    (fle_trans (doubled_shares_below (real_shares_below em complete p w s q gP jW iv gN pn change0 slow lW second) (imag_shares_below em complete p w s q gP jW iv gN pn change0 slow lW second))
+      (fle_of_eq (eq_map (c. (A + A) * c) (eq_sym (class_square_value em complete p w s q gP jW iv gN pn change0 slow lW second i k)))))) ;
+End ;
+End ;
+# See the head of the file. z is the class of minus the Laplacian of f.
+Schema smooth_energy_below (x z : (el G)) (h : (IsSmoothPair Z E rpart ipart G R a r x z)) : -(Cross Space (W x) (W z)) <= (A + A) * (nsq Space (W x)) :=
+  (exists_elim (f. d1. (exists_elim (g. d2. (exists_elim (y. t. (transport (u. -(Cross Space (W x) (W u)) <= (A + A) * (nsq Space (W x))) (eq_sym (snd (snd (snd t))))
+      (class_energy_below em complete p w s gP jW iv gN pn change0 slow lW (fst t) (fst (snd t)) (fst (snd (snd t)))))) d2)) d1)) h) ;
+End ;
+End ;

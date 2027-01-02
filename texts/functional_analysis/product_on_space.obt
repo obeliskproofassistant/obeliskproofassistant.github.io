@@ -1,0 +1,102 @@
+# texts/functional_analysis/product_on_space.obt
+# The integral of x y for functions x and y of the Schwartz space of several variables.
+# Prepares E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): formula (3.26) in several variables.
+#
+# How to read the names (V is the Schwartz space on the space E of points, coordinate_products.obt; I is a measure on E, given by its integral on the bumps):
+#   IsSpaceProduct B      B x y is the integral of x(t) y(t) over E
+# Proved, if the partial derivatives control the distance (IsAxisLipschitz) and 1/(1 + |t|)^n is integrable for some n, as on K^n:
+# - space_element_step: |x(t + s (a j)) - x(t)| <= |s| p 1 x; space_element_continuous: x is continuous;
+# - space_product_exists: B exists;
+# - space_product_flips, space_product_sum_left, space_product_minus_left, space_product_multiple_left and the same on the right: B is a symmetric bilinear form.
+use "zero_on_lines.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) (V : AbelianGroup) (ev : (Pi (x : el V) -> WordValues K (el (vecs E)) Nat))
+  (I : (Pi (g : NumFun K (el (vecs E))) -> rel (ring K))) ;
+open normed_signs K ;
+# Example: E = K^2 with the usual integral: B x y = the integral of x(t1, t2) y(t1, t2) over all t1 and t2.
+# Counterexample: B x y = x(0) y(0).
+abbrevFm IsSpaceProduct (B : (Pi (x y : el V) -> Scalar)) :=
+  (Forall (x y : el V) -> HasIntegralOn K E I (fn (t : Vec E) => ((ev x) (nil Nat)) t * ((ev y) (nil Nat)) t) (B x y)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (a : (Pi (i : Nat) -> el (vecs E))) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K (el (vecs E)) Nat))
+  (p : (Pi (n : Nat) -> SizeOn K V m)) (ss : IsSchwartzSpaceOn K E Nat a V m ev p) (d : (Pi (i : Nat) (x : el V) -> el V))
+  (dd : AreDerivativesBy K E Nat a V m ev d) ;
+open normed_signs K ;
+open groups_signs ;
+let Line := (fieldNormed K) ;
+let move := (axisMove K E Nat a) ;
+let Wt := (spaceWeight K E) ;
+let at0 x t := (((ev x) (nil Nat)) t) ;
+let one := (succ zero) ;
+Schema space_element_below (x : el V) (t : Vec E) : |at0 x t| <= (p zero) x :=
+  (calc |at0 x t| = 1 * |at0 x t| by algebra <= (p zero) x by space_weighted_value em vl ss zero x t) ;
+Schema space_element_step (j : Nat) (x : el V) (s : Scalar) (t : Vec E) : |at0 x (move j s t) - at0 x t| <= |s| * (p one) x :=
+  (transport (z. |at0 x (move j s t) - at0 x z| <= |s| * (p one) x) (axis_move_start a j t)
+    (path_slope em K complete zero (fn (s : Scalar) => at0 (d j x) (move j s t)) (fn (s : Scalar) => at0 x (move j s t))
+      (fn (u v : Scalar) => space_slope em vl ss dd) ((p one) x)
+      (fn (r : Scalar) => fle_trans (space_element_below em complete vl ss dd (d j x) (move j r t)) (space_derivative_size em vl ss dd j zero x)) s)) ;
+Schema space_element_on_line (j : Nat) (x : el V) (t : Vec E) (u v : Scalar) : CurveContinuous K Line (fn (s : Scalar) => at0 x (move j s t)) u v :=
+  (primitive_continuous
+    (space_slope em vl ss dd j x t u v)) ;
+Schema space_element_continuous (al : IsAxisLipschitz K E a) (x : el V) : IsContinuousMap K E Line (fn (t : Vec E) => at0 x t) :=
+  (axis_slopes_continuous al (space_size_nonneg em vl ss one x)
+    (fn (j : Nat) (t : Vec E) (s : Scalar) => space_element_step em complete vl ss dd j x s t)) ;
+
+# ---- the integral of the product ----
+Section (al : IsAxisLipschitz K E a) (I : (Pi (g : NumFun K (el (vecs E))) -> rel (ring K))) (w : BumpIntegral K E I)
+  (cs : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (ux : UniqueChoice (el (vecs E)) (rel (ring K))) ;
+let Has g z := (HasIntegralOn K E I g z) ;
+let Bump := (fn (g : NumFun K (Vec E)) => IsBump K E g) ;
+Schema space_product_below (n : Nat) (x y : el V) (t : Vec E) : |at0 x t * at0 y t| <= (p n) x * (p zero) y * (normTail K E n) t :=
+  (divided_estimate (space_weight_large n t)
+    (calc (Wt n) t * |at0 x t * at0 y t| = (Wt n) t * (|at0 x t| * |at0 y t|) by fabs_mul = (Wt n) t * |at0 x t| * |at0 y t| by algebra
+      <= (p n) x * (p zero) y by fmul_le_both (fmul_nonneg space_weight_nonneg fabs_nonneg) (space_weighted_value em vl ss n x t) fabs_nonneg
+        (space_element_below em complete vl ss dd y t))) ;
+Section (n : Nat) (it : IsIntegrable K (el (vecs E)) (fn (g : NumFun K (el (vecs E))) => IsBump K E g) I (normTail K E n)) ;
+Schema space_product_integrable (x y : el V) : (Exists (J : Scalar) * Has (fn (t : Vec E) => at0 x t * at0 y t) J) :=
+  (measurable_is_integrable em K complete (Vec E) Bump I w (fn (t : Vec E) => False) (null_empty w) (fn (t : Vec E) => at0 x t * at0 y t)
+    (continuous_measurable em K complete E (fn (t : Vec E) => at0 x t * at0 y t) ((p zero) x * (p zero) y)
+      (fn (t : Vec E) => (calc |at0 x t * at0 y t| = |at0 x t| * |at0 y t| by fabs_mul <= (p zero) x * (p zero) y by
+        fmul_le_both fabs_nonneg (space_element_below em complete vl ss dd x t) fabs_nonneg (space_element_below em complete vl ss dd y t))) I w cs un ux
+      (map_product_continuous (space_element_continuous em complete vl ss dd al x) (space_element_continuous em complete vl ss dd al y)))
+    (fn (t : Vec E) => (p n) x * (p zero) y * (normTail K E n) t)
+    (exists_elim (J. j. exists_intro ((p n) x * (p zero) y * J) (integral_is_multiple em complete w j)) it)
+    (fn (t : Vec E) (o : Not False) => space_product_below em complete vl ss dd al w cs un ux n x y t)) ;
+Schema space_product_exists (up : UniqueChoice (Sigma (x : el V) * el V) (rel (ring K))) :
+  (Exists (B : (Pi (x y : el V) -> Scalar)) * IsSpaceProduct K E V ev I B) :=
+  (exists_elim (g. l. exists_intro (fn (x y : el V) => g (pair x y)) (fn (x y : el V) => l (pair x y)))
+    ((up (fn (q : (Sigma (x : el V) * el V)) (J : Scalar) => Has (fn (t : Vec E) => at0 (fst q) t * at0 (snd q) t) J))
+      (fn (q : (Sigma (x : el V) * el V)) => exists_elim (J. j. exists_intro J (both j
+          (fn (z : Scalar) (k : Has (fn (t : Vec E) => at0 (fst q) t * at0 (snd q) t) z) => integral_determined em complete w k j)))
+        (space_product_integrable em complete vl ss dd al w cs un ux it (fst q) (snd q))))) ;
+End ;
+End ;
+Section (I : (Pi (g : NumFun K (el (vecs E))) -> rel (ring K))) (w : BumpIntegral K E I) (B : (Pi (x y : el V) -> rel (ring K)))
+  (hb : IsSpaceProduct K E V ev I B) ;
+let Has g z := (HasIntegralOn K E I g z) ;
+Schema space_product_flips (x y : el V) : B x y = B y x :=
+  (integral_determined em complete w (hb x y) (integral_is_same em complete w (hb y x)
+    (fn (t : Vec E) => (calc at0 y t * at0 x t = at0 x t * at0 y t by algebra)))) ;
+Schema space_product_sum_left (x y z : el V) : B (x +_V y) z = B x z + B y z :=
+  (integral_determined em complete w (hb (x +_V y) z) (integral_is_same em complete w (integral_is_sum em complete w (hb x z) (hb y z))
+    (fn (t : Vec E) => (calc at0 x t * at0 z t + at0 y t * at0 z t = (at0 x t + at0 y t) * at0 z t by algebra
+      = at0 (x +_V y) t * at0 z t by sym space_value_sum em vl ss x y t at (at0 x t + at0 y t))))) ;
+Schema space_product_multiple_left (c : Scalar) (x z : el V) : B (m c x) z = c * B x z :=
+  (integral_determined em complete w (hb (m c x) z) (integral_is_same em complete w (integral_is_multiple em complete w c (hb x z))
+    (fn (t : Vec E) => (calc c * (at0 x t * at0 z t) = c * at0 x t * at0 z t by algebra
+      = at0 (m c x) t * at0 z t by sym space_value_multiple em vl ss c x t at (c * at0 x t))))) ;
+Schema space_product_minus_left (x z : el V) : B (-_V x) z = -(B x z) :=
+  (group_hom_neg (r. s. space_product_sum_left em complete vl ss dd w hb r s z) x) ;
+Schema space_product_sum_right (x y z : el V) : B z (x +_V y) = B z x + B z y :=
+  (calc B z (x +_V y) = B (x +_V y) z by space_product_flips em complete vl ss dd w hb z (x +_V y)
+    = B x z + B y z by space_product_sum_left em complete vl ss dd w hb x y z = B z x + B y z by space_product_flips em complete vl ss dd w hb x z
+    = B z x + B z y by space_product_flips em complete vl ss dd w hb y z) ;
+Schema space_product_multiple_right (c : Scalar) (x z : el V) : B z (m c x) = c * B z x :=
+  (calc B z (m c x) = B (m c x) z by space_product_flips em complete vl ss dd w hb z (m c x)
+    = c * B x z by space_product_multiple_left em complete vl ss dd w hb c x z = c * B z x by space_product_flips em complete vl ss dd w hb x z) ;
+Schema space_product_minus_right (x z : el V) : B z (-_V x) = -(B z x) :=
+  (group_hom_neg (r. s. space_product_sum_right em complete vl ss dd w hb r s z) x) ;
+End ;
+End ;

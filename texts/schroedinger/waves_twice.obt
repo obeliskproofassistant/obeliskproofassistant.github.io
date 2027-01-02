@@ -1,0 +1,199 @@
+# texts/schroedinger/waves_twice.obt
+# The second difference of waves on L^2: for a real function a on the space X and y -> W(y), the multiplication by e^(i y a), the vector [u g] for a function u that is 0 where a is large
+# has the second derivative -[a^2 u g] at y = 0. For the Gaussian Fourier multiplier of chapter 2 of the author's thesis on Schroedinger operators (#19): there a is a coordinate of K^n, and the
+# Fourier transform turns translations into these multiplications.
+#
+#   cosine_second_error      |2 cos s - 2 + s^2| <= N s^2 |s|, if |sin h - h| <= N h^2 and |sin h| <= |h| for all h
+#   waves_second_gap         |((b + b') - 2 y) - r z| <= C |v| for the classes y of u g, z of k g and v of g, if (y, b) and (y, b') are pairs of the multiplications by W and W',
+#                            W + W' = c and |((c - 2) u) - r k| <= C
+# [WHY] No set is cut out: u is the continuous function max(0, N - a^2) of l2_unbounded_multiplier.obt.
+use "coupled_potential.obt" ;
+use "gauss_generator.obt" ;
+use "l2_order.obt" ;
+use "../integration/l2_complex_multiplier.obt" ;
+use "../functional_analysis/circle_waves.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema halved_wave_rest (p s u : Scalar) : (p - s * s + (p - s * s) - (1 + 1)) + (u + u) * (u + u) = (1 + 1) * ((p + s * s) - 1) + (1 + 1 + (1 + 1)) * ((u - s) * (u + s)) :=
+  (calc (p - s * s + (p - s * s) - (1 + 1)) + (u + u) * (u + u) = (1 + 1) * ((p + s * s) - 1) + (1 + 1 + (1 + 1)) * ((u - s) * (u + s)) by algebra) ;
+Schema halved_wave_algebra (p s u : Scalar) (e : p + s * s = 1) : (p - s * s + (p - s * s) - (1 + 1)) + (u + u) * (u + u) = (1 + 1 + (1 + 1)) * ((u - s) * (u + s)) :=
+  (calc (p - s * s + (p - s * s) - (1 + 1)) + (u + u) * (u + u) = (1 + 1) * ((p + s * s) - 1) + (1 + 1 + (1 + 1)) * ((u - s) * (u + s)) by halved_wave_rest
+    = (1 + 1) * (1 - 1) + (1 + 1 + (1 + 1)) * ((u - s) * (u + s)) by e
+    = (1 + 1 + (1 + 1)) * ((u - s) * (u + s)) by algebra) ;
+Schema gap_and_sum_below (s u e : Scalar) (h : |s - u| <= e) (k : |s| <= |u|) (e0 : 0 <= e) : |(1 + 1 + (1 + 1)) * ((u - s) * (u + s))| <= (1 + 1 + (1 + 1)) * (e * (|u| + |u|)) :=
+  (calc |(1 + 1 + (1 + 1)) * ((u - s) * (u + s))| = |1 + 1 + (1 + 1)| * |(u - s) * (u + s)| by fabs_mul
+    = (1 + 1 + (1 + 1)) * |(u - s) * (u + s)| by (fabs_of_nonneg (fadd_nonneg (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K))) (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K)))))
+    <= (1 + 1 + (1 + 1)) * (e * (|u| + |u|)) by fmul_le (fadd_nonneg (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K))) (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K))))
+      (product_size_below (fle_trans (fle_of_eq distance_flipped) h) (fle_trans (fabs_triangle u s) (fle_add_both (fle_refl (|u|)) k)))) ;
+End ;
+
+Section (K : OrderedField) (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si) (N : (rel (ring K))) (N0 : (fle K (rzero (ring K)) N)) (er : HasStepErrors K Co Si cs N) ;
+open normed_signs K ;
+Schema doubled_wave_error (u : Scalar) : (Co (u + u) + Co (u + u) - (1 + 1)) + (u + u) * (u + u) = (1 + 1 + (1 + 1)) * ((u - Si u) * (u + Si u)) :=
+  (eq_trans (eq_map (z. (z + z - (1 + 1)) + (u + u) * (u + u)) ((fst cs) u u)) (halved_wave_algebra (calc Co u * Co u + Si u * Si u = Si u * Si u + Co u * Co u by algebra = 1 by unit_circle cs u))) ;
+Section (sb : (Forall (z : (rel (ring K))) -> (fle K (fabs K (Si z)) (fabs K z)))) ;
+Schema doubled_cosine_near (u : Scalar) : |(Co (u + u) + Co (u + u) - (1 + 1)) + (u + u) * (u + u)| <= (1 + 1 + (1 + 1)) * (N * (u * u) * (|u| + |u|)) :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (doubled_wave_error N0 er u))) (gap_and_sum_below (fst (er u)) (sb u) (fmul_nonneg N0 (fsquare_nonneg u)))) ;
+Schema error_of_double (u : Scalar) : (1 + 1 + (1 + 1)) * (N * (u * u) * (|u| + |u|)) = N * ((u + u) * (u + u)) * (|u| + |u|) := (calc (1 + 1 + (1 + 1)) * (N * (u * u) * (|u| + |u|)) = N * ((u + u) * (u + u)) * (|u| + |u|) by algebra) ;
+Schema cosine_second_error (s : Scalar) : |(Co s + Co s - (1 + 1)) + s * s| <= N * (s * s) * (|half * s| + |half * s|) :=
+  (transport (z. |(Co z + Co z - (1 + 1)) + z * z| <= N * (z * z) * (|half * s| + |half * s|)) (calc half * s + half * s = (half + half) * s by algebra = 1 * s by fhalf_and_half at half + half = s by algebra)
+    (fle_trans (doubled_cosine_near N0 er sb (half * s)) (fle_of_eq (error_of_double N0 er sb (half * s))))) ;
+Schema cosine_second_error_plain (s : Scalar) : |(Co s + Co s - (1 + 1)) + s * s| <= N * (s * s) * |s| :=
+  (fle_trans (cosine_second_error N0 er sb s) (fle_of_eq (eq_map (z. N * (s * s) * z) (eq_trans (eq_map (z. z + z) (fabs_mul half s)) (calc |half| * |s| + |half| * |s| = (|half| + |half|) * |s| by algebra
+    = (half + half) * |s| by eq_map2 (a. b. a + b) (fabs_of_nonneg (fst (fhalf_pos K))) (fabs_of_nonneg (fst (fhalf_pos K))) = 1 * |s| by fhalf_and_half at half + half = |s| by algebra))))) ;
+End ;
+End ;
+
+Section (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+Schema sum_to_complex (a b : Scalar) : complex (a + b) =_Z complex a +_Z complex b := ((fst (complex_laws Z)) a b) ;
+Schema difference_to_complex (a b : Scalar) : complex (a - b) =_Z complex a +_Z (-_Z complex b) := (eq_trans (sum_to_complex a (-b)) (eq_map (z. complex a +_Z z) (real_neg_law b))) ;
+Schema product_to_complex (a b : Scalar) : complex (a * b) =_Z complex a *_Z complex b := ((fst (snd (complex_laws Z))) a b) ;
+Schema error_to_complex (c e u r k : Scalar) : complex ((c - e) * u - r * k) =_Z (complex c +_Z (-_Z complex e)) *_Z complex u +_Z (-_Z (complex r *_Z complex k)) :=
+  (eq_trans (difference_to_complex ((c - e) * u) (r * k)) (eq_map2 (x. y. x +_Z (-_Z y)) (eq_trans (product_to_complex (c - e) u) (eq_map (x. x *_Z complex u) (difference_to_complex c e))) (product_to_complex r k))) ;
+Schema wave_ring_law (w w' c e u r k f : Complex) (h : w +_Z w' =_Z c) (o : e *_Z (u *_Z f) =_Z u *_Z f +_Z u *_Z f) :
+    ((w *_Z (u *_Z f) +_Z w' *_Z (u *_Z f)) +_Z (-_Z (u *_Z f +_Z u *_Z f))) +_Z (-_Z (r *_Z (k *_Z f))) =_Z ((c +_Z (-_Z e)) *_Z u +_Z (-_Z (r *_Z k))) *_Z f :=
+  (calc ((w *_Z (u *_Z f) +_Z w' *_Z (u *_Z f)) +_Z (-_Z (u *_Z f +_Z u *_Z f))) +_Z (-_Z (r *_Z (k *_Z f))) =_Z ((w *_Z (u *_Z f) +_Z w' *_Z (u *_Z f)) +_Z (-_Z (e *_Z (u *_Z f)))) +_Z (-_Z (r *_Z (k *_Z f))) by sym o at u *_Z f +_Z u *_Z f
+    =_Z (((w +_Z w') +_Z (-_Z e)) *_Z u +_Z (-_Z (r *_Z k))) *_Z f by algebra =_Z ((c +_Z (-_Z e)) *_Z u +_Z (-_Z (r *_Z k))) *_Z f by h) ;
+End ;
+Section (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+Schema real_one_keeps (z : Complex) : complex 1 *_Z z =_Z z :=
+  (parts_equal p (eq_trans (real_times_real_part p 1 z) rone_left) (eq_trans (real_times_imag_part p 1 z) rone_left)) ;
+Schema two_times_complex (z : Complex) : complex (1 + 1) *_Z z =_Z z +_Z z :=
+  (eq_trans (eq_sym real_sum_times) (eq_map (x. x +_Z x) (real_one_keeps p z))) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
+  (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R))
+  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X)))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z))))) (pr : (SimpleProducts (cf_reals Z) X L)) (q : (SpaceLaws Z G m B Q)) ;
+open l2_signs Z X L I rpart ipart ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+let Gr := (fst (snd l)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let real c v := ((m ((cf_real Z) c)) v) ;
+let Graph W := (ComplexGraph em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W) ;
+let Mul u := (mulReal Z X u) ;
+let MulC W := (mulComplex Z X W) ;
+# the value of a multiplication at the class of f is the class of W f, for each f with this class
+Schema graph_on_class (W f : Fun) (a : (InL2 f)) (y b : (el G)) (i : (R f y)) (g : Graph W y b) : Both (InL2 (MulC W f)) (R (MulC W f) b) :=
+  (exists_elim (h. d. ((fn (e : ((Same (MulC W h)) (MulC W f))) => both (l2_same_outside em complete w p (snd (fst d)) e) (class_of_same em complete w p l s (snd (fst d)) (l2_same_outside em complete w p (snd (fst d)) e) e (snd (snd d))))
+      (null_subset (l2_functions_same l s (fst (fst d)) (fst (snd d)) a i) (fn (x : X) (o : Not (Id Number ((MulC W h) x) ((MulC W f) x))) (e : Id Number (h x) (f x)) => o (eq_map (z. (W x) *_Z z) e))))) g) ;
+Section (W W' g : Fun) (c u k : (NumFun (cf_reals Z) X)) (r : (rel (ring (cf_reals Z)))) (h : (Forall (x : X) -> (W x) +_Z (W' x) =_Z complex (c x))) (a : (InL2 g)) (y z b b' : (el G))
+  (iu : (InL2 (Mul u g))) (ik : (InL2 (Mul k g))) (ju : (R (Mul u g) y)) (jk : (R (Mul k g) z)) (gb : Graph W y b) (gb' : Graph W' y b') ;
+let err := (fn (x : X) => (c x - (1 + 1)) * u x - r * k x) ;
+let firstPair := (graph_on_class q iu ju gb) ;
+let secondPair := (graph_on_class q iu ju gb') ;
+Schema gap_of_waves_at (x : X) : ((Sum ((Sum ((Sum (MulC W (Mul u g))) (MulC W' (Mul u g)))) (Neg ((Sum (Mul u g)) (Mul u g))))) (Neg ((Scale (complex r)) (Mul k g)))) x =_Z (Mul err g) x :=
+  (eq_trans (wave_ring_law (h x) (two_times_complex p (complex (u x) *_Z (g x))))
+    (eq_map (z. z *_Z (g x)) (eq_sym (error_to_complex (c x) (1 + 1) (u x) r (k x))))) ;
+let F1 := (MulC W (Mul u g)) ;
+let F2 := (MulC W' (Mul u g)) ;
+let F0 := (Mul u g) ;
+let gapVector := ((gadd G (gadd G (gadd G b b') (gneg G (gadd G y y))) (gneg G (real r z)))) ;
+Schema gap_of_waves_in : (InL2 (Mul err g)) :=
+  (l2_same_outside em complete w p (l2_sum em complete w p cc un uc pr (l2_sum em complete w p cc un uc pr (l2_sum em complete w p cc un uc pr (fst firstPair) (fst secondPair)) (l2_neg em complete w p cc un uc pr (l2_sum em complete w p cc un uc pr iu iu)))
+      (l2_neg em complete w p cc un uc pr (l2_scale em complete w p cc un uc pr (complex r) ik)))
+    (same_everywhere w (fn (x : X) => gap_of_waves_at q r h a iu ik ju jk gb gb' x))) ;
+let sums := (fst (snd (snd (snd (snd (fst s)))))) ;
+let negs := (fst (snd (snd (snd (snd (snd (fst s))))))) ;
+let scales := (snd (snd (snd (snd (snd (snd (fst s))))))) ;
+let sumIn := (l2_sum em complete w p cc un uc pr (fst firstPair) (fst secondPair)) ;
+let twiceIn := (l2_sum em complete w p cc un uc pr iu iu) ;
+Schema first_gap_class : (R ((Sum ((Sum F1) F2)) (Neg ((Sum F0) F0))) (gadd G (gadd G b b') (gneg G (gadd G y y)))) :=
+  (sums ((Sum F1) F2) (Neg ((Sum F0) F0)) sumIn (l2_neg em complete w p cc un uc pr twiceIn) (gadd G b b') (gneg G (gadd G y y)) (sums F1 F2 (fst firstPair) (fst secondPair) b b' (snd firstPair) (snd secondPair))
+    (negs ((Sum F0) F0) twiceIn (gadd G y y) (sums F0 F0 iu iu y y ju ju))) ;
+Schema gap_of_waves_class : (R (Mul err g) gapVector) :=
+  (class_of_same em complete w p l s (l2_sum em complete w p cc un uc pr (l2_sum em complete w p cc un uc pr sumIn (l2_neg em complete w p cc un uc pr twiceIn)) (l2_neg em complete w p cc un uc pr (l2_scale em complete w p cc un uc pr (complex r) ik)))
+    (gap_of_waves_in q r h a iu ik ju jk gb gb') (same_everywhere w (fn (x : X) => gap_of_waves_at q r h a iu ik ju jk gb gb' x))
+    (sums ((Sum ((Sum F1) F2)) (Neg ((Sum F0) F0))) (Neg ((Scale (complex r)) (Mul k g))) (l2_sum em complete w p cc un uc pr sumIn (l2_neg em complete w p cc un uc pr twiceIn)) (l2_neg em complete w p cc un uc pr (l2_scale em complete w p cc un uc pr (complex r) ik))
+      (gadd G (gadd G b b') (gneg G (gadd G y y))) (gneg G (real r z)) (first_gap_class q r h a iu ik ju jk gb gb') (negs ((Scale (complex r)) (Mul k g)) (l2_scale em complete w p cc un uc pr (complex r) ik) (real r z) (scales (Mul k g) ik (complex r) z jk)))) ;
+Section (v : (el G)) (jv : (R g v)) (C : (rel (ring (cf_reals Z)))) (C0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) C)) (mE : (IsMeasurable (cf_reals Z) X L I err)) (bE : (Forall (x : X) -> |err x| <= C)) (uv : (UniqueChoice (el G) (el G)))
+  (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) ;
+Schema error_is_bounded : (BoundedOutside K X err C (fn (x : X) => False)) := (fn (x : X) (o : (Not False)) => bE x) ;
+Schema waves_second_gap : n gapVector <= C * n v :=
+  (exists_elim (U. j. (transport (z. n z <= C * n v)
+      (eq_sym (l2_vectors_equal l s (gap_of_waves_in q r h a iu ik ju jk gb gb') (gap_of_waves_class q r h a iu ik ju jk gb gb') (gap_of_waves_in q r h a iu ik ju jk gb gb') (j g a v jv) (same_everywhere w (fn (x : X) => refl))))
+      ((norm_bound_of_squares Space n nq U C C0 (snd (multiplier_operator_bounded em complete w p (null_empty w) cc un uc pr mE (error_is_bounded h a iu ik ju jk gb gb' jv C0 mE bE uv nq) l s q j))) v)))
+    (multiplier_operator_exists em complete w p (null_empty w) cc un uc pr mE (error_is_bounded h a iu ik ju jk gb gb' jv C0 mE bE uv nq) l s uv)) ;
+End ;
+End ;
+End ;
+
+# ---- the second derivative ----
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema absolute_below_square (a M : Scalar) (h : a * a <= M) : |a| <= 1 + M :=
+  (or_elim (l. (fle_trans l (fle_add_nonneg 1 (fle_trans (fsquare_nonneg a) h)))) (l. (fle_trans (fle_trans (calc |a| = |a| * 1 by algebra <= |a| * |a| by fmul_le (fabs_nonneg a) l = a * a by fabs_square) h) (fle_trans (fle_add_nonneg M (fst (fzero_lt_one K))) (fle_of_eq (calc M + 1 = 1 + M by algebra))))) (fle_total (|a|) 1)) ;
+Schema size_regathered (h b d : Scalar) : ((h * h) * |h| * b) * d = (h * h) * (|h| * (b * d)) := (calc ((h * h) * |h| * b) * d = (h * h) * (|h| * (b * d)) by algebra) ;
+Schema scaled_error_form (e a h u : Scalar) : (e * u) - (h * h) * ((-(a * a)) * u) = (e + (h * a) * (h * a)) * u := (calc (e * u) - (h * h) * ((-(a * a)) * u) = (e + (h * a) * (h * a)) * u by algebra) ;
+Schema scaled_error_bound (Ne a h u : Scalar) : Ne * ((h * a) * (h * a)) * |h * a| * u = ((h * h) * |h|) * (Ne * ((a * a) * |a|) * u) :=
+  (eq_trans (eq_map (z. Ne * ((h * a) * (h * a)) * z * u) (fabs_mul h a)) (calc Ne * ((h * a) * (h * a)) * (|h| * |a|) * u = ((h * h) * |h|) * (Ne * ((a * a) * |a|) * u) by algebra)) ;
+Schema cubed_on_cut (Ne a V N S : Scalar) (Ne0 : 0 <= Ne) (N0 : 0 <= N) (S0 : 0 <= S) (o : a * a <= S * V) : Ne * ((a * a) * |a|) * cut K N V <= Ne * ((S * N) * (1 + S * N)) * N :=
+  (or_elim (l. (calc Ne * ((a * a) * |a|) * cut K N V = Ne * ((a * a) * |a|) * 0 by (cut_zero l) = 0 by algebra
+        <= Ne * ((S * N) * (1 + S * N)) * N by (fmul_nonneg (fmul_nonneg Ne0 (fmul_nonneg (fmul_nonneg S0 N0) (fadd_nonneg (fst (fzero_lt_one K)) (fmul_nonneg S0 N0)))) N0)))
+      (l. ((fn (b : a * a <= S * N) => (fmul_le_both (fmul_nonneg Ne0 (fmul_nonneg (fsquare_nonneg a) (fabs_nonneg a)))
+          (fmul_le Ne0 (fmul_le_both (fsquare_nonneg a) b (fabs_nonneg a) (absolute_below_square b))) cut_nonneg (cut_below N0)))
+        (fle_trans o (fmul_le S0 (fle_trans (fle_abs V) l)))))
+    (fle_total N (|V|))) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
+  (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R))
+  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X)))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z))))) (pr : (SimpleProducts (cf_reals Z) X L)) (q : (SpaceLaws Z G m B Q)) ;
+open l2_signs Z X L I rpart ipart ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+let Gr := (fst (snd l)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let real c v := ((m ((cf_real Z) c)) v) ;
+let Graph W := (ComplexGraph em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W) ;
+let Mul u := (mulReal Z X u) ;
+let MulC W := (mulComplex Z X W) ;
+Section (V a : (NumFun (cf_reals Z) X)) (co : (Forall (c : (rel (ring (cf_reals Z)))) -> (IsMeasurable (cf_reals Z) X L I (fn (x : X) => c)))) (mV : (IsMeasurable (cf_reals Z) X L I V)) (ma : (IsMeasurable (cf_reals Z) X L I a)) (S : (rel (ring (cf_reals Z)))) (S0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) S)) (o : (Forall (x : X) -> a x * a x <= S * V x))
+  (Co Si : (Pi (x : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (cs : IsCosineSine (cf_reals Z) Co Si) (Ne : (rel (ring (cf_reals Z)))) (Ne0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) Ne)) (er : HasStepErrors (cf_reals Z) Co Si cs Ne)
+  (sb : (Forall (z : (rel (ring (cf_reals Z)))) -> |Si z| <= |z|)) (mC : (Forall (h : (rel (ring (cf_reals Z)))) -> (IsMeasurable (cf_reals Z) X L I (fn (x : X) => Co (h * a x)))))
+  (W : (Pi (h : (rel (ring (cf_reals Z)))) -> (ComplexFun Z X))) (law : (Forall (h : (rel (ring (cf_reals Z)))) (x : X) -> (W h) x +_Z (W (-h)) x =_Z complex (Co (h * a x) + Co (h * a x))))
+  (N : (rel (ring (cf_reals Z)))) (N0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) N)) ;
+let Cut := (fn (x : X) => cut K N (V x)) ;
+let Second := (fn (x : X) => (-(a x * a x)) * cut K N (V x)) ;
+let err h := (fn (x : X) => ((Co (h * a x) + Co (h * a x)) - (1 + 1)) * Cut x - (h * h) * Second x) ;
+let C1 := (Ne * ((S * N) * (1 + S * N)) * N) ;
+Schema waves_error_bound (h : Scalar) (x : X) : |err h x| <= ((h * h) * |h|) * C1 :=
+  (calc |err h x| = |(((Co (h * a x) + Co (h * a x)) - (1 + 1)) + (h * a x) * (h * a x)) * Cut x| by scaled_error_form
+    <= Ne * ((h * a x) * (h * a x)) * |h * a x| * Cut x by (fle_trans (fle_of_eq (fabs_mul (((Co (h * a x) + Co (h * a x)) - (1 + 1)) + (h * a x) * (h * a x)) (Cut x))) (fle_trans (fle_of_eq (eq_map (z. |((Co (h * a x) + Co (h * a x)) - (1 + 1)) + (h * a x) * (h * a x)| * z) (fabs_of_nonneg (cut_nonneg N (V x))))) (fmul_le_right (cut_nonneg N (V x)) (cosine_second_error_plain Ne0 er sb (h * a x)))))
+    = ((h * h) * |h|) * (Ne * ((a x * a x) * |a x|) * Cut x) by scaled_error_bound
+    <= ((h * h) * |h|) * C1 by fmul_le (fmul_nonneg (fsquare_nonneg h) (fabs_nonneg h)) (cubed_on_cut Ne0 N0 S0 (o x))) ;
+Schema cut_function_measurable : (IsMeasurable K X L I Cut) := (cut_measurable em complete w p cc un uc pr l s co mV N0) ;
+Schema second_measurable : (IsMeasurable K X L I Second) :=
+  (measurable_same em complete w (measurable_multiple em complete w cc un uc (-1) (measurable_product em complete w cc un uc pr (measurable_product em complete w cc un uc pr ma ma) (cut_function_measurable em complete w p l s cc un uc pr q co mV ma S0 o Ne0 er sb mC law N0)))
+    (fn (x : X) => (calc (-1) * (a x * a x * Cut x) = (-(a x * a x)) * Cut x by algebra))) ;
+Schema error_measurable (h : Scalar) : (IsMeasurable K X L I (err h)) :=
+  (measurable_difference em complete w cc un uc (measurable_product em complete w cc un uc pr (measurable_difference em complete w cc un uc (measurable_sum em complete w cc un uc (mC h) (mC h)) (co (1 + 1))) (cut_function_measurable em complete w p l s cc un uc pr q co mV ma S0 o Ne0 er sb mC law N0))
+    (measurable_multiple em complete w cc un uc (h * h) (second_measurable em complete w p l s cc un uc pr q co mV ma S0 o Ne0 er sb mC law N0))) ;
+Section (Y : (Pi (h : (rel (ring (cf_reals Z)))) -> (Map G G))) (hY : (Forall (h : (rel (ring (cf_reals Z)))) (y : (el G)) -> Graph (W h) y ((Y h) y))) (g : Fun) (a8 : (InL2 g)) (y z v : (el G)) (iu : (InL2 (Mul Cut g))) (ik : (InL2 (Mul Second g))) (ju : (R (Mul Cut g) y)) (jk : (R (Mul Second g) z)) (jv : (R g v))
+  (uv : (UniqueChoice (el G) (el G))) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) ;
+let H := (normedFrom Space n nq) ;
+let gapSizeNonneg := (fmul_nonneg (fmul_nonneg (fmul_nonneg Ne0 (fmul_nonneg (fmul_nonneg S0 N0) (fadd_nonneg (fst (fzero_lt_one K)) (fmul_nonneg S0 N0)))) N0) (snd (nq v))) ;
+Schema waves_gap_size (h : Scalar) : |secondGap K H Y y z h|_H <= (((h * h) * |h|) * C1) * n v :=
+  (waves_second_gap em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q (W h) (W (-h)) g (fn (x : X) => Co (h * a x) + Co (h * a x)) Cut Second (h * h) (law h) a8 y z ((Y h) y) ((Y (-h)) y) iu ik ju jk (hY h y) (hY (-h) y) v jv (((h * h) * |h|) * C1) (fmul_nonneg (fmul_nonneg (fsquare_nonneg h) (fabs_nonneg h)) (fmul_nonneg (fmul_nonneg Ne0 (fmul_nonneg (fmul_nonneg S0 N0) (fadd_nonneg (fst (fzero_lt_one K)) (fmul_nonneg S0 N0)))) N0))
+    (error_measurable em complete w p l s cc un uc pr q co mV ma S0 o Ne0 er sb mC law N0 h) (fn (x : X) => waves_error_bound em complete w p l s cc un uc pr q co mV ma S0 o Ne0 er sb mC law N0 h x) uv n nq) ;
+# See the head of the file.
+Schema waves_have_second_derivative : HasSecondDerivative K H Y y z :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_intro (inv (C1 * n v + 1) * (half * e))
+    (both (fmul_pos (finv_pos (fadd_pos_right gapSizeNonneg fzero_lt_one)) (fmul_pos fhalf_pos e0))
+      (fn (h : Scalar) (o9 : |h| < inv (C1 * n v + 1) * (half * e)) => (fle_trans (waves_gap_size co mV ma S0 o Ne0 er sb mC law N0 hY a8 iu ik ju jk jv uv nq h) (calc (((h * h) * |h|) * C1) * n v = (h * h) * (|h| * (C1 * n v)) by size_regathered
+          <= (h * h) * e by fmul_le (fsquare_nonneg h) (fst (small_product_below gapSizeNonneg (fabs_nonneg h) (fst o9) e0)) = e * (h * h) by algebra)))))) ;
+End ;
+End ;
+End ;

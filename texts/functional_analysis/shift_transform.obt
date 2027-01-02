@@ -1,0 +1,171 @@
+# texts/functional_analysis/shift_transform.obt
+# The Fourier transform of a shift in one direction: P(x(. + r a_j)) at the point v is e^(i r v_j) P(x) at v, for functions of the Schwartz space of several variables.
+# First part of the proposition of the thesis that the Fourier transform turns the shift operator into the multiplication by a wave.
+#
+# A complex function x + i y is the pair (x, y), as in transform_step.obt. How to read the names (A c x is the function t -> x(t + c), as in shifted_functions.obt):
+#   IsBoundedReading L       L is a linear map from the pairs to the numbers, and |L s| is at most a multiple of one size of s
+#   alongPair r s            the pair (A (r a_j) x, A (r a_j) y) for s = (x, y)
+# Proved, for a linear steady map P with P(-i s) = -i P(s) and T(P s) = P(-i d_j s), where (T x)(v) = f(v) x(v):
+# - reading_short_steps: r -> L (alongPair r s) has the slope L (d_j (alongPair r s));
+# - shift_turns_transform: P (alongPair r s) at v is (cos(f(v) r) + i sin(f(v) r)) P(s) at v.
+# [WHY] The values of P (alongPair r s) at v are two functions of r with a' = -f(v) b and b' = f(v) a, so turning_pair.obt gives them.
+# No substitution in an integral is needed, and the proof holds for each map P with these laws.
+use "shift_slopes.obt" ;
+use "turning_pair.obt" ;
+use "transform_step.obt" ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (p : (Pi (n : Nat) -> SizeOn K V m)) ;
+open normed_signs K ;
+open groups_signs ;
+let Couple := (Sigma (x : el V) * el V) ;
+let G := (sumGroup V V) ;
+let mm := (coupleMultiple K V m) ;
+let cq := (coupleSize K V m p) ;
+# Example: L (x, y) = x(0).
+# Counterexample: L (x, y) = x(0)^2.
+abbrevFm IsBoundedReading (L : (Pi (s : Couple) -> Scalar)) := (Both (Both (Forall (s u : Couple) -> L (s +_G u) = L s + L u)
+  (Forall (c : Scalar) (s : Couple) -> L (mm c s) = c * L s))
+  (Exists (N : Nat) * (Exists (B : Scalar) * Both (0 <= B) (Forall (s : Couple) -> |L s| <= B * cq N s)))) ;
+Section (L : (Pi (s : (Sigma (x : el V) * el V)) -> rel (ring K))) (b : IsBoundedReading K V m p L) ;
+Schema reading_of_difference (s u : Couple) : L (s -_G u) = L s - L u :=
+  (calc L (s -_G u) = L (s -_G u) + L u - L u by algebra = L (s -_G u +_G u) - L u by sym (fst (fst b)) (s -_G u) u
+    = L s - L u by eq_map (z. L z) (calc s -_G u +_G u =_G s by algebra) at L (s -_G u +_G u)) ;
+Schema reading_of_error (c : Scalar) (s u v : Couple) : L (s -_G u -_G mm c v) = L s - L u - c * L v :=
+  (calc L (s -_G u -_G mm c v) = L (s -_G u) - L (mm c v) by reading_of_difference b
+    = L s - L u - L (mm c v) by reading_of_difference b = L s - L u - c * L v by (snd (fst b)) c v) ;
+End ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (I : (LargeType 0)) (a : (Pi (i : I) -> el (vecs E))) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (j : I) (A : (Pi (c : el (vecs E)) (x : el V) -> el V)) ;
+open normed_signs K ;
+# The pair (A (r a_j) x, A (r a_j) y) for s = (x, y).
+# Example: r = 0: the pair itself, if A c x is the function t -> x(t + c).
+abbrevTerm alongPair : (Pi (r : Scalar) (s : (Sigma (x : el V) * el V)) -> (Sigma (x : el V) * el V)) :=
+  (fn (r : Scalar) (s : (Sigma (x : el V) * el V)) => (onBoth K V m (A (r (a j)))) s) ;
+End ;
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema two_multiples_swapped (h r : Scalar) (e : Vec E) : h e +_E r e =_E (r + h) e := (eq_trans (eq_sym add_scaled) (eq_map (z. z \Scaling_E e) (calc h + r = r + h by algebra))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (I : (LargeType 0)) (a : (Pi (i : I) -> el (vecs E)))
+  (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x))
+  (ev : (Pi (x : el V) -> WordValues K (el (vecs E)) I)) (p : (Pi (n : Nat) -> SizeOn K V m)) (ss : IsSchwartzSpaceOn K E I a V m ev p)
+  (d : (Pi (i : I) (x : el V) -> el V)) (dd : AreDerivativesBy K E I a V m ev d)
+  (j : I) (comm : (Forall (i : I) (x : el V) -> Id (el V) (d i (d j x)) (d j (d i x))))
+  (A : (Pi (c : el (vecs E)) (x : el V) -> el V)) (sh : AreShifts K E I V ev A) ;
+open normed_signs K ;
+open groups_signs ;
+let Wt := (spaceWeight K E) ;
+let start := (gzero (vecs E)) ;
+let at0 x t := (((ev x) (nil I)) t) ;
+let q n x := ((p n) x) ;
+let Couple := (Sigma (x : el V) * el V) ;
+let G := (sumGroup V V) ;
+let mm := (coupleMultiple K V m) ;
+let cq := (coupleSize K V m p) ;
+let D := (onBoth K V m (fn (x : el V) => d j x)) ;
+let far r := (scaled E r (a j)) ;
+let went r x := (A (far r) x) ;
+let AA r s := (((alongPair K E I a V m j A) r) s) ;
+# ---- one function ----
+Schema near_weight (R r : Scalar) (R0 : 0 <= R) (l : |r| <= R) (N : Nat) : (Wt N) (far r) <= (Wt N) (far R) :=
+  (longer_weight (calc |r (a j)|_E = |r| * |a j|_E by norm_scaled <= R * |a j|_E by fmul_le_right norm_nonneg l
+    = |R| * |a j|_E by sym fabs_of_nonneg R0 = |R (a j)|_E by sym norm_scaled)) ;
+Schema moved_sizes_bounded (n : Nat) (x : el V) (R : Scalar) (R0 : 0 <= R) : (Exists (M : Scalar) * Both (0 <= M)
+  (Forall (r : Scalar) (l : |r| <= R) -> q n (went r x) <= M)) :=
+  (exists_elim (N. i. exists_elim (B. b. exists_intro (B * ((Wt N) (far R) * q N x)) (both
+      (fmul_nonneg (fst b) (fmul_nonneg space_weight_nonneg (space_size_nonneg em vl ss N x)))
+      (fn (r : Scalar) (l : |r| <= R) => fle_trans ((snd b) (far r) x) (fmul_le (fst b) (fmul_le_right (space_size_nonneg em vl ss N x)
+        (near_weight em complete vl ss dd comm sh R0 l)))))) i) (shift_size em vl ss dd sh n)) ;
+Schema farther_point (r h : Scalar) : Id (Vec E) (gadd (vecs E) (far h) (far r)) (far (r + h)) :=
+  two_multiples_swapped ;
+Schema along_farther (r h : Scalar) (x : el V) : A (far h) (went r x) =_V went (r + h) x :=
+  (eq_trans (shift_after_shift em vl ss dd sh) (eq_map (z. A z x) (farther_point em complete vl ss dd comm sh r h))) ;
+Schema shorter_bound (B w w' u u' e x : Scalar) (B0 : 0 <= B) (e0 : 0 <= e) (w0 : 0 <= w) (u0 : 0 <= u) (l : w <= w') (l' : u <= u') (h : x <= B * (e * (w * u))) :
+  x <= B * (w' * u') * e := (calc x <= B * (e * (w * u)) by h <= B * (e * (w' * u')) by fmul_le B0 (fmul_le e0 (fmul_le_both w0 l u0 l')) = B * (w' * u') * e by algebra) ;
+Schema own_radius (h R : Scalar) (h0 : 0 <= h) (l : h <= R) : |h| <= R := (fle_eq (eq_sym (fabs_of_nonneg h0)) refl l) ;
+Schema along_short_steps (n : Nat) (x : el V) (R : Scalar) (R0 : 0 <= R) : (Exists (M : Scalar) * Both (0 <= M)
+  (Forall (r h : Scalar) (l : |r| <= R) (h0 : 0 <= h) (l' : h <= R) ->
+    q n (went (r + h) x -_V went r x -_V m h (d j (went r x))) <= M * (h * h))) :=
+  (exists_elim (N. i. exists_elim (B. b. exists_elim (M. g. exists_intro (B * ((Wt N) (far R) * M)) (both
+      (fmul_nonneg (fst b) (fmul_nonneg space_weight_nonneg (fst g)))
+      (fn (r h : Scalar) (l : |r| <= R) (h0 : 0 <= h) (l' : h <= R) =>
+        transport (z. q n (z -_V went r x -_V m h (d j (went r x))) <= B * ((Wt N) (far R) * M) * (h * h))
+          (along_farther em complete vl ss dd comm sh r h x)
+          (shorter_bound em complete vl ss dd comm sh
+            (fst b) fsquare_nonneg space_weight_nonneg (space_size_nonneg em vl ss (succ (succ N)) (went r x))
+            (near_weight em complete vl ss dd comm sh R0 (own_radius em complete vl ss dd comm sh h0 l')) ((snd g) r l) ((snd b) h h0 (went r x))))))
+      (moved_sizes_bounded em complete vl ss dd comm sh (succ (succ N)) x R0)) i) (shift_error_size em complete vl ss dd comm sh n)) ;
+# ---- pairs ----
+
+Section (L : (Pi (s : (Sigma (x : el V) * el V)) -> rel (ring K))) (b : IsBoundedReading K V m p L) (s : (Sigma (x : el V) * el V)) ;
+Schema two_sizes (B x y e M M' : Scalar) (B0 : 0 <= B) (h : x <= M * e) (h' : y <= M' * e) : B * (x + y) <= B * (M + M') * e :=
+  (calc B * (x + y) <= B * (M * e + M' * e) by fmul_le B0 (fle_add_both h h') = B * (M + M') * e by algebra) ;
+Schema reading_bounded : IsBoundedNear K (fn (r : Scalar) => L (AA r s)) :=
+  (fn (R : Scalar) (R0 : 0 <= R) => exists_elim (N. i. exists_elim (B. g. exists_elim (M. k. exists_elim (M'. k'. exists_intro (B * (M + M')) (both
+      (fmul_nonneg (fst g) (fadd_nonneg (fst k) (fst k')))
+      (fn (r : Scalar) (l : |r| <= R) => fle_trans ((snd g) (AA r s)) (fmul_le (fst g) (fle_add_both ((snd k) r l) ((snd k') r l))))))
+    (moved_sizes_bounded em complete vl ss dd comm sh N (snd s) R0)) (moved_sizes_bounded em complete vl ss dd comm sh N (fst s) R0)) i) (snd b)) ;
+Schema reading_short_steps : HasShortSteps K (fn (r : Scalar) => L (AA r s)) (fn (r : Scalar) => L (D (AA r s))) :=
+  (fn (R : Scalar) (R0 : 0 <= R) => exists_elim (N. i. exists_elim (B. g. exists_elim (M. k. exists_elim (M'. k'. exists_intro (B * (M + M')) (both
+      (fmul_nonneg (fst g) (fadd_nonneg (fst k) (fst k')))
+      (fn (r h : Scalar) (l : |r| <= R) (h0 : 0 <= h) (l' : h <= R) =>
+        (calc |L (AA (r + h) s) - L (AA r s) - h * L (D (AA r s))| = |L (AA (r + h) s -_G AA r s -_G mm h (D (AA r s)))| by
+            sym reading_of_error b
+          <= B * cq N (AA (r + h) s -_G AA r s -_G mm h (D (AA r s))) by (snd g) (AA (r + h) s -_G AA r s -_G mm h (D (AA r s)))
+          <= B * (M + M') * (h * h) by two_sizes em complete vl ss dd comm sh b s (fst g)
+            ((snd k) r h l h0 l') ((snd k') r h l h0 l')))))
+    (along_short_steps em complete vl ss dd comm sh N (snd s) R0)) (along_short_steps em complete vl ss dd comm sh N (fst s) R0)) i) (snd b)) ;
+End ;
+Schema along_start (s : Couple) : Id Couple (AA 0 s) s :=
+  ((fn (e : Id (Vec E) (far 0) start) => (fn (z : (Forall (x : el V) -> went 0 x =_V x)) => sum_pair_eq V V (AA 0 s) s (z (fst s)) (z (snd s)))
+    (fn (x : el V) => eq_trans (eq_map (u. A u x) e) (shift_of_zero em vl ss dd sh))) zero_scaled) ;
+# ---- the transform ----
+Section (f : (Pi (t : el (vecs E)) -> rel (ring K))) (T : (Pi (x : el V) -> el V)) (pw : IsProductWith K E I a V m ev f T)
+  (P : (Pi (s : (Sigma (x : el V) * el V)) -> (Sigma (x : el V) * el V)))
+  (pl : IsLinearOn K (sumGroup V V) (coupleMultiple K V m) P) (ps : IsSteadyMap K (sumGroup V V) (coupleMultiple K V m) (coupleSize K V m p) P)
+  (turns : (Forall (s : (Sigma (x : el V) * el V)) -> Id (Sigma (x : el V) * el V) (P ((quarterTurn K V m) s)) ((quarterTurn K V m) (P s))))
+  (law : (Forall (s : (Sigma (x : el V) * el V)) -> Id (Sigma (x : el V) * el V) ((onBoth K V m T) (P s))
+    (P ((quarterTurn K V m) ((onBoth K V m (fn (x : el V) => d j x)) s))))) (v : el (vecs E)) ;
+let re s := (at0 (fst (P s)) v) ;
+let im s := (at0 (snd (P s)) v) ;
+Schema value_below_first_size (x : el V) : |at0 x v| <= q zero x := (fle_trans (fle_of_eq (calc |at0 x v| = 1 * |at0 x v| by algebra)) (space_weighted_value em vl ss zero x v)) ;
+Schema real_value_reading : IsBoundedReading K V m p (fn (s : Couple) => re s) :=
+  (both (both (fn (s u : Couple) => eq_trans (eq_map (z. at0 (fst z) v) ((fst pl) s u)) (space_value_sum em vl ss (fst (P s)) (fst (P u)) v))
+    (fn (c : Scalar) (s : Couple) => eq_trans (eq_map (z. at0 (fst z) v) ((snd pl) c s)) (space_value_multiple em vl ss c (fst (P s)) v)))
+    (exists_elim (N. i. exists_elim (B. b. exists_intro N (exists_intro B (both (fst b) (fn (s : Couple) => fle_trans (value_below_first_size em complete vl ss dd comm sh pw pl ps turns law v (fst (P s)))
+      (fle_trans (fle_add_nonneg (space_size_nonneg em vl ss zero (snd (P s)))) ((snd b) s)))))) i) (ps zero))) ;
+Schema second_size_under_sum (x y : Scalar) (x0 : 0 <= x) : y <= x + y := (calc y <= y + x by fle_add_nonneg x0 = x + y by algebra) ;
+Schema imaginary_value_reading : IsBoundedReading K V m p (fn (s : Couple) => im s) :=
+  (both (both (fn (s u : Couple) => eq_trans (eq_map (z. at0 (snd z) v) ((fst pl) s u)) (space_value_sum em vl ss (snd (P s)) (snd (P u)) v))
+    (fn (c : Scalar) (s : Couple) => eq_trans (eq_map (z. at0 (snd z) v) ((snd pl) c s)) (space_value_multiple em vl ss c (snd (P s)) v)))
+    (exists_elim (N. i. exists_elim (B. b. exists_intro N (exists_intro B (both (fst b) (fn (s : Couple) => fle_trans (value_below_first_size em complete vl ss dd comm sh pw pl ps turns law)
+      (fle_trans (second_size_under_sum em complete vl ss dd comm sh pw pl ps turns law v (q zero (snd (P s))) (space_size_nonneg em vl ss zero (fst (P s)))) ((snd b) s)))))) i) (ps zero))) ;
+Schema turned_derivative (s : Couple) : Id Couple ((onBoth K V m T) (P s)) ((quarterTurn K V m) (P (D s))) := (eq_trans (law s) (turns (D s))) ;
+Schema opposite_value_step (x : el V) : at0 x v = -(at0 (0_V -_V x) v) :=
+  (calc at0 x v = -(0 - at0 x v) by algebra = -(at0 0_V v - at0 x v) by sym space_value_of_zero em vl ss v = -(at0 (0_V -_V x) v) by sym space_value_minus em vl ss 0_V x v) ;
+Schema value_from_opposite (x : el V) (c : Scalar) (e : at0 (-_V x) v = c) : at0 x v = -c :=
+  (calc at0 x v = -(at0 (0_V -_V x) v) by opposite_value_step em complete vl ss dd comm sh pw pl ps turns law = -(at0 (-_V x) v) by eq_map (z. at0 z v) (calc 0_V -_V x =_V -_V x by algebra) at at0 (0_V -_V x) v
+    = -c by e) ;
+Schema imaginary_slope_value (s : Couple) : im (D s) = f v * re s :=
+  (eq_trans (eq_sym (eq_map (z. at0 (fst z) v) (turned_derivative em complete vl ss dd comm sh pw pl ps turns law v s))) ((pw (fst (P s))) v)) ;
+Schema real_slope_value (s : Couple) : re (D s) = (-(f v)) * im s :=
+  (eq_trans (value_from_opposite em complete vl ss dd comm sh pw pl ps turns law (eq_trans (eq_sym (eq_map (z. at0 (snd z) v) (turned_derivative em complete vl ss dd comm sh pw pl ps turns law v s))) ((pw (snd (P s))) v)))
+    (calc -(f v * im s) = (-(f v)) * im s by algebra)) ;
+Schema steps_same_slope (g u w : (Pi (r : Scalar) -> Scalar)) (e : (Forall (r : Scalar) -> u r = w r)) (h : HasShortSteps K g u) : HasShortSteps K g w :=
+  (fn (R : Scalar) (R0 : 0 <= R) => exists_elim (M. i. exists_intro M (both (fst i) (fn (r c : Scalar) (l : |r| <= R) (c0 : 0 <= c) (l' : c <= R) =>
+    transport (z. |g (r + c) - g r - c * z| <= M * (c * c)) (e r) ((snd i) r c l c0 l')))) (h R R0)) ;
+# See the head of the file.
+Schema shift_turns_transform (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (s : Couple) (r : Scalar) :
+  Both (re (AA r s) = Co (f v * r) * re s - Si (f v * r) * im s) (im (AA r s) = Si (f v * r) * re s + Co (f v * r) * im s) :=
+  (transport (z. Both (re (AA r s) = Co (f v * r) * re z - Si (f v * r) * im z) (im (AA r s) = Si (f v * r) * re z + Co (f v * r) * im z)) (along_start em complete vl ss dd comm sh s)
+    (turning_pair_solved em K complete Co Si cs (f v) (fn (r : Scalar) => re (AA r s)) (fn (r : Scalar) => im (AA r s))
+      (steps_same_slope em complete vl ss dd comm sh pw pl ps turns law v
+        (fn (r : Scalar) => real_slope_value em complete vl ss dd comm sh pw pl ps turns law) (reading_short_steps em complete vl ss dd comm sh (real_value_reading em complete vl ss dd comm sh pw pl ps turns law v) s))
+      (steps_same_slope em complete vl ss dd comm sh pw pl ps turns law v
+        (fn (r : Scalar) => imaginary_slope_value em complete vl ss dd comm sh pw pl ps turns law) (reading_short_steps em complete vl ss dd comm sh (imaginary_value_reading em complete vl ss dd comm sh pw pl ps turns law v) s))
+      (reading_bounded em complete vl ss dd comm sh (real_value_reading em complete vl ss dd comm sh pw pl ps turns law v) s) (reading_bounded em complete vl ss dd comm sh (imaginary_value_reading em complete vl ss dd comm sh pw pl ps turns law v) s) r)) ;
+End ;
+End ;

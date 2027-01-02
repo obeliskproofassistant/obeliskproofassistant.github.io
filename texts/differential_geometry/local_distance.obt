@@ -37,17 +37,16 @@ open normed_signs K ;
 Schema curve_part_in_set (Q : Sets (Vec E)) (c c' : Path K E) (r l : Path K (fieldNormed K)) (a b : Scalar) (h : IsCurve K E W g c c' r a b)
   (p : IsPrimitive K r l a b) (s t : Scalar) (i : a <= s) (st : s <= t) (j : t <= b)
     (q : (Forall (u : Scalar) (i' : s <= u) (j' : u <= t) -> Q (c u))) : CurvePiece K E Q g (c s) (c t) (l t - l s) :=
-  (piece_of K E Q g c c' r s t (c s) (c t) (l t - l s)
+  (piece_of
     (proof show (Both (Both (s <= t) (IsCurve K E Q g c c' r s t)) (Both (Both (c s =_E c s) (c t =_E c t)) (IsLength K r s t (l t - l s))))
- by (both (s <= t) (IsCurve K E Q g c c' r s t) st
+ by (both st
         (proof show (Both (CurveMoves K E Q c c' s t) (Both (IsTameFunction K r s t) (IsSpeed K E Q g c c' r s t)))
- by (both (Forall (u : Scalar) (i : s <= u) (j : u <= t) -> Q (c u)) (Exists (C N : Scalar) * Both (Both (0 <= C) (0 <= N))
-   (Both (HasVelocity K E c c' s t C) (SpeedBelow K E c' s t N))) q (snd (moves_part K E W c c' a b (fst h) s t i j)))
- and (tame_part K E r a b (fst (snd h)) s t i j)
- and (fn (u : Scalar) (i' : s <= u) (j' : u <= t) => (((snd (snd h)) u) (fle_trans K a s u i i')) (fle_trans K u t b j' j)) qed))
- and (both (c s =_E c s) (c t =_E c t) (refl (c s)) (refl (c t)))
- and (exists_intro (F. Both (IsPrimitive K r F s t) (l t - l s = F t - F s)) l
-          (both (IsPrimitive K r l s t) (l t - l s = l t - l s) (primitive_part K r l a b s t i j p) (refl (l t - l s)))) qed)) ;
+ by (both q (snd (moves_part (fst h) i j)))
+ and (tame_part E (fst (snd h)) i j)
+ and (fn (u : Scalar) (i' : s <= u) (j' : u <= t) => (((snd (snd h)) u) (fle_trans i i')) (fle_trans j' j)) qed))
+ and (both refl refl)
+ and (exists_intro l
+          (both (primitive_part i j p) refl)) qed)) ;
 
 End ;
 
@@ -62,36 +61,33 @@ open normed_signs K ;
 # ---- a local form of the change of charts keeps the metric ----
 Schema form_into_chart : MapsInto K E E (meet (Vec E) W (codomainOf (c j))) (codomainOf (c a)) h :=
   (fn (x : Vec E) (w : (meet (Vec E) W (codomainOf (c j))) x) => (exists_elim
-    (m. h1. (exists_elim (d. e. (exists_elim (k. q. (transport (Vec E) (z. (codomainOf (c a)) z) (placeIn K M E I (i. c i) a m k) (h x)
-        (eq_trans (Vec E) (placeIn K M E I (i. c i) a m k) (h (placeIn K M E I (i. c i) j m d)) (h x)
-          (eq_sym (Vec E) (h (placeIn K M E I (i. c i) j m d)) (placeIn K M E I (i. c i) a m k) q)
-          (eq_map (Vec E) (Vec E) (z. h z) (placeIn K M E I (i. c i) j m d) x e)) (snd ((mapOf (c a)) (part M (domainOf (c a)) m k)))))
-      (rd (part M (domainOf (c j)) m d) (transport (Vec E) (z. W z) x (placeIn K M E I (i. c i) j m d) (eq_sym (Vec E) (placeIn K M E I (i. c i) j m d) x e)
-        (fst w))))) h1)) (point_with_place irr K M E I (i. c i) j x (snd w)))) ;
+    (m. h1. (exists_elim (d. e. (exists_elim (k. q. (transport (z. (codomainOf (c a)) z)
+        (eq_trans
+          (eq_sym q)
+          (eq_map (z. h z) e)) (snd ((mapOf (c a)) (part M (domainOf (c a)) m k)))))
+      (rd (part M (domainOf (c j)) m d) (transport (z. W z) (eq_sym e)
+        (fst w))))) h1)) (point_with_place irr (i. c i) j (snd w)))) ;
 Schema form_change (m : M) (d : (domainOf (c j)) m) (w : W (placeIn K M E I (i. c i) j m d)) (k : (domainOf (c a)) m) : IsChange K M E I (i. c i) m
   (pair (a. (domainOf (c a)) m) j d) (pair (a. (domainOf (c a)) m) a k) (D (placeIn K M E I (i. c i) j m d)) :=
-  (exists_intro (W. DerivativeOn K M E (c j) M E (c a) (x. x) (part M (domainOf (c j)) m d) (D (placeIn K M E I (i. c i) j m d)) W) W
-    (exists_intro (h. FormDerivative K M E (c j) M E (c a) (x. x) (part M (domainOf (c j)) m d) W h (D (placeIn K M E I (i. c i) j m d))) h
-    (both (IsLocalForm K M E (domainOf (c j)) (reading K M E (c j)) M E (domainOf (c a)) (reading K M E (c a)) (x. x) (part M (domainOf (c j)) m d) W h)
-      (Both (IsDerivative K E E h (placeIn K M E I (i. c i) j m d) (D (placeIn K M E I (i. c i) j m d))) (Bounded K E E (D (placeIn K M E I (i. c i) j m d))))
-      (both (Both (IsNormOpen K E W) (W (placeIn K M E I (i. c i) j m d)))
-        (Both (IsSmooth K E E W h) (ReadsAs K M E (domainOf (c j)) (reading K M E (c j)) M E (domainOf (c a)) (reading K M E (c a)) (x. x) W h))
-        (both (IsNormOpen K E W) (W (placeIn K M E I (i. c i) j m d)) oW w)
-        (both (IsSmooth K E E W h) (ReadsAs K M E (domainOf (c j)) (reading K M E (c j)) M E (domainOf (c a)) (reading K M E (c a)) (x. x) W h) sW rd))
-      (dD (placeIn K M E I (i. c i) j m d) (both (W (placeIn K M E I (i. c i) j m d)) ((codomainOf (c j)) (placeIn K M E I (i. c i) j m d)) w
+  (exists_intro W
+    (exists_intro h
+    (both
+      (both
+        (both oW w)
+        (both sW rd))
+      (dD (placeIn K M E I (i. c i) j m d) (both w
         (snd ((mapOf (c j)) (part M (domainOf (c j)) m d)))))))) ;
 Schema form_keeps_metric : KeepsMetric K E (meet (Vec E) W (codomainOf (c j))) h D (g j) (g a) :=
   (fn (x : Vec E) (w0 : (meet (Vec E) W (codomainOf (c j))) x) (v w : Vec E) =>
-    (exists_elim (m. h1. (exists_elim (d. e. (transport (Vec E) (x. ((g a (h x)) ((D x) v)) ((D x) w) = ((g j x) v) w) (placeIn K M E I (i. c i) j m d) x e
-      (exists_elim (k. q. (transport (Vec E) (z. ((g a z) ((D (placeIn K M E I (i. c i) j m d)) v)) ((D (placeIn K M E I (i. c i) j m d)) w) =
-        ((g j (placeIn K M E I (i. c i) j m d)) v) w) (placeIn K M E I (i. c i) a m k) (h (placeIn K M E I (i. c i) j m d))
-        (eq_sym (Vec E) (h (placeIn K M E I (i. c i) j m d)) (placeIn K M E I (i. c i) a m k) q)
-          (eq_sym Scalar (((g j (placeIn K M E I (i. c i) j m d)) v) w)
-            (((g a (placeIn K M E I (i. c i) a m k)) ((D (placeIn K M E I (i. c i) j m d)) v)) ((D (placeIn K M E I (i. c i) j m d)) w))
-            ((snd gm) m j a d k (D (placeIn K M E I (i. c i) j m d)) (form_change irr K M E I (i. c i) g gm j a W h oW sW rd D dD m d
-            (transport (Vec E) (z. W z) x (placeIn K M E I (i. c i) j m d) (eq_sym (Vec E) (placeIn K M E I (i. c i) j m d) x e) (fst w0)) k) v w))))
-        (rd (part M (domainOf (c j)) m d) (transport (Vec E) (z. W z) x (placeIn K M E I (i. c i) j m d) (eq_sym (Vec E) (placeIn K M E I (i. c i) j m d) x e)
-          (fst w0)))))) h1)) (point_with_place irr K M E I (i. c i) j x (snd w0)))) ;
+    (exists_elim (m. h1. (exists_elim (d. e. (transport (x. ((g a (h x)) ((D x) v)) ((D x) w) = ((g j x) v) w) e
+      (exists_elim (k. q. (transport (z. ((g a z) ((D (placeIn K M E I (i. c i) j m d)) v)) ((D (placeIn K M E I (i. c i) j m d)) w) =
+        ((g j (placeIn K M E I (i. c i) j m d)) v) w)
+        (eq_sym q)
+          (eq_sym
+            ((snd gm) m j a d k (D (placeIn K M E I (i. c i) j m d)) (form_change irr gm oW sW rd dD
+            (transport (z. W z) (eq_sym e) (fst w0))) v w))))
+        (rd (part M (domainOf (c j)) m d) (transport (z. W z) (eq_sym e)
+          (fst w0)))))) h1)) (point_with_place irr (i. c i) j (snd w0)))) ;
 
 End ;
 
@@ -104,36 +100,28 @@ open normed_signs K ;
 Schema form_carries (W : Sets (Vec E)) (h : Fun K E E) (oW : IsNormOpen K E W) (sW : IsSmooth K E E W h)
   (rd : (ReadsAs K M E (domainOf (c j)) (reading K M E (c j)) M E (domainOf (c a)) (reading K M E (c a)) (x. x) W h)) :
   (CarriesPieces K M E I (i. c i) g j a (meet (Vec E) W (codomainOf (c j))) h) :=
-  (exists_elim (D. t1. (exists_elim (DD. t. (both (IsNormOpen K E (meet (Vec E) W (codomainOf (c j))))
-    (Both (Forall (X : Path K E) (t : Scalar) (w : (meet (Vec E) W (codomainOf (c j))) (X t)) -> (((HasPlace K M E I (i. c i) j a X) t) (h (X t))))
-    (Forall (x y : Vec E) (l : Scalar) (w : CurvePiece K E (meet (Vec E) W (codomainOf (c j))) (g j) x y l) -> CurvePiece K E (codomainOf (c a)) (g a) (h x)
-    (h y) l)) (open_meet (normSpace K E) W (codomainOf (c j)) oW ((fst atl) j))
-      (both (Forall (X : Path K E) (t : Scalar) (w : (meet (Vec E) W (codomainOf (c j))) (X t)) -> (((HasPlace K M E I (i. c i) j a X) t) (h (X t))))
-        (Forall (x y : Vec E) (l : Scalar) (w : CurvePiece K E (meet (Vec E) W (codomainOf (c j))) (g j) x y l) -> CurvePiece K E (codomainOf (c a)) (g a)
-        (h x) (h y) l)
-        (fn (X : Path K E) (t : Scalar) (w : (meet (Vec E) W (codomainOf (c j))) (X t)) => (read_place irr K M E I (i. c i) j a W h rd X t (fst w) (snd w)))
+  (exists_elim (D. t1. (exists_elim (DD. t. (both (open_meet (normSpace K E) W (codomainOf (c j)) oW ((fst atl) j))
+      (both
+        (fn (X : Path K E) (t : Scalar) (w : (meet (Vec E) W (codomainOf (c j))) (X t)) => (read_place irr rd (fst w) (snd w)))
         (fn (x y : Vec E) (l : Scalar) (w : CurvePiece K E (meet (Vec E) W (codomainOf (c j))) (g j) x y l) =>
           (isometry_piece em K complete E hE (meet (Vec E) W (codomainOf (c j))) (codomainOf (c a)) h D DD
-          (both (Both (IsNormOpen K E (meet (Vec E) W (codomainOf (c j)))) (IsNormOpen K E (codomainOf (c a))))
-            (Both (MapsInto K E E (meet (Vec E) W (codomainOf (c j))) (codomainOf (c a)) h) (TwiceOn K E E (meet (Vec E) W (codomainOf (c j))) h D DD))
-            (both (IsNormOpen K E (meet (Vec E) W (codomainOf (c j)))) (IsNormOpen K E (codomainOf (c a)))
+          (both
+            (both
             (open_meet (normSpace K E) W (codomainOf (c j)) oW ((fst atl) j)) ((fst atl) a))
-            (both (MapsInto K E E (meet (Vec E) W (codomainOf (c j))) (codomainOf (c a)) h) (TwiceOn K E E (meet (Vec E) W (codomainOf (c j))) h D DD)
-              (form_into_chart irr K M E I (i. c i) g gm j a W h oW sW rd D (fst (fst (snd t)))) t))
-          (g j) (g a) (form_keeps_metric irr K M E I (i. c i) g gm j a W h oW sW rd D (fst (fst (snd t)))) x y l w))))) t1))
-    (twice_exists K E E hE (meet (Vec E) W (codomainOf (c j))) (open_meet (normSpace K E) W (codomainOf (c j)) oW ((fst atl) j)) h
+            (both
+              (form_into_chart irr gm j a oW sW rd (fst (fst (snd t)))) t))
+          (g j) (g a) (form_keeps_metric irr gm oW sW rd (fst (fst (snd t)))) x y l w))))) t1))
+    (twice_exists hE (open_meet (normSpace K E) W (codomainOf (c j)) oW ((fst atl) j))
       (smooth_restrict K E E (meet (Vec E) W (codomainOf (c j))) W (fn (x : Vec E) (w : (meet (Vec E) W (codomainOf (c j))) x) => (fst w)) h sW))) ;
 Schema carrier_exists (m : M) (d : (domainOf (c j)) m) (k : (domainOf (c a)) m) :
   (Exists (Q : Sets (Vec E)) (h : Fun K E E) * Both (Q (placeIn K M E I (i. c i) j m d)) (CarriesPieces K M E I (i. c i) g j a Q h)) :=
-  (exists_elim (L. l. (exists_elim (W. l1. (exists_elim (h. f. (exists_intro
-    (Q. (Exists (h : Fun K E E) * Both (Q (placeIn K M E I (i. c i) j m d)) (CarriesPieces K M E I (i. c i) g j a Q h))) (meet (Vec E) W (codomainOf (c j)))
-    (exists_intro (h. Both ((meet (Vec E) W (codomainOf (c j))) (placeIn K M E I (i. c i) j m d))
-    (CarriesPieces K M E I (i. c i) g j a (meet (Vec E) W (codomainOf (c j))) h)) h
-      (both ((meet (Vec E) W (codomainOf (c j))) (placeIn K M E I (i. c i) j m d)) (CarriesPieces K M E I (i. c i) g j a (meet (Vec E) W (codomainOf (c j))) h)
-        (both (W (placeIn K M E I (i. c i) j m d)) ((codomainOf (c j)) (placeIn K M E I (i. c i) j m d)) (snd (fst (fst f)))
+  (exists_elim (L. l. (exists_elim (W. l1. (exists_elim (h. f. (exists_intro (meet (Vec E) W (codomainOf (c j)))
+    (exists_intro h
+      (both
+        (both (snd (fst (fst f)))
         (snd ((mapOf (c j)) (part M (domainOf (c j)) m d))))
-        (form_carries em irr K M E I (i. c i) g atl gm complete hE j a W h (fst (fst (fst f))) (fst (snd (fst f))) (snd (snd (fst f)))))))) l1)) l))
-          (change_exists K M E I (i. c i) m atl (pair (a. (domainOf (c a)) m) j d) (pair (a. (domainOf (c a)) m) a k))) ;
+        (form_carries em irr atl gm complete hE (fst (fst (fst f))) (fst (snd (fst f))) (snd (snd (fst f)))))))) l1)) l))
+          (change_exists K M E I (i. c i) m atl (pair j d) (pair a k))) ;
 
 End ;
 
@@ -162,64 +150,57 @@ open normed_signs K ;
 # ---- a curve of the chart j that stays in the domain of a ----
 Schema short_chain (Q : Sets (Vec E)) (h : Fun K E E) (car : (CarriesPieces K M E I (i. c i) g j a Q h)) (s t : Scalar) (o : s <= t)
   (q : (Forall (i : a' <= s) (k : t <= b) (u : Scalar) (i' : s <= u) (k' : u <= t) -> Q (f0 u))) : (ChartChain K M E I (i. c i) g j a f0 l a' b s t) :=
-  (both (s <= t) (Forall (i : a' <= s) (k : t <= b) (z z' : Vec E) (h : (((HasPlace K M E I (i. c i) j a f0) s) z))
-    (h' : (((HasPlace K M E I (i. c i) j a f0) t) z')) -> (ChainLength K (Vec E)
-    (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' (l t - l s))) o
+  (both o
     (fn (i : a' <= s) (k : t <= b) (z z' : Vec E) (m : (((HasPlace K M E I (i. c i) j a f0) s) z)) (m' : (((HasPlace K M E I (i. c i) j a f0) t) z')) =>
-    (chain_of_piece K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' (l t - l s)
-      (transport (Vec E) (y. CurvePiece K E (codomainOf (c a)) (g a) y z' (l t - l s)) (h (f0 s)) z
-        (place_once irr K M E I (i. c i) j a f0 s (h (f0 s)) z ((fst (snd car)) f0 s (q i k s (fle_refl K s) o)) m)
-        (transport (Vec E) (y. CurvePiece K E (codomainOf (c a)) (g a) (h (f0 s)) y (l t - l s)) (h (f0 t)) z'
-          (place_once irr K M E I (i. c i) j a f0 t (h (f0 t)) z' ((fst (snd car)) f0 t (q i k t o (fle_refl K t))) m')
-          ((snd (snd car)) (f0 s) (f0 t) (l t - l s) (curve_part_in_set K E (codomainOf (c j)) (g j) Q f0 f1 s0 l a' b cu p s t i o k (q i k)))))))) ;
+    (chain_of_piece
+      (transport (y. CurvePiece K E (codomainOf (c a)) (g a) y z' (l t - l s))
+        (place_once irr ((fst (snd car)) f0 s (q i k s fle_refl o)) m)
+        (transport (y. CurvePiece K E (codomainOf (c a)) (g a) (h (f0 s)) y (l t - l s))
+          (place_once irr ((fst (snd car)) f0 t (q i k t o fle_refl)) m')
+          ((snd (snd car)) (f0 s) (f0 t) (l t - l s) (curve_part_in_set cu p i o k (q i k)))))))) ;
 Schema curve_in_open_set (Q : Sets (Vec E)) (oQ : IsNormOpen K E Q) (s : Scalar) (i : a' <= s) (k : s <= b) (q : Q (f0 s))
     : (Exists (d : Scalar) * Both (0 < d) (Forall (t : Scalar) (n : |t - s| < d) (i' : a' <= t) (k' : t <= b) -> Q (f0 t))) :=
-  (exists_elim (d. u. (exists_intro (d. Both (0 < d) (Forall (t : Scalar) (n : |t - s| < d) (i' : a' <= t) (k' : t <= b) -> Q (f0 t))) d
-    (both (0 < d) (Forall (t : Scalar) (n : |t - s| < d) (i' : a' <= t) (k' : t <= b) -> Q (f0 t)) (fst u)
+  (exists_elim (d. u. (exists_intro d
+    (both (fst u)
       (fn (t : Scalar) (n : |t - s| < d) (i' : a' <= t) (k' : t <= b) =>
-        (transport (Vec E) (z. Q z) ((continuedPath K E f0 f1 a' b) t) (f0 t) (continued_at K E f0 f1 a' b t i' k') ((snd u) t n))))))
-    (path_stays K M E I (i. c i) Q oQ (continuedPath K E f0 f1 a' b) s (f1 s)
-      ((snd (fst (curve_is_sloped K E (codomainOf (c j)) (g j) em complete f0 f1 s0 l a' b ab cu p))) s i k)
-      (transport (Vec E) (z. Q z) (f0 s) ((continuedPath K E f0 f1 a' b) s)
-        (eq_sym (Vec E) ((continuedPath K E f0 f1 a' b) s) (f0 s) (continued_at K E f0 f1 a' b s i k)) q))) ;
+        (transport (z. Q z) (continued_at f0 f1 i' k') ((snd u) t n))))))
+    (path_stays I (i. c i) oQ
+      ((snd (fst (curve_is_sloped em complete ab cu p))) s i k)
+      (transport (z. Q z)
+        (eq_sym (continued_at f0 f1 i k)) q))) ;
 Schema chain_near (s : Scalar) (i : a' <= s) (k : s <= b) (z : Vec E) (h : (((HasPlace K M E I (i. c i) j a f0) s) z)) : LocallyRelated K
   (s. t. (ChartChain K M E I (i. c i) g j a f0 l a' b s t)) s :=
   (exists_elim (m. h1. (exists_elim (d. h2. (exists_elim (k'. e. (exists_elim (Q. h3. (exists_elim (h. car. (exists_elim (r. u.
-      (exists_intro (d. Both (0 < d) (RelatedWithin K (s. t. (ChartChain K M E I (i. c i) g j a f0 l a' b s t)) s d)) r
-        (both (0 < r) (RelatedWithin K (s. t. (ChartChain K M E I (i. c i) g j a f0 l a' b s t)) s r) (fst u) (fn (t : Scalar) (n : |t - s| < r) =>
-        (both (Forall (o : s <= t) -> (ChartChain K M E I (i. c i) g j a f0 l a' b s t))
-          (Forall (o : t <= s) -> (ChartChain K M E I (i. c i) g j a f0 l a' b t s))
-          (fn (o : s <= t) => (short_chain em irr K M E I (i. c i) g atl gm complete hE j a f0 f1 s0 l a' b ab cu p Q h (snd car) s t o
+      (exists_intro r
+        (both (fst u) (fn (t : Scalar) (n : |t - s| < r) =>
+        (both
+          (fn (o : s <= t) => (short_chain em irr atl gm complete hE ab cu p (snd car) o
             (fn (i' : a' <= s) (k' : t <= b) (v : Scalar) (l1 : s <= v) (l2 : v <= t) =>
-            ((snd u) v (between_near K s t r n v l1 l2) (fle_trans K a' s v i' l1) (fle_trans K v t b l2 k')))))
-          (fn (o : t <= s) => (short_chain em irr K M E I (i. c i) g atl gm complete hE j a f0 f1 s0 l a' b ab cu p Q h (snd car) t s o
+            ((snd u) v (between_near n l1 l2) (fle_trans i' l1) (fle_trans l2 k')))))
+          (fn (o : t <= s) => (short_chain em irr atl gm complete hE ab cu p (snd car) o
             (fn (i' : a' <= t) (k' : s <= b) (v : Scalar) (l1 : t <= v) (l2 : v <= s) =>
-            ((snd u) v (between_near_below K s t r n v l1 l2) (fle_trans K a' t v i' l1) (fle_trans K v s b l2 k'))))))))))
-      (curve_in_open_set em irr K M E I (i. c i) g atl gm complete hE j a f0 f1 s0 l a' b ab cu p Q (fst (snd car)) s i k
-        (transport (Vec E) (z. Q z) (placeIn K M E I (i. c i) j m d) (f0 s) (fst e) (fst car))))) h3))
-        (carrier_exists em irr K M E I (i. c i) g atl gm complete hE j a m d k'))) h2)) h1)) h) ;
+            ((snd u) v (between_near_below n l1 l2) (fle_trans i' l1) (fle_trans l2 k'))))))))))
+      (curve_in_open_set em irr atl gm complete hE a ab cu p (fst (snd car)) i k
+        (transport (z. Q z) (fst e) (fst car))))) h3))
+        (carrier_exists em irr atl gm complete hE j a d k'))) h2)) h1)) h) ;
 Schema chain_steps_join (x y w : Scalar) (z : Vec E) (z1 z2 : Vec E) (h :
   (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z1 (l y - l x)))
   (k : (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z1 z2 (l w - l y))) :
   (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z2 (l w - l x)) :=
-  (chain_same K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z2 (l y - l x + (l w - l y)) (l w - l x)
-    (calc l y - l x + (l w - l y) = l w - l x by algebra) (chain_joined K (Vec E)
-    (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z1 z2 (l y - l x) (l w - l y) h k)) ;
+  (chain_same
+    (calc l y - l x + (l w - l y) = l w - l x by algebra) (chain_joined h k)) ;
 Schema covered_curve_chain (every : (Forall (s : Scalar) (i : a' <= s) (k : s <= b) -> (Exists (z : Vec E) * (((HasPlace K M E I (i. c i) j a f0) s) z))))
   (z z' : Vec E) (h : (((HasPlace K M E I (i. c i) j a f0) a') z)) (h' : (((HasPlace K M E I (i. c i) j a f0) b) z')) :
   (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' (l b - l a')) :=
   ((snd (interval_chain em K complete (s. t. (ChartChain K M E I (i. c i) g j a f0 l a' b s t)) a' b ab
     (fn (r s t : Scalar) (q : (ChartChain K M E I (i. c i) g j a f0 l a' b r s)) (w : (ChartChain K M E I (i. c i) g j a f0 l a' b s t)) =>
-      (both (r <= t) (Forall (i : a' <= r) (k : t <= b) (z z' : Vec E) (h : (((HasPlace K M E I (i. c i) j a f0) r) z))
-      (h' : (((HasPlace K M E I (i. c i) j a f0) t) z')) -> (ChainLength K (Vec E)
-      (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' (l t - l r))) (fle_trans K r s t (fst q) (fst w))
+      (both (fle_trans (fst q) (fst w))
       (fn (i : a' <= r) (k : t <= b) (z z' : Vec E) (m : (((HasPlace K M E I (i. c i) j a f0) r) z)) (m' : (((HasPlace K M E I (i. c i) j a f0) t) z')) =>
-        (exists_elim (y. n. (chain_steps_join em irr K M E I (i. c i) g atl gm complete hE j a f0 f1 s0 l a' b ab cu p r s t z y z'
-        ((snd q) i (fle_trans K s t b (fst w) k) z y m n) ((snd w) (fle_trans K a' r s i (fst q)) k y z' n m')))
-        (every s (fle_trans K a' r s i (fst q)) (fle_trans K s t b (fst w) k))))))
-    (fn (s : Scalar) (i : a' <= s) (k : s <= b) => (exists_elim (z. m. (chain_near em irr K M E I
-      (i. c i) g atl gm complete hE j a f0 f1 s0 l a' b ab cu p s i k z m)) (every s i k)))))
-   (fle_refl K a') (fle_refl K b) z z' h h') ;
+        (exists_elim (y. n. (chain_steps_join em irr atl gm complete hE ab cu p
+        ((snd q) i (fle_trans (fst w) k) z y m n) ((snd w) (fle_trans i (fst q)) k y z' n m')))
+        (every s (fle_trans i (fst q)) (fle_trans (fst w) k))))))
+    (fn (s : Scalar) (i : a' <= s) (k : s <= b) => (exists_elim (z. m. (chain_near em irr atl gm complete hE ab cu p i k m)) (every s i k)))))
+   fle_refl fle_refl z z' h h') ;
 
 End ;
 
@@ -229,21 +210,15 @@ open normed_signs K ;
 
 Schema sloped_part (X X' : Path K E) (sp l : Path K (fieldNormed K)) (a0 b0 t : Scalar) (tb : t <= b0) (h : SlopedCurve K E W g X X' sp l a0 b0)
   : SlopedCurve K E W g X X' sp l a0 t :=
-  (both (Both (Forall (u : Scalar) (i : a0 <= u) (k : u <= t) -> W (X u)) (Forall (u : Scalar) (i : a0 <= u) (k : u <= t) -> HasSlopeAt K E X u (X' u)))
-    (Both (Both (Forall (u : Scalar) (i : a0 <= u) (k : u <= t) -> HasSlopeAt K (fieldNormed K) l u (sp u))
-      (Forall (u : Scalar) (i : a0 <= u) (k : u <= t) -> Both (0 <= sp u) (sp u * sp u = ((g (X u)) (X' u)) (X' u))))
-      (Forall (u v : Scalar) (i : a0 <= u) (j : u <= v) (k : v <= t) -> l u <= l v))
-    (both (Forall (u : Scalar) (i : a0 <= u) (k : u <= t) -> W (X u)) (Forall (u : Scalar) (i : a0 <= u) (k : u <= t) -> HasSlopeAt K E X u (X' u))
-      (fn (u : Scalar) (i : a0 <= u) (k : u <= t) => ((fst (fst h)) u i (fle_trans K u t b0 k tb)))
-        (fn (u : Scalar) (i : a0 <= u) (k : u <= t) => ((snd (fst h)) u i (fle_trans K u t b0 k tb))))
-    (both (Both (Forall (u : Scalar) (i : a0 <= u) (k : u <= t) -> HasSlopeAt K (fieldNormed K) l u (sp u))
-      (Forall (u : Scalar) (i : a0 <= u) (k : u <= t) -> Both (0 <= sp u) (sp u * sp u = ((g (X u)) (X' u)) (X' u))))
-      (Forall (u v : Scalar) (i : a0 <= u) (j : u <= v) (k : v <= t) -> l u <= l v)
-      (both (Forall (u : Scalar) (i : a0 <= u) (k : u <= t) -> HasSlopeAt K (fieldNormed K) l u (sp u))
-        (Forall (u : Scalar) (i : a0 <= u) (k : u <= t) -> Both (0 <= sp u) (sp u * sp u = ((g (X u)) (X' u)) (X' u)))
-        (fn (u : Scalar) (i : a0 <= u) (k : u <= t) => ((fst (fst (snd h))) u i (fle_trans K u t b0 k tb)))
-          (fn (u : Scalar) (i : a0 <= u) (k : u <= t) => ((snd (fst (snd h))) u i (fle_trans K u t b0 k tb))))
-      (fn (u v : Scalar) (i : a0 <= u) (j : u <= v) (k : v <= t) => ((snd (snd h)) u v i j (fle_trans K v t b0 k tb))))) ;
+  (both
+    (both
+      (fn (u : Scalar) (i : a0 <= u) (k : u <= t) => ((fst (fst h)) u i (fle_trans k tb)))
+        (fn (u : Scalar) (i : a0 <= u) (k : u <= t) => ((snd (fst h)) u i (fle_trans k tb))))
+    (both
+      (both
+        (fn (u : Scalar) (i : a0 <= u) (k : u <= t) => ((fst (fst (snd h))) u i (fle_trans k tb)))
+          (fn (u : Scalar) (i : a0 <= u) (k : u <= t) => ((snd (fst (snd h))) u i (fle_trans k tb))))
+      (fn (u v : Scalar) (i : a0 <= u) (j : u <= v) (k : v <= t) => ((snd (snd h)) u v i j (fle_trans k tb))))) ;
 
 End ;
 
@@ -252,8 +227,8 @@ open normed_signs K ;
 
 Schema place_same_value (j a : I) (X Y : Path K E) (t : Scalar) (z : Vec E) (e : X t =_E Y t) (h : (((HasPlace K M E I (i. c i) j a X) t) z)) :
   (((HasPlace K M E I (i. c i) j a Y) t) z) :=
-  (transport (Vec E) (y. (Exists (m : M) (d : (domainOf (c j)) m) (k : (domainOf (c a)) m) * Both ((placeIn K M E I (i. c i) j m d) =_E y)
-    ((placeIn K M E I (i. c i) a m k) =_E z))) (X t) (Y t) e h) ;
+  (transport (y. (Exists (m : M) (d : (domainOf (c j)) m) (k : (domainOf (c a)) m) * Both ((placeIn K M E I (i. c i) j m d) =_E y)
+    ((placeIn K M E I (i. c i) a m k) =_E z))) e h) ;
 
 End ;
 
@@ -271,81 +246,65 @@ Schema piece_covered (j : I) (f0 f1 : Path K E) (s0 l : Path K (fieldNormed K)) 
   (cu : IsCurve K E (codomainOf (c j)) (g j) f0 f1 s0 a' b) (p0 : IsPrimitive K s0 l a' b) (z : Vec E) (h : (((HasPlace K M E I (i. c i) j a f0) a') z))
   (o : |z -_E p|_E + D * (l b - l a') < r) (s : Scalar) (i : a' <= s) (k : s <= b) : (Exists (z' : Vec E) * (((HasPlace K M E I (i. c i) j a f0) s) z')) :=
   ((fn (cu' : SlopedCurve K E (codomainOf (c j)) (g j) (continuedPath K E f0 f1 a' b) f1 s0 (continuedPath K (fieldNormed K) l s0 a' b) a' b) =>
-    (exists_elim (z'. q. (exists_intro (z'. (((HasPlace K M E I (i. c i) j a f0) s) z')) z'
-    (place_same_value K M E I (i. c i) j a (continuedPath K E f0 f1 a' b) f0 s z' (continued_at K E f0 f1 a' b s i k) (fst q))))
-    (curve_in_ball irr K M E I (i. c i) g atl gm j a p D R0 r dn rR D0 (continuedPath K E f0 f1 a' b) f1 s0 (continuedPath K (fieldNormed K) l s0 a' b) a' s
-      (sloped_part K E (codomainOf (c j)) (g j) (continuedPath K E f0 f1 a' b) f1 s0
-      (continuedPath K (fieldNormed K) l s0 a' b) a' b s k cu') em cl sep inside complete i z
-      (place_same_value K M E I (i. c i) j a f0 (continuedPath K E f0 f1 a' b) a' z
-      (eq_sym (Vec E) ((continuedPath K E f0 f1 a' b) a') (f0 a') (continued_at K E f0 f1 a' b a' (fle_refl K a') ab)) h)
-      (fle_lt_trans K (|z -_E p|_E + D * ((continuedPath K (fieldNormed K) l s0 a' b) s - (continuedPath K (fieldNormed K) l s0 a' b) a'))
-        (|z -_E p|_E + D * (l b - l a')) r
-        (fle_add_both K (|z -_E p|_E) (|z -_E p|_E) (D * ((continuedPath K (fieldNormed K) l s0 a' b) s - (continuedPath K (fieldNormed K) l s0 a' b) a'))
-          (D * (l b - l a')) (fle_refl K (|z -_E p|_E)) (fmul_le K ((continuedPath K (fieldNormed K) l s0 a' b) s -
-          (continuedPath K (fieldNormed K) l s0 a' b) a') (l b - l a') D D0
-          (fle_eq K ((continuedPath K (fieldNormed K) l s0 a' b) s - (continuedPath K (fieldNormed K) l s0 a' b) a')
-            ((continuedPath K (fieldNormed K) l s0 a' b) s - (continuedPath K (fieldNormed K) l s0 a' b) a')
-            ((continuedPath K (fieldNormed K) l s0 a' b) b - (continuedPath K (fieldNormed K) l s0 a' b) a') (l b - l a')
+    (exists_elim (z'. q. (exists_intro z'
+    (place_same_value (continued_at i k) (fst q))))
+    (curve_in_ball irr atl gm dn rR D0
+      (sloped_part k cu') em cl sep inside complete i
+      (place_same_value
+      (eq_sym (continued_at fle_refl ab)) h)
+      (fle_lt_trans
+        (fle_add_both (fle_refl (|z -_E p|_E)) (fmul_le D0
+          (fle_eq
             (refl ((continuedPath K (fieldNormed K) l s0 a' b) s - (continuedPath K (fieldNormed K) l s0 a' b) a'))
-            (eq_map2 Scalar Scalar Scalar (u. v. u - v) ((continuedPath K (fieldNormed K) l s0 a' b) b) (l b) ((continuedPath K (fieldNormed K) l s0 a' b) a')
-              (l a') (continued_at K (fieldNormed K) l s0 a' b b ab (fle_refl K b)) (continued_at K (fieldNormed K) l s0 a' b a' (fle_refl K a') ab))
-            (fle_add K ((continuedPath K (fieldNormed K) l s0 a' b) s) ((continuedPath K (fieldNormed K) l s0 a' b) b)
-              (-((continuedPath K (fieldNormed K) l s0 a' b) a')) ((snd (snd cu')) s b i k (fle_refl K b)))))) o))))
-    (curve_is_sloped K E (codomainOf (c j)) (g j) em complete f0 f1 s0 l a' b ab cu p0)) ;
+            (eq_map2 (u. v. u - v) (continued_at l s0 ab (fle_refl b)) (continued_at l s0 (fle_refl a') ab))
+            (fle_add ((snd (snd cu')) s b i k fle_refl))))) o))))
+    (curve_is_sloped em complete ab cu p0)) ;
 Schema curve_carried (j : I) (x y : M) (d : (domainOf (c j)) x) (d' : (domainOf (c j)) y) (f0 f1 : Path K E) (s0 l : Path K (fieldNormed K)) (a' b : Scalar)
   (ab : a' <= b) (cu : IsCurve K E (codomainOf (c j)) (g j) f0 f1 s0 a' b) (p0 : IsPrimitive K s0 l a' b) (z z' : Vec E) (h : (AtPlace K M E I (i. c i) a x z))
   (h' : (AtPlace K M E I (i. c i) a y z')) (sx : f0 a' =_E (placeIn K M E I (i. c i) j x d)) (sy : f0 b =_E (placeIn K M E I (i. c i) j y d'))
     (o : |z -_E p|_E + D * (l b - l a') < r) : (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z'
       (l b - l a')) :=
-  (covered_curve_chain em irr K M E I (i. c i) g atl gm complete hE j a f0 f1 s0 l a' b ab cu p0
-    (fn (s : Scalar) (i : a' <= s) (k : s <= b) => (piece_covered em irr K M E I
-      (i. c i) g atl gm complete cl sep a p D R0 r dn rR D0 inside hE j f0 f1 s0 l a' b ab cu p0 z
-      (point_at_place irr K M E I (i. c i) j a f0 a' z x d sx h) o s i k))
-    z z' (point_at_place irr K M E I (i. c i) j a f0 a' z x d sx h) (point_at_place irr K M E I (i. c i) j a f0 b z' y d' sy h')) ;
+  (covered_curve_chain em irr atl gm complete hE ab cu p0
+    (fn (s : Scalar) (i : a' <= s) (k : s <= b) => (piece_covered em irr atl gm complete cl sep dn rR D0 inside hE ab cu p0
+      (point_at_place irr sx h) o i k)) (point_at_place irr sx h) (point_at_place irr sy h')) ;
 Schema piece_is_chain (x y : M) (m : Scalar) (w : ((((ManifoldPiece K M E I (i. c i) g) x) y) m)) (z z' : Vec E) (h : (AtPlace K M E I (i. c i) a x z))
   (h' : (AtPlace K M E I (i. c i) a y z')) (o : |z -_E p|_E + D * m < r) :
   (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' m) :=
   (exists_elim (j. w1. (exists_elim (d. w2. (exists_elim (d'. w3. (exists_elim
     (f0. w4. (exists_elim (f1. w5. (exists_elim (s0. w6. (exists_elim (a'. w7. (exists_elim (b. q. (exists_elim (l. f.
-      (chain_same K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' (l b - l a') m
-        (eq_sym Scalar m (l b - l a') (snd f))
-        (curve_carried em irr K M E I (i. c i) g atl gm complete cl sep a p D R0 r dn rR D0 inside hE j x y d d' f0 f1 s0 l a' b (fst (fst q)) (snd (fst q))
-          (fst f) z z' h h' (fst (fst (snd q))) (snd (fst (snd q))) (transport Scalar (t. |z -_E p|_E + D * t < r) m (l b - l a') (snd f) o))))
+      (chain_same
+        (eq_sym (snd f))
+        (curve_carried em irr atl gm complete cl sep dn rR D0 inside hE (fst (fst q)) (snd (fst q))
+          (fst f) h h' (fst (fst (snd q))) (snd (fst (snd q))) (transport (t. |z -_E p|_E + D * t < r) (snd f) o))))
     (snd (snd q)))) w7)) w6)) w5)) w4)) w3)) w2)) w1)) w) ;
 Schema piece_carried (x y : M) (m : Scalar) (w : ((((ManifoldPiece K M E I (i. c i) g) x) y) m)) (z : Vec E) (h : (AtPlace K M E I (i. c i) a x z))
   (o : |z -_E p|_E + D * m < r) : (Exists (z' : Vec E) * (Both (Both (AtPlace K M E I (i. c i) a y z') (|z' -_E p|_E <= |z -_E p|_E + D * m))
   (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' m))) :=
-  (exists_elim (z'. u. (exists_intro (z'. (Both (Both (AtPlace K M E I (i. c i) a y z') (|z' -_E p|_E <= |z -_E p|_E + D * m))
-    (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' m))) z'
-    (both (Both (AtPlace K M E I (i. c i) a y z') (|z' -_E p|_E <= |z -_E p|_E + D * m))
-    (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' m) u
-      (piece_is_chain em irr K M E I (i. c i) g atl gm complete cl sep a p D R0 r dn rR D0 inside hE x y m w z z' h (fst u) o))))
-    (piece_in_ball em irr K M E I (i. c i) g atl gm complete cl sep a p D R0 r dn rR D0 inside x y m w z h o)) ;
+  (exists_elim (z'. u. (exists_intro z'
+    (both u
+      (piece_is_chain em irr atl gm complete cl sep dn rR D0 inside hE w h (fst u) o))))
+    (piece_in_ball em irr atl gm complete cl sep dn rR D0 inside w h o)) ;
 Schema chain_carried_start (x : M) (z : Vec E) (k : (AtPlace K M E I (i. c i) a x z)) :
   (Exists (z' : Vec E) * (Both (Both (AtPlace K M E I (i. c i) a x z') (|z' -_E p|_E <= |z -_E p|_E + D * 0))
   (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' 0))) :=
-  (exists_intro (z'. (Both (Both (AtPlace K M E I (i. c i) a x z') (|z' -_E p|_E <= |z -_E p|_E + D * 0))
-    (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' 0))) z
-    (both (Both (AtPlace K M E I (i. c i) a x z) (|z -_E p|_E <= |z -_E p|_E + D * 0))
-    (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z 0)
-    (both (AtPlace K M E I (i. c i) a x z) (|z -_E p|_E <= |z -_E p|_E + D * 0) k
-      (fle_eq K (|z -_E p|_E) (|z -_E p|_E) (|z -_E p|_E) (|z -_E p|_E + D * 0) (refl (|z -_E p|_E)) (calc |z -_E p|_E = |z -_E p|_E + D * 0 by algebra)
-        (fle_refl K (|z -_E p|_E)))) (chain_empty K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z))) ;
+  (exists_intro z
+    (both
+    (both k
+      (fle_eq refl (calc |z -_E p|_E = |z -_E p|_E + D * 0 by algebra)
+        (fle_refl (|z -_E p|_E)))) chain_empty)) ;
 Schema chain_carried_step (y y' : M) (l m : Scalar) (w : ((((ManifoldPiece K M E I (i. c i) g) y) y') m)) (z z1 : Vec E)
   (u : (Both (Both (AtPlace K M E I (i. c i) a y z1) (|z1 -_E p|_E <= |z -_E p|_E + D * l))
   (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z1 l))) (o : |z -_E p|_E + D * (l + m) < r) :
   (Exists (z' : Vec E) * (Both (Both (AtPlace K M E I (i. c i) a y' z') (|z' -_E p|_E <= |z -_E p|_E + D * (l + m)))
   (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' (l + m)))) :=
-  (exists_elim (z2. v. (exists_intro (z'. (Both (Both (AtPlace K M E I (i. c i) a y' z') (|z' -_E p|_E <= |z -_E p|_E + D * (l + m)))
-    (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' (l + m)))) z2
-    (both (Both (AtPlace K M E I (i. c i) a y' z2) (|z2 -_E p|_E <= |z -_E p|_E + D * (l + m)))
-    (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z2 (l + m))
-        (both (AtPlace K M E I (i. c i) a y' z2) (|z2 -_E p|_E <= |z -_E p|_E + D * (l + m)) (fst (fst v))
-          (later_bound em irr K M E I (i. c i) g atl gm complete cl sep a p D R0 r dn rR D0 inside (|z -_E p|_E) (|z1 -_E p|_E) (|z2 -_E p|_E) l m
+  (exists_elim (z2. v. (exists_intro z2
+    (both
+        (both (fst (fst v))
+          (later_bound em irr atl gm complete cl sep dn rR D0 inside
           (snd (fst u)) (snd (fst v))))
-        (chain_joined K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z1 z2 l m (snd u) (snd v)))))
-    (piece_carried em irr K M E I (i. c i) g atl gm complete cl sep a p D R0 r dn rR D0 inside hE y y' m w z1 (fst (fst u))
-      (bound_for_next em irr K M E I (i. c i) g atl gm complete cl sep a p D R0 r dn rR D0 inside (|z -_E p|_E) (|z1 -_E p|_E) l m (snd (fst u)) o))) ;
+        (chain_joined (snd u) (snd v)))))
+    (piece_carried em irr atl gm complete cl sep dn rR D0 inside hE w (fst (fst u))
+      (bound_for_next em irr atl gm complete cl sep dn rR D0 inside (snd (fst u)) o))) ;
 Schema chain_carried_next (x y y' : M) (l m : Scalar) (q : (Forall (z : Vec E) (h : (AtPlace K M E I (i. c i) a x z)) (o : |z -_E p|_E + D * l < r) ->
   (Exists (z' : Vec E) * (Both (Both (AtPlace K M E I (i. c i) a y z') (|z' -_E p|_E <= |z -_E p|_E + D * l))
   (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' l)))))
@@ -353,14 +312,14 @@ Schema chain_carried_next (x y y' : M) (l m : Scalar) (q : (Forall (z : Vec E) (
   (Exists (z' : Vec E) * (Both (Both (AtPlace K M E I (i. c i) a y' z') (|z' -_E p|_E <= |z -_E p|_E + D * (l + m)))
   (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' (l + m))))) :=
   (fn (z : Vec E) (k : (AtPlace K M E I (i. c i) a x z)) (o : |z -_E p|_E + D * (l + m) < r) =>
-      (exists_elim (z1. u. (chain_carried_step em irr K M E I (i. c i) g atl gm complete cl sep a p D R0 r dn rR D0 inside hE y y' l m w z z1 u o))
-        (q z k (earlier_bound em irr K M E I (i. c i) g atl gm complete cl sep a p D R0 r dn rR D0 inside (|z -_E p|_E) l m
-          (snd ((manifold_pieces_fair em K M E I (i. c i) g complete gm) y y' m w)) o)))) ;
+      (exists_elim (z1. u. (chain_carried_step em irr atl gm complete cl sep dn rR D0 inside hE w u o))
+        (q z k (earlier_bound em irr atl gm complete cl sep dn rR D0 inside
+          (snd ((manifold_pieces_fair em complete gm) y y' m w)) o)))) ;
 Schema carried_starts : KeepsStart K M (fn (x y : M) (l : Scalar) => (Forall (z : Vec E) (h : (AtPlace K M E I (i. c i) a x z))
   (o : |z -_E p|_E + D * l < r) -> (Exists (z' : Vec E) * (Both (Both (AtPlace K M E I (i. c i) a y z') (|z' -_E p|_E <= |z -_E p|_E + D * l))
   (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' l))))) :=
   (fn (x : M) (z : Vec E) (k : (AtPlace K M E I (i. c i) a x z)) (o : |z -_E p|_E + D * 0 < r) =>
-    (chain_carried_start em irr K M E I (i. c i) g atl gm complete cl sep a p D R0 r dn rR D0 inside hE x z k)) ;
+    (chain_carried_start em irr atl gm complete cl sep dn rR D0 inside hE k)) ;
 Schema carried_adds : AddsPieces K M (ManifoldPiece K M E I (i. c i) g)
   (fn (x y : M) (l : Scalar) => (Forall (z : Vec E) (h : (AtPlace K M E I (i. c i) a x z)) (o : |z -_E p|_E + D * l < r) ->
   (Exists (z' : Vec E) * (Both (Both (AtPlace K M E I (i. c i) a y z') (|z' -_E p|_E <= |z -_E p|_E + D * l))
@@ -369,8 +328,7 @@ Schema carried_adds : AddsPieces K M (ManifoldPiece K M E I (i. c i) g)
     (Forall (z : Vec E) (h : (AtPlace K M E I (i. c i) a x z)) (o : |z -_E p|_E + D * l < r) ->
     (Exists (z' : Vec E) * (Both (Both (AtPlace K M E I (i. c i) a y z') (|z' -_E p|_E <= |z -_E p|_E + D * l))
     (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' l))))) x) y) l))
-    (w : ((((ManifoldPiece K M E I (i. c i) g) y) y') m)) => (chain_carried_next em irr K M E I
-    (i. c i) g atl gm complete cl sep a p D R0 r dn rR D0 inside hE x y y' l m q w)) ;
+    (w : ((((ManifoldPiece K M E I (i. c i) g) y) y') m)) => (chain_carried_next em irr atl gm complete cl sep dn rR D0 inside hE q w)) ;
 Schema chain_carried (x y : M) (L : Scalar) (h : ChainLength K M (ManifoldPiece K M E I (i. c i) g) x y L) :
   ((((fn (x y : M) (l : Scalar) => (Forall (z : Vec E) (h : (AtPlace K M E I (i. c i) a x z)) (o : |z -_E p|_E + D * l < r) ->
   (Exists (z' : Vec E) * (Both (Both (AtPlace K M E I (i. c i) a y z') (|z' -_E p|_E <= |z -_E p|_E + D * l))
@@ -378,8 +336,8 @@ Schema chain_carried (x y : M) (L : Scalar) (h : ChainLength K M (ManifoldPiece 
   (h (fn (x y : M) (l : Scalar) => (Forall (z : Vec E) (h : (AtPlace K M E I (i. c i) a x z)) (o : |z -_E p|_E + D * l < r) ->
     (Exists (z' : Vec E) * (Both (Both (AtPlace K M E I (i. c i) a y z') (|z' -_E p|_E <= |z -_E p|_E + D * l))
     (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' l)))))
-    (carried_starts em irr K M E I (i. c i) g atl gm complete cl sep a p D R0 r dn rR D0 inside hE)
-    (carried_adds em irr K M E I (i. c i) g atl gm complete cl sep a p D R0 r dn rR D0 inside hE)) ;
+    (carried_starts em irr atl gm complete cl sep dn rR D0 inside hE)
+    (carried_adds em irr atl gm complete cl sep dn rR D0 inside hE)) ;
 
 End ;
 
@@ -389,56 +347,52 @@ open normed_signs K ;
 
 # ---- a chain of curves in the chart a is a chain on M ----
 Schema one_point_at (x y : M) (z : Vec E) (h : (AtPlace K M E I (i. c i) a x z)) (k : (AtPlace K M E I (i. c i) a y z)) : Id M x y :=
-  (exists_elim (d. e. (exists_elim (d'. e'. (same_place_point irr K M E I (i. c i) a x y d d'
-    (eq_trans (Vec E) (placeIn K M E I (i. c i) a x d) z (placeIn K M E I (i. c i) a y d') e (eq_sym (Vec E) (placeIn K M E I (i. c i) a y d') z e')))) k)) h) ;
+  (exists_elim (d. e. (exists_elim (d'. e'. (same_place_point irr
+    (eq_trans e (eq_sym e')))) k)) h) ;
 Schema one_place (y : M) (z z' : Vec E) (h : (AtPlace K M E I (i. c i) a y z)) (k : (AtPlace K M E I (i. c i) a y z')) : z =_E z' :=
-  (exists_elim (d. e. (exists_elim (d'. e'. (eq_trans (Vec E) z (placeIn K M E I (i. c i) a y d) z' (eq_sym (Vec E) (placeIn K M E I (i. c i) a y d) z e)
-    (eq_trans (Vec E) (placeIn K M E I (i. c i) a y d) (placeIn K M E I (i. c i) a y d') z'
-    (same_point_place irr K M E I (i. c i) a y y d d' (refl y)) e'))) k)) h) ;
+  (exists_elim (d. e. (exists_elim (d'. e'. (eq_trans (eq_sym e)
+    (eq_trans
+    (same_point_place irr refl) e'))) k)) h) ;
 Schema piece_ends_in_chart (z z' : Vec E) (l : Scalar) (w : CurvePiece K E (codomainOf (c a)) (g a) z z' l) : Both ((codomainOf (c a)) z)
   ((codomainOf (c a)) z') :=
-  (exists_elim (f0. w1. (exists_elim (f1. w2. (exists_elim (s. w3. (exists_elim (u. w4. (exists_elim (v. q. (both ((codomainOf (c a)) z) ((codomainOf (c a)) z')
-      (transport (Vec E) (y. (codomainOf (c a)) y) (f0 u) z (fst (fst (snd q))) ((fst (fst (snd (fst q)))) u (fle_refl K u) (fst (fst q))))
-      (transport (Vec E) (y. (codomainOf (c a)) y) (f0 v) z' (snd (fst (snd q)))
-        ((fst (fst (snd (fst q)))) v (fst (fst q)) (fle_refl K v))))) w4)) w3)) w2)) w1)) w) ;
+  (exists_elim (f0. w1. (exists_elim (f1. w2. (exists_elim (s. w3. (exists_elim (u. w4. (exists_elim (v. q. (both
+      (transport (y. (codomainOf (c a)) y) (fst (fst (snd q))) ((fst (fst (snd (fst q)))) u fle_refl (fst (fst q))))
+      (transport (y. (codomainOf (c a)) y) (snd (fst (snd q)))
+        ((fst (fst (snd (fst q)))) v (fst (fst q)) fle_refl)))) w4)) w3)) w2)) w1)) w) ;
 Schema chart_piece_on_manifold (x : M) (z z' : Vec E) (l : Scalar) (k : (AtPlace K M E I (i. c i) a x z)) (w : CurvePiece K E (codomainOf (c a)) (g a) z z' l)
   : (Exists (y : M) * Both (AtPlace K M E I (i. c i) a y z') ((((ManifoldPiece K M E I (i. c i) g) x) y) l)) :=
-  (exists_elim (d. e. (exists_elim (y. h1. (exists_elim (d'. e'. (exists_intro
-    (y. Both (AtPlace K M E I (i. c i) a y z') ((((ManifoldPiece K M E I (i. c i) g) x) y) l)) y
-    (both (AtPlace K M E I (i. c i) a y z') ((((ManifoldPiece K M E I (i. c i) g) x) y) l)
-      (exists_intro (k. (placeIn K M E I (i. c i) a y k) =_E z') d' e')
-      (exists_intro (i. (Exists (d : (domainOf (c i)) x) (d' : (domainOf (c i)) y) * CurvePiece K E (codomainOf (c i)) (g i) (placeIn K M E I (i. c i) i x d)
-        (placeIn K M E I (i. c i) i y d') l)) a (exists_intro (d. (Exists (d' : (domainOf (c a)) y) * CurvePiece K E (codomainOf (c a)) (g a)
-        (placeIn K M E I (i. c i) a x d) (placeIn K M E I (i. c i) a y d') l)) d
-        (exists_intro (d'. CurvePiece K E (codomainOf (c a)) (g a) (placeIn K M E I (i. c i) a x d) (placeIn K M E I (i. c i) a y d') l) d'
-          (transport (Vec E) (u. CurvePiece K E (codomainOf (c a)) (g a) u (placeIn K M E I (i. c i) a y d') l) z (placeIn K M E I (i. c i) a x d)
-            (eq_sym (Vec E) (placeIn K M E I (i. c i) a x d) z e)
-            (transport (Vec E) (u. CurvePiece K E (codomainOf (c a)) (g a) z u l) z' (placeIn K M E I (i. c i) a y d')
-              (eq_sym (Vec E) (placeIn K M E I (i. c i) a y d') z' e') w)))))))) h1))
-    (point_with_place irr K M E I (i. c i) a z' (snd (piece_ends_in_chart irr K M E I (i. c i) g a z z' l w))))) k) ;
+  (exists_elim (d. e. (exists_elim (y. h1. (exists_elim (d'. e'. (exists_intro y
+    (both
+      (exists_intro d' e')
+      (exists_intro a (exists_intro d
+        (exists_intro d'
+          (transport (u. CurvePiece K E (codomainOf (c a)) (g a) u (placeIn K M E I (i. c i) a y d') l)
+            (eq_sym e)
+            (transport (u. CurvePiece K E (codomainOf (c a)) (g a) z u l)
+              (eq_sym e') w)))))))) h1))
+    (point_with_place irr (i. c i) a (snd (piece_ends_in_chart irr (i. c i) w))))) k) ;
 Schema chart_chain_on_manifold (z z' : Vec E) (L : Scalar) (h : (ChainLength K (Vec E)
   (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' L)) :
   (Forall (x : M) (k : (AtPlace K M E I (i. c i) a x z)) -> (Exists (y : M) * Both (AtPlace K M E I (i. c i) a y z')
   (ChainLength K M (ManifoldPiece K M E I (i. c i) g) x y L))) :=
   (h (fn (z z' : Vec E) (l : Scalar) => (Forall (x : M) (k : (AtPlace K M E I (i. c i) a x z)) ->
     (Exists (y : M) * Both (AtPlace K M E I (i. c i) a y z') (ChainLength K M (ManifoldPiece K M E I (i. c i) g) x y l))))
-    (fn (z : Vec E) (x : M) (k : (AtPlace K M E I (i. c i) a x z)) => (exists_intro
-      (y. Both (AtPlace K M E I (i. c i) a y z) (ChainLength K M (ManifoldPiece K M E I (i. c i) g) x y 0)) x
-      (both (AtPlace K M E I (i. c i) a x z) (ChainLength K M (ManifoldPiece K M E I (i. c i) g) x x 0) k
-      (chain_empty K M (ManifoldPiece K M E I (i. c i) g) x))))
+    (fn (z : Vec E) (x : M) (k : (AtPlace K M E I (i. c i) a x z)) => (exists_intro x
+      (both k
+      chain_empty)))
     (fn (z z1 z2 : Vec E) (l m : Scalar) (q : (Forall (x : M) (k : (AtPlace K M E I (i. c i) a x z)) ->
       (Exists (y : M) * Both (AtPlace K M E I (i. c i) a y z1) (ChainLength K M (ManifoldPiece K M E I (i. c i) g) x y l))))
       (w : ((((fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z1) z2) m)) (x : M) (k : (AtPlace K M E I (i. c i) a x z)) =>
       (exists_elim (y. u. (exists_elim (y'. v.
-        (exists_intro (y. Both (AtPlace K M E I (i. c i) a y z2) (ChainLength K M (ManifoldPiece K M E I (i. c i) g) x y (l + m))) y'
-          (both (AtPlace K M E I (i. c i) a y' z2) (ChainLength K M (ManifoldPiece K M E I (i. c i) g) x y' (l + m)) (fst v)
-          (chain_longer K M (ManifoldPiece K M E I (i. c i) g) x y y' l m (snd u) (snd v)))))
-      (chart_piece_on_manifold irr K M E I (i. c i) g a y z1 z2 m (fst u) w))) (q x k)))) ;
+        (exists_intro y'
+          (both (fst v)
+          (chain_longer (snd u) (snd v)))))
+      (chart_piece_on_manifold irr (fst u) w))) (q x k)))) ;
 Schema chart_chain_between (x y : M) (z z' : Vec E) (L : Scalar) (h : (ChainLength K (Vec E)
   (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' L)) (k : (AtPlace K M E I (i. c i) a x z))
   (k' : (AtPlace K M E I (i. c i) a y z')) : ChainLength K M (ManifoldPiece K M E I (i. c i) g) x y L :=
-  (exists_elim (y'. u. (transport M (m. ChainLength K M (ManifoldPiece K M E I (i. c i) g) x m L) y' y
-    (one_point_at irr K M E I (i. c i) g a y' y z' (fst u) k') (snd u))) ((chart_chain_on_manifold irr K M E I (i. c i) g a z z' L h) x k)) ;
+  (exists_elim (y'. u. (transport (m. ChainLength K M (ManifoldPiece K M E I (i. c i) g) x m L)
+    (one_point_at irr g (fst u) k') (snd u))) ((chart_chain_on_manifold irr (i. c i) h) x k)) ;
 
 End ;
 
@@ -453,53 +407,49 @@ open normed_signs K ;
 
 # ---- the two distances are equal ----
 Schema little_more (u d e L : Scalar) (h : D * e < r - (u + D * d)) (k : L <= d + e) : u + D * L < r :=
-  (fle_lt_trans K (u + D * L) (u + D * d + D * e) r
-    (fle_eq K (u + D * L) (u + D * L) (u + D * (d + e)) (u + D * d + D * e) (refl (u + D * L)) (calc u + D * (d + e) = u + D * d + D * e by algebra)
-      (fle_add_both K u u (D * L) (D * (d + e)) (fle_refl K u) (fmul_le K L (d + e) D D0 k)))
-    (flt_eq K (D * e + (u + D * d)) (u + D * d + D * e) (r - (u + D * d) + (u + D * d)) r (calc D * e + (u + D * d) = u + D * d + D * e by algebra)
-      (calc r - (u + D * d) + (u + D * d) = r by algebra) (flt_add K (D * e) (r - (u + D * d)) (u + D * d) h))) ;
+  (fle_lt_trans
+    (fle_eq refl (calc u + D * (d + e) = u + D * d + D * e by algebra)
+      (fle_add_both (fle_refl u) (fmul_le D0 k)))
+    (flt_eq (calc D * e + (u + D * d) = u + D * d + D * e by algebra)
+      (calc r - (u + D * d) + (u + D * d) = r by algebra) (flt_add h))) ;
 Schema short_chain_below (S : (Pi (x : Scalar) -> prop)) (u d : Scalar) (i : IsInfimum K (x. S x) d) (o : u + D * d < r) (e : Scalar) (e0 : 0 < e) :
   (Exists (L : Scalar) * Both (S L) (Both (L <= d + e) (u + D * L < r))) :=
-  (exists_elim (q. w. (exists_elim (t. v. (exists_elim (L. m. (exists_intro (L. Both (S L) (Both (L <= d + e) (u + D * L < r))) L
-    (both (S L) (Both (L <= d + e) (u + D * L < r)) (fst m) (both (L <= d + e) (u + D * L < r)
-        (fle_trans K L (d + t) (d + e) (snd m) (fle_add_both K d d t e (fle_refl K d) (fst (snd v))))
-        (little_more em irr K M E I (i. c i) g atl gm complete cl sep a p D R0 r dn rR D0 inside hE u d t L ((snd w) t (fst v) (snd (snd v))) (snd m))))))
-      ((snd i) t (fst v)))) (smaller_above K e q 0 e0 (fst w)))) (share_under K D D0 (r - (u + D * d)) (fsub_pos K (u + D * d) r o))) ;
+  (exists_elim (q. w. (exists_elim (t. v. (exists_elim (L. m. (exists_intro L
+    (both (fst m) (both
+        (fle_trans (snd m) (fle_add_both fle_refl (fst (snd v))))
+        (little_more em irr atl gm complete cl sep dn rR D0 inside hE ((snd w) t (fst v) (snd (snd v))) (snd m))))))
+      ((snd i) t (fst v)))) (smaller_above e0 (fst w)))) (share_under D0 (fsub_pos o))) ;
 Schema place_reached (x y : M) (z : Vec E) (h : (AtPlace K M E I (i. c i) a x z)) (d : Scalar) (di : (ManifoldDistance K M E I (i. c i) g x y d))
   (o : |z -_E p|_E + D * d < r) : (Exists (z' : Vec E) * (AtPlace K M E I (i. c i) a y z')) :=
-  (exists_elim (L. u. (exists_elim (z'. v. (exists_intro (z'. (AtPlace K M E I (i. c i) a y z')) z' (fst (fst v))))
-    ((chain_carried em irr K M E I (i. c i) g atl gm complete cl sep a p D R0 r dn rR D0 inside hE x y L (fst u)) z h (snd (snd u)))))
+  (exists_elim (L. u. (exists_elim (z'. v. (exists_intro z' (fst (fst v))))
+    ((chain_carried em irr atl gm complete cl sep dn rR D0 inside hE (fst u)) z h (snd (snd u)))))
     (short_chain_below em irr K M E I (i. c i) g atl gm complete cl sep a p D R0 r dn rR D0 inside hE
-      (fn (L : Scalar) => ChainLength K M (ManifoldPiece K M E I (i. c i) g) x y L) (|z -_E p|_E) d di o 1 (fzero_lt_one K))) ;
+      (fn (L : Scalar) => ChainLength K M (ManifoldPiece K M E I (i. c i) g) x y L) (|z -_E p|_E) d di o 1 fzero_lt_one)) ;
 Schema chain_to_place (x y : M) (z z' : Vec E) (h : (AtPlace K M E I (i. c i) a x z)) (h' : (AtPlace K M E I (i. c i) a y z')) (L : Scalar)
   (w : ChainLength K M (ManifoldPiece K M E I (i. c i) g) x y L) (o : |z -_E p|_E + D * L < r) :
   (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' L) :=
-  (exists_elim (z1. v. (transport (Vec E) (u. (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a))
-    (g a) x y l) z u L)) z1 z' (one_place irr K M E I (i. c i) g a y z1 z' (fst (fst v)) h') (snd v)))
-    ((chain_carried em irr K M E I (i. c i) g atl gm complete cl sep a p D R0 r dn rR D0 inside hE x y L w) z h o)) ;
+  (exists_elim (z1. v. (transport (u. (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a))
+    (g a) x y l) z u L)) (one_place irr g (fst (fst v)) h') (snd v)))
+    ((chain_carried em irr atl gm complete cl sep dn rR D0 inside hE w) z h o)) ;
 Schema distance_in_chart (x y : M) (z z' : Vec E) (h : (AtPlace K M E I (i. c i) a x z)) (h' : (AtPlace K M E I (i. c i) a y z')) (d : Scalar)
   (di : (ManifoldDistance K M E I (i. c i) g x y d)) (o : |z -_E p|_E + D * d < r) : (RiemannianDistance K E (codomainOf (c a)) (g a) z z' d) :=
-  (both (LowerBound K (L. (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' L)) d)
-    (Forall (e : Scalar) (p : 0 < e) -> ElementBelow K (L. (ChainLength K (Vec E)
-    (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' L)) (d + e))
+  (both
     (fn (L : Scalar) (w : (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' L)) =>
-      ((fst di) L (chart_chain_between irr K M E I (i. c i) g a x y z z' L w h h')))
-    (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (L. u. (exists_intro (L. Both
-      (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' L) (L <= d + e)) L
-      (both (ChainLength K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E (codomainOf (c a)) (g a) x y l) z z' L) (L <= d + e)
-      (chain_to_place em irr K M E I (i. c i) g atl gm complete cl sep a p D R0 r dn rR D0 inside hE x y z z' h h' L (fst u) (snd (snd u))) (fst (snd u)))))
+      ((fst di) L (chart_chain_between irr w h h')))
+    (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (L. u. (exists_intro L
+      (both
+      (chain_to_place em irr atl gm complete cl sep dn rR D0 inside hE h h' (fst u) (snd (snd u))) (fst (snd u)))))
       (short_chain_below em irr K M E I (i. c i) g atl gm complete cl sep a p D R0 r dn rR D0 inside hE
         (fn (L : Scalar) => ChainLength K M (ManifoldPiece K M E I (i. c i) g) x y L) (|z -_E p|_E) d di o e e0)))) ;
 Schema distance_from_chart (x y : M) (z z' : Vec E) (h : (AtPlace K M E I (i. c i) a x z)) (h' : (AtPlace K M E I (i. c i) a y z')) (d : Scalar)
   (di : (RiemannianDistance K E (codomainOf (c a)) (g a) z z' d)) (o : |z -_E p|_E + D * d < r) : (ManifoldDistance K M E I (i. c i) g x y d) :=
-  (both (LowerBound K (L. ChainLength K M (ManifoldPiece K M E I (i. c i) g) x y L) d)
-    (Forall (e : Scalar) (p : 0 < e) -> ElementBelow K (L. ChainLength K M (ManifoldPiece K M E I (i. c i) g) x y L) (d + e))
-    (fn (L : Scalar) (w : ChainLength K M (ManifoldPiece K M E I (i. c i) g) x y L) => (or_elim (d <= L) (L < d) (d <= L) (q. q)
-      (q. ((fst di) L (chain_to_place em irr K M E I (i. c i) g atl gm complete cl sep a p D R0 r dn rR D0 inside hE x y z z' h h' L w
-        (fle_lt_trans K (|z -_E p|_E + D * L) (|z -_E p|_E + D * d) r (fle_add_both K (|z -_E p|_E) (|z -_E p|_E) (D * L) (D * d) (fle_refl K (|z -_E p|_E))
-        (fmul_le K L d D D0 (fst q))) o)))) (fle_or_lt K d L)))
-    (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (L. u. (exists_intro (L. Both (ChainLength K M (ManifoldPiece K M E I (i. c i) g) x y L) (L <= d + e)) L
-      (both (ChainLength K M (ManifoldPiece K M E I (i. c i) g) x y L) (L <= d + e) (chart_chain_between irr K M E I (i. c i) g a x y z z' L (fst u) h h')
+  (both
+    (fn (L : Scalar) (w : ChainLength K M (ManifoldPiece K M E I (i. c i) g) x y L) => (or_elim (q. q)
+      (q. ((fst di) L (chain_to_place em irr atl gm complete cl sep dn rR D0 inside hE h h' w
+        (fle_lt_trans (fle_add_both fle_refl
+        (fmul_le D0 (fst q))) o)))) (fle_or_lt d L)))
+    (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (L. u. (exists_intro L
+      (both (chart_chain_between irr (fst u) h h')
       (snd u))))
       ((snd di) e e0)))) ;
 
@@ -531,33 +481,22 @@ open normed_signs K ;
 Schema distances_agree_near (a : I) (p : Vec E) (w : (codomainOf (c a)) p) : (Exists (D r : Scalar) * DistancesAgree K M E I (i. c i) g a p D r) :=
   (exists_elim (C. w1. (exists_elim (R0. b. ((fn (inside : (Forall (z : Vec E) (l : |z -_E p|_E <= half * R0) -> (codomainOf (c a)) z)) =>
     ((fn (dn : DominatesNorm K E (codomainOf (c a)) (g a) p (C + 1) R0) =>
-      (exists_intro (D. (Exists (r : Scalar) * DistancesAgree K M E I (i. c i) g a p D r)) (C + 1)
-        (exists_intro (r. DistancesAgree K M E I (i. c i) g a p (C + 1) r) (half * R0)
-        (both (Both (0 < half * R0) (0 <= C + 1)) (Both (Forall (x y : M) (z : Vec E) (h : (AtPlace K M E I (i. c i) a x z)) (d : Scalar)
-          (di : (ManifoldDistance K M E I (i. c i) g x y d)) (o : |z -_E p|_E + (C + 1) * d < half * R0) ->
-          (Exists (z' : Vec E) * (AtPlace K M E I (i. c i) a y z'))) (Forall (x y : M) (z z' : Vec E) (h : (AtPlace K M E I (i. c i) a x z))
-          (h' : (AtPlace K M E I (i. c i) a y z')) (d : Scalar) (o : |z -_E p|_E + (C + 1) * d < half * R0) -> Iff (ManifoldDistance K M E I (i. c i) g x y d)
-          (RiemannianDistance K E (codomainOf (c a)) (g a) z z' d))) (both (0 < half * R0) (0 <= C + 1) (fhalf_of_pos K R0 (snd (fst b)))
-          (fst (fsuccessor_pos K C (fst (fst b)))))
-          (both (Forall (x y : M) (z : Vec E) (h : (AtPlace K M E I (i. c i) a x z)) (d : Scalar) (di : (ManifoldDistance K M E I (i. c i) g x y d))
-            (o : |z -_E p|_E + (C + 1) * d < half * R0) -> (Exists (z' : Vec E) * (AtPlace K M E I (i. c i) a y z')))
-            (Forall (x y : M) (z z' : Vec E) (h : (AtPlace K M E I (i. c i) a x z)) (h' : (AtPlace K M E I (i. c i) a y z')) (d : Scalar)
-            (o : |z -_E p|_E + (C + 1) * d < half * R0) -> Iff (ManifoldDistance K M E I (i. c i) g x y d)
-            (RiemannianDistance K E (codomainOf (c a)) (g a) z z' d)) (fn (x y : M) (z : Vec E) (h : (AtPlace K M E I (i. c i) a x z)) (d : Scalar)
+      (exists_intro (C + 1)
+        (exists_intro (half * R0)
+        (both (both (fhalf_of_pos (snd (fst b)))
+          (fst (fsuccessor_pos (fst (fst b)))))
+          (both (fn (x y : M) (z : Vec E) (h : (AtPlace K M E I (i. c i) a x z)) (d : Scalar)
             (di : (ManifoldDistance K M E I (i. c i) g x y d)) (o : |z -_E p|_E + (C + 1) * d < half * R0) =>
-            (place_reached em irr K M E I (i. c i) g atl gm complete cl sep a p (C + 1) R0 (half * R0) dn (fhalf_less K R0 (snd (fst b)))
-            (fst (fsuccessor_pos K C (fst (fst b)))) inside hE x y z h d di o))
+            (place_reached em irr atl gm complete cl sep dn (fhalf_less (snd (fst b)))
+            (fst (fsuccessor_pos (fst (fst b)))) inside hE h di o))
             (fn (x y : M) (z z' : Vec E) (h : (AtPlace K M E I (i. c i) a x z)) (h' : (AtPlace K M E I (i. c i) a y z')) (d : Scalar)
-              (o : |z -_E p|_E + (C + 1) * d < half * R0) => (both (Forall (q : (ManifoldDistance K M E I (i. c i) g x y d)) ->
-              (RiemannianDistance K E (codomainOf (c a)) (g a) z z' d))
-              (Forall (q : (RiemannianDistance K E (codomainOf (c a)) (g a) z z' d)) -> (ManifoldDistance K M E I (i. c i) g x y d))
-              (fn (q : (ManifoldDistance K M E I (i. c i) g x y d)) => (distance_in_chart em irr K M E I (i. c i) g atl gm complete cl sep a p (C + 1) R0
-                (half * R0) dn (fhalf_less K R0 (snd (fst b))) (fst (fsuccessor_pos K C (fst (fst b)))) inside hE x y z z' h h' d q o))
+              (o : |z -_E p|_E + (C + 1) * d < half * R0) => (both
+              (fn (q : (ManifoldDistance K M E I (i. c i) g x y d)) => (distance_in_chart em irr atl gm complete cl sep dn (fhalf_less (snd (fst b))) (fst (fsuccessor_pos (fst (fst b)))) inside hE h h' q o))
                 (fn (q : (RiemannianDistance K E (codomainOf (c a)) (g a) z z' d)) =>
-                (distance_from_chart em irr K M E I (i. c i) g atl gm complete cl sep a p (C + 1) R0 (half * R0) dn (fhalf_less K R0 (snd (fst b)))
-                (fst (fsuccessor_pos K C (fst (fst b)))) inside hE x y z z' h h' d q o)))))))))
-      (dominates_from_bound K E (codomainOf (c a)) (g a) p C (fst (fst b)) R0 (snd b))))
+                (distance_from_chart em irr atl gm complete cl sep dn (fhalf_less (snd (fst b)))
+                (fst (fsuccessor_pos (fst (fst b)))) inside hE h h' q o)))))))))
+      (dominates_from_bound (fst (fst b)) (snd b))))
       (fn (z : Vec E) (l : |z -_E p|_E <= half * R0) => (fst ((snd b) z
-        (fle_lt_trans K (|z -_E p|_E) (half * R0) R0 l (fhalf_less K R0 (snd (fst b))))))))) w1)) (low a p w)) ;
+        (fle_lt_trans l (fhalf_less (snd (fst b))))))))) w1)) (low a p w)) ;
 
 End ;

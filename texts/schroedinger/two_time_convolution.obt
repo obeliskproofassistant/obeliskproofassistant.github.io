@@ -1,0 +1,107 @@
+# texts/schroedinger/two_time_convolution.obt
+# The convolution of two products of Gauss functions on K^n with different rates: the law p_s * p_t = p_(s+t) of the heat kernels as an equation between functions. For
+# the theorem on bounded continuous start values of the heat equation in chapter 2 of the author's thesis on Schroedinger operators (#19).
+#
+#   line_convolution    e^(-a y^2)/A * e^(-b y^2)/B = e^(-m y^2)/M on the line, with 1/m = 1/a + 1/b and the integrals A, B, M
+#   power_convolution   from the line to K^n: if q * q' = q2 on the line, then the same holds for their products over the coordinates (powerWeight)
+# [WHY] gauss_convolution.obt has the case of one function twice. heat_law.obt has the law on the line only for the integrals against a function.
+# Proof: a y^2 + b (w - y)^2 = (a + b) (y - s w)^2 + s a w^2 (bells_combine, heat_law.obt), then one coordinate after another (weight_on_pairs).
+use "gauss_convolution.obt" ;
+use "heat_average.obt" ;
+
+Section (K : OrderedField) (F : NormedSpace K) ;
+open normed_signs K ;
+# The integral of U(z) V(x - z) over z is W(x), for each x.
+# Example: U = V = the function 1 on [0, 1] and 0 elsewhere on the line, W(x) = x on [0, 1], 2 - x on [1, 2] and 0 elsewhere. Counterexample: the same with W = U.
+abbrevFm IsConvolution (J : (Pi (f : NumFun K (Vec F)) -> Scalar)) (U V W : NumFun K (Vec F)) :=
+  (Forall (x : Vec F) -> (IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => (IsBump K F f)) J (fn (z : Vec F) => U z * V (x +_F (-_F z))) (W x))) ;
+Schema turned_curve_continuous (V : NumFun K (Vec F)) (c : IsContinuousMap K F (fieldNormed K) V) (x : Vec F) : IsContinuousMap K F (fieldNormed K) (fn (z : Vec F) => V (x +_F (-_F z))) :=
+  (fn (a : Vec F) (e : Scalar) (e0 : 0 < e) => (exists_elim (d. hd. (norm_within_intro (fst hd) (fn (y : Vec F) (l : |y -_F a|_F < d) =>
+      ((snd hd) (x +_F (-_F y)) (flt_eq (eq_trans (eq_sym norm_neg) (norm_eq (calc -_F (y -_F a) =_F (x +_F (-_F y)) -_F (x +_F (-_F a)) by algebra))) refl l)))))
+    (c (x +_F (-_F a)) e e0))) ;
+Schema four_terms_regrouped (a b c e : Scalar) : (a * b) * (c * e) = (a * c) * (b * e) := (calc (a * b) * (c * e) = (a * c) * (b * e) by algebra) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d)
+    (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (rel (ring K)) (rel (ring K)))))
+    (un : UniqueChoice Nat (rel (ring K))) (ux : UniqueChoice (rel (ring K)) (rel (ring K))) (uq : UniqueChoice (XYPairs (rel (ring K)) (rel (ring K))) (rel (ring K)))
+    (up : UniqueChoice (rel (ring K)) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
+let Total f R := (IntegralIs K Scalar Bump I f R) ;
+let laws := (line_integral_laws em K complete I v) ;
+Schema two_bells_at (a b s A B x z : Scalar) (a0 : 0 <= a) (b0 : 0 <= b) (s0 : 0 <= s) (e : s * (a + b) = b) :
+    ((inv A * inv B) * (bell K d (s * a)) x) * (bell K d (a + b)) (z + (-(s * x))) = (gaussWeight K d A a) z * (gaussWeight K d B b) (x + (-z)) :=
+  (eq_sym (eq_trans (four_terms_regrouped (fieldNormed K))
+    (eq_trans (eq_map (r. (inv A * inv B) * r) (bells_combine i z x a0 b0 s0 e))
+      (calc (inv A * inv B) * ((bell K d (a + b)) (z + (-(s * x))) * (bell K d (s * a)) x) = ((inv A * inv B) * (bell K d (s * a)) x) * (bell K d (a + b)) (z + (-(s * x))) by algebra)))) ;
+Schema total_value (x : Scalar) (a b s A B D M : Scalar) (a0 : 0 < a) (b0 : 0 < b) (s0 : 0 <= s) (e : s * (a + b) = b) (jA : Total (bell K d a) A) (jB : Total (bell K d b) B) (jD : Total (bell K d (a + b)) D) (jM : Total (bell K d (s * a)) M)
+    (nA : A ≠ 0) (nB : B ≠ 0) (nM : M ≠ 0) : ((inv A * inv B) * (bell K d (s * a)) x) * D = (gaussWeight K d M (s * a)) x :=
+  (eq_trans (calc ((inv A * inv B) * (bell K d (s * a)) x) * D = (inv A * inv B) * (D * (bell K d (s * a)) x) by algebra)
+      (quotient_moves nA nB nM (masses_multiply em complete i v cc un ux uq up a0 b0 s0 e jA jB jD jM))) ;
+Schema line_convolution (a b s A B D M : Scalar) (a0 : 0 < a) (b0 : 0 < b) (s0 : 0 <= s) (e : s * (a + b) = b) (jA : Total (bell K d a) A) (jB : Total (bell K d b) B) (jD : Total (bell K d (a + b)) D) (jM : Total (bell K d (s * a)) M)
+    (nA : A ≠ 0) (nB : B ≠ 0) (nM : M ≠ 0) : IsConvolution K (fieldNormed K) I (gaussWeight K d A a) (gaussWeight K d B b) (gaussWeight K d M (s * a)) :=
+  (fn (x : Scalar) => (transport (r. Total (fn (z : Scalar) => (gaussWeight K d A a) z * (gaussWeight K d B b) (x + (-z))) r)
+    (total_value em complete i v cc un ux uq up x a0 b0 s0 e jA jB jD jM nA nB nM)
+    (integral_is_same em complete laws (integral_is_multiple em complete laws ((inv A * inv B) * (bell K d (s * a)) x) (line_moves em complete v (-(s * x)) jD))
+      (fn (z : Scalar) => (two_bells_at em complete i v cc un ux uq up A B x z (fst a0) (fst b0) s0 e))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (SI : BumpIntegral K (fieldNormed K) I) (un : UniqueChoice Nat (rel (ring K)))
+  (u v w : NumFun K (rel (ring K))) (u0 : (Forall (z : (rel (ring K))) -> (fle K (rzero (ring K)) (u z)))) (v0 : (Forall (z : (rel (ring K))) -> (fle K (rzero (ring K)) (v z)))) (Cu Cv : (rel (ring K)))
+  (ub : (Forall (z : (rel (ring K))) -> (fle K (fabs K (u z)) Cu))) (vb : (Forall (z : (rel (ring K))) -> (fle K (fabs K (v z)) Cv))) (uc : IsContinuousMap K (fieldNormed K) (fieldNormed K) u) (vc : IsContinuousMap K (fieldNormed K) (fieldNormed K) v)
+  (line : IsConvolution K (fieldNormed K) I u v w) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+Section (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (SJ : BumpIntegral K F J) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs F)) (rel (ring K)))))
+  (uf : UniqueChoice (el (vecs F)) (rel (ring K))) (uq : UniqueChoice (XYPairs (el (vecs F)) (rel (ring K))) (rel (ring K)))
+  (U V W' : NumFun K (el (vecs F))) (U0 : (Forall (z : (el (vecs F))) -> (fle K (rzero (ring K)) (U z)))) (V0 : (Forall (z : (el (vecs F))) -> (fle K (rzero (ring K)) (V z)))) (CU CV : (rel (ring K)))
+  (Ub : (Forall (z : (el (vecs F))) -> (fle K (fabs K (U z)) CU))) (Vb : (Forall (z : (el (vecs F))) -> (fle K (fabs K (V z)) CV))) (Uc : IsContinuousMap K F (fieldNormed K) U) (Vc : IsContinuousMap K F (fieldNormed K) V)
+  (first : IsConvolution K F J U V W') ;
+let Product := (normedProduct K F Line) ;
+let Pt := (XYPairs (Vec F) Scalar) ;
+let OnPairs := (fn (f : NumFun K Pt) => (IsBump K Product f)) ;
+let Iter := (fn (f : NumFun K Pt) => (iterated K (Vec F) Scalar J I f)) ;
+let left x := (fn (z : Vec F) => U z * V (x +_F (-_F z))) ;
+let right y := (fn (z : Scalar) => u z * v (y + (-z))) ;
+Schema left_continuous (x : Vec F) : IsContinuousMap K F Line (left x) := (fn (a : Vec F) => (times_continuous (Uc a) ((turned_curve_continuous Vc x) a))) ;
+Schema right_continuous (y : Scalar) : IsContinuousMap K Line Line (right y) := (fn (a : Scalar) => (times_continuous (uc a) ((turned_curve_continuous vc y) a))) ;
+Schema factors_convolved (x : Vec F) (y : Scalar) : (IntegralIs K Pt OnPairs Iter (fn (z : Pt) => (left x) (fst z) * (right y) (snd z)) (w y * W' x)) :=
+  (weight_on_pairs em complete SJ SI cc un uf uq (fn (z : Vec F) => fmul_nonneg (U0 z) (V0 (x +_F (-_F z)))) (fn (z : Scalar) => fmul_nonneg (u0 z) (v0 (y + (-z)))) (first x) (line y)
+    (continuous_first_measurable em K complete F Line J SJ I SI cc un uf uq (left x) (left_continuous em complete SI un u0 v0 ub vb uc vc line SJ cc uf uq U0 V0 Ub Vb Uc Vc first x) (CU * CV) (fn (z : Vec F) => product_abs_below (Ub z) (Vb (x +_F (-_F z)))))
+    (continuous_second_measurable em K complete F Line J SJ I SI cc un uf uq (right y) (right_continuous em complete SI un u0 v0 ub vb uc vc line SJ cc uf uq U0 V0 Ub Vb Uc Vc first y) (Cu * Cv) (fn (z : Scalar) => product_abs_below (ub z) (vb (y + (-z)))))) ;
+Schema convolved_in_order (x : Vec F) (y : Scalar) : (IntegralIs K Pt OnPairs Iter (fn (z : Pt) => (U (fst z) * u (snd z)) * (V (x +_F (-_F (fst z))) * v (y + (-(snd z))))) (W' x * w y)) :=
+  (transport (r. (IntegralIs K Pt OnPairs Iter (fn (z : Pt) => (U (fst z) * u (snd z)) * (V (x +_F (-_F (fst z))) * v (y + (-(snd z))))) r)) (rmul_comm (w y) (W' x))
+    (integral_is_same em complete (bump_product SJ SI) (factors_convolved em complete SI un u0 v0 ub vb uc vc line SJ cc uf uq U0 V0 Ub Vb Uc Vc first x y)
+      (fn (z : Pt) => four_terms_regrouped F (U (fst z)) (V (x +_F (-_F (fst z)))) (u (snd z)) (v (y + (-(snd z))))))) ;
+Schema first_part_of_difference (x z : Pt) : fst (gadd (vecs Product) x (gneg (vecs Product) z)) =_F (fst x) +_F (-_F (fst z)) := refl ;
+Schema second_part_of_difference (x z : Pt) : snd (gadd (vecs Product) x (gneg (vecs Product) z)) = (snd x) + (-(snd z)) := refl ;
+Section (P Q R : NumFun K (XYPairs (el (vecs F)) (rel (ring K)))) (p1 : (Forall (p : Pt) -> U (fst p) * u (snd p) = P p)) (p2 : (Forall (p : Pt) -> V (fst p) * v (snd p) = Q p)) (p3 : (Forall (p : Pt) -> W' (fst p) * w (snd p) = R p)) ;
+Schema second_factor_read (x z : Pt) : V ((fst x) +_F (-_F (fst z))) * v ((snd x) + (-(snd z))) = Q (gadd (vecs Product) x (gneg (vecs Product) z)) :=
+  (eq_trans
+    (eq_map2 (a. b. V a * v b) (eq_sym (first_part_of_difference em complete SI un u0 v0 ub vb uc vc line SJ cc uf uq U0 V0 Ub Vb Uc Vc first x z)) (eq_sym (second_part_of_difference em complete SI un u0 v0 ub vb uc vc line SJ cc uf uq U0 V0 Ub Vb Uc Vc first x z))) (p2 (gadd (vecs Product) x (gneg (vecs Product) z)))) ;
+let ordered x := (fn (z : Pt) => (U (fst z) * u (snd z)) * (V ((fst x) +_F (-_F (fst z))) * v ((snd x) + (-(snd z))))) ;
+let moved x := (fn (z : Pt) => P z * Q (gadd (vecs Product) x (gneg (vecs Product) z))) ;
+Schema integrand_read (x z : Pt) : (ordered x) z = (moved x) z := (eq_map2 (a. b. a * b) (p1 z) (second_factor_read em complete SI un u0 v0 ub vb uc vc line SJ cc uf uq U0 V0 Ub Vb Uc Vc first p1 p2 p3 x z)) ;
+Schema convolved_at (x : Pt) : (IntegralIs K Pt OnPairs Iter (moved x) (W' (fst x) * w (snd x))) :=
+  (integral_is_same em complete (bump_product SJ SI) (convolved_in_order em complete SI un u0 v0 ub vb uc vc line SJ cc uf uq U0 V0 Ub Vb Uc Vc first (fst x) (snd x)) (fn (z : Pt) => integrand_read em complete SI un u0 v0 ub vb uc vc line SJ cc uf uq U0 V0 Ub Vb Uc Vc first p1 p2 p3 x z)) ;
+Schema value_read (x : Pt) : (IntegralIs K Pt OnPairs Iter (moved x) (R x)) := (transport (r. (IntegralIs K Pt OnPairs Iter (moved x) r)) (p3 x) (convolved_at em complete SI un u0 v0 ub vb uc vc line SJ cc uf uq U0 V0 Ub Vb Uc Vc first p1 p2 p3 x)) ;
+Schema pairs_convolved : IsConvolution K Product Iter P Q R := (fn (x : Pt) => value_read em complete SI un u0 v0 ub vb uc vc line SJ cc uf uq U0 V0 Ub Vb Uc Vc first p1 p2 p3 x) ;
+End ;
+End ;
+Section (cn : (Forall (n : Nat) -> CountableChoice (Pi (i : Nat) -> NumFun K (el (vecs (normedPower K n)))))) (ux : (Forall (n : Nat) -> UniqueChoice (el (vecs (normedPower K n))) (rel (ring K)))) ;
+let HoldsAt n := (IsConvolution K (normedPower K n) (powerIntegral K I n) (powerWeight K u n) (powerWeight K v n) (powerWeight K w n)) ;
+let Before n := (normedProduct K (normedPower K n) Line) ;
+let PairsAt n := (XYPairs (Vec (normedPower K n)) Scalar) ;
+Schema power_split (q : NumFun K Scalar) (n : Nat) (p : PairsAt n) : (powerWeight K q n) (fst p) * q (snd p) = (powerWeight K q (succ n)) p := refl ;
+Schema convolution_on_next (n : Nat) (P Q R : NumFun K (Vec (normedPower K (succ n)))) (a : IsConvolution K (Before n) (fn (f : NumFun K (PairsAt n)) => (iterated K (Vec (normedPower K n)) Scalar (powerIntegral K I n) I f)) P Q R) : IsConvolution K (normedPower K (succ n)) (powerIntegral K I (succ n)) P Q R := a ;
+Schema next_convolution (n : Nat) (h : (HoldsAt n)) (A B : Scalar) (a : (Forall (x : Vec (normedPower K n)) -> |(powerWeight K u n) x| <= A)) (b : (Forall (x : Vec (normedPower K n)) -> |(powerWeight K v n) x| <= B)) : (HoldsAt (succ n)) :=
+  (convolution_on_next em complete SI un u0 v0 ub vb uc vc line cn ux
+    (pairs_convolved em complete SI un u0 v0 ub vb uc vc line (power_integral SI) (cn (succ n)) (ux n) (ux (succ n)) (power_weight_nonneg u0) (power_weight_nonneg v0) a b (power_weight_continuous uc) (power_weight_continuous vc) h (fn (p : PairsAt n) => power_split em complete SI un u0 v0 ub vb uc vc line cn ux) (fn (p : PairsAt n) => power_split em complete SI un u0 v0 ub vb uc vc line cn ux) (fn (p : PairsAt n) => power_split em complete SI un u0 v0 ub vb uc vc line cn ux))) ;
+Schema power_convolution (n : Nat) : (HoldsAt n) :=
+  (nat_rec (n. (HoldsAt n))
+    (fn (x : (Vec (normedPower K zero))) => (transport (r. (IntegralIs K (Vec (normedPower K zero)) (fn (f : NumFun K (Vec (normedPower K zero))) => (IsBump K (normedPower K zero) f)) (powerIntegral K I zero) (fn (z : (Vec (normedPower K zero))) => 1 * 1) r)) (rone_left (ring K) 1)
+      (integral_is_simple em K complete (Vec (normedPower K zero)) (fn (f : NumFun K (Vec (normedPower K zero))) => (IsBump K (normedPower K zero) f)) (powerIntegral K I zero) (power_integral SI zero) (fn (z : Vec (normedPower K zero)) => 1 * 1) point_bump)))
+    (n. h. (exists_elim (A. a. (exists_elim (B. b. (next_convolution em complete SI un u0 v0 ub vb uc vc line cn ux h (snd a) (snd b))) (power_weight_bounded vb n))) (power_weight_bounded ub n))) n) ;
+End ;
+End ;

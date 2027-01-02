@@ -1,0 +1,103 @@
+# texts/integration/dense_times.obt
+# Falling functions that tend at each point of a dense sequence to a function that is continuous tend at every point t > 0. For the heat trace per unit volume at one point (#19),
+# where countably many times t give one null set for all times.
+#
+# How to read the names:
+#   ln n        a sequence of functions of t > 0, each of them falling
+#   l           a function of t > 0 that is continuous (the second part of IsMonotoneFamily, exponential_sums.obt)
+#   b k         a dense sequence of numbers (dense_points.obt)
+# Proved:
+# - tends_at_all_times: if (ln n)(b k) tends to l(b k) for each k with b k > 0, then (ln n)(t) tends to l(t) for each t > 0;
+# - null_for_all_times: if this limit exists outside of a null set for each t > 0, then outside of one null set it exists for all t > 0;
+# - null_for_monotone_families: the same, if the functions fall after they are multiplied by the same function dm > 0.
+use "alternating_continuous.obt" ;
+use "null_sets.obt" ;
+use "../analysis/dense_points.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema gap_through_above (p s u v h : Scalar) (l : p <= s) (a : |s - u| <= h) (c : |u - v| <= h) : p - v <= h + h :=
+  (fle_trans (fle_add_both l (fle_refl (-v))) (fle_eq (calc s - u + (u - v) = s - v by algebra) refl (fle_add_both (fle_trans (fle_abs (s - u)) a) (fle_trans (fle_abs (u - v)) c)))) ;
+Schema gap_through_below (p s u v h : Scalar) (l : s <= p) (a : |s - u| <= h) (c : |u - v| <= h) : v - p <= h + h :=
+  (fle_trans (fle_add_both (fle_refl v) (fle_neg l)) (fle_eq (calc -(u - v) + (-(s - u)) = v - s by algebra) refl (fle_add_both (fle_trans (fneg_le_abs (u - v)) c) (fle_trans (fneg_le_abs (s - u)) a)))) ;
+Schema gap_from_two_sides (p s1 u1 s2 u2 v h : Scalar) (l1 : p <= s1) (a1 : |s1 - u1| <= h) (c1 : |u1 - v| <= h) (l2 : s2 <= p) (a2 : |s2 - u2| <= h) (c2 : |u2 - v| <= h) : |p - v| <= h + h :=
+  (fabs_le (gap_through_above l1 a1 c1) (fle_eq (calc v - p = -(p - v) by algebra) refl (gap_through_below l2 a2 c2))) ;
+Schema scaling_undone (c v : Scalar) (c0 : 0 < c) : inv c * (c * v) = v := (eq_trans (calc inv c * (c * v) = (inv c * c) * v by algebra) (eq_trans (eq_map (z. z * v) (finv_left (fpos_ne_zero c0))) (calc 1 * v = v by algebra))) ;
+Schema near_left (y c x : Scalar) (l : |y - half * c - x| <= half * c) : Both (y - c <= x) (x <= y) :=
+  (both
+    (fle_eq (eq_trans (calc y - half * c - x + (x - half * c) = y - (half * c + half * c) by algebra) (eq_map (z. y - z) (fhalf_sum c))) (calc half * c + (x - half * c) = x by algebra) (fle_add (fle_trans fle_abs l)))
+    (fle_eq (calc -(y - half * c - x) + (y - half * c) = x by algebra) (calc half * c + (y - half * c) = y by algebra) (fle_add (fle_trans fneg_le_abs l)))) ;
+Schema near_right (y c x : Scalar) (l : |y + half * c - x| <= half * c) : Both (y <= x) (x <= y + c) :=
+  (both
+    (fle_eq (calc y + half * c - x + (x - half * c) = y by algebra) (calc half * c + (x - half * c) = x by algebra) (fle_add (fle_trans fle_abs l)))
+    (fle_eq (calc -(y + half * c - x) + (y + half * c) = x by algebra) (eq_trans Scalar (half * c + (y + half * c)) (y + (half * c + half * c)) (y + c) (calc half * c + (y + half * c) = y + (half * c + half * c) by algebra) (eq_map (z. y + z) (fhalf_sum c))) (fle_add (fle_trans fneg_le_abs l)))) ;
+Schema left_is_near (y c x : Scalar) (h : Both (y - c <= x) (x <= y)) : |x - y| <= c :=
+  (fle_eq (eq_trans (eq_sym fabs_neg) (eq_map (z. |z|) (calc -(y - x) = x - y by algebra))) refl
+    (fle_eq (eq_sym (fabs_of_nonneg (fsub_nonneg (snd h)))) (refl c) (fle_eq (calc y - c + (c - x) = y - x by algebra) (calc x + (c - x) = c by algebra) (fle_add (fst h))))) ;
+Schema right_is_near (y c x : Scalar) (h : Both (y <= x) (x <= y + c)) : |x - y| <= c :=
+  (fle_eq (eq_sym (fabs_of_nonneg (fsub_nonneg (fst h)))) refl (fle_eq (refl (x - y)) (calc y + c - y = c by algebra) (fle_add (snd h)))) ;
+Schema left_positive (y c x : Scalar) (y0 : 0 < y) (l : c <= half * y) (h : y - c <= x) : 0 < x :=
+  (flt_le_trans (fhalf_of_pos y0) (fle_trans (fle_eq (eq_trans (eq_map (z. z - half * y) (eq_sym (fhalf_sum y))) (calc half * y + half * y - half * y = half * y by algebra)) refl (fle_add_both (fle_refl y) (fle_neg l))) h)) ;
+End ;
+
+Section (K : OrderedField) (l : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ln : (Pi (n : Nat) (t : (rel (ring K))) -> (rel (ring K)))) (b : (Pi (k : Nat) -> (rel (ring K)))) (dense : IsDenseSequence K (fieldNormed K) b) ;
+open normed_signs K ;
+Section (cont : (Forall (y : Scalar) (y0 : 0 < y) (e : Scalar) (e0 : 0 < e) -> (Exists (c : Scalar) * Both (0 < c) (Forall (x : Scalar) (x0 : 0 < x) (k : |x - y| <= c) -> |l x - l y| <= e))))
+  (falls : (Forall (n : Nat) (x y : Scalar) (x0 : 0 < x) (h : x <= y) -> ln n y <= ln n x)) (points : (Forall (k : Nat) (p : 0 < b k) -> TendsTo K (fn (n : Nat) => ln n (b k)) (l (b k)))) ;
+Schema tends_between (y e : Scalar) (y0 : 0 < y) (e0 : 0 < e) (c : Scalar) (o : Both (0 < c) (Both (c <= half * y) (Forall (x : Scalar) (x0 : 0 < x) (k : |x - y| <= c) -> |l x - l y| <= half * e))) (i j : Nat)
+    (hi : Both (y - c <= b i) (b i <= y)) (hj : Both (y <= b j) (b j <= y + c)) : Eventually (n. |ln n y - l y| <= e) :=
+  (eventually_map
+    (n. s. (fle_trans (gap_from_two_sides
+        (falls n (b i) y (left_positive y0 (fst (snd o)) (fst hi)) (snd hi)) (fst s) ((snd (snd o)) (b i) (left_positive y0 (fst (snd o)) (fst hi)) (left_is_near hi))
+        (falls n y (b j) y0 (fst hj)) (snd s) ((snd (snd o)) (b j) (flt_le_trans y0 (fst hj)) (right_is_near hj))) (fle_of_eq fhalf_sum)))
+    (eventually_both
+      ((points i (left_positive y0 (fst (snd o)) (fst hi))) (half * e) (fhalf_of_pos e0)) ((points j (flt_le_trans y0 (fst hj))) (half * e) (fhalf_of_pos e0)))) ;
+Schema tends_at_all_times (y : Scalar) (y0 : 0 < y) : TendsTo K (fn (n : Nat) => ln n y) (l y) :=
+  (fn (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim (c1. o1. (exists_elim (c. o. (exists_elim (i. hi. (exists_elim (j. hj.
+          (tends_between dense cont falls points y0 e0
+            (both (fst o) (both (snd (snd o)) (fn (x : Scalar) (x0 : 0 < x) (k : |x - y| <= c) => ((snd o1) x x0 (fle_trans k (fst (snd o))))))) (near_left K y c (b i) hi) (near_right K y c (b j) hj)))
+        (dense (y + half * c) (half * c) (fhalf_of_pos (fst o))))) (dense (y - half * c) (half * c) (fhalf_of_pos (fst o)))))
+      (smaller_above (fst o1) (fhalf_of_pos y0)))) (cont y y0 (half * e) (fhalf_of_pos e0)))) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K X))
+  (l : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ln : (Pi (x : X) (n : Nat) (t : (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+Schema null_for_all_times (cont : (Forall (y : Scalar) (y0 : 0 < y) (e : Scalar) (e0 : 0 < e) -> (Exists (c : Scalar) * Both (0 < c) (Forall (x : Scalar) (x0 : 0 < x) (k : |x - y| <= c) -> |l x - l y| <= e))))
+    (falls : (Forall (x : X) (n : Nat) (s t : Scalar) (s0 : 0 < s) (h : s <= t) -> ln x n t <= ln x n s)) (null : (Forall (t : Scalar) (t0 : 0 < t) -> IsNull K X L I (fn (x : X) => Not (TendsTo K (fn (n : Nat) => ln x n t) (l t))))) :
+    IsNull K X L I (fn (x : X) => Not (Forall (t : Scalar) (t0 : 0 < t) -> TendsTo K (fn (n : Nat) => ln x n t) (l t))) :=
+  (null_subset
+    (null_union em K complete X L I w cc (fn (k : Nat) (x : X) => Both (0 < listedNumber K k) (Not (TendsTo K (fn (n : Nat) => ln x n (listedNumber K k)) (l (listedNumber K k)))))
+      (fn (k : Nat) => (or_elim
+        (p. (null_subset (null (listedNumber K k) p) (fn (x : X) (h : Both (0 < listedNumber K k) (Not (TendsTo K (fn (n : Nat) => ln x n (listedNumber K k)) (l (listedNumber K k))))) => snd h)))
+        (p. (null_subset (null_empty w) (fn (x : X) (h : Both (0 < listedNumber K k) (Not (TendsTo K (fn (n : Nat) => ln x n (listedNumber K k)) (l (listedNumber K k))))) => (p (fst h)))))
+        (em (0 < listedNumber K k)))))
+    (fn (x : X) (h : Not (Forall (t : Scalar) (t0 : 0 < t) -> TendsTo K (fn (n : Nat) => ln x n t) (l t))) => (or_elim (a. a)
+      (a. (false_elim
+        (h (fn (t : Scalar) (t0 : 0 < t) => tends_at_all_times (listed_dense em complete) cont (fn (n : Nat) (s t : Scalar) (s0 : 0 < s) (h : s <= t) => falls x n s t s0 h)
+          (fn (k : Nat) (p : 0 < listedNumber K k) => (or_elim (b. b) (b. (false_elim (a (exists_intro k (both p b))))) (em (TendsTo K (fn (n : Nat) => ln x n (listedNumber K k)) (l (listedNumber K k)))))) t0))))
+      (em (Exists (k : Nat) * Both (0 < listedNumber K k) (Not (TendsTo K (fn (n : Nat) => ln x n (listedNumber K k)) (l (listedNumber K k))))))))) ;
+End ;
+
+Section (K : OrderedField) (dm : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (dm0 : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) -> (flt K (rzero (ring K)) (dm t)))) ;
+open normed_signs K ;
+Schema tends_unscaled (v : (Pi (n : Nat) -> Scalar)) (a t : Scalar) (t0 : 0 < t) (h : TendsTo K (fn (n : Nat) => dm t * v n) (dm t * a)) : TendsTo K v a :=
+  (transport (z. TendsTo K v z) (scaling_undone a (dm0 t t0)) (tends_near (tends_multiple (inv (dm t)) h) (fn (n : Nat) => scaling_undone (dm0 t t0)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K X))
+  (dm : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (dm0 : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) -> (flt K (rzero (ring K)) (dm t)))) (l : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ln : (Pi (x : X) (n : Nat) (t : (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+Schema null_for_monotone_families (fam : IsMonotoneFamily K (fn (t : Scalar) => dm t * l t)) (fams : (Forall (x : X) (n : Nat) -> IsMonotoneFamily K (fn (t : Scalar) => dm t * ln x n t)))
+    (null : (Forall (t : Scalar) (t0 : 0 < t) -> IsNull K X L I (fn (x : X) => Not (TendsTo K (fn (n : Nat) => ln x n t) (l t))))) :
+    IsNull K X L I (fn (x : X) => Not (Forall (t : Scalar) (t0 : 0 < t) -> TendsTo K (fn (n : Nat) => ln x n t) (l t))) :=
+  (null_subset
+    (null_for_all_times em K complete X L I w cc (fn (t : Scalar) => dm t * l t) (fn (x : X) (n : Nat) (t : Scalar) => dm t * ln x n t) (snd fam)
+      (fn (x : X) (n : Nat) (s t : Scalar) (s0 : 0 < s) (h : s <= t) => alternating_falls (fst (fams x n)) s0 h)
+      (fn (t : Scalar) (t0 : 0 < t) => (null_subset (null t t0)
+        (fn (x : X) (h : Not (TendsTo K (fn (n : Nat) => dm t * ln x n t) (dm t * l t))) (a : TendsTo K (fn (n : Nat) => ln x n t) (l t)) => (h (tends_multiple (dm t) a))))))
+    (fn (x : X) (h : Not (Forall (t : Scalar) (t0 : 0 < t) -> TendsTo K (fn (n : Nat) => ln x n t) (l t))) (a : (Forall (t : Scalar) (t0 : 0 < t) -> TendsTo K (fn (n : Nat) => dm t * ln x n t) (dm t * l t))) =>
+      (h (fn (t : Scalar) (t0 : 0 < t) => (tends_unscaled dm0 t0 (a t t0)))))) ;
+End ;

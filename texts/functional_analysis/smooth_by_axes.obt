@@ -1,0 +1,111 @@
+# texts/functional_analysis/smooth_by_axes.obt
+# A function f on a normed space that moves by at most |t| along t e(j), for finitely many directions e(j), is near a function g with a slope in each of these directions.
+# The function g is a mean of f with smooth weights, one direction after the other.
+#
+#   KeepsGaps f g              each bound of all |f(x + c) - f(x)| is a bound of all |g(x + c) - g(x)|
+#   IsSmoothAlong g b a        g(x + h a) = g(x) + h b(x) up to C h^2, for small h
+#   near_smooth_along_axes     there are such g and b(j) with |g - f| <= d, for each d > 0
+#
+# For the bound of Davies and Gaffney with the exact constant, chapter 6 of the author's thesis on Schroedinger operators (#19).
+# [WHY] The directions e(j) are all given, and all but finitely many are 0. So no statement needs a condition "j < n".
+use "smooth_means.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+# Example: g = a mean of f with a weight. Counterexample: g = 2 f, if f is not constant.
+abbrevFm KeepsGaps (f g : NumFun K (Vec E)) := (Forall (c : Vec E) (D : Scalar) (h : (Forall (x : Vec E) -> |f (x +_E c) - f x| <= D)) (x : Vec E) -> |g (x +_E c) - g x| <= D) ;
+# Example: g(x) = x^2 and b(x) = 2 x on the line with a = 1. Counterexample: g(x) = |x| with any b, for the gap of second order at x = 0 is |h| or more in one direction.
+abbrevFm IsSmoothAlong (g b : NumFun K (Vec E)) (a : Vec E) := (Exists (C d : Scalar) * Both (Both (0 <= C) (0 < d)) (Forall (h : Scalar) (l : |h| <= d) (x : Vec E) -> |(g (x +_E h \Scaling_E a) - g x) - h * b x| <= C * (h * h))) ;
+# Example: f(x) = |x| and vectors e(j) of length at most 1. Counterexample: f(x) = 2 |x| on the line with e(0) = 1.
+abbrevFm MovesShortAlong (e : (Pi (j : Nat) -> Vec E)) (f : NumFun K (Vec E)) := (Forall (j : Nat) (t : Scalar) (x : Vec E) -> |f (x +_E t \Scaling_E e j) - f x| <= |t|) ;
+# Example: the axes of K^n. Counterexample: e(j) = 1 for all j, on the line.
+abbrevFm IsZeroFrom (e : (Pi (j : Nat) -> Vec E)) (n : Nat) := (Forall (k : Nat) -> e (nadd k n) =_E 0_E) ;
+# Example: g = f and b(j) = 0, if all e(j) = 0. Counterexample: g(x) = |x| on the line with e(0) = 1.
+abbrevFm IsNearSmooth (e : (Pi (j : Nat) -> Vec E)) (f : NumFun K (Vec E)) (D : Scalar) (g : NumFun K (Vec E)) (b : (Pi (j : Nat) -> NumFun K (Vec E))) :=
+  (Both (Both (IsBoundedSteady K E g) (KeepsGaps K E f g)) (Both (Forall (x : Vec E) -> |g x - f x| <= D) (Forall (j : Nat) -> Both (IsBoundedSteady K E (b j)) (IsSmoothAlong K E g (b j) (e j))))) ;
+Schema steady_multiple (c : Scalar) (f : NumFun K (Vec E)) (g : IsBoundedSteady K E f) : IsBoundedSteady K E (fn (x : Vec E) => c * f x) :=
+  (exists_elim (N. n. exists_elim (B. a. exists_intro (|c| * N) (exists_intro (|c| * B) (both (fmul_nonneg fabs_nonneg (fst a)) (both
+    (fn (x y : Vec E) => fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc c * f x - c * f y = c * (f x - f y) by algebra)) fabs_mul)) (fle_trans (fmul_le (fabs_nonneg c) ((fst (snd a)) x y)) (fle_of_eq (calc |c| * (N * |x -_E y|_E) = (|c| * N) * |x -_E y|_E by algebra))))
+    (fn (x : Vec E) => fle_trans (fle_of_eq fabs_mul) (fmul_le (fabs_nonneg c) ((snd (snd a)) x))))))) n) g) ;
+Schema steady_constant (c : Scalar) : IsBoundedSteady K E (fn (x : Vec E) => c) :=
+  (exists_intro 0 (exists_intro (|c|) (both fle_refl (both (fn (x y : Vec E) => fle_of_eq (eq_trans (eq_map (z. |z|) (calc c - c = 0 by algebra)) (eq_trans (fabs_zero K) (calc 0 = 0 * |x -_E y|_E by algebra)))) (fn (x : Vec E) => fle_refl))))) ;
+Schema size_bound_from_sides (u v w d : Scalar) (h : (1 * u + (-1) * v) + (-1) * w <= d) (h' : ((-1) * u + 1 * v) + 1 * w <= d) : |(u - v) - w| <= d :=
+  (fabs_le (fle_trans (fle_of_eq (calc (u - v) - w = (1 * u + (-1) * v) + (-1) * w by algebra)) h) (fle_trans (fle_of_eq (calc -((u - v) - w) = ((-1) * u + 1 * v) + 1 * w by algebra)) h')) ;
+Schema side_from_above (u v h w d : Scalar) (l : |(u - v) - h * w| <= d) : (1 * u + (-1) * v) + (-h) * w <= d := (fle_trans (fle_of_eq (calc (1 * u + (-1) * v) + (-h) * w = (u - v) - h * w by algebra)) (fle_trans fle_abs l)) ;
+Schema side_from_below (u v h w d : Scalar) (l : |(u - v) - h * w| <= d) : ((-1) * u + 1 * v) + h * w <= d := (fle_trans (fle_of_eq (calc ((-1) * u + 1 * v) + h * w = -((u - v) - h * w) by algebra)) (fle_trans fle_abs (fle_trans (fle_of_eq (fabs_neg ((u - v) - h * w))) l))) ;
+Schema from_both_sides (u v h w d : Scalar) (l : (1 * u + (-1) * v) + (-h) * w <= d) (l' : ((-1) * u + 1 * v) + h * w <= d) : |(u - v) - h * w| <= d :=
+  (fabs_le (fle_trans (fle_of_eq (calc (u - v) - h * w = (1 * u + (-1) * v) + (-h) * w by algebra)) l) (fle_trans (fle_of_eq (calc -((u - v) - h * w) = ((-1) * u + 1 * v) + h * w by algebra)) l')) ;
+Schema gap_without_slope (u v w d : Scalar) (l : |u - v| <= d) : |(u - v) - 0 * w| <= d := (fle_trans (fle_of_eq (eq_map (z. |z|) (calc (u - v) - 0 * w = u - v by algebra))) l) ;
+Schema gap_with_slope (u v w d : Scalar) (l : |(u - v) - 0 * w| <= d) : |u - v| <= d := (fle_trans (fle_of_eq (eq_map (z. |z|) (calc u - v = (u - v) - 0 * w by algebra))) l) ;
+Schema shorter_than_one (d h : Scalar) (d0 : 0 < d) (l : |h| <= d) : |inv d * h| <= 1 :=
+  (fle_trans (fle_of_eq (eq_trans fabs_mul (eq_map (z. z * |h|) (fabs_of_nonneg (fst (finv_pos d0)))))) (fle_trans (fmul_le (fst (finv_pos d0)) l) (fle_of_eq (finv_left (fpos_ne_zero d0))))) ;
+Schema step_in_units (d h : Scalar) (d0 : 0 < d) (a : Vec E) : h \Scaling_E a =_E (inv d * h) \Scaling_E (d \Scaling_E a) :=
+  (eq_trans (eq_map (z. z \Scaling_E a) (eq_sym (eq_trans (calc (inv d * h) * d = (inv d * d) * h by algebra) (eq_trans (eq_map (z. z * h) (finv_left (fpos_ne_zero d0))) (calc 1 * h = h by algebra))))) mul_scaled) ;
+Schema slope_in_units (u v m i h B C P : Scalar) (l : |(u - v) - (i * h) * m| <= (B * (C * ((i * h) * (i * h)))) * P) : |(u - v) - h * (i * m)| <= ((B * C) * P * (i * i)) * (h * h) :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (calc (u - v) - h * (i * m) = (u - v) - (i * h) * m by algebra))) (fle_trans l (fle_of_eq (calc (B * (C * ((i * h) * (i * h)))) * P = ((B * C) * P * (i * i)) * (h * h) by algebra)))) ;
+Schema closer_in_two_steps (x y z c d : Scalar) (h : |x - y| <= c) (h' : |y - z| <= d) : |x - z| <= c + d :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (calc x - z = (x - y) + (y - z) by algebra))) (fle_trans fabs_triangle (fle_add_both h h'))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (E : NormedSpace K) (w w1 P : NumFun K (rel (ring K))) (C : (rel (ring K))) (sw : IsSmoothWeight K I w w1 P C) ;
+open normed_signs K ;
+let Mean w a f := (meanAlong K E I w a f) ;
+let bw := (fst (fst sw)) ;
+let bw1 := (fst (snd (fst sw))) ;
+let bP := (snd (snd (fst sw))) ;
+Schema mean_keeps_slope (f g : NumFun K (Vec E)) (sf : IsBoundedSteady K E f) (sg : IsBoundedSteady K E g) (a c : Vec E) (h d : Scalar) (l : (Forall (x : Vec E) -> |(f (x +_E c) - f x) - h * g x| <= d)) (x : Vec E) : |(Mean w a f (x +_E c) - Mean w a f x) - h * Mean w a g x| <= d :=
+  (from_both_sides E
+    (mean_keeps em complete v sw sf sg (fn (x : Vec E) => side_from_above E (l x)))
+    (mean_keeps em complete v sw sf sg (fn (x : Vec E) => side_from_below E (l x)))) ;
+Schema mean_keeps_gaps (f : NumFun K (Vec E)) (sf : IsBoundedSteady K E f) (a : Vec E) : KeepsGaps K E f (Mean w a f) :=
+  (fn (c : Vec E) (D : Scalar) (h : (Forall (x : Vec E) -> |f (x +_E c) - f x| <= D)) (x : Vec E) => gap_with_slope E
+    (mean_keeps_slope em complete v sw sf sf a (fn (x : Vec E) => gap_without_slope E (f x) (h x)) x)) ;
+Schema mean_stays_smooth (f b : NumFun K (Vec E)) (sf : IsBoundedSteady K E f) (sb : IsBoundedSteady K E b) (a e : Vec E) (s : IsSmoothAlong K E f b e) : IsSmoothAlong K E (Mean w a f) (Mean w a b) e :=
+  (exists_elim (M. m. exists_elim (d. n. exists_intro M (exists_intro d (both (fst n) (fn (h : Scalar) (l : |h| <= d) (x : Vec E) => mean_keeps_slope em complete v sw sf sb ((snd n) h l))))) m) s) ;
+Schema mean_gains_slope (f : NumFun K (Vec E)) (sf : IsBoundedSteady K E f) (a : Vec E) (d : Scalar) (d0 : 0 < d) : IsSmoothAlong K E (Mean w (d \Scaling_E a) f) (fn (x : Vec E) => inv d * Mean w1 (d \Scaling_E a) f x) a :=
+  (exists_elim (N. n. exists_elim (B. c. exists_intro ((B * C) * I P * (inv d * inv d)) (exists_intro d (both (both (fmul_nonneg (fmul_nonneg (fmul_nonneg (fle_trans fabs_nonneg ((snd (snd c)) 0_E)) (fst (fst (snd (snd sw))))) (simple_nonneg (line_integral_laws em complete v) bP (snd (fst (snd (snd sw)))))) (fsquare_nonneg (inv d))) d0)
+    (fn (h : Scalar) (l : |h| <= d) (x : Vec E) => slope_in_units E
+      (fle_trans (fle_of_eq (eq_map (z. |(Mean w (d \Scaling_E a) f (x +_E z) - Mean w (d \Scaling_E a) f x) - (inv d * h) * Mean w1 (d \Scaling_E a) f x|) (step_in_units h d0 a)))
+        (weighted_mean_slope em complete v sw sf (snd (snd c)) (shorter_than_one E d0 l))))))) n) sf) ;
+Schema mean_stays_near (f : NumFun K (Vec E)) (sf : IsBoundedSteady K E f) (a : Vec E) (d : Scalar) (d0 : 0 < d) (m : (Forall (t : Scalar) (x : Vec E) -> |f (x +_E t \Scaling_E a) - f x| <= |t|)) (x : Vec E) : |Mean w (d \Scaling_E a) f x - f x| <= d :=
+  (smooth_mean_near em complete v sw sf (fn (s : Scalar) (l : |s| <= 1) => fle_trans (fle_of_eq (eq_map (z. |f (x +_E z) - f x|) (eq_sym (mul_scaled s d a))))
+    (fle_trans (m (s * d) x) (fle_trans (fle_of_eq (eq_trans fabs_mul (eq_map (z. |s| * z) (fabs_of_nonneg (fst d0))))) (fle_trans (fmul_le_right (fst d0) l) (fle_of_eq (calc 1 * d = d by algebra))))))) ;
+abbrevTerm slopesAfter (a : Vec E) (d : Scalar) (g : NumFun K (Vec E)) (b : (Pi (j : Nat) -> NumFun K (Vec E))) : (Pi (j : Nat) -> NumFun K (Vec E)) := (fn (j : Nat) (x : Vec E) => nat_rec (j. Scalar) (inv d * Mean w1 (d \Scaling_E a) g x) (k. z. Mean w (d \Scaling_E a) (b k) x) j) ;
+let After a d g b := (slopesAfter em K complete I v E w w1 P C sw a d g b) ;
+Schema first_slope_after (a : Vec E) (d : Scalar) (d0 : 0 < d) (g : NumFun K (Vec E)) (sg : IsBoundedSteady K E g) (b : (Pi (j : Nat) -> NumFun K (Vec E))) : Both (IsBoundedSteady K E (After a d g b zero)) (IsSmoothAlong K E (Mean w (d \Scaling_E a) g) (After a d g b zero) a) :=
+  (both (steady_multiple (mean_steady em complete v bw1 sg)) (mean_gains_slope em complete v sw sg d0)) ;
+Schema later_slope_after (a : Vec E) (d : Scalar) (g : NumFun K (Vec E)) (sg : IsBoundedSteady K E g) (b : (Pi (j : Nat) -> NumFun K (Vec E))) (k : Nat) (c : Vec E) (h : Both (IsBoundedSteady K E (b k)) (IsSmoothAlong K E g (b k) c)) : Both (IsBoundedSteady K E (After a d g b (succ k))) (IsSmoothAlong K E (Mean w (d \Scaling_E a) g) (After a d g b (succ k)) c) :=
+  (both (mean_steady em complete v bw (fst h)) (mean_stays_smooth em complete v sw sg (fst h) (snd h))) ;
+Schema all_slopes_after (e : (Pi (j : Nat) -> Vec E)) (d : Scalar) (d0 : 0 < d) (g : NumFun K (Vec E)) (sg : IsBoundedSteady K E g) (b : (Pi (j : Nat) -> NumFun K (Vec E))) (h : (Forall (k : Nat) -> Both (IsBoundedSteady K E (b k)) (IsSmoothAlong K E g (b k) (e (succ k))))) (j : Nat)
+    : Both (IsBoundedSteady K E (After (e zero) d g b j)) (IsSmoothAlong K E (Mean w (d \Scaling_E e zero) g) (After (e zero) d g b j) (e j)) :=
+  (nat_rec (j. Both (IsBoundedSteady K E (After (e zero) d g b j)) (IsSmoothAlong K E (Mean w (d \Scaling_E e zero) g) (After (e zero) d g b j) (e j)))
+    (first_slope_after d0 sg) (k. z. later_slope_after sg (h k)) j) ;
+Schema gaps_kept_twice (f g : NumFun K (Vec E)) (sg : IsBoundedSteady K E g) (a : Vec E) (k : KeepsGaps K E f g) : KeepsGaps K E f (Mean w a g) :=
+  (fn (c : Vec E) (D : Scalar) (h : (Forall (x : Vec E) -> |f (x +_E c) - f x| <= D)) => (mean_keeps_gaps em complete v sw sg a) c D (k c D h)) ;
+Schema near_after_mean (f g : NumFun K (Vec E)) (sg : IsBoundedSteady K E g) (a : Vec E) (k : KeepsGaps K E f g) (m : (Forall (t : Scalar) (x : Vec E) -> |f (x +_E t \Scaling_E a) - f x| <= |t|)) (D d : Scalar) (d0 : 0 < d) (near : (Forall (x : Vec E) -> |g x - f x| <= D)) (x : Vec E) : |Mean w (d \Scaling_E a) g x - f x| <= d + D :=
+  (closer_in_two_steps E (mean_stays_near em complete v sw sg d0 (fn (t : Scalar) => k (t \Scaling_E a) (|t|) (m t))) (near x)) ;
+Schema one_more_direction (e : (Pi (j : Nat) -> Vec E)) (f : NumFun K (Vec E)) (m : MovesShortAlong K E e f) (D d : Scalar) (d0 : 0 < d) (g : NumFun K (Vec E)) (b : (Pi (j : Nat) -> NumFun K (Vec E)))
+    (n : IsNearSmooth K E (fn (j : Nat) => e (succ j)) f D g b) : IsNearSmooth K E e f (d + D) (Mean w (d \Scaling_E e zero) g) (After (e zero) d g b) :=
+  (both (both (mean_steady em complete v bw (fst (fst n))) (gaps_kept_twice em complete v sw (fst (fst n)) (snd (fst n))))
+    (both (fn (x : Vec E) => near_after_mean em complete v sw (fst (fst n)) (snd (fst n)) (m zero) d0 (fst (snd n))) (fn (j : Nat) => all_slopes_after d0 (fst (fst n)) (snd (snd n))))) ;
+Schema smooth_found (e : (Pi (j : Nat) -> Vec E)) (f g : NumFun K (Vec E)) (b : (Pi (j : Nat) -> NumFun K (Vec E))) (D D' : Scalar) (h : D = D') (n : IsNearSmooth K E e f D g b) : (Exists (g : NumFun K (Vec E)) * (Exists (b : (Pi (j : Nat) -> NumFun K (Vec E))) * IsNearSmooth K E e f D' g b)) :=
+  (exists_intro g (exists_intro b (both (fst n) (both (fn (x : Vec E) => fle_trans ((fst (snd n)) x) (fle_of_eq h)) (snd (snd n)))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema smooth_without_directions (e : (Pi (j : Nat) -> Vec E)) (z : IsZeroFrom K E e zero) (f : NumFun K (Vec E)) (sf : IsBoundedSteady K E f) (D : Scalar) (D0 : 0 < D) : IsNearSmooth K E e f D f (fn (j : Nat) (x : Vec E) => 0) :=
+  (both (both sf (fn (c : Vec E) (D : Scalar) (h : (Forall (x : Vec E) -> |f (x +_E c) - f x| <= D)) => h))
+    (both (fn (x : Vec E) => fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc f x - f x = 0 by algebra)) (fabs_zero K))) (fst D0))
+      (fn (j : Nat) => both steady_constant (exists_intro 0 (exists_intro 1 (both (both fle_refl fzero_lt_one) (fn (h : Scalar) (l : |h| <= 1) (x : Vec E) =>
+        fle_of_eq (eq_trans (eq_map (y. |(f y - f x) - h * 0|) (eq_trans (eq_map (y. x +_E h \Scaling_E y) (z j)) (eq_trans (eq_map (y. x +_E y) (scaled_zero E h)) (calc x +_E 0_E =_E x by algebra))))
+          (eq_trans (eq_map (y. |y|) (calc (f x - f x) - h * 0 = 0 by algebra)) (eq_trans fabs_zero (calc 0 = 0 * (h * h) by algebra))))))))))) ;
+Schema near_smooth_along_axes (n : Nat) : (Forall (e : (Pi (j : Nat) -> Vec E)) (z : IsZeroFrom K E e n) (f : NumFun K (Vec E)) (sf : IsBoundedSteady K E f) (m : MovesShortAlong K E e f) (D : Scalar) (D0 : 0 < D) -> (Exists (g : NumFun K (Vec E)) * (Exists (b : (Pi (j : Nat) -> NumFun K (Vec E))) * IsNearSmooth K E e f D g b))) :=
+  (exists_elim (w. t. exists_elim (w1. t'. exists_elim (P. t''. exists_elim (C. sw. 
+    nat_rec (n. (Forall (e : (Pi (j : Nat) -> Vec E)) (z : IsZeroFrom K E e n) (f : NumFun K (Vec E)) (sf : IsBoundedSteady K E f) (m : MovesShortAlong K E e f) (D : Scalar) (D0 : 0 < D) -> (Exists (g : NumFun K (Vec E)) * (Exists (b : (Pi (j : Nat) -> NumFun K (Vec E))) * IsNearSmooth K E e f D g b))))
+      (fn (e : (Pi (j : Nat) -> Vec E)) (z : IsZeroFrom K E e zero) (f : NumFun K (Vec E)) (sf : IsBoundedSteady K E f) (m : MovesShortAlong K E e f) (D : Scalar) (D0 : 0 < D) => smooth_found em complete v sw refl (smooth_without_directions em complete v z sf D0))
+      (k. r. (fn (e : (Pi (j : Nat) -> Vec E)) (z : IsZeroFrom K E e (succ k)) (f : NumFun K (Vec E)) (sf : IsBoundedSteady K E f) (m : MovesShortAlong K E e f) (D : Scalar) (D0 : 0 < D) =>
+        exists_elim (g. t. exists_elim (b. h. smooth_found em complete v sw fhalf_sum
+          (one_more_direction em complete v sw m (fhalf_of_pos D0) h)) t)
+          (r (fn (j : Nat) => e (succ j)) z f sf (fn (j : Nat) => m (succ j)) (half * D) (fhalf_of_pos D0)))) n) t'') t') t) (smooth_weight_exists em complete v)) ;
+End ;

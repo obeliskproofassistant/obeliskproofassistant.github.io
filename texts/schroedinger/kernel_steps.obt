@@ -1,0 +1,97 @@
+# texts/schroedinger/kernel_steps.obt
+# Functions k(h) with a slope in h at 0 and a common bound of the errors, and their products. For the derivatives of the Gaussian kernel on K^n, in the theorem on
+# bounded continuous start values of the heat equation in chapter 2 of the author's thesis on Schroedinger operators (#19).
+#
+#   IsNumberStep h a0 a1 a' B   |a0| <= B, |a'| <= B and |a1 - a0 - h a'| <= h^2 B
+#   steps_multiplied            for |h| <= 1 the products of two such numbers are such numbers again, with 6 times the product of the bounds
+use "../functional_analysis/curve_products.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# a1 is near a0 + h a', up to h^2 B, and B bounds a0 and a' too.
+# Example: h = 1/2, a0 = 1, a1 = e^(1/2), a' = 1 and B = 1. Counterexample: h = 1/2, a0 = 1, a1 = 2, a' = 0 and B = 1.
+abbrevFm IsNumberStep (h a0 a1 a' B : Scalar) := Both (Both (|a0| <= B) (|a'| <= B)) (|a1 - a0 - h * a'| <= (h * h) * B) ;
+let three := (1 + 1 + 1) ;
+let six := (1 + 1 + 1 + (1 + 1 + 1)) ;
+Schema step_bound_at_least_zero (h a0 a1 a' B : Scalar) (s : IsNumberStep K h a0 a1 a' B) : 0 <= B := (fle_trans fabs_nonneg (fst (fst s))) ;
+Schema small_times (h a B : Scalar) (l : |h| <= 1) (k : |a| <= B) : |h * a| <= B := (fle_trans (product_size_below l k) (fle_of_eq (calc 1 * B = B by algebra))) ;
+Schema square_size (h a B : Scalar) (k : |a| <= B) : |h * h * a| <= (h * h) * B := (product_size_below (fle_of_eq (fabs_of_nonneg (fsquare_nonneg h))) k) ;
+Schema square_at_most_one (h : Scalar) (l : |h| <= 1) : h * h <= 1 :=
+  (fle_trans (fle_abs (h * h)) (fle_trans (product_size_below l l) (fle_of_eq (calc 1 * 1 = 1 by algebra)))) ;
+Schema sum_of_three_sizes (x y z A B C : Scalar) (p : |x| <= A) (q : |y| <= B) (r : |z| <= C) : |x + y + z| <= A + B + C :=
+  (fle_trans fabs_triangle (fle_add_both (fle_trans (fabs_triangle x y) (fle_add_both p q)) r)) ;
+Schema moved_number_below (h a0 a1 a' B : Scalar) (l : |h| <= 1) (s : IsNumberStep K h a0 a1 a' B) : |a1| <= three * B :=
+  (fle_eq (eq_map (z. |z|) (calc (a1 - a0 - h * a') + a0 + h * a' = a1 by algebra)) (calc B + B + B = three * B by algebra)
+    (sum_of_three_sizes (fle_trans (snd s) (fle_trans (fmul_le_right (step_bound_at_least_zero s) (square_at_most_one l)) (fle_of_eq (calc 1 * B = B by algebra)))) (fst (fst s)) (small_times l (snd (fst s))))) ;
+Schema tangent_number_below (h a0 a1 a' B : Scalar) (l : |h| <= 1) (s : IsNumberStep K h a0 a1 a' B) : |a0 + h * a'| <= B + B :=
+  (fle_trans fabs_triangle (fle_add_both (fst (fst s)) (small_times l (snd (fst s))))) ;
+Schema product_error_split (h a0 a1 a' c0 c1 c' : Scalar) : (a1 - a0 - h * a') * c1 + (a0 + h * a') * (c1 - c0 - h * c') + h * h * (a' * c') = a1 * c1 - a0 * c0 - h * (a' * c0 + a0 * c') :=
+  (calc (a1 - a0 - h * a') * c1 + (a0 + h * a') * (c1 - c0 - h * c') + h * h * (a' * c') = a1 * c1 - a0 * c0 - h * (a' * c0 + a0 * c') by algebra) ;
+Schema product_error_total (u B C : Scalar) : (u * B) * (three * C) + (B + B) * (u * C) + u * (B * C) = u * (six * (B * C)) :=
+  (calc (u * B) * (three * C) + (B + B) * (u * C) + u * (B * C) = u * (six * (B * C)) by algebra) ;
+Schema product_error_below (h a0 a1 a' c0 c1 c' B C : Scalar) (l : |h| <= 1) (s : IsNumberStep K h a0 a1 a' B) (t : IsNumberStep K h c0 c1 c' C) :
+    |a1 * c1 - a0 * c0 - h * (a' * c0 + a0 * c')| <= (h * h) * (six * (B * C)) :=
+  (fle_eq (eq_map (z. |z|) (product_error_split h a0 a1 a' c0 c1 c')) (product_error_total (h * h) B C)
+    (sum_of_three_sizes (product_size_below (snd s) (moved_number_below l t)) (product_size_below (tangent_number_below l s) (snd t)) (square_size h (product_size_below (snd (fst s)) (snd (fst t)))))) ;
+Schema one_below_six (P : Scalar) (P0 : 0 <= P) : P <= six * P :=
+  (fle_trans (fle_add_nonneg (fadd_nonneg (fadd_nonneg P0 P0) (fadd_nonneg P0 (fadd_nonneg P0 P0)))) (fle_of_eq (calc P + (P + P + (P + (P + P))) = six * P by algebra))) ;
+Schema two_below_six (P : Scalar) (P0 : 0 <= P) : P + P <= six * P :=
+  (fle_trans (fle_add_nonneg (fadd_nonneg (fadd_nonneg P0 P0) (fadd_nonneg P0 P0))) (fle_of_eq (calc P + P + (P + P + (P + P)) = six * P by algebra))) ;
+Schema steps_multiplied (h a0 a1 a' c0 c1 c' B C : Scalar) (l : |h| <= 1) (s : IsNumberStep K h a0 a1 a' B) (t : IsNumberStep K h c0 c1 c' C) : IsNumberStep K h (a0 * c0) (a1 * c1) (a' * c0 + a0 * c') (six * (B * C)) :=
+  ((fn (P0 : 0 <= B * C) => (both (both (fle_trans (product_size_below (fst (fst s)) (fst (fst t))) (one_below_six P0))
+      (fle_trans fabs_triangle (fle_trans (fle_add_both (product_size_below (snd (fst s)) (fst (fst t))) (product_size_below (fst (fst s)) (snd (fst t)))) (two_below_six P0))))
+      (product_error_below l s t)))
+    (fmul_nonneg (step_bound_at_least_zero s) (step_bound_at_least_zero t))) ;
+# A number that does not change.
+Schema resting_step (h a0 B : Scalar) (l : |a0| <= B) : IsNumberStep K h a0 a0 0 B :=
+  ((fn (B0 : 0 <= B) => (both (both l (fle_trans (fle_of_eq fabs_zero) B0)) (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc a0 - a0 - h * 0 = 0 by algebra)) fabs_zero)) (fmul_nonneg (fsquare_nonneg h) B0))))
+    (fle_trans fabs_nonneg l)) ;
+Schema step_with_larger_bound (h a0 a1 a' B C : Scalar) (s : IsNumberStep K h a0 a1 a' B) (l : B <= C) : IsNumberStep K h a0 a1 a' C :=
+  (both (both (fle_trans (fst (fst s)) l) (fle_trans (snd (fst s)) l)) (fle_trans (snd s) (fmul_le (fsquare_nonneg h) l))) ;
+Schema step_change (h a0 a1 a' B : Scalar) (l : |h| <= 1) (s : IsNumberStep K h a0 a1 a' B) : |a1 - a0| <= |h| * (B + B) :=
+  (fle_eq (eq_map (z. |z|) (calc (a1 - a0 - h * a') + h * a' = a1 - a0 by algebra)) (calc |h| * B + |h| * B = |h| * (B + B) by algebra)
+    (fle_trans (fabs_triangle (a1 - a0 - h * a') (h * a')) (fle_add_both
+      (fle_trans (snd s) (fle_trans (fle_of_eq (eq_trans (eq_map Scalar Scalar (z. z * B) (h * h) (|h| * |h|) (eq_sym (fabs_square h))) (calc |h| * |h| * B = (|h| * B) * |h| by algebra)))
+        (fle_trans (fmul_le (fmul_nonneg fabs_nonneg (step_bound_at_least_zero s)) l) (fle_of_eq (calc (|h| * B) * 1 = |h| * B by algebra)))))
+      (product_size_below (fle_refl (|h|)) (snd (fst s)))))) ;
+Schema square_of_change (h a0 a1 a' B : Scalar) (l : |h| <= 1) (s : IsNumberStep K h a0 a1 a' B) : (a1 - a0) * (a1 - a0) <= (h * h) * ((B + B) * (B + B)) :=
+  (fle_eq (fabs_square (a1 - a0)) (eq_trans (calc (|h| * (B + B)) * (|h| * (B + B)) = (|h| * |h|) * ((B + B) * (B + B)) by algebra) (eq_map (z. z * ((B + B) * (B + B))) (fabs_square h)))
+    (fsquare_le fabs_nonneg (step_change l s))) ;
+Schema number_step_multiple (c h a0 a1 a' B : Scalar) (s : IsNumberStep K h a0 a1 a' B) : IsNumberStep K h (c * a0) (c * a1) (c * a') (|c| * B) :=
+  (both (both (product_size_below (fle_refl (|c|)) (fst (fst s))) (product_size_below (fle_refl (|c|)) (snd (fst s))))
+    (fle_eq (eq_map (z. |z|) (calc c * (a1 - a0 - h * a') = c * a1 - c * a0 - h * (c * a') by algebra)) (calc |c| * ((h * h) * B) = (h * h) * (|c| * B) by algebra) (product_size_below (fle_refl (|c|)) (snd s)))) ;
+Schema step_rewritten (h a0 a1 a' b0 b1 b' B : Scalar) (s : IsNumberStep K h a0 a1 a' B) (e0 : a0 = b0) (e1 : a1 = b1) (e2 : a' = b') : IsNumberStep K h b0 b1 b' B :=
+  (transport (z. IsNumberStep K h z b1 b' B) e0 (transport (z. IsNumberStep K h a0 z b' B) e1 (transport (z. IsNumberStep K h a0 a1 z B) e2 s))) ;
+# ---- the slopes of 1/t and of a square root ----
+Schema step_inverse_gap (t h u v : Scalar) (e : u * t = 1) (e1 : v * (t + h) = 1) : v - u = -(h * (u * v)) :=
+  (eq_trans (eq_trans (calc v - u = v * 1 - u * 1 by algebra) (eq_trans (eq_map (z. v * z - u * 1) (eq_sym e)) (eq_map (z. v * (u * t) - u * z) (eq_sym e1)))) (calc v * (u * t) - u * (v * (t + h)) = -(h * (u * v)) by algebra)) ;
+Schema inverse_error (t h u v : Scalar) (e : u * t = 1) (e1 : v * (t + h) = 1) : v - u - h * (-(u * u)) = (h * h) * (u * (u * v)) :=
+  (eq_trans (eq_map (z. z - h * (-(u * u))) (step_inverse_gap e e1)) (eq_trans (calc -(h * (u * v)) - h * (-(u * u)) = (-(h * u)) * (v - u) by algebra)
+    (eq_trans (eq_map (z. (-(h * u)) * z) (step_inverse_gap e e1)) (calc (-(h * u)) * (-(h * (u * v))) = (h * h) * (u * (u * v)) by algebra)))) ;
+Schema inverse_number_step (t h u v C : Scalar) (u0 : 0 <= u) (v0 : 0 <= v) (vC : v <= C) (e : u * t = 1) (e1 : v * (t + h) = 1) : IsNumberStep K h u v (-(u * u)) (u + u * u + u * (u * C)) :=
+  ((fn (P : 0 <= u * u) => ((fn (Q : 0 <= u * (u * C)) => (both
+      (both (fle_trans (fle_of_eq (fabs_of_nonneg u0)) (fle_trans (fle_add_nonneg P) (fle_add_nonneg (u + u * u) Q)))
+        (fle_trans (fle_of_eq (eq_trans (fabs_neg K (u * u)) (fabs_of_nonneg P))) (fle_trans (fle_eq refl (calc u * u + u = u + u * u by algebra) (fle_add_nonneg (u * u) u0)) (fle_add_nonneg (u + u * u) Q))))
+      (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (inverse_error e e1)) (fabs_of_nonneg (fmul_nonneg (fsquare_nonneg h) (fmul_nonneg u0 (fmul_nonneg u0 v0))))))
+        (fmul_le (fsquare_nonneg h) (fle_trans (fmul_le u0 (fmul_le u0 vC)) (fle_eq refl (calc u * (u * C) + (u + u * u) = u + u * u + u * (u * C) by algebra) (fle_add_nonneg (u * (u * C)) (fadd_nonneg u0 P))))))))
+    (fmul_nonneg u0 (fmul_nonneg u0 (fle_trans v0 vC))))) (fmul_nonneg u0 u0)) ;
+Schema root_change_below (w D : Scalar) (w0 : 0 <= w) (l : |w * w - 1| <= D) : |w - 1| <= D :=
+  (fle_trans (fle_trans (fle_trans (fle_of_eq (calc |w - 1| = |w - 1| * 1 by algebra)) (fmul_le (fabs_nonneg (w - 1)) (fle_trans (fle_add_nonneg 1 w0) (fle_of_eq (calc 1 + w = w + 1 by algebra)))))
+      (fle_of_eq (eq_trans (eq_map (z. |w - 1| * z) (eq_sym (fabs_of_nonneg (fadd_nonneg w0 (fst (fzero_lt_one K)))))) (eq_trans (eq_sym fabs_mul) (eq_map (z. |z|) (calc (w - 1) * (w + 1) = w * w - 1 by algebra)))))) l) ;
+Schema doubled_root_error (h w a' : Scalar) : (w * w - 1 - h * a') + (-((w - 1) * (w - 1))) = (w - 1 - h * (half * a')) + (w - 1 - h * (half * a')) :=
+  (eq_trans (eq_map (z. (w * w - 1 - h * z) + (-((w - 1) * (w - 1)))) (eq_sym (fhalf_sum a'))) (calc (w * w - 1 - h * (half * a' + half * a')) + (-((w - 1) * (w - 1))) = (w - 1 - h * (half * a')) + (w - 1 - h * (half * a')) by algebra)) ;
+Schema size_below_double (x S : Scalar) (l : |x + x| <= S) : |x| <= S :=
+  (or_elim
+    (k. (fle_trans (fle_trans (fle_of_eq (fabs_of_nonneg k)) (fle_trans (fle_add_nonneg k) (fle_abs (x + x)))) l))
+    (k. (fle_trans (fle_trans (fle_of_eq (fabs_of_nonpos k)) (fle_trans (fle_trans (fle_add_nonneg (fneg_nonneg k)) (fle_of_eq (calc (-x) + (-x) = -(x + x) by algebra))) (fneg_le_abs (x + x)))) l))
+    (fle_total 0 x)) ;
+Schema half_size (x B : Scalar) (l : |x| <= B) : |half * x| <= B := (size_below_double (fle_trans (fle_of_eq (eq_map (z. |z|) (fhalf_sum x))) l)) ;
+Schema root_step (h w a' Z : Scalar) (h1 : |h| <= 1) (w0 : 0 <= w) (s : IsNumberStep K h 1 (w * w) a' Z) : IsNumberStep K h 1 w (half * a') (Z + (Z + Z) * (Z + Z)) :=
+  ((fn (Q : 0 <= (Z + Z) * (Z + Z)) => (both (both (fle_trans (fst (fst s)) (fle_add_nonneg Q)) (fle_trans (half_size (snd (fst s))) (fle_add_nonneg Q)))
+      (size_below_double (fle_eq (eq_map (z. |z|) (doubled_root_error h w a')) (calc (h * h) * Z + (h * h) * ((Z + Z) * (Z + Z)) = (h * h) * (Z + (Z + Z) * (Z + Z)) by algebra)
+        (fle_trans fabs_triangle (fle_add_both (snd s)
+          (fle_trans (fle_of_eq (eq_trans (fabs_neg K ((w - 1) * (w - 1))) (fabs_mul (w - 1) (w - 1)))) (fle_trans (fsquare_le fabs_nonneg (root_change_below w0 (step_change h1 s)))
+            (fle_of_eq (eq_trans (calc (|h| * (Z + Z)) * (|h| * (Z + Z)) = (|h| * |h|) * ((Z + Z) * (Z + Z)) by algebra)
+              (eq_map (z. z * ((Z + Z) * (Z + Z))) (fabs_square h))))))))))))
+    (fsquare_nonneg (Z + Z))) ;
+End ;

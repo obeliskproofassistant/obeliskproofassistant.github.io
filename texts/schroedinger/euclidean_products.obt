@@ -1,0 +1,58 @@
+# texts/schroedinger/euclidean_products.obt
+# The square S(x) = x_1^2 + ... + x_n^2 of the Euclidean length on K^n (squaredLength, gauss_separated.obt) and the scalar product of two vectors. More about S: euclidean_length.obt.
+#
+#   length_products       S(p + c) = S(p) + 2 m + S(c) with 2 v D m <= D^2 S(p) + v^2 S(c) for all v and D (m is the scalar product)
+#   length_of_opposite    S(-x) = S(x)
+use "gauss_separated.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# m behaves as the scalar product of two vectors whose squared lengths are P and C, and R is the squared length of their sum.
+# Example: P = 5, C = 25, m = 11 and R = 52 for (1, 2) and (3, 4). Counterexample: P = C = 1, m = 2 and R = 6, for v = D = 1.
+abbrevFm IsProductOf (P C R m : Scalar) := (Both (R = (P + (m + m)) + C) (Forall (v D : Scalar) -> (v * D) * m + (v * D) * m <= (D * D) * P + (v * v) * C)) ;
+Schema product_of_next (P C R m p c : Scalar) (h : IsProductOf K P C R m) : IsProductOf K (P + p * p) (C + c * c) (R + (p + c) * (p + c)) (m + p * c) :=
+  (both (eq_trans (eq_map (z. z + (p + c) * (p + c)) (fst h)) (calc ((P + (m + m)) + C) + (p + c) * (p + c) = ((P + p * p) + ((m + p * c) + (m + p * c))) + (C + c * c) by algebra))
+    (fn (v D : Scalar) => fle_of_sub (fle_trans (fadd_nonneg (fsub_nonneg ((snd h) v D)) (fsquare_nonneg (D * p - v * c))) (fle_of_eq (calc (((D * D) * P + (v * v) * C) - ((v * D) * m + (v * D) * m)) + (D * p - v * c) * (D * p - v * c) = ((D * D) * (P + p * p) + (v * v) * (C + c * c)) - ((v * D) * (m + p * c) + (v * D) * (m + p * c)) by algebra))))) ;
+Schema product_same (P C R R' m : Scalar) (e : R' = R) (h : IsProductOf K P C R m) : IsProductOf K P C R' m := (both (eq_trans e (fst h)) (snd h)) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (Q : (Pi (x : (el (vecs E))) -> (rel (ring K)))) ;
+open normed_signs K ;
+# Example: the sum of the squares of the coordinates. Counterexample: Q(x) = |x| on the line.
+abbrevFm HasProducts := (Forall (p c : Vec E) -> (Exists (m : Scalar) * IsProductOf K (Q p) (Q c) (Q (p +_E c)) m)) ;
+# Example: Q(x) = x^2 on the line. Counterexample: Q(x) = x.
+abbrevFm IsEvenOn := (Forall (x : Vec E) -> Q (-_E x) = Q x) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (Q : (Pi (x : (el (vecs E))) -> (rel (ring K)))) ;
+open normed_signs K ;
+let Two := (normedProduct K E (fieldNormed K)) ;
+let Next z := (Q (fst z) + snd z * snd z) ;
+Schema sum_as_first (z w : Vec Two) : fst (gadd (vecs Two) z w) =_E fst z +_E fst w := refl ;
+Schema sum_as_second (z w : Vec Two) : snd (gadd (vecs Two) z w) = snd z + snd w := refl ;
+let NextLength := (fn (z : (XYPairs (Vec E) Scalar)) => Next z) ;
+Schema next_of_sum_value (p c : Vec Two) : Next (gadd (vecs Two) p c) = Q (fst p +_E fst c) + (snd p + snd c) * (snd p + snd c) :=
+  (eq_map2 (y. z. Q y + z * z) (sum_as_first Q p c) (sum_as_second Q p c)) ;
+Schema product_of_pairs (p c : Vec Two) (m : Scalar) (e : IsProductOf K (Q (fst p)) (Q (fst c)) (Q (fst p +_E fst c)) m) : IsProductOf K (NextLength p) (NextLength c) (NextLength (gadd (vecs Two) p c)) (m + snd p * snd c) :=
+  (product_same next_of_sum_value (product_of_next (snd p) (snd c) e)) ;
+Schema next_has_products (h : HasProducts K E Q) : HasProducts K Two NextLength :=
+  (fn (p c : Vec Two) => exists_elim (m. e. exists_intro (m + snd p * snd c) (product_of_pairs e)) (h (fst p) (fst c))) ;
+Schema opposite_as_first (z : Vec Two) : fst (gneg (vecs Two) z) =_E -_E (fst z) := refl ;
+Schema opposite_as_second (z : Vec Two) : snd (gneg (vecs Two) z) = -(snd z) := refl ;
+Schema next_is_even (h : IsEvenOn K E Q) : IsEvenOn K Two NextLength :=
+  (fn (z : Vec Two) => eq_trans (eq_map2 (y. z. Q y + z * z) (opposite_as_first Q z) (opposite_as_second Q z))
+    (eq_map2 (y. z. y + z) (h (fst z)) (calc (-(snd z)) * (-(snd z)) = snd z * snd z by algebra))) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Len n := (squaredLength K n) ;
+let plus n x y := (gadd (vecs (normedPower K n)) x y) ;
+let times n a x := (scaled (normedPower K n) a x) ;
+Schema length_square_nonneg (n : Nat) : (Forall (x : Vec (normedPower K n)) -> 0 <= Len n x) :=
+  (nat_rec (n. (Forall (x : Vec (normedPower K n)) -> 0 <= Len n x)) (fn (x : Vec (normedPower K zero)) => fle_refl) (n. h. (fn (x : (XYPairs (Vec (normedPower K n)) Scalar)) => fadd_nonneg (h (fst x)) (fsquare_nonneg (snd x)))) n) ;
+Schema no_products : HasProducts K (normedPower K zero) (squaredLength K zero) := (fn (p c : Vec (normedPower K zero)) => exists_intro 0 (both (calc 0 = (0 + (0 + 0)) + 0 by algebra) (fn (v D : Scalar) => fle_of_eq (calc (v * D) * 0 + (v * D) * 0 = (D * D) * 0 + (v * v) * 0 by algebra)))) ;
+Schema length_products (n : Nat) : HasProducts K (normedPower K n) (squaredLength K n) := (nat_rec (n. HasProducts K (normedPower K n) (squaredLength K n)) no_products (n. h. next_has_products h) n) ;
+Schema zero_is_even : IsEvenOn K (normedPower K zero) (squaredLength K zero) := (fn (x : Vec (normedPower K zero)) => refl) ;
+Schema length_of_opposite (n : Nat) : IsEvenOn K (normedPower K n) (squaredLength K n) := (nat_rec (n. IsEvenOn K (normedPower K n) (squaredLength K n)) zero_is_even (n. h. next_is_even h) n) ;
+End ;

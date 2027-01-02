@@ -22,36 +22,33 @@ open normed_signs K ;
 # ---- sums and multiples; fields of the form f(t) xi(t) ----
 
 Schema slope_value (E : NormedSpace K) (X : Path K E) (u : Scalar) (a b : Vec E) (h : HasSlopeAt K E X u a)
-    (e : a =_E b) : HasSlopeAt K E X u b := transport (Vec E) (z. HasSlopeAt K E X u z) a b e h ;
+    (e : a =_E b) : HasSlopeAt K E X u b := transport (z. HasSlopeAt K E X u z) e h ;
 Schema slope_plus (E : NormedSpace K) (hE : FiniteLike K E) (X Y : Path K E) (u : Scalar) (a b : Vec E)
     (h : HasSlopeAt K E X u a) (h' : HasSlopeAt K E Y u b)
     : HasSlopeAt K E (fn (t : Scalar) => X t +_E Y t) u (a +_E b) :=
   (linear_slope K (normedProduct K E E) E (addMap K E)
     (both
-      (IsLinear K (normedProduct K E E) E (addMap K E))
-      (Bounded K (normedProduct K E E) E (addMap K E))
-      (add_linear K E)
-      ((((fst (snd (finite_like_product K E E hE hE))) E) (addMap K E)) (add_linear K E)))
+      add_linear
+      ((((fst (snd (finite_like_product hE hE))) E) (addMap K E)) add_linear))
     (pathPair K E X Y)
     u
     (vpair K E E a b)
-    (pair_slope K E X Y u a b h h')) ;
+    (pair_slope h h')) ;
 Schema times_class (E : NormedSpace K) (hE : FiniteLike K E) (T : Sets Scalar) (o : IsNormOpen K (fieldNormed K) T)
     : IsC K (normedProduct K (fieldNormed K) E) E (cylinder K (fieldNormed K) E T) one
       (evaluated K (fieldNormed K) E E (fn (s : Scalar) => multiplyBy K E s)) :=
-  (evaluated_class K (fieldNormed K) E E (snd (snd (finite_like_field K))) (snd (snd hE)) T o one
-    (fn (s : Scalar) => multiplyBy K E s)
-    (fn (s : Vec (fieldNormed K)) (i : T s) => fst (homothety_bounded_linear K E s))
+  (evaluated_class (snd (snd (finite_like_field K))) (snd (snd hE)) o
+    (fn (s : Vec (fieldNormed K)) (i : T s) => fst (multiply_bounded_linear E s))
     (fn (w : Vec E) =>
-      (smooth_linear K (fieldNormed K) E T (multiples K E w) (multiples_bounded_map K E w)) one)) ;
+      (smooth_linear T (line_bounded_linear w)) one)) ;
 Schema slope_stretched (E : NormedSpace K) (hE : FiniteLike K E) (f : Path K (fieldNormed K)) (X : Path K E)
     (u m : Scalar) (y : Vec E) (h : HasSlopeAt K (fieldNormed K) f u m) (h' : HasSlopeAt K E X u y)
     : HasSlopeAt K E (fn (t : Scalar) => f t \Scaling_E X t) u (m \Scaling_E X u +_E f u \Scaling_E y) :=
   (product_slope K (fieldNormed K) E E
     (cylinder K (fieldNormed K) E (fn (s : Scalar) => s = s))
     (fn (s : Scalar) => multiplyBy K E s)
-    (times_class K E hE (fn (s : Scalar) => s = s)
-      (((norm_whole K (fieldNormed K)) (fn (s : Scalar) => s = s)) (fn (x : Vec (fieldNormed K)) => refl x)))
+    (times_class hE
+      (((norm_whole (fieldNormed K)) (fn (s : Scalar) => s = s)) (fn (x : Vec (fieldNormed K)) => refl)))
     f
     X
     u
@@ -60,9 +57,9 @@ Schema slope_stretched (E : NormedSpace K) (hE : FiniteLike K E) (f : Path K (fi
     (m \Scaling_E X u)
     h
     h'
-    (linear_slope K (fieldNormed K) E (multiples K E (X u)) (multiples_bounded_map K E (X u)) f u m h)
-    (fst (homothety_bounded_linear K E (f u)))
-    (refl (f u))) ;
+    (linear_slope (line_bounded_linear (X u)) h)
+    (fst (multiply_bounded_linear E (f u)))
+    refl) ;
 Schema solution_sum (E : NormedSpace K) (hE : FiniteLike K E) (A B : TimeMaps K E) (s r : Scalar)
     (a : (Forall (u : Scalar) (i : s <= u) (j : u <= r) -> IsLinear K E E (A u)))
     (b : (Forall (u : Scalar) (i : s <= u) (j : u <= r) -> IsLinear K E E (B u))) (J P J' P' : Path K E)
@@ -70,46 +67,28 @@ Schema solution_sum (E : NormedSpace K) (hE : FiniteLike K E) (A B : TimeMaps K 
     : IsPairSolution K E A B (fn (t : Scalar) => J t +_E J' t) (fn (t : Scalar) => P t +_E P' t) s r :=
   (fn (u : Scalar) (i : s <= u) (j : u <= r) =>
     (both
-      (HasSlopeAt K E (fn (t : Scalar) => J t +_E J' t) u
-        ((fn (t : Scalar) => P t +_E P' t) u +_E (A u) ((fn (t : Scalar) => J t +_E J' t) u)))
-      (HasSlopeAt K E (fn (t : Scalar) => P t +_E P' t) u
-        ((B u) ((fn (t : Scalar) => J t +_E J' t) u) +_E (A u) ((fn (t : Scalar) => P t +_E P' t) u)))
-      (slope_value K E (fn (t : Scalar) => J t +_E J' t) u
-        (P u +_E (A u) (J u) +_E (P' u +_E (A u) (J' u)))
-        ((fn (t : Scalar) => P t +_E P' t) u +_E (A u) ((fn (t : Scalar) => J t +_E J' t) u))
-        (slope_plus K E hE J J' u (P u +_E (A u) (J u)) (P' u +_E (A u) (J' u)) (fst (((h u) i) j))
+      (slope_value
+        (slope_plus hE (fst (((h u) i) j))
           (fst (((h' u) i) j)))
         (calc P u +_E (A u) (J u) +_E (P' u +_E (A u) (J' u))
           =_E P u +_E P' u +_E ((A u) (J u) +_E (A u) (J' u))
-              by group_medial (vecs E) (P u) ((A u) (J u)) (P' u) ((A u) (J' u))
+              by group_medial
           =_E (fn (t : Scalar) => P t +_E P' t) u +_E (A u) ((fn (t : Scalar) => J t +_E J' t) u)
-              by (eq_map (Vec E) (Vec E) (z. P u +_E P' u +_E z) ((A u) (J u) +_E (A u) (J' u))
-                ((A u) ((fn (t : Scalar) => J t +_E J' t) u))
-                (eq_sym (Vec E)
-                  ((A u) ((fn (t : Scalar) => J t +_E J' t) u))
-                  ((A u) (J u) +_E (A u) (J' u))
+              by (eq_map (z. P u +_E P' u +_E z)
+                (eq_sym
                   (((fst (((a u) i) j)) (J u)) (J' u))))))
-      (slope_value K E (fn (t : Scalar) => P t +_E P' t) u
-        ((B u) (J u) +_E (A u) (P u) +_E ((B u) (J' u) +_E (A u) (P' u)))
-        ((B u) ((fn (t : Scalar) => J t +_E J' t) u) +_E (A u) ((fn (t : Scalar) => P t +_E P' t) u))
-        (slope_plus K E hE P P' u ((B u) (J u) +_E (A u) (P u)) ((B u) (J' u) +_E (A u) (P' u))
+      (slope_value
+        (slope_plus hE
           (snd (((h u) i) j))
           (snd (((h' u) i) j)))
         (calc (B u) (J u) +_E (A u) (P u) +_E ((B u) (J' u) +_E (A u) (P' u))
           =_E (B u) (J u) +_E (B u) (J' u) +_E ((A u) (P u) +_E (A u) (P' u))
-              by group_medial (vecs E) ((B u) (J u)) ((A u) (P u)) ((B u) (J' u)) ((A u) (P' u))
+              by group_medial
           =_E (B u) ((fn (t : Scalar) => J t +_E J' t) u) +_E (A u) ((fn (t : Scalar) => P t +_E P' t) u)
-              by (eq_map2 (Vec E) (Vec E) (Vec E) (x. y. x +_E y) ((B u) (J u) +_E (B u) (J' u))
-                ((B u) ((fn (t : Scalar) => J t +_E J' t) u))
-                ((A u) (P u) +_E (A u) (P' u))
-                ((A u) ((fn (t : Scalar) => P t +_E P' t) u))
-                (eq_sym (Vec E)
-                  ((B u) ((fn (t : Scalar) => J t +_E J' t) u))
-                  ((B u) (J u) +_E (B u) (J' u))
+              by (eq_map2 (x. y. x +_E y)
+                (eq_sym
                   (((fst (((b u) i) j)) (J u)) (J' u)))
-                (eq_sym (Vec E)
-                  ((A u) ((fn (t : Scalar) => P t +_E P' t) u))
-                  ((A u) (P u) +_E (A u) (P' u))
+                (eq_sym
                   (((fst (((a u) i) j)) (P u)) (P' u)))))))) ;
 Schema solution_multiple (E : NormedSpace K) (A B : TimeMaps K E) (s r : Scalar)
     (a : (Forall (u : Scalar) (i : s <= u) (j : u <= r) -> IsLinear K E E (A u)))
@@ -118,45 +97,26 @@ Schema solution_multiple (E : NormedSpace K) (A B : TimeMaps K E) (s r : Scalar)
     : IsPairSolution K E A B (fn (t : Scalar) => m \Scaling_E J t) (fn (t : Scalar) => m \Scaling_E P t) s r :=
   (fn (u : Scalar) (i : s <= u) (j : u <= r) =>
     (both
-      (HasSlopeAt K E (fn (t : Scalar) => m \Scaling_E J t) u
-        ((fn (t : Scalar) => m \Scaling_E P t) u +_E (A u) ((fn (t : Scalar) => m \Scaling_E J t) u)))
-      (HasSlopeAt K E (fn (t : Scalar) => m \Scaling_E P t) u
-        ((B u) ((fn (t : Scalar) => m \Scaling_E J t) u) +_E (A u) ((fn (t : Scalar) => m \Scaling_E P t) u)))
-      (slope_value K E (fn (t : Scalar) => m \Scaling_E J t) u
-        ((multiplyBy K E m) (P u +_E (A u) (J u)))
-        ((fn (t : Scalar) => m \Scaling_E P t) u +_E (A u) ((fn (t : Scalar) => m \Scaling_E J t) u))
-        (linear_slope K E E (multiplyBy K E m) (homothety_bounded_linear K E m) J u (P u +_E (A u) (J u))
+      (slope_value
+        (linear_slope (multiply_bounded_linear E m)
           (fst (((h u) i) j)))
         (calc (multiplyBy K E m) (P u +_E (A u) (J u))
-          =_E m \Scaling_E P u +_E m \Scaling_E (A u) (J u)                 by scaled_add K E m (P u) ((A u) (J u))
+          =_E m \Scaling_E P u +_E m \Scaling_E (A u) (J u)                 by scaled_add
           =_E (fn (t : Scalar) => m \Scaling_E P t) u +_E (A u) ((fn (t : Scalar) => m \Scaling_E J t) u)
-              by (eq_map (Vec E) (Vec E) (z. m \Scaling_E P u +_E z) (m \Scaling_E (A u) (J u))
-                ((A u) ((fn (t : Scalar) => m \Scaling_E J t) u))
-                (eq_sym (Vec E)
-                  ((A u) ((fn (t : Scalar) => m \Scaling_E J t) u))
-                  (m \Scaling_E (A u) (J u))
+              by (eq_map (z. m \Scaling_E P u +_E z)
+                (eq_sym
                   (((snd (((a u) i) j)) m) (J u))))))
-      (slope_value K E (fn (t : Scalar) => m \Scaling_E P t) u
-        ((multiplyBy K E m) ((B u) (J u) +_E (A u) (P u)))
-        ((B u) ((fn (t : Scalar) => m \Scaling_E J t) u) +_E (A u) ((fn (t : Scalar) => m \Scaling_E P t) u))
-        (linear_slope K E E (multiplyBy K E m) (homothety_bounded_linear K E m) P u
-          ((B u) (J u) +_E (A u) (P u))
+      (slope_value
+        (linear_slope (multiply_bounded_linear E m)
           (snd (((h u) i) j)))
         (calc (multiplyBy K E m) ((B u) (J u) +_E (A u) (P u))
           =_E m \Scaling_E (B u) (J u) +_E m \Scaling_E (A u) (P u)
-              by scaled_add K E m ((B u) (J u)) ((A u) (P u))
+              by scaled_add
           =_E (B u) ((fn (t : Scalar) => m \Scaling_E J t) u) +_E (A u) ((fn (t : Scalar) => m \Scaling_E P t) u)
-              by (eq_map2 (Vec E) (Vec E) (Vec E) (x. y. x +_E y) (m \Scaling_E (B u) (J u))
-                ((B u) ((fn (t : Scalar) => m \Scaling_E J t) u))
-                (m \Scaling_E (A u) (P u))
-                ((A u) ((fn (t : Scalar) => m \Scaling_E P t) u))
-                (eq_sym (Vec E)
-                  ((B u) ((fn (t : Scalar) => m \Scaling_E J t) u))
-                  (m \Scaling_E (B u) (J u))
+              by (eq_map2 (x. y. x +_E y)
+                (eq_sym
                   (((snd (((b u) i) j)) m) (J u)))
-                (eq_sym (Vec E)
-                  ((A u) ((fn (t : Scalar) => m \Scaling_E P t) u))
-                  (m \Scaling_E (A u) (P u))
+                (eq_sym
                   (((snd (((a u) i) j)) m) (P u)))))))) ;
 Schema stretched_solution (E : NormedSpace K) (hE : FiniteLike K E) (A B : TimeMaps K E) (s r : Scalar)
     (a : (Forall (u : Scalar) (i : s <= u) (j : u <= r) -> IsLinear K E E (A u)))
@@ -168,38 +128,22 @@ Schema stretched_solution (E : NormedSpace K) (hE : FiniteLike K E) (A B : TimeM
     : IsPairSolution K E A B (fn (t : Scalar) => f t \Scaling_E X t) (fn (t : Scalar) => g t \Scaling_E X t) s r :=
   (fn (u : Scalar) (i : s <= u) (j : u <= r) =>
     (both
-      (HasSlopeAt K E (fn (t : Scalar) => f t \Scaling_E X t) u
-        ((fn (t : Scalar) => g t \Scaling_E X t) u +_E (A u) ((fn (t : Scalar) => f t \Scaling_E X t) u)))
-      (HasSlopeAt K E (fn (t : Scalar) => g t \Scaling_E X t) u
-        ((B u) ((fn (t : Scalar) => f t \Scaling_E X t) u) +_E (A u) ((fn (t : Scalar) => g t \Scaling_E X t) u)))
-      (slope_value K E (fn (t : Scalar) => f t \Scaling_E X t) u
-        (g u \Scaling_E X u +_E f u \Scaling_E (A u) (X u))
-        ((fn (t : Scalar) => g t \Scaling_E X t) u +_E (A u) ((fn (t : Scalar) => f t \Scaling_E X t) u))
-        (slope_stretched K E hE f X u (g u) ((A u) (X u)) (hf u) (((par u) i) j))
-        (eq_map (Vec E) (Vec E) (z. g u \Scaling_E X u +_E z) (f u \Scaling_E (A u) (X u))
-          ((A u) ((fn (t : Scalar) => f t \Scaling_E X t) u))
-          (eq_sym (Vec E)
-            ((A u) ((fn (t : Scalar) => f t \Scaling_E X t) u))
-            (f u \Scaling_E (A u) (X u))
+      (slope_value
+        (slope_stretched hE (hf u) (((par u) i) j))
+        (eq_map (z. g u \Scaling_E X u +_E z)
+          (eq_sym
             (((snd (((a u) i) j)) (f u)) (X u)))))
-      (slope_value K E (fn (t : Scalar) => g t \Scaling_E X t) u
-        (m u * f u \Scaling_E X u +_E g u \Scaling_E (A u) (X u))
-        ((B u) ((fn (t : Scalar) => f t \Scaling_E X t) u) +_E (A u) ((fn (t : Scalar) => g t \Scaling_E X t) u))
-        (slope_stretched K E hE g X u (m u * f u) ((A u) (X u)) (hg u) (((par u) i) j))
-        (eq_map2 (Vec E) (Vec E) (Vec E) (x. y. x +_E y) (m u * f u \Scaling_E X u)
-          ((B u) ((fn (t : Scalar) => f t \Scaling_E X t) u))
-          (g u \Scaling_E (A u) (X u))
-          ((A u) ((fn (t : Scalar) => g t \Scaling_E X t) u))
+      (slope_value
+        (slope_stretched hE (hg u) (((par u) i) j))
+        (eq_map2 (x. y. x +_E y)
           (calc m u * f u \Scaling_E X u
-            =_E m u \Scaling_E (f u \Scaling_E X u)                by mul_scaled K E (m u) (f u) (X u)
-            =_E f u \Scaling_E (m u \Scaling_E X u)                by scaled_exchange K E (m u) (f u) (X u)
+            =_E m u \Scaling_E (f u \Scaling_E X u)                by mul_scaled
+            =_E f u \Scaling_E (m u \Scaling_E X u)                by scaled_exchange
             =_E f u \Scaling_E (B u) (X u)
-                by sym (eq_map (Vec E) (Vec E) (z. f u \Scaling_E z) ((B u) (X u)) (m u \Scaling_E X u)
+                by sym (eq_map (z. f u \Scaling_E z)
                   (((ev u) i) j)) at f u \Scaling_E (m u \Scaling_E X u)
             =_E (B u) ((fn (t : Scalar) => f t \Scaling_E X t) u)  by sym ((snd (((b u) i) j)) (f u)) (X u))
-          (eq_sym (Vec E)
-            ((A u) ((fn (t : Scalar) => g t \Scaling_E X t) u))
-            (g u \Scaling_E (A u) (X u))
+          (eq_sym
             (((snd (((a u) i) j)) (g u)) (X u))))))) ;
 
 # ---- Jacobi fields and the metric ----
@@ -207,47 +151,36 @@ Schema stretched_solution (E : NormedSpace K) (hE : FiniteLike K E) (A B : TimeM
 Schema first_slot_minus (E : NormedSpace K) (g : (Pi (x v w : Vec E) -> Scalar)) (W : Sets (Vec E))
     (m : IsMetric K E W g) (x : Vec E) (i : W x) (a b w : Vec E)
     : ((g x) (a +_E (-_E b))) w = ((g x) a) w - ((g x) b) w :=
-  linear_sub K E (fieldNormed K) (fn (a : Vec E) => ((g x) a) w) ((fst (metric_rules K E W g m x i)) w) a b ;
+  linear_sub ((fst (metric_rules m i)) w) a b ;
 Schema second_slot_minus (E : NormedSpace K) (g : (Pi (x v w : Vec E) -> Scalar)) (W : Sets (Vec E))
     (m : IsMetric K E W g) (x : Vec E) (i : W x) (a b w : Vec E)
     : ((g x) w) (a +_E (-_E b)) = ((g x) w) a - ((g x) w) b :=
-  linear_sub K E (fieldNormed K) (fn (a : Vec E) => ((g x) w) a) ((snd (((fst (fst m)) x) i)) w) a b ;
+  linear_sub ((snd (((fst (fst m)) x) i)) w) a b ;
 Schema covariant_metric_slope (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
     (G : ConnectionMap K E) (g : (Pi (x v w : Vec E) -> Scalar)) (m : IsMetric K E W g)
     (n : IsMetricConnection K E W g G) (c c' : Path K E) (u : Scalar) (i : W (c u)) (hc : HasSlopeAt K E c u (c' u))
     (V U : Path K E) (p q : Vec E) (hV : HasSlopeAt K E V u (p +_E ((alongCurve K E G c c') u) (V u)))
     (hU : HasSlopeAt K E U u (q +_E ((alongCurve K E G c c') u) (U u)))
     : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => ((g (c t)) (V t)) (U t)) u (((g (c u)) p) (U u) + ((g (c u)) (V u)) q) :=
-  (transport Scalar
+  (transport
     (z. HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => ((g (c t)) (V t)) (U t)) u z)
-    (((g (c u)) (((G (c u)) (c' u)) (V u))) (U u) + ((g (c u)) (V u)) (((G (c u)) (c' u)) (U u)) +
-       ((g (c u)) (p +_E (-_E ((G (c u)) (c' u)) (V u)))) (U u) + ((g (c u)) (V u))
-       (q +_E (-_E ((G (c u)) (c' u)) (U u))))
-    (((g (c u)) p) (U u) + ((g (c u)) (V u)) q)
     (calc ((g (c u)) (((G (c u)) (c' u)) (V u))) (U u) + ((g (c u)) (V u)) (((G (c u)) (c' u)) (U u)) +
        ((g (c u)) (p +_E (-_E ((G (c u)) (c' u)) (V u)))) (U u) + ((g (c u)) (V u))
        (q +_E (-_E ((G (c u)) (c' u)) (U u)))
       = ((g (c u)) (((G (c u)) (c' u)) (V u))) (U u) + ((g (c u)) (V u)) (((G (c u)) (c' u)) (U u)) +
         (((g (c u)) p) (U u) - ((g (c u)) (((G (c u)) (c' u)) (V u))) (U u)) +
         (((g (c u)) (V u)) q - ((g (c u)) (V u)) (((G (c u)) (c' u)) (U u)))
-          by (eq_map2 Scalar Scalar Scalar
+          by (eq_map2
             (x. y. ((g (c u)) (((G (c u)) (c' u)) (V u))) (U u) + ((g (c u)) (V u)) (((G (c u)) (c' u)) (U u)) + x + y)
-            (((g (c u)) (p +_E (-_E ((G (c u)) (c' u)) (V u)))) (U u))
-            (((g (c u)) p) (U u) - ((g (c u)) (((G (c u)) (c' u)) (V u))) (U u))
-            (((g (c u)) (V u)) (q +_E (-_E ((G (c u)) (c' u)) (U u))))
-            (((g (c u)) (V u)) q - ((g (c u)) (V u)) (((G (c u)) (c' u)) (U u)))
-            (first_slot_minus K E g W m (c u) i p (((G (c u)) (c' u)) (V u)) (U u))
-            (second_slot_minus K E g W m (c u) i q (((G (c u)) (c' u)) (U u)) (V u)))
+            (first_slot_minus m i p (((G (c u)) (c' u)) (V u)) (U u))
+            (second_slot_minus m i q (((G (c u)) (c' u)) (U u)) (V u)))
       = ((g (c u)) p) (U u) + ((g (c u)) (V u)) q  by algebra)
-    (metric_slope K E hE W o g (fst (fst m)) (snd (fst m)) c V U u i (c' u)
-      (p +_E ((alongCurve K E G c c') u) (V u))
-      (q +_E ((alongCurve K E G c c') u) (U u))
+    (metric_slope hE o (fst (fst m)) (snd (fst m)) i
       hc
       hV
       hU
-      ((metricChangeOf K E g G (c u) (V u) (U u)) (c' u))
       (form_slope K E hE W g G n (fn (y : Vec E) => ((g y) (V u)) (U u)) (V u) (U u) o
-        (fn (y : Vec E) (l : W y) => refl (((g y) (V u)) (U u)))
+        (fn (y : Vec E) (l : W y) => refl)
         c
         u
         i
@@ -266,41 +199,32 @@ open normed_signs K ;
 
 Schema standing_number (complete : SupremumLaw K) (F : Path K (fieldNormed K)) (a b : Scalar) (ab : a <= b)
     (h : HasSlope K (fieldNormed K) F (fn (u : Scalar) => 0) a b) : F b = F a :=
-  (zero_velocity_constant em K complete F a b ab (aboveTwice K 0)
-    (fst (above_twice_pos K 0 (fle_refl K 0)))
-    (velocity_from_slope em K (fieldNormed K) complete F (fn (u : Scalar) => 0) a b h 0 (fle_refl K 0)
+  (zero_velocity_constant em complete ab
+    (fst (above_twice_pos (fle_refl 0)))
+    (velocity_from_slope em complete h fle_refl
       (fn (s t : Scalar) (i : a <= s) (j : s <= t) (k : t <= b) =>
-        (fle_eq K 0
-          (norm (fieldNormed K)
-            (nsub K (fieldNormed K) ((fn (u : Scalar) => 0) t) ((fn (u : Scalar) => 0) s)))
-          0
-          (0 * (t - s))
-          (eq_sym Scalar
-            (norm (fieldNormed K)
-              (nsub K (fieldNormed K) ((fn (u : Scalar) => 0) t) ((fn (u : Scalar) => 0) s)))
-            0
+        (fle_eq
+          (eq_sym
             (calc norm (fieldNormed K) (nsub K (fieldNormed K) ((fn (u : Scalar) => 0) t) ((fn (u : Scalar) => 0) s))
               = |0|
-                  by (eq_map Scalar Scalar (z. |z|)
-                    (nsub K (fieldNormed K) ((fn (u : Scalar) => 0) t) ((fn (u : Scalar) => 0) s))
-                    0
+                  by (eq_map (z. |z|)
                     (calc 0 + (-0) = 0 by algebra))
-              = 0    by fabs_zero K))
-          (eq_sym Scalar (0 * (t + (-s))) 0
+              = 0    by fabs_zero))
+          (eq_sym
             (calc 0 * (t + (-s)) = 0 by algebra))
-          (fle_refl K 0))))) ;
+          fle_refl)))) ;
 Schema standing_between (complete : SupremumLaw K) (F : Path K (fieldNormed K)) (a b : Scalar)
     (h : HasSlope K (fieldNormed K) F (fn (u : Scalar) => 0) a b) (t0 : Scalar) (l : a <= t0) (l' : t0 <= b)
     (u : Scalar) (i : a <= u) (j : u <= b) : F u = F t0 :=
-  (or_elim (t0 <= u) (u <= t0) (F u = F t0)
-    (r. (standing_number em K complete F t0 u r
+  (or_elim
+    (r. (standing_number em complete r
         (fn (s : Scalar) (i' : t0 <= s) (j' : s <= u) =>
-          ((h s) (fle_trans K a t0 s l i')) (fle_trans K s u b j' j))))
-    (r. (eq_sym Scalar (F t0) (F u)
-        (standing_number em K complete F u t0 r
+          ((h s) (fle_trans l i')) (fle_trans j' j))))
+    (r. (eq_sym
+        (standing_number em complete r
           (fn (s : Scalar) (i' : u <= s) (j' : s <= t0) =>
-            ((h s) (fle_trans K a u s i i')) (fle_trans K s t0 b j' l')))))
-    (fle_total K t0 u)) ;
+            ((h s) (fle_trans i i')) (fle_trans j' l')))))
+    (fle_total t0 u)) ;
 
 End ;
 
@@ -308,28 +232,18 @@ Section (K : OrderedField) ;
 open normed_signs K ;
 
 Schema own_slope (u : Scalar) : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => t) u 1 :=
-  (derivative_equal_map K (fieldNormed K) (fieldNormed K) (fn (t : Scalar) => t) u (fn (t : Scalar) => t)
-    (multiples K (fieldNormed K) 1)
-    (fn (t : Vec (fieldNormed K)) => eq_sym Scalar (t * 1) t (ring_one_right Ring t))
-    (map_derivative_linear K (fieldNormed K) (fieldNormed K) (fn (t : Scalar) => t)
-      (identity_linear K (fieldNormed K))
+  (derivative_equal_map
+    (fn (t : Vec (fieldNormed K)) => eq_sym (ring_one_right Ring t))
+    (map_derivative_linear
+      (identity_linear (fieldNormed K))
       u)) ;
 Schema line_slope (p q u : Scalar) : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => p + t * q) u q :=
-  (slope_value K (fieldNormed K) (fn (t : Scalar) => p + t * q) u
-    (gadd (vecs (fieldNormed K)) (gzero (vecs (fieldNormed K))) ((multiples K (fieldNormed K) q) 1))
-    q
-    (slope_plus K (fieldNormed K) (finite_like_field K) (fn (t : Scalar) => p)
-      (multiples K (fieldNormed K) q)
-      u
-      (gzero (vecs (fieldNormed K)))
-      ((multiples K (fieldNormed K) q) 1)
+  (slope_value
+    (slope_plus finite_like_field
       (constant_slope K (fieldNormed K) p u)
-      (linear_slope K (fieldNormed K) (fieldNormed K) (multiples K (fieldNormed K) q)
-        (multiples_bounded_map K (fieldNormed K) q)
-        (fn (t : Scalar) => t)
-        u
-        1
-        (own_slope K u)))
+      (linear_slope
+        (line_bounded_linear K (fieldNormed K) q)
+        (own_slope u)))
     (calc 0 + 1 * q = q by algebra)) ;
 
 # ---- the statements of section 3.4 ----
@@ -344,55 +258,40 @@ abbrevFm IsJacobiField (E : NormedSpace K) (G : ConnectionMap K E) (GG : (Pi (x 
 
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E))
-  (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (T : (Sets (rel (ring K)))) (c : (Path K E))
-  (c' : (Path K E)) (s : (SmoothIn K E W T c c')) (G : (ConnectionMap K E))
-  (GG :
-     (Pi (x : (el (vecs E))) ->
-        (Pi (t : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (el (vecs E)))))))
-  (h : (IsConnectionMap K E W G)) (d : (IsSymbolDerivative K E W G GG)) (tf : (IsTorsionFree K E W G)) ;
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E))))
+  (T : (Sets (rel (ring K)))) (c : (Path K E)) (c' : (Path K E)) (G : (ConnectionMap K E))
+  (GG : (Pi (x : (el (vecs E))) -> (Pi (t : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (el (vecs E)))))))
+  (cu : IsCurveInChart K E W T c c' G GG) ;
 open normed_signs K ;
+let s := (fst (fst cu)) ;
+let h := (snd (fst cu)) ;
 
 # Theorem 3.4.3
 Schema jacobi_exists (B' : IsBanach K E) (uc : UniqueChoice Scalar (PairOf K (normedProduct K E E) (fieldNormed K)))
     (a b : Scalar) (inside : TimesInside K T a b) (t0 : Scalar) (l : a <= t0) (l' : t0 <= b) (j p : Vec E)
     : (Exists (J P : Path K E) * Both (Both (J t0 =_E j) (P t0 =_E p)) (IsJacobiField K E G GG c c' J P a b)) :=
-  (pair_solution_exists em K E hE complete T (snd (fst s)) (alongCurve K E G c c') (tidalMaps K E G GG c c')
-    (along_curve_family K E hE W T c c' s G h)
-    (tidal_family K E hE W T c c' s G GG h d tf)
+  (pair_solution_exists em hE complete (snd (fst s))
+    (along_curve_family hE s h)
+    (tidal_family hE cu)
     B'
     uc
-    a
-    b
     inside
-    t0
     l
-    l'
-    j
-    p) ;
+    l') ;
 Schema jacobi_unique (J P J' P' : Path K E) (a b : Scalar) (inside : TimesInside K T a b) (t0 : Scalar)
     (l : a <= t0) (l' : t0 <= b) (y : IsJacobiField K E G GG c c' J P a b)
     (y' : IsJacobiField K E G GG c c' J' P' a b) (e : J t0 =_E J' t0) (e' : P t0 =_E P' t0) (u : Scalar)
     (i : a <= u) (j : u <= b) : Both (J u =_E J' u) (P u =_E P' u) :=
-  (pair_values K E ((pathPair K E J P) u) (J' u) (P' u)
-    (pair_solution_unique em K E hE complete T (snd (fst s)) (alongCurve K E G c c')
-      (tidalMaps K E G GG c c')
-      (along_curve_family K E hE W T c c' s G h)
-      (tidal_family K E hE W T c c' s G GG h d tf)
-      J
-      P
-      J'
-      P'
-      a
-      b
+  (pair_values
+    (pair_solution_unique em hE complete (snd (fst s))
+      (along_curve_family hE s h)
+      (tidal_family hE cu)
       inside
-      t0
       l
       l'
       y
       y'
-      (eq_map2 (Vec E) (Vec E) (PairOf K E E) (x. y. vpair K E E x y) (J t0) (J' t0) (P t0) (P' t0) e e')
-      u
+      (eq_map2 (x. y. vpair K E E x y) e e')
       i
       j)) ;
 
@@ -401,47 +300,36 @@ End ;
 Section (K : OrderedField) ;
 open normed_signs K ;
 
-Schema christoffel_along_linear (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K)
-    (W : Sets (Vec E)) (T : Sets Scalar) (c c' : Path K E) (s : SmoothIn K E W T c c') (G : ConnectionMap K E)
-    (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G) (d : IsSymbolDerivative K E W G GG)
-    (tf : IsTorsionFree K E W G) (a b : Scalar) (inside : TimesInside K T a b)
+Schema christoffel_along_linear (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (W : Sets (Vec E)) (T : Sets Scalar) (c c' : Path K E)
+    (G : ConnectionMap K E)
+    (GG : (Pi (x t u v : Vec E) -> Vec E)) (cu : IsCurveInChart K E W T c c' G GG) (a b : Scalar) (inside : TimesInside K T a b)
     : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> IsLinear K E E ((alongCurve K E G c c') u)) :=
   (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
-    ((fst (along_curve_family K E hE W T c c' s G h)) u) (((inside u) i) j)) ;
-Schema tidal_linear (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (W : Sets (Vec E))
-    (T : Sets Scalar) (c c' : Path K E) (s : SmoothIn K E W T c c') (G : ConnectionMap K E)
-    (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G) (d : IsSymbolDerivative K E W G GG)
-    (tf : IsTorsionFree K E W G) (a b : Scalar) (inside : TimesInside K T a b)
+    ((fst (along_curve_family hE s h)) u) (((inside u) i) j))
+  where s := (fst (fst cu)) and h := (snd (fst cu)) ;
+Schema tidal_linear (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (W : Sets (Vec E)) (T : Sets Scalar) (c c' : Path K E)
+    (G : ConnectionMap K E)
+    (GG : (Pi (x t u v : Vec E) -> Vec E)) (cu : IsCurveInChart K E W T c c' G GG) (a b : Scalar) (inside : TimesInside K T a b)
     : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> IsLinear K E E ((tidalMaps K E G GG c c') u)) :=
   (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
-    ((fst (tidal_family K E hE W T c c' s G GG h d tf)) u) (((inside u) i) j)) ;
-Schema jacobi_sum (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (W : Sets (Vec E))
-    (T : Sets Scalar) (c c' : Path K E) (s : SmoothIn K E W T c c') (G : ConnectionMap K E)
-    (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G) (d : IsSymbolDerivative K E W G GG)
-    (tf : IsTorsionFree K E W G) (a b : Scalar) (inside : TimesInside K T a b) (J P J' P' : Path K E)
+    ((fst (tidal_family hE cu)) u) (((inside u) i) j)) ;
+Schema jacobi_sum (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (W : Sets (Vec E)) (T : Sets Scalar) (c c' : Path K E) (G : ConnectionMap K E)
+    (GG : (Pi (x t u v : Vec E) -> Vec E)) (cu : IsCurveInChart K E W T c c' G GG) (a b : Scalar) (inside : TimesInside K T a b) (J P J' P' : Path K E)
     (y : IsJacobiField K E G GG c c' J P a b) (y' : IsJacobiField K E G GG c c' J' P' a b)
     : IsJacobiField K E G GG c c' (fn (t : Scalar) => J t +_E J' t) (fn (t : Scalar) => P t +_E P' t) a b :=
-  (solution_sum K E hE (alongCurve K E G c c') (tidalMaps K E G GG c c') a b
-    (christoffel_along_linear K E hE complete W T c c' s G GG h d tf a b inside)
-    (tidal_linear K E hE complete W T c c' s G GG h d tf a b inside)
-    J
-    P
-    J'
-    P'
+  (solution_sum hE
+    (christoffel_along_linear hE complete cu inside)
+    (tidal_linear hE complete cu inside)
     y
     y') ;
-Schema jacobi_multiple (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (W : Sets (Vec E))
-    (T : Sets Scalar) (c c' : Path K E) (s : SmoothIn K E W T c c') (G : ConnectionMap K E)
-    (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G) (d : IsSymbolDerivative K E W G GG)
-    (tf : IsTorsionFree K E W G) (a b : Scalar) (inside : TimesInside K T a b) (J P : Path K E) (m : Scalar)
-    (y : IsJacobiField K E G GG c c' J P a b)
+Schema jacobi_multiple (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (W : Sets (Vec E)) (T : Sets Scalar) (c c' : Path K E)
+    (G : ConnectionMap K E)
+    (GG : (Pi (x t u v : Vec E) -> Vec E)) (cu : IsCurveInChart K E W T c c' G GG) (a b : Scalar) (inside : TimesInside K T a b) (J P : Path K E)
+    (m : Scalar) (y : IsJacobiField K E G GG c c' J P a b)
     : IsJacobiField K E G GG c c' (fn (t : Scalar) => m \Scaling_E J t) (fn (t : Scalar) => m \Scaling_E P t) a b :=
-  (solution_multiple K E (alongCurve K E G c c') (tidalMaps K E G GG c c') a b
-    (christoffel_along_linear K E hE complete W T c c' s G GG h d tf a b inside)
-    (tidal_linear K E hE complete W T c c' s G GG h d tf a b inside)
-    J
-    P
-    m
+  (solution_multiple
+    (christoffel_along_linear hE complete cu inside)
+    (tidal_linear hE complete cu inside)
     y) ;
 
 # The field X is parallel along the curve c at each time from a to b, with a and b: X' = -G(c)(c', X). For X = c' this says that c is a geodesic.
@@ -450,110 +338,79 @@ Schema jacobi_multiple (E : NormedSpace K) (hE : FiniteLike K E) (complete : Sup
 abbrevFm ParallelWithin (E : NormedSpace K) (G : ConnectionMap K E) (c c' X : Path K E) (a b : Scalar) :=
   (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> HasSlopeAt K E X u (((alongCurve K E G c c') u) (X u))) ;
 # f X is a Jacobi field for a parallel X, if f'' = m f and R(c', X) c' = m X
-Schema jacobi_stretched (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (W : Sets (Vec E))
-    (T : Sets Scalar) (c c' : Path K E) (s : SmoothIn K E W T c c') (G : ConnectionMap K E)
-    (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G) (d : IsSymbolDerivative K E W G GG)
-    (tf : IsTorsionFree K E W G) (a b : Scalar) (inside : TimesInside K T a b) (f g m : Path K (fieldNormed K))
-    (X : Path K E) (hf : (Forall (u : Scalar) -> HasSlopeAt K (fieldNormed K) f u (g u)))
-    (hg : (Forall (u : Scalar) -> HasSlopeAt K (fieldNormed K) g u (m u * f u)))
-    (par : ParallelWithin K E G c c' X a b)
+Schema jacobi_stretched (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (W : Sets (Vec E)) (T : Sets Scalar) (c c' : Path K E)
+    (G : ConnectionMap K E)
+    (GG : (Pi (x t u v : Vec E) -> Vec E)) (cu : IsCurveInChart K E W T c c' G GG) (a b : Scalar) (inside : TimesInside K T a b)
+    (f g m : Path K (fieldNormed K)) (X : Path K E) (hf : (Forall (u : Scalar) -> HasSlopeAt K (fieldNormed K) f u (g u)))
+    (hg : (Forall (u : Scalar) -> HasSlopeAt K (fieldNormed K) g u (m u * f u))) (par : ParallelWithin K E G c c' X a b)
     (ev : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> ((tidalMaps K E G GG c c') u) (X u) =_E m u \Scaling_E X u))
     : IsJacobiField K E G GG c c' (fn (t : Scalar) => f t \Scaling_E X t) (fn (t : Scalar) => g t \Scaling_E X t) a b :=
-  (stretched_solution K E hE (alongCurve K E G c c') (tidalMaps K E G GG c c') a b
-    (christoffel_along_linear K E hE complete W T c c' s G GG h d tf a b inside)
-    (tidal_linear K E hE complete W T c c' s G GG h d tf a b inside)
-    f
-    g
-    m
-    X
+  (stretched_solution hE
+    (christoffel_along_linear hE complete cu inside)
+    (tidal_linear hE complete cu inside)
     hf
     hg
     par
     ev) ;
 Schema tidal_own_zero (E : NormedSpace K) (G : ConnectionMap K E) (GG : (Pi (x t u v : Vec E) -> Vec E))
     (c c' : Path K E) (u : Scalar) : ((tidalMaps K E G GG c c') u) (c' u) =_E 0_E :=
-  (group_neg_right (vecs E)
-    ((((GG (c u)) (c' u)) (c' u)) (c' u) +_E ((G (c u)) (c' u)) (((G (c u)) (c' u)) (c' u)))) ;
-Schema jacobi_straight (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (W : Sets (Vec E))
-    (T : Sets Scalar) (c c' : Path K E) (s : SmoothIn K E W T c c') (G : ConnectionMap K E)
-    (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G) (d : IsSymbolDerivative K E W G GG)
-    (tf : IsTorsionFree K E W G) (a b : Scalar) (inside : TimesInside K T a b) (p q : Scalar) (X : Path K E)
-    (par : ParallelWithin K E G c c' X a b)
+  group_neg_right ;
+Schema jacobi_straight (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (W : Sets (Vec E)) (T : Sets Scalar) (c c' : Path K E)
+    (G : ConnectionMap K E)
+    (GG : (Pi (x t u v : Vec E) -> Vec E)) (cu : IsCurveInChart K E W T c c' G GG) (a b : Scalar) (inside : TimesInside K T a b) (p q : Scalar)
+    (X : Path K E) (par : ParallelWithin K E G c c' X a b)
     (ze : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> ((tidalMaps K E G GG c c') u) (X u) =_E 0_E))
     : IsJacobiField K E G GG c c' (fn (t : Scalar) => (fn (t : Scalar) => p + t * q) t \Scaling_E X t) (fn (t : Scalar) => q \Scaling_E X t) a b :=
-  (jacobi_stretched K E hE complete W T c c' s G GG h d tf a b inside (fn (t : Scalar) => p + t * q)
-    (fn (t : Scalar) => q)
-    (fn (t : Scalar) => 0)
-    X
-    (fn (u : Scalar) => line_slope K p q u)
+  (jacobi_stretched hE complete cu inside
+    (fn (u : Scalar) => line_slope)
     (fn (u : Scalar) =>
       (slope_value K (fieldNormed K) (fn (t : Scalar) => q) u (gzero (vecs (fieldNormed K)))
         ((fn (t : Scalar) => 0) u * (fn (t : Scalar) => p + t * q) u)
-        (constant_slope K (fieldNormed K) q u)
-        (eq_sym Scalar (0 * (p + u * q)) 0
+        constant_slope
+        (eq_sym
           (calc 0 * (p + u * q) = 0 by algebra))))
     par
     (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
       (calc ((tidalMaps K E G GG c c') u) (X u)
         =_E 0_E                                      by ((ze u) i) j
-        =_E (fn (t : Scalar) => 0) u \Scaling_E X u  by sym zero_scaled K E (X u)))) ;
+        =_E (fn (t : Scalar) => 0) u \Scaling_E X u  by sym zero_scaled))) ;
 # Example 3.4.5: J(t) = (p + t q) c'(t)
-Schema jacobi_tangential (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (W : Sets (Vec E))
-    (T : Sets Scalar) (c c' : Path K E) (s : SmoothIn K E W T c c') (G : ConnectionMap K E)
-    (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G) (d : IsSymbolDerivative K E W G GG)
-    (tf : IsTorsionFree K E W G) (a b : Scalar) (inside : TimesInside K T a b) (p q : Scalar)
+Schema jacobi_tangential (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (W : Sets (Vec E)) (T : Sets Scalar) (c c' : Path K E)
+    (G : ConnectionMap K E)
+    (GG : (Pi (x t u v : Vec E) -> Vec E)) (cu : IsCurveInChart K E W T c c' G GG) (a b : Scalar) (inside : TimesInside K T a b) (p q : Scalar)
     (par : ParallelWithin K E G c c' c' a b)
     : IsJacobiField K E G GG c c' (fn (t : Scalar) => (fn (t : Scalar) => p + t * q) t \Scaling_E c' t) (fn (t : Scalar) => q \Scaling_E c' t) a b :=
-  (jacobi_straight K E hE complete W T c c' s G GG h d tf a b inside p q c' par
-    (fn (u : Scalar) (i : a <= u) (j : u <= b) => tidal_own_zero K E G GG c c' u)) ;
+  (jacobi_straight hE complete cu inside par
+    (fn (u : Scalar) (i : a <= u) (j : u <= b) => tidal_own_zero)) ;
 
 # Example 3.4.4: for a flat metric the Jacobi fields are X + t Y with parallel X and Y
-Schema flat_jacobi (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (W : Sets (Vec E))
-    (T : Sets Scalar) (c c' : Path K E) (s : SmoothIn K E W T c c') (G : ConnectionMap K E)
-    (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G) (d : IsSymbolDerivative K E W G GG)
-    (tf : IsTorsionFree K E W G) (a b : Scalar) (inside : TimesInside K T a b)
-    (fl : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> FlatAt K E G GG (c u))) (X Y : Path K E)
-    (hX : ParallelWithin K E G c c' X a b) (hY : ParallelWithin K E G c c' Y a b)
+Schema flat_jacobi (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (W : Sets (Vec E)) (T : Sets Scalar) (c c' : Path K E)
+    (G : ConnectionMap K E)
+    (GG : (Pi (x t u v : Vec E) -> Vec E)) (cu : IsCurveInChart K E W T c c' G GG) (a b : Scalar) (inside : TimesInside K T a b)
+    (fl : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> FlatAt K E G GG (c u))) (X Y : Path K E) (hX : ParallelWithin K E G c c' X a b)
+    (hY : ParallelWithin K E G c c' Y a b)
     : IsJacobiField K E G GG c c' (fn (t : Scalar) => X t +_E t \Scaling_E Y t) Y a b :=
   (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
     (both
-      (HasSlopeAt K E
-        (fn (t : Scalar) => X t +_E t \Scaling_E Y t)
-        u
-        (Y u +_E ((alongCurve K E G c c') u) ((fn (t : Scalar) => X t +_E t \Scaling_E Y t) u)))
-      (HasSlopeAt K E Y u
-        (((tidalMaps K E G GG c c') u) ((fn (t : Scalar) => X t +_E t \Scaling_E Y t) u) +_E ((alongCurve K E G c c') u) (Y u)))
-      (slope_value K E
-        (fn (t : Scalar) => X t +_E t \Scaling_E Y t)
-        u
-        (((alongCurve K E G c c') u) (X u) +_E (1 \Scaling_E Y u +_E (fn (t : Scalar) => t) u \Scaling_E ((alongCurve K E G c c') u) (Y u)))
-        (Y u +_E ((alongCurve K E G c c') u) ((fn (t : Scalar) => X t +_E t \Scaling_E Y t) u))
-        (slope_plus K E hE X (fn (t : Scalar) => t \Scaling_E Y t) u (((alongCurve K E G c c') u) (X u))
-          (1 \Scaling_E Y u +_E (fn (t : Scalar) => t) u \Scaling_E ((alongCurve K E G c c') u) (Y u))
+      (slope_value
+        (slope_plus hE
           (((hX u) i) j)
-          (slope_stretched K E hE (fn (t : Scalar) => t) Y u 1 (((alongCurve K E G c c') u) (Y u))
-            (own_slope K u)
+          (slope_stretched hE
+            (own_slope u)
             (((hY u) i) j)))
         (calc ((alongCurve K E G c c') u) (X u) +_E (1 \Scaling_E Y u +_E (fn (t : Scalar) => t) u \Scaling_E ((alongCurve K E G c c') u) (Y u))
           =_E 1 \Scaling_E Y u +_E (((alongCurve K E G c c') u) (X u) +_E (fn (t : Scalar) => t) u \Scaling_E ((alongCurve K E G c c') u) (Y u))
-              by (group_left_comm (vecs E) (((alongCurve K E G c c') u) (X u)) (1 \Scaling_E Y u)
-                ((fn (t : Scalar) => t) u \Scaling_E ((alongCurve K E G c c') u) (Y u)))
+              by group_left_comm
           =_E Y u +_E ((alongCurve K E G c c') u) ((fn (t : Scalar) => X t +_E t \Scaling_E Y t) u)
-              by (eq_map2 (Vec E) (Vec E) (Vec E) (x. y. x +_E y) (1 \Scaling_E Y u) (Y u)
-                (((alongCurve K E G c c') u) (X u) +_E (fn (t : Scalar) => t) u \Scaling_E ((alongCurve K E G c c') u) (Y u))
-                (((alongCurve K E G c c') u) ((fn (t : Scalar) => X t +_E t \Scaling_E Y t) u))
-                (one_scaled K E (Y u))
+              by (eq_map2 (x. y. x +_E y)
+                (one_scaled (Y u))
                 (calc ((alongCurve K E G c c') u) (X u) +_E (fn (t : Scalar) => t) u \Scaling_E ((alongCurve K E G c c') u) (Y u)
                   =_E ((alongCurve K E G c c') u) (X u) +_E ((alongCurve K E G c c') u) (u \Scaling_E Y u)
-                      by (eq_map (Vec E) (Vec E)
+                      by (eq_map
                         (z. ((alongCurve K E G c c') u) (X u) +_E z)
-                        ((fn (t : Scalar) => t) u \Scaling_E ((alongCurve K E G c c') u) (Y u))
-                        (((alongCurve K E G c c') u) (u \Scaling_E Y u))
-                        (eq_sym (Vec E)
-                          (((alongCurve K E G c c') u) (u \Scaling_E Y u))
-                          ((fn (t : Scalar) => t) u \Scaling_E ((alongCurve K E G c c') u) (Y u))
+                        (eq_sym
                           (((snd
-                              ((((christoffel_along_linear K E hE complete W T c c' s G GG h d tf a b inside)
+                              ((((christoffel_along_linear hE complete cu inside)
                                   u)
                                  i)
                                 j))
@@ -562,194 +419,136 @@ Schema flat_jacobi (E : NormedSpace K) (hE : FiniteLike K E) (complete : Supremu
                       at ((alongCurve K E G c c') u) (X u) +_E (fn (t : Scalar) => t) u \Scaling_E ((alongCurve K E G c c') u) (Y u)
                   =_E ((alongCurve K E G c c') u) ((fn (t : Scalar) => X t +_E t \Scaling_E Y t) u)
                       by sym (((fst
-                          ((((christoffel_along_linear K E hE complete W T c c' s G GG h d tf a b inside) u)
+                          ((((christoffel_along_linear hE complete cu inside) u)
                              i)
                             j))
                          (X u))
                         (u \Scaling_E Y u))))))
-      (slope_value K E Y u (((alongCurve K E G c c') u) (Y u))
-        (((tidalMaps K E G GG c c') u) ((fn (t : Scalar) => X t +_E t \Scaling_E Y t) u) +_E ((alongCurve K E G c c') u) (Y u))
+      (slope_value
         (((hY u) i) j)
         (calc ((alongCurve K E G c c') u) (Y u)
           =_E 0_E +_E ((alongCurve K E G c c') u) (Y u)
-              by sym gzero_left (vecs E) (((alongCurve K E G c c') u) (Y u))
+              by sym gzero_left
           =_E ((tidalMaps K E G GG c c') u) ((fn (t : Scalar) => X t +_E t \Scaling_E Y t) u) +_E ((alongCurve K E G c c') u) (Y u)
-              by (eq_map (Vec E) (Vec E)
+              by (eq_map
                 (z. z +_E ((alongCurve K E G c c') u) (Y u))
-                0_E
-                (((tidalMaps K E G GG c c') u) ((fn (t : Scalar) => X t +_E t \Scaling_E Y t) u))
-                (eq_sym (Vec E)
-                  (((tidalMaps K E G GG c c') u) ((fn (t : Scalar) => X t +_E t \Scaling_E Y t) u))
-                  0_E
+                (eq_sym
                   ((((((fl u) i) j) (c' u)) (X u +_E u \Scaling_E Y u)) (c' u))))
               at 0_E +_E ((alongCurve K E G c c') u) (Y u))))) ;
-Schema flat_jacobi_only (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (W : Sets (Vec E))
-    (T : Sets Scalar) (c c' : Path K E) (s : SmoothIn K E W T c c') (G : ConnectionMap K E)
-    (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G) (d : IsSymbolDerivative K E W G GG)
-    (tf : IsTorsionFree K E W G) (a b : Scalar) (inside : TimesInside K T a b)
-    (fl : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> FlatAt K E G GG (c u))) (J P : Path K E)
-    (y : IsJacobiField K E G GG c c' J P a b)
+Schema flat_jacobi_only (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (W : Sets (Vec E)) (T : Sets Scalar) (c c' : Path K E)
+    (G : ConnectionMap K E)
+    (GG : (Pi (x t u v : Vec E) -> Vec E)) (cu : IsCurveInChart K E W T c c' G GG) (a b : Scalar) (inside : TimesInside K T a b)
+    (fl : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> FlatAt K E G GG (c u))) (J P : Path K E) (y : IsJacobiField K E G GG c c' J P a b)
     : Both (ParallelWithin K E G c c' (fn (t : Scalar) => J t -_E t \Scaling_E P t) a b) (ParallelWithin K E G c c' P a b) :=
   ((fn (par : ParallelWithin K E G c c' P a b) =>
-      both (ParallelWithin K E G c c' (fn (t : Scalar) => J t -_E t \Scaling_E P t) a b)
-        (ParallelWithin K E G c c' P a b)
+      both
         (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
-           slope_value K E (fn (t : Scalar) => J t -_E t \Scaling_E P t) u
-             (P u +_E ((alongCurve K E G c c') u) (J u) -_E
-                (1 \Scaling_E P u +_E (fn (t : Scalar) => t) u \Scaling_E ((alongCurve K E G c c') u) (P u)))
-             (((alongCurve K E G c c') u) ((fn (t : Scalar) => J t -_E t \Scaling_E P t) u))
-             (slope_minus K E hE J (fn (t : Scalar) => t \Scaling_E P t) u (P u +_E ((alongCurve K E G c c') u) (J u))
-                (1 \Scaling_E P u +_E (fn (t : Scalar) => t) u \Scaling_E ((alongCurve K E G c c') u) (P u))
+           slope_value
+             (slope_minus hE
                 (fst (((y u) i) j))
-                (slope_stretched K E hE (fn (t : Scalar) => t) P u 1 (((alongCurve K E G c c') u) (P u))
-                   (own_slope K u) (((par u) i) j)))
+                (slope_stretched hE
+                   (own_slope u) (((par u) i) j)))
              (calc P u +_E ((alongCurve K E G c c') u) (J u) -_E
                 (1 \Scaling_E P u +_E (fn (t : Scalar) => t) u \Scaling_E ((alongCurve K E G c c') u) (P u))
                 =_E P u +_E (-_E (1 \Scaling_E P u)) +_E
                   (((alongCurve K E G c c') u) (J u) +_E
                      (-_E ((fn (t : Scalar) => t) u \Scaling_E ((alongCurve K E G c c') u) (P u)))) by group_sum_sub
-                  (vecs E) (P u) (((alongCurve K E G c c') u) (J u)) (1 \Scaling_E P u)
-                  ((fn (t : Scalar) => t) u \Scaling_E ((alongCurve K E G c c') u) (P u))
                 =_E P u -_E P u +_E
                   (((alongCurve K E G c c') u) (J u) -_E u \Scaling_E ((alongCurve K E G c c') u) (P u)) by eq_map
-                  (Vec E) (Vec E)
                   (z.
                      P u -_E z +_E
-                       (((alongCurve K E G c c') u) (J u) -_E u \Scaling_E ((alongCurve K E G c c') u) (P u)))
-                  (1 \Scaling_E P u) (P u) (one_scaled K E (P u))
+                       (((alongCurve K E G c c') u) (J u) -_E u \Scaling_E ((alongCurve K E G c c') u) (P u))) (one_scaled (P u))
                 =_E ((alongCurve K E G c c') u) (J u) -_E u \Scaling_E ((alongCurve K E G c c') u) (P u) by algebra
-                =_E ((alongCurve K E G c c') u) (J u) -_E ((alongCurve K E G c c') u) (u \Scaling_E P u) by eq_map
-                  (Vec E) (Vec E) (z. ((alongCurve K E G c c') u) (J u) -_E z)
-                  (u \Scaling_E ((alongCurve K E G c c') u) (P u)) (((alongCurve K E G c c') u) (u \Scaling_E P u))
-                  (eq_sym (Vec E) (((alongCurve K E G c c') u) (u \Scaling_E P u))
-                     (u \Scaling_E ((alongCurve K E G c c') u) (P u))
-                     (((snd ((((christoffel_along_linear K E hE complete W T c c' s G GG h d tf a b inside) u) i) j))
+                =_E ((alongCurve K E G c c') u) (J u) -_E ((alongCurve K E G c c') u) (u \Scaling_E P u) by eq_map (z. ((alongCurve K E G c c') u) (J u) -_E z)
+                  (eq_sym
+                     (((snd ((((christoffel_along_linear hE complete cu inside) u) i) j))
                          u) (P u))) at ((alongCurve K E G c c') u) (J u) -_E u \Scaling_E ((alongCurve K E G c c') u)
                   (P u)
-                =_E ((alongCurve K E G c c') u) ((fn (t : Scalar) => J t -_E t \Scaling_E P t) u) by sym linear_sub K
-                  E E ((alongCurve K E G c c') u)
-                  ((((christoffel_along_linear K E hE complete W T c c' s G GG h d tf a b inside) u) i) j) (J u)
-                  (u \Scaling_E P u))) par)
+                =_E ((alongCurve K E G c c') u) ((fn (t : Scalar) => J t -_E t \Scaling_E P t) u) by sym linear_sub
+                  ((((christoffel_along_linear hE complete cu inside) u) i) j))) par)
     (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
-      (slope_value K E P u
-        (((tidalMaps K E G GG c c') u) (J u) +_E ((alongCurve K E G c c') u) (P u))
-        (((alongCurve K E G c c') u) (P u))
+      (slope_value
         (snd (((y u) i) j))
         (calc ((tidalMaps K E G GG c c') u) (J u) +_E ((alongCurve K E G c c') u) (P u)
           =_E 0_E +_E ((alongCurve K E G c c') u) (P u)
-              by (eq_map (Vec E) (Vec E)
+              by (eq_map
                 (z. z +_E ((alongCurve K E G c c') u) (P u))
-                (((tidalMaps K E G GG c c') u) (J u))
-                0_E
                 ((((((fl u) i) j) (c' u)) (J u)) (c' u)))
               at ((tidalMaps K E G GG c c') u) (J u) +_E ((alongCurve K E G c c') u) (P u)
-          =_E ((alongCurve K E G c c') u) (P u)          by gzero_left (vecs E) (((alongCurve K E G c c') u) (P u)))))) ;
+          =_E ((alongCurve K E G c c') u) (P u)          by gzero_left)))) ;
 
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E))
-  (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (T : (Sets (rel (ring K)))) (c : (Path K E))
-  (c' : (Path K E)) (s : (SmoothIn K E W T c c')) (G : (ConnectionMap K E))
-  (GG :
-     (Pi (x : (el (vecs E))) ->
-        (Pi (t : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (el (vecs E)))))))
-  (h : (IsConnectionMap K E W G)) (d : (IsSymbolDerivative K E W G GG)) (tf : (IsTorsionFree K E W G)) ;
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E))))
+  (T : (Sets (rel (ring K)))) (c : (Path K E)) (c' : (Path K E)) (G : (ConnectionMap K E))
+  (GG : (Pi (x : (el (vecs E))) -> (Pi (t : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (el (vecs E)))))))
+  (cu : IsCurveInChart K E W T c c' G GG) ;
 open normed_signs K ;
+let s := (fst (fst cu)) ;
+let h := (snd (fst cu)) ;
+let d := (fst (snd cu)) ;
 
 # Remark 3.4.6: g(P, c') is constant and g(J, c') is a linear function of the time
 Schema tidal_no_part (g : (Pi (x v w : Vec E) -> Scalar)) (lc : LeviCivitaIn K E W g G) (u : Scalar) (i : W (c u))
     (w : Vec E) : ((g (c u)) (((tidalMaps K E G GG c c') u) w)) (c' u) = 0 :=
-  (own_negative K
-    (((g (c u)) (((tidalMaps K E G GG c c') u) w)) (c' u))
-    (curvature_metric_skew em K complete E hE W (fst (fst s)) G GG h d g lc (c u) i (c' u) w (c' u) (c' u))) ;
+  (own_negative
+    (curvature_metric_skew em complete hE (fst (fst s)) h d lc i)) ;
 Schema jacobi_change_part (a b : Scalar) (inside : TimesInside K T a b) (vel : HasVelocityOn K E T c c')
     (par : ParallelWithin K E G c c' c' a b) (g : (Pi (x v w : Vec E) -> Scalar)) (lc : LeviCivitaIn K E W g G)
     (J P : Path K E) (y : IsJacobiField K E G GG c c' J P a b)
     : HasSlope K (fieldNormed K) (fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) (fn (u : Scalar) => 0) a b :=
   (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
-    (slope_value K (fieldNormed K)
-      (fn (t : Scalar) => ((g (c t)) (P t)) (c' t))
-      u
-      (((g (c u)) (((tidalMaps K E G GG c c') u) (J u))) (c' u) + ((g (c u)) (P u)) 0_E)
-      ((fn (u : Scalar) => 0) u)
-      (covariant_metric_slope K E hE W (fst (fst s)) G g (fst lc) (snd (snd lc)) c c' u
+    (slope_value
+      (covariant_metric_slope hE (fst (fst s)) (fst lc) (snd (snd lc))
         (((snd (snd s)) u) (((inside u) i) j))
         ((vel u) (((inside u) i) j))
-        P
-        c'
-        (((tidalMaps K E G GG c c') u) (J u))
-        0_E
         (snd (((y u) i) j))
-        (slope_value K E c' u (((alongCurve K E G c c') u) (c' u))
-          (0_E +_E ((alongCurve K E G c c') u) (c' u))
+        (slope_value
           (((par u) i) j)
-          (eq_sym (Vec E)
-            (0_E +_E ((alongCurve K E G c c') u) (c' u))
-            (((alongCurve K E G c c') u) (c' u))
-            (gzero_left (vecs E) (((alongCurve K E G c c') u) (c' u))))))
+          (eq_sym
+            (gzero_left (((alongCurve K E G c c') u) (c' u))))))
       (eq_trans (Vec (fieldNormed K))
         (((g (c u)) (((tidalMaps K E G GG c c') u) (J u))) (c' u) + ((g (c u)) (P u)) 0_E)
         (0 + gzero (vecs (fieldNormed K)))
         ((fn (u : Scalar) => 0) u)
-        (eq_map2 Scalar Scalar Scalar (x. y. x + y)
-          (((g (c u)) (((tidalMaps K E G GG c c') u) (J u))) (c' u))
-          0
-          (((g (c u)) (P u)) 0_E)
-          (gzero (vecs (fieldNormed K)))
-          (tidal_no_part em K E hE complete W T c c' s G GG h d tf g lc u
+        (eq_map2 (x. y. x + y)
+          (tidal_no_part em hE complete cu lc
             (((snd (snd s)) u) (((inside u) i) j))
             (J u))
-          (linear_zero K E (fieldNormed K) (fn (w : Vec E) => ((g (c u)) (P u)) w)
+          (linear_zero
             ((snd (((fst (fst (fst lc))) (c u)) (((snd (snd s)) u) (((inside u) i) j)))) (P u))))
-        (gzero_left Group 0)))) ;
+        gzero_left))) ;
 Schema jacobi_part (a b : Scalar) (inside : TimesInside K T a b) (vel : HasVelocityOn K E T c c')
     (par : ParallelWithin K E G c c' c' a b) (g : (Pi (x v w : Vec E) -> Scalar)) (lc : LeviCivitaIn K E W g G)
     (J P : Path K E) (y : IsJacobiField K E G GG c c' J P a b)
     : HasSlope K (fieldNormed K) (fn (t : Scalar) => ((g (c t)) (J t)) (c' t)) (fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) a b :=
   (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
-    (slope_value K (fieldNormed K)
-      (fn (t : Scalar) => ((g (c t)) (J t)) (c' t))
-      u
-      (((g (c u)) (P u)) (c' u) + ((g (c u)) (J u)) 0_E)
-      ((fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) u)
-      (covariant_metric_slope K E hE W (fst (fst s)) G g (fst lc) (snd (snd lc)) c c' u
+    (slope_value
+      (covariant_metric_slope hE (fst (fst s)) (fst lc) (snd (snd lc))
         (((snd (snd s)) u) (((inside u) i) j))
         ((vel u) (((inside u) i) j))
-        J
-        c'
-        (P u)
-        0_E
         (fst (((y u) i) j))
-        (slope_value K E c' u (((alongCurve K E G c c') u) (c' u))
-          (0_E +_E ((alongCurve K E G c c') u) (c' u))
+        (slope_value
           (((par u) i) j)
-          (eq_sym (Vec E)
-            (0_E +_E ((alongCurve K E G c c') u) (c' u))
-            (((alongCurve K E G c c') u) (c' u))
-            (gzero_left (vecs E) (((alongCurve K E G c c') u) (c' u))))))
+          (eq_sym
+            (gzero_left (((alongCurve K E G c c') u) (c' u))))))
       (eq_trans (Vec (fieldNormed K))
         (((g (c u)) (P u)) (c' u) + ((g (c u)) (J u)) 0_E)
         (((g (c u)) (P u)) (c' u) + gzero (vecs (fieldNormed K)))
         ((fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) u)
-        (eq_map Scalar Scalar (z. ((g (c u)) (P u)) (c' u) + z) (((g (c u)) (J u)) 0_E)
-          (gzero (vecs (fieldNormed K)))
-          (linear_zero K E (fieldNormed K) (fn (w : Vec E) => ((g (c u)) (J u)) w)
+        (eq_map (z. ((g (c u)) (P u)) (c' u) + z)
+          (linear_zero
             ((snd (((fst (fst (fst lc))) (c u)) (((snd (snd s)) u) (((inside u) i) j)))) (J u))))
-        (group_zero_right Group (((g (c u)) (P u)) (c' u)))))) ;
+        group_zero_right))) ;
 Schema jacobi_change_part_same (a b : Scalar) (inside : TimesInside K T a b) (vel : HasVelocityOn K E T c c')
     (par : ParallelWithin K E G c c' c' a b) (g : (Pi (x v w : Vec E) -> Scalar)) (lc : LeviCivitaIn K E W g G)
     (J P : Path K E) (y : IsJacobiField K E G GG c c' J P a b) (t0 : Scalar) (l : a <= t0) (l' : t0 <= b)
     (u : Scalar) (i : a <= u) (j : u <= b)
     : (fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) u = (fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) t0 :=
-  (standing_between em K complete
-    (fn (t : Scalar) => ((g (c t)) (P t)) (c' t))
-    a
-    b
-    (jacobi_change_part em K E hE complete W T c c' s G GG h d tf a b inside vel par g lc J P y)
-    t0
+  (standing_between em complete
+    (jacobi_change_part em hE complete cu inside vel par lc y)
     l
     l'
-    u
     i
     j) ;
 Schema jacobi_part_line (a b : Scalar) (inside : TimesInside K T a b) (vel : HasVelocityOn K E T c c')
@@ -766,57 +565,41 @@ Schema jacobi_part_line (a b : Scalar) (inside : TimesInside K T a b) (vel : Has
       (fn (t : Scalar) =>
          (fn (t : Scalar) => ((g (c t)) (J t)) (c' t)) t - (0 + t * (fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) t0))
       t0 + u * (fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) t0
-        by (eq_map Scalar Scalar
+        by (eq_map
           (z. z + u * (fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) t0)
-          ((fn (t : Scalar) => ((g (c t)) (J t)) (c' t)) u - (0 + u * (fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) t0))
-          ((fn (t : Scalar) => (fn (t : Scalar) => ((g (c t)) (J t)) (c' t)) t - (0 + t * (fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) t0))
-            t0)
           (standing_between em K complete
             (fn (t : Scalar) =>
               (fn (t : Scalar) => ((g (c t)) (J t)) (c' t)) t - (0 + t * (fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) t0))
             a
             b
             (fn (r : Scalar) (i' : a <= r) (j' : r <= b) =>
-              (slope_value K (fieldNormed K)
-                (fn (t : Scalar) =>
-                  (fn (t : Scalar) => ((g (c t)) (J t)) (c' t)) t - (0 + t * (fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) t0))
-                r
-                (nsub K (fieldNormed K)
-                  ((fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) r)
-                  ((fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) t0))
-                ((fn (u : Scalar) => 0) r)
-                (slope_minus K (fieldNormed K) (finite_like_field K)
+              (slope_value
+                (slope_minus K (fieldNormed K) finite_like_field
                   (fn (t : Scalar) => ((g (c t)) (J t)) (c' t))
                   (fn (t : Scalar) => 0 + t * (fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) t0)
                   r
                   ((fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) r)
                   ((fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) t0)
-                  ((((jacobi_part em K E hE complete W T c c' s G GG h d tf a b inside vel par g lc J P y) r)
+                  ((((jacobi_part em hE complete cu inside vel par lc y) r)
                      i')
                     j')
-                  (line_slope K 0 ((fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) t0) r))
+                  line_slope)
                 (eq_trans (Vec (fieldNormed K))
                   (nsub K (fieldNormed K)
                     ((fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) r)
                     ((fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) t0))
                   ((fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) t0 - (fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) t0)
                   ((fn (u : Scalar) => 0) r)
-                  (eq_map Scalar Scalar
+                  (eq_map
                     (z. z - (fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) t0)
-                    ((fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) r)
-                    ((fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) t0)
-                    (jacobi_change_part_same em K E hE complete W T c c' s G GG h d tf a b inside vel par g
+                    (jacobi_change_part_same em hE complete cu inside vel par
                       lc
-                      J
-                      P
                       y
-                      t0
                       l
                       l'
-                      r
                       i'
                       j'))
-                  (group_neg_right Group ((fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) t0)))))
+                  group_neg_right)))
             t0
             l
             l'
@@ -839,30 +622,21 @@ Schema jacobi_stays_orthogonal (a b : Scalar) (inside : TimesInside K T a b) (ve
     (e' : (fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) t0 = 0) (u : Scalar) (i : a <= u) (j : u <= b)
     : Both ((fn (t : Scalar) => ((g (c t)) (J t)) (c' t)) u = 0) ((fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) u = 0) :=
   (both
-    ((fn (t : Scalar) => ((g (c t)) (J t)) (c' t)) u = 0)
-    ((fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) u = 0)
     (calc (fn (t : Scalar) => ((g (c t)) (J t)) (c' t)) u
       = (fn (t : Scalar) => ((g (c t)) (J t)) (c' t)) t0 + (u - t0) * (fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) t0
-          by (jacobi_part_line em K E hE complete W T c c' s G GG h d tf a b inside vel par g lc J P y t0 l l'
-            u
+          by (jacobi_part_line em hE complete cu inside vel par lc y l l'
             i
             j)
       = 0 + (u - t0) * 0
-          by (eq_map2 Scalar (el Group) Scalar (x. y. x + (u - t0) * y)
-            ((fn (t : Scalar) => ((g (c t)) (J t)) (c' t)) t0)
-            0
-            ((fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) t0)
-            0
+          by (eq_map2 (x. y. x + (u - t0) * y)
             e
             e')
       = 0  by algebra)
     (calc (fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) u
       = (fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) t0
-          by (jacobi_change_part_same em K E hE complete W T c c' s G GG h d tf a b inside vel par g lc J P y
-            t0
+          by (jacobi_change_part_same em hE complete cu inside vel par lc y
             l
             l'
-            u
             i
             j) at (fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) u
       = 0                                                 by e')) ;
@@ -876,44 +650,28 @@ Schema parallel_form_same (a b : Scalar) (inside : TimesInside K T a b) (vel : H
     a
     b
     (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
-      (slope_value K (fieldNormed K)
-        (fn (t : Scalar) => ((g (c t)) (X t)) (Y t))
-        u
-        (((g (c u)) 0_E) (Y u) + ((g (c u)) (X u)) 0_E)
-        ((fn (u : Scalar) => 0) u)
-        (covariant_metric_slope K E hE W (fst (fst s)) G g (fst lc) (snd (snd lc)) c c' u
+      (slope_value
+        (covariant_metric_slope hE (fst (fst s)) (fst lc) (snd (snd lc))
           (((snd (snd s)) u) (((inside u) i) j))
           ((vel u) (((inside u) i) j))
-          X
-          Y
-          0_E
-          0_E
-          (slope_value K E X u (((alongCurve K E G c c') u) (X u))
-            (0_E +_E ((alongCurve K E G c c') u) (X u))
+          (slope_value
             (((hX u) i) j)
-            (eq_sym (Vec E)
-              (0_E +_E ((alongCurve K E G c c') u) (X u))
-              (((alongCurve K E G c c') u) (X u))
-              (gzero_left (vecs E) (((alongCurve K E G c c') u) (X u)))))
-          (slope_value K E Y u (((alongCurve K E G c c') u) (Y u))
-            (0_E +_E ((alongCurve K E G c c') u) (Y u))
+            (eq_sym
+              (gzero_left (((alongCurve K E G c c') u) (X u)))))
+          (slope_value
             (((hY u) i) j)
-            (eq_sym (Vec E)
-              (0_E +_E ((alongCurve K E G c c') u) (Y u))
-              (((alongCurve K E G c c') u) (Y u))
-              (gzero_left (vecs E) (((alongCurve K E G c c') u) (Y u))))))
+            (eq_sym
+              (gzero_left (((alongCurve K E G c c') u) (Y u))))))
         (eq_trans (Vec (fieldNormed K))
           (((g (c u)) 0_E) (Y u) + ((g (c u)) (X u)) 0_E)
           (gzero (vecs (fieldNormed K)) + gzero (vecs (fieldNormed K)))
           ((fn (u : Scalar) => 0) u)
-          (eq_map2 Scalar Scalar Scalar (x. y. x + y) (((g (c u)) 0_E) (Y u)) (gzero (vecs (fieldNormed K)))
-            (((g (c u)) (X u)) 0_E)
-            (gzero (vecs (fieldNormed K)))
-            (linear_zero K E (fieldNormed K) (fn (w : Vec E) => ((g (c u)) w) (Y u))
+          (eq_map2 (x. y. x + y)
+            (linear_zero
               ((fst (((fst (fst (fst lc))) (c u)) (((snd (snd s)) u) (((inside u) i) j)))) (Y u)))
-            (linear_zero K E (fieldNormed K) (fn (w : Vec E) => ((g (c u)) (X u)) w)
+            (linear_zero
               ((snd (((fst (fst (fst lc))) (c u)) (((snd (snd s)) u) (((inside u) i) j)))) (X u))))
-          (gzero_left Group 0))))
+          gzero_left)))
     t0
     l
     l'
@@ -934,41 +692,34 @@ abbrevFm ConstantCurvatureOn (E : NormedSpace K) (W : Sets (Vec E)) (G : Connect
     (GG : (Pi (x t u v : Vec E) -> Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (n : Scalar) :=
   (Forall (x : Vec E) (i : W x) (u v w z : Vec E) ->
     ((g x) (curvatureAt K E G GG x u v w)) z = n * (((g x) u) z * ((g x) v) w - ((g x) u) w * ((g x) v) z)) ;
-Schema tidal_constant (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (W : Sets (Vec E))
-    (T : Sets Scalar) (c c' : Path K E) (s : SmoothIn K E W T c c') (G : ConnectionMap K E)
-    (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G) (d : IsSymbolDerivative K E W G GG)
-    (tf : IsTorsionFree K E W G) (g : (Pi (x v w : Vec E) -> Scalar)) (lc : LeviCivitaIn K E W g G) (n : Scalar)
-    (cc : ConstantCurvatureOn K E W G GG g n) (u : Scalar) (i : W (c u)) (w : Vec E) (e : Scalar)
-    (h1 : ((g (c u)) (c' u)) (c' u) = e) (h2 : ((g (c u)) w) (c' u) = 0)
+Schema tidal_constant (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (W : Sets (Vec E)) (T : Sets Scalar) (c c' : Path K E)
+    (G : ConnectionMap K E)
+    (GG : (Pi (x t u v : Vec E) -> Vec E)) (cu : IsCurveInChart K E W T c c' G GG) (g : (Pi (x v w : Vec E) -> Scalar)) (lc : LeviCivitaIn K E W g G)
+    (n : Scalar) (cc : ConstantCurvatureOn K E W G GG g n) (u : Scalar) (i : W (c u)) (w : Vec E) (e : Scalar) (h1 : ((g (c u)) (c' u)) (c' u) = e)
+    (h2 : ((g (c u)) w) (c' u) = 0)
     : ((tidalMaps K E G GG c c') u) w =_E (-(n * e)) \Scaling_E w :=
-  ((((metric_decides K E W g (fst lc) (c u) i) (((tidalMaps K E G GG c c') u) w)) ((-(n * e)) \Scaling_E w))
+  ((((metric_decides (fst lc) i) (((tidalMaps K E G GG c c') u) w)) ((-(n * e)) \Scaling_E w))
     (fn (z : Vec E) =>
       (calc ((g (c u)) (((tidalMaps K E G GG c c') u) w)) z
         = n * (((g (c u)) (c' u)) z * ((g (c u)) w) (c' u) - ((g (c u)) (c' u)) (c' u) * ((g (c u)) w) z)  by (((((cc (c u)) i) (c' u)) w) (c' u)) z
         = n * (((g (c u)) (c' u)) z * 0 - e * ((g (c u)) w) z)
-            by (eq_map2 (el Group) (el Group) (el Group)
+            by (eq_map2
               (x. y. n * (((g (c u)) (c' u)) z * x - y * ((g (c u)) w) z))
-              (((g (c u)) w) (c' u))
-              0
-              (((g (c u)) (c' u)) (c' u))
-              e
               h2
               h1)
             at n * (((g (c u)) (c' u)) z * ((g (c u)) w) (c' u) - ((g (c u)) (c' u)) (c' u) * ((g (c u)) w) z)
         = (-(n * e)) * ((g (c u)) w) z  by algebra
         = ((g (c u)) ((-(n * e)) \Scaling_E w)) z
-            by sym ((snd ((fst (metric_rules K E W g (fst lc) (c u) i)) z)) (-(n * e))) w))) ;
+            by sym ((snd ((fst (metric_rules (fst lc) i)) z)) (-(n * e))) w))) ;
 
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E))
-  (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (T : (Sets (rel (ring K)))) (c : (Path K E))
-  (c' : (Path K E)) (s : (SmoothIn K E W T c c')) (G : (ConnectionMap K E))
-  (GG :
-     (Pi (x : (el (vecs E))) ->
-        (Pi (t : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (el (vecs E)))))))
-  (h : (IsConnectionMap K E W G)) (d : (IsSymbolDerivative K E W G GG)) (tf : (IsTorsionFree K E W G)) ;
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E))))
+  (T : (Sets (rel (ring K)))) (c : (Path K E)) (c' : (Path K E)) (G : (ConnectionMap K E))
+  (GG : (Pi (x : (el (vecs E))) -> (Pi (t : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (el (vecs E)))))))
+  (cu : IsCurveInChart K E W T c c' G GG) ;
 open normed_signs K ;
+let s := (fst (fst cu)) ;
 
 # Example 3.4.11
 Schema jacobi_constant_curvature (a b : Scalar) (inside : TimesInside K T a b) (vel : HasVelocityOn K E T c c')
@@ -979,33 +730,27 @@ Schema jacobi_constant_curvature (a b : Scalar) (inside : TimesInside K T a b) (
     (hf : (Forall (u : Scalar) -> HasSlopeAt K (fieldNormed K) f u (f' u)))
     (hg : (Forall (u : Scalar) -> HasSlopeAt K (fieldNormed K) f' u ((-(n * e)) * f u)))
     : IsJacobiField K E G GG c c' (fn (t : Scalar) => f t \Scaling_E X t) (fn (t : Scalar) => f' t \Scaling_E X t) a b :=
-  (jacobi_stretched K E hE complete W T c c' s G GG h d tf a b inside f f' (fn (t : Scalar) => -(n * e)) X
+  (jacobi_stretched K E hE complete W T c c' G GG cu a b inside f f' (fn (t : Scalar) => -(n * e)) X
     hf
     hg
     hX
     (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
-      (tidal_constant K E hE complete W T c c' s G GG h d tf g lc n cc u
+      (tidal_constant hE complete cu lc cc
         (((snd (snd s)) u) (((inside u) i) j))
-        (X u)
-        e
         (calc ((g (c u)) (c' u)) (c' u)
           = ((g (c t0)) (c' t0)) (c' t0)
-              by (parallel_form_same em K E hE complete W T c c' s G GG h d tf a b inside vel g lc c' c' par
+              by (parallel_form_same em hE complete cu inside vel lc par
                 par
-                t0
                 l
                 l'
-                u
                 i
                 j)
           = e                             by h1)
         (calc ((g (c u)) (X u)) (c' u)
           = ((g (c t0)) (X t0)) (c' t0)
-              by (parallel_form_same em K E hE complete W T c c' s G GG h d tf a b inside vel g lc X c' hX par
-                t0
+              by (parallel_form_same em hE complete cu inside vel lc hX par
                 l
                 l'
-                u
                 i
                 j)
           = 0                            by h2)))) ;
@@ -1022,14 +767,12 @@ Schema part_removed (E : NormedSpace K) (g : (Pi (x v w : Vec E) -> Scalar)) (W 
     (e : s = (-1) * (((g x) a) b * r)) : ((g x) (a +_E s \Scaling_E b)) b = 0 :=
   calc ((g x) (a +_E s \Scaling_E b)) b
     = gadd (vecs (fieldNormed K)) ((fn (u : Vec E) => ((g x) u) b) a) ((fn (u : Vec E) => ((g x) u) b) (s \Scaling_E b))
-        by ((fst ((fst (metric_rules K E W g m x i)) b)) a) (s \Scaling_E b)
+        by ((fst ((fst (metric_rules m i)) b)) a) (s \Scaling_E b)
     = ((g x) a) b + scaled (fieldNormed K) s ((fn (u : Vec E) => ((g x) u) b) b)
-        by (eq_map Scalar Scalar (z. ((g x) a) b + z)
-          ((fn (u : Vec E) => ((g x) u) b) (s \Scaling_E b))
-          (scaled (fieldNormed K) s ((fn (u : Vec E) => ((g x) u) b) b))
-          (((snd ((fst (metric_rules K E W g m x i)) b)) s) b))
+        by (eq_map (z. ((g x) a) b + z)
+          (((snd ((fst (metric_rules m i)) b)) s) b))
     = ((g x) a) b + (-1) * (((g x) a) b * r) * ((g x) b) b
-        by eq_map (el Group) Scalar (z. ((g x) a) b + z * ((g x) b) b) s ((-1) * (((g x) a) b * r)) e
+        by eq_map (z. ((g x) a) b + z * ((g x) b) b) e
         at ((g x) a) b + scaled (fieldNormed K) s ((fn (u : Vec E) => ((g x) u) b) b)
     = ((g x) a) b - ((g x) a) b * (r * ((g x) b) b)  by algebra
     = ((g x) a) b - ((g x) a) b * 1                                   by inv in el Group
@@ -1040,13 +783,12 @@ End ;
 Section (em : ExcludedMiddle) (K : OrderedField) ;
 open normed_signs K ;
 
-Schema interesting_part (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (W : Sets (Vec E))
-    (T : Sets Scalar) (c c' : Path K E) (s : SmoothIn K E W T c c') (G : ConnectionMap K E)
-    (GG : (Pi (x t u v : Vec E) -> Vec E)) (h : IsConnectionMap K E W G) (d : IsSymbolDerivative K E W G GG)
-    (tf : IsTorsionFree K E W G) (a b : Scalar) (inside : TimesInside K T a b) (vel : HasVelocityOn K E T c c')
-    (par : ParallelWithin K E G c c' c' a b) (g : (Pi (x v w : Vec E) -> Scalar)) (lc : LeviCivitaIn K E W g G)
-    (J P : Path K E) (y : IsJacobiField K E G GG c c' J P a b) (t0 : Scalar) (l : a <= t0) (l' : t0 <= b)
-    (r : Scalar) (inv : r * ((g (c t0)) (c' t0)) (c' t0) = 1)
+Schema interesting_part (E : NormedSpace K) (hE : FiniteLike K E) (complete : SupremumLaw K) (W : Sets (Vec E)) (T : Sets Scalar) (c c' : Path K E)
+    (G : ConnectionMap K E)
+    (GG : (Pi (x t u v : Vec E) -> Vec E)) (cu : IsCurveInChart K E W T c c' G GG) (a b : Scalar) (inside : TimesInside K T a b)
+    (vel : HasVelocityOn K E T c c') (par : ParallelWithin K E G c c' c' a b) (g : (Pi (x v w : Vec E) -> Scalar)) (lc : LeviCivitaIn K E W g G)
+    (J P : Path K E) (y : IsJacobiField K E G GG c c' J P a b) (t0 : Scalar) (l : a <= t0) (l' : t0 <= b) (r : Scalar)
+    (inv : r * ((g (c t0)) (c' t0)) (c' t0) = 1)
     : Both
       (IsJacobiField K E G GG c c'
          (fn (t : Scalar) =>
@@ -1069,45 +811,20 @@ Schema interesting_part (E : NormedSpace K) (hE : FiniteLike K E) (complete : Su
               ((-1) * (((g (c t0)) (J t0)) (c' t0) * r) - t0 * ((-1) * (((g (c t0)) (P t0)) (c' t0) * r)) + t *
                  ((-1) * (((g (c t0)) (P t0)) (c' t0) * r))) \Scaling_E c' t)
          (fn (t : Scalar) => P t +_E (-1) * (((g (c t0)) (P t0)) (c' t0) * r) \Scaling_E c' t) a b) =>
-      both
-        (IsJacobiField K E G GG c c'
-           (fn (t : Scalar) =>
-              J t +_E
-                ((-1) * (((g (c t0)) (J t0)) (c' t0) * r) - t0 * ((-1) * (((g (c t0)) (P t0)) (c' t0) * r)) + t *
-                   ((-1) * (((g (c t0)) (P t0)) (c' t0) * r))) \Scaling_E c' t)
-           (fn (t : Scalar) => P t +_E (-1) * (((g (c t0)) (P t0)) (c' t0) * r) \Scaling_E c' t) a b)
-        (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> Both
-           (((g (c u))
-               ((fn (t : Scalar) =>
-                   J t +_E
-                     ((-1) * (((g (c t0)) (J t0)) (c' t0) * r) - t0 * ((-1) * (((g (c t0)) (P t0)) (c' t0) * r)) + t *
-                        ((-1) * (((g (c t0)) (P t0)) (c' t0) * r))) \Scaling_E c' t) u)) (c' u) = 0)
-           (((g (c u)) ((fn (t : Scalar) => P t +_E (-1) * (((g (c t0)) (P t0)) (c' t0) * r) \Scaling_E c' t) u))
-              (c' u) = 0)) f
+      both f
         (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
-           jacobi_stays_orthogonal em K E hE complete W T c c' s G GG h d tf a b inside vel par g lc
-             (fn (t : Scalar) =>
-                J t +_E
-                  ((-1) * (((g (c t0)) (J t0)) (c' t0) * r) - t0 * ((-1) * (((g (c t0)) (P t0)) (c' t0) * r)) + t *
-                     ((-1) * (((g (c t0)) (P t0)) (c' t0) * r))) \Scaling_E c' t)
-             (fn (t : Scalar) => P t +_E (-1) * (((g (c t0)) (P t0)) (c' t0) * r) \Scaling_E c' t) f t0 l l'
-             (part_removed K E g W (fst lc) (c t0) (((snd (snd s)) t0) (((inside t0) l) l')) (J t0) (c' t0) r inv
-                ((-1) * (((g (c t0)) (J t0)) (c' t0) * r) - t0 * ((-1) * (((g (c t0)) (P t0)) (c' t0) * r)) + t0 *
-                   ((-1) * (((g (c t0)) (P t0)) (c' t0) * r)))
+           jacobi_stays_orthogonal em hE complete cu inside vel par lc f l l'
+             (part_removed (fst lc) (((snd (snd s)) t0) (((inside t0) l) l')) inv
                 (calc (-1) * (((g (c t0)) (J t0)) (c' t0) * r) + (-(t0 * ((-1) * (((g (c t0)) (P t0)) (c' t0) * r))))
                    + t0 * ((-1) * (((g (c t0)) (P t0)) (c' t0) * r))
                    = (-1) * (((g (c t0)) (J t0)) (c' t0) * r) by algebra))
-             (part_removed K E g W (fst lc) (c t0) (((snd (snd s)) t0) (((inside t0) l) l')) (P t0) (c' t0) r inv
-                ((-1) * (((g (c t0)) (P t0)) (c' t0) * r)) (refl ((-1) * (((g (c t0)) (P t0)) (c' t0) * r)))) u i j))
-    (jacobi_sum K E hE complete W T c c' s G GG h d tf a b inside J P
-      (fn (t : Scalar) =>
-        ((-1) * (((g (c t0)) (J t0)) (c' t0) * r) - t0 * ((-1) * (((g (c t0)) (P t0)) (c' t0) * r)) + t *
-           ((-1) * (((g (c t0)) (P t0)) (c' t0) * r))) \Scaling_E c' t)
-      (fn (t : Scalar) => (-1) * (((g (c t0)) (P t0)) (c' t0) * r) \Scaling_E c' t)
+             (part_removed (fst lc) (((snd (snd s)) t0) (((inside t0) l) l')) inv refl) i j))
+    (jacobi_sum hE complete cu inside
       y
-      (jacobi_tangential K E hE complete W T c c' s G GG h d tf a b inside
+      (jacobi_tangential hE complete cu inside
         ((-1) * (((g (c t0)) (J t0)) (c' t0) * r) - t0 * ((-1) * (((g (c t0)) (P t0)) (c' t0) * r)))
         ((-1) * (((g (c t0)) (P t0)) (c' t0) * r))
-        par))) ;
+        par)))
+  where s := (fst (fst cu)) ;
 
 End ;

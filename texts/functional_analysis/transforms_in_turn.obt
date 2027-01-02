@@ -1,0 +1,146 @@
+# texts/functional_analysis/transforms_in_turn.obt
+# The Fourier transform in several variables, taken in one variable after the other, on a space E of points with coordinates f 0, f 1, ...
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Definition 2.91, Theorem 2.92 and Theorem 3.46.
+#
+# The Schwartz space V on E has the directions a 0, a 1, ... and U is the Schwartz space on the line with the cosine transform C and the sine transform S.
+# How to read the names:
+#   AreCoordinates a f            f k (a j) = 0 for j ≠ k, and each f k reads off a coordinate (IsReadOff)
+#   IsCoordinateStep k W W'       W is the Fourier transform of x + i y in the coordinate f k, without a factor, and W' the same with e^(i s t)
+#   IsTransformInTurn n P Q       P is the transform in f 0, then f 1, ..., then f (n - 1), and Q takes the transforms with e^(i s t) in the opposite order
+# Proved:
+# - coordinate_step_exists: for each main direction k there are W and W';
+# - coordinate_step_laws: they are a wave step (IsWaveStep);
+# - transform_in_turn_exists, transform_in_turn_laws: P and Q exist, and they are a chain of n wave steps, so steps_in_turn.obt gives the inversion and the laws.
+# [WHY] The transform is an integral in one variable after the other. No integral over the whole space is needed, so no theorem of Fubini.
+use "transform_step.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) (a : (Pi (i : Nat) -> el (vecs E))) (f : (Pi (k : Nat) (t : el (vecs E)) -> rel (ring K))) ;
+open normed_signs K ;
+# Example: E = K^2, a 0 and a 1 the unit vectors and all other a k = 0, f 0 and f 1 the two coordinates and all other f k = 0.
+# Counterexample: E = K^2 and f 0 = f 1.
+abbrevFm AreCoordinates := (Both (Forall (k : Nat) -> IsReadOff K E Nat a (f k)) (Forall (j k : Nat) (o : Not (Id Nat j k)) -> f k (a j) = 0)) ;
+Section (V : AbelianGroup) (ev : (Pi (x : el V) -> WordValues K (el (vecs E)) Nat)) (U : AbelianGroup) (eU : (Pi (x : el U) -> Derivatives K))
+  (C S : (Pi (y : el U) -> el U)) ;
+let Couple := (Sigma (x : el V) * el V) ;
+let Self := (Pi (s : Couple) -> Couple) ;
+# Example: E = K^2 and k = 0: W (x, y) is the integral of e^(-i t1 r) (x + i y)(r, t2) over all r, as the pair of its real and its imaginary part.
+# Counterexample: the same W for k = 1.
+abbrevFm IsCoordinateStep (k : Nat) (W W' : Self) := (Both (IsMainDirection K E Nat a k (f k)) (Exists (R : (Pi (t : Vec E) (x : el V) -> el U)) *
+  Both (IsLineReading K E Nat a k (f k) V ev U eU R) (Exists (CC : (Pi (x : el V) -> el V)) * (Exists (SS : (Pi (x : el V) -> el V)) *
+    Both (Both (IsTransformIn K E Nat V ev (f k) U eU R C CC) (IsTransformIn K E Nat V ev (f k) U eU R S SS))
+      (Both (Id Self W (turnPair V CC SS)) (Id Self W' (turnBack V CC SS))))))) ;
+# Example: E = K^2 and n = 2: the Fourier transform of functions of two variables, without the factor 1 / (2 pi).
+# Counterexample: the same P with n = 1.
+abbrevFm IsTransformInTurn (n : Nat) (P Q : Self) := (IsInTurn Couple (fn (k : Nat) (W W' : Self) => IsCoordinateStep K E a f V ev U eU C S k W W') n P Q) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
+  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (E : NormedSpace K) (a : (Pi (i : Nat) -> el (vecs E))) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K (el (vecs E)) Nat))
+  (p : (Pi (n : Nat) -> SizeOn K V m)) (ss : IsSchwartzSpaceOn K E Nat a V m ev p) (d : (Pi (i : Nat) (x : el V) -> el V))
+    (dd : AreDerivativesBy K E Nat a V m ev d)
+  (U : AbelianGroup) (mU : (Pi (c : rel (ring K)) (x : el U) -> el U)) (vU : VectorSpaceLaws K U (c. x. mU c x)) (eU : (Pi (x : el U) -> Derivatives K))
+  (pU : (Pi (n : Nat) -> SizeOn K U mU)) (sU : IsSchwartzLine K U mU eU pU)
+  (f : (Pi (k : Nat) (t : el (vecs E)) -> rel (ring K))) (co : AreCoordinates K E a f)
+  (C S : (Pi (y : el U) -> el U)) (gC gS : (Pi (r : rel (ring K)) -> rel (ring K))) (tC : IsLineTransform K U mU eU gC C) (tS : IsLineTransform K U mU eU gS S)
+  (stC : IsSteadyMap K U mU pU C) (stS : IsSteadyMap K U mU pU S) (TU D : (Pi (y : el U) -> el U))
+    (mt : IsMultiplication K U mU eU pU (timeChain K (rzero (ring K))) TU)
+  (dU : IsDifferentiation K U mU eU D) (tp : IsTransformPair K U mU eU TU D C S) (T : (Pi (k : Nat) (x : el V) -> el V))
+  (pw : (Forall (k : Nat) -> IsProductWith K E Nat a V m ev (f k) (T k))) ;
+open normed_signs K ;
+open groups_signs ;
+let Couple := (Sigma (x : el V) * el V) ;
+let Self := (Pi (s : Couple) -> Couple) ;
+let G := (sumGroup V V) ;
+let mm := (coupleMultiple K V m) ;
+let q := (coupleSize K V m p) ;
+let Dd := (fn (j : Nat) => onBoth K V m (d j)) ;
+let Tt := (fn (j : Nat) => onBoth K V m (T j)) ;
+let Step k W W' := (IsCoordinateStep K E a f V ev U eU C S k W W') ;
+Schema one_coordinate (k : Nat) : IsOneVariable K E Nat a k (f k) := (fn (j : Nat) => or_elim (e. or_left (eq_map (z. a z) e)) (o. or_right (((snd co) j k) o))
+  (em (Id Nat j k))) ;
+Section (k : Nat) (md : IsMainDirection K E Nat a k (f k)) (R : (Pi (t : el (vecs E)) (x : el V) -> el U)) (lr : IsLineReading K E Nat a k (f k) V ev U eU R) ;
+Schema coordinate_step_from_maps (CC SS : (Pi (x : el V) -> el V)) (cc' : IsTransformIn K E Nat V ev (f k) U eU R C CC)
+  (ss' : IsTransformIn K E Nat V ev (f k) U eU R S SS) :
+  Step k (turnPair V CC SS) (turnBack V CC SS) :=
+  (both md (exists_intro R (both lr (exists_intro CC (exists_intro SS (both (both cc' ss') (both refl refl))))))) ;
+Schema coordinate_step_from_reading (uv : UniqueChoice (el V) (el V)) : (Exists (W : Self) * (Exists (W' : Self) * Step k W W')) :=
+  (exists_elim (CC. cc'. exists_elim (SS. ss'. exists_intro (turnPair V CC SS)
+    (exists_intro (turnBack V CC SS) (coordinate_step_from_maps em complete cc us vl ss dd vU sU co tC tS stC stS mt dU tp pw md lr cc' ss')))
+    (sine_transform_in em complete cc us vl ss dd vU sU ((fst co) k) md lr tC tS stC stS mt dU tp (pw k)
+      (one_coordinate em complete cc us vl ss dd vU sU co tC tS stC stS mt dU tp pw) uv))
+      (cosine_transform_in em complete cc us vl ss dd vU sU ((fst co) k) md lr tC tS stC stS mt dU tp (pw k)
+      (one_coordinate em complete cc us vl ss dd vU sU co tC tS stC stS mt dU tp pw) uv)) ;
+Section (c : rel (ring K)) (sq : (Forall (y : el U) -> C (C y) +_U S (S y) =_U mU c y)) (cm : (Forall (y : el U) -> C (S y) =_U S (C y)))
+  (CC SS : (Pi (x : el V) -> el V)) (cc' : IsTransformIn K E Nat V ev (f k) U eU R C CC) (ss' : IsTransformIn K E Nat V ev (f k) U eU R S SS) ;
+Schema directional_maps_steady : Both (IsSteadyMap K V m p CC) (IsSteadyMap K V m p SS) :=
+  (both (cosine_transform_steady em complete cc us vl ss dd vU sU ((fst co) k) md lr tC tS stC stS mt dU tp (pw k)
+    (one_coordinate em complete cc us vl ss dd vU sU co tC tS stC stS mt dU tp pw) cc')
+    (sine_transform_steady em complete cc us vl ss dd vU sU ((fst co) k) md lr tC tS stC stS mt dU tp (pw k)
+    (one_coordinate em complete cc us vl ss dd vU sU co tC tS stC stS mt dU tp pw) ss')) ;
+Schema directional_maps_linear : Both (IsLinearOn K V m CC) (IsLinearOn K V m SS) :=
+  (both (transform_in_linear em complete cc us vl ss dd vU sU ((fst co) k) md lr tC cc')
+    (transform_in_linear em complete cc us vl ss dd vU sU ((fst co) k) md lr tS ss')) ;
+Schema directional_maps_square : Both (Forall (x : el V) -> CC (CC x) +_V SS (SS x) =_V m c x) (Forall (x : el V) -> CC (SS x) =_V SS (CC x)) :=
+  (both (fn (x : el V) => directional_square em complete cc us vl ss dd vU sU ((fst co) k) md lr tC tS cc' ss' sq)
+    (fn (x : el V) => directional_commutes em complete cc us vl ss dd vU sU ((fst co) k) md lr tC tS cc' ss' cm)) ;
+Schema directional_maps_exchange : Both (Both (Forall (x : el V) -> d k (CC x) =_V -_V SS (T k x)) (Forall (x : el V) -> T k (CC x) =_V -_V SS (d k x)))
+  (Both (Forall (x : el V) -> d k (SS x) =_V CC (T k x)) (Forall (x : el V) -> T k (SS x) =_V CC (d k x))) :=
+  (both (both (fn (x : el V) => directional_cosine_derivative em complete cc us vl ss dd vU sU ((fst co) k) md lr tC tS cc' ss' mt dU tp (pw k))
+    (fn (x : el V) => directional_cosine_product em complete cc us vl ss dd vU sU ((fst co) k) md lr tC tS cc' ss' mt dU tp (pw k)))
+    (both (fn (x : el V) => directional_sine_derivative em complete cc us vl ss dd vU sU ((fst co) k) md lr tC tS cc' ss' mt dU tp (pw k))
+      (fn (x : el V) => directional_sine_product em complete cc us vl ss dd vU sU ((fst co) k) md lr tC tS cc' ss' mt dU tp (pw k)))) ;
+Schema directional_maps_others (j : Nat) (o : Not (Id Nat j k)) (x : el V) : Both (Both (d j (CC x) =_V CC (d j x)) (d j (SS x) =_V SS (d j x)))
+  (Both (T j (CC x) =_V CC (T j x)) (T j (SS x) =_V SS (T j x))) :=
+  (both (both (transform_in_derivative em complete cc us vl ss dd vU sU ((fst co) k) md lr tC cc' (((snd co) j k) o))
+    (transform_in_derivative em complete cc us vl ss dd vU sU ((fst co) k) md lr tS ss' (((snd co) j k) o)))
+    (both (transform_in_product em complete cc us vl ss dd vU sU ((fst co) k) md lr tC cc' ((fst co) j) (((snd co) k j) (fn (e : Id Nat k j) => o (eq_sym e)))
+      (pw j))
+      (transform_in_product em complete cc us vl ss dd vU sU ((fst co) k) md lr tS ss' ((fst co) j) (((snd co) k j) (fn (e : Id Nat k j) => o (eq_sym e)))
+        (pw j)))) ;
+Schema directional_maps_step : IsCosineSineStep K V m d T p c k CC SS :=
+  (both (both (directional_maps_linear em complete cc us vl ss dd vU sU co tC tS stC stS mt dU tp pw md lr sq cm cc' ss')
+    (directional_maps_steady em complete cc us vl ss dd vU sU co tC tS stC stS mt dU tp pw md lr sq cm cc' ss'))
+    (both (directional_maps_square em complete cc us vl ss dd vU sU co tC tS stC stS mt dU tp pw md lr sq cm cc' ss')
+    (both (directional_maps_exchange em complete cc us vl ss dd vU sU co tC tS stC stS mt dU tp pw md lr sq cm cc' ss')
+      (fn (j : Nat) (o : Not (Id Nat j k)) (x : el V) => directional_maps_others em complete cc us vl ss dd vU sU co tC tS stC stS mt dU tp pw md lr sq cm cc' ss' o)))) ;
+Schema opposite_size_below (n : Nat) (x : el V) : (p n) (-_V x) <= (p n) x :=
+  (opposite_size em complete cc us vl ss dd vU sU ((fst co) k) md lr tC tS stC stS mt dU tp (pw k)
+  (one_coordinate em complete cc us vl ss dd vU sU co tC tS stC stS mt dU tp pw)) ;
+Schema directional_wave_step : IsWaveStep K G mm q c (quarterTurn K V m) Dd Tt k (turnPair V CC SS) (turnBack V CC SS) :=
+  (transform_step vl (fn (n : Nat) (x : el V) => space_size_nonneg em vl ss) (fn (n : Nat) (x y : el V) => space_size_sum em vl ss)
+    (fn (n : Nat) (x : el V) => opposite_size_below em complete cc us vl ss dd vU sU co tC tS stC stS mt dU tp pw md lr sq cm cc' ss')
+    (pair_sizes_grow em vl ss dd) (fst (directional_maps_steady em complete cc us vl ss dd vU sU co tC tS stC stS mt dU tp pw md lr sq cm cc' ss'))
+      (snd (directional_maps_steady em complete cc us vl ss dd vU sU co tC tS stC stS mt dU tp pw md lr sq cm cc' ss'))
+      (fn (j : Nat) => both (fn (x y : el V) => space_derivative_sum em vl ss dd) (fn (c : Scalar) (x : el V) => space_derivative_multiple em vl ss dd))
+    (fn (j : Nat) => both (fn (x y : el V) => coordinate_product_sum em vl ss dd ((fst co) j) (pw j))
+      (fn (c : Scalar) (x : el V) => coordinate_product_multiple em vl ss dd ((fst co) j) (pw j)))
+      (directional_maps_step em complete cc us vl ss dd vU sU co tC tS stC stS mt dU tp pw md lr sq cm cc' ss')) ;
+End ;
+End ;
+Schema coordinate_step_exists (uv : UniqueChoice (el V) (el V)) (ur : UniqueChoice (Sigma (t : Vec E) * el V) (el U)) (k : Nat)
+  (md : IsMainDirection K E Nat a k (f k)) :
+  (Exists (W : Self) * (Exists (W' : Self) * Step k W W')) :=
+  (exists_elim (R. lr. coordinate_step_from_reading em complete cc us vl ss dd vU sU co tC tS stC stS mt dU tp pw md lr uv)
+    (line_reading_exists em vl ss dd vU sU ((fst co) k) md ur)) ;
+Schema transform_in_turn_exists (uv : UniqueChoice (el V) (el V)) (ur : UniqueChoice (Sigma (t : Vec E) * el V) (el U)) (n : Nat)
+  (mn : (Forall (k : Nat) (o : IsOneOfFirst n k) -> IsMainDirection K E Nat a k (f k))) :
+    (Exists (P : Self) * (Exists (Q : Self) * IsTransformInTurn K E a f V ev U eU C S n P Q)) :=
+  ((in_turn_exists (fn (k : Nat) (W W' : Self) => Step k W W') n) (fn (k : Nat)
+    (o : IsOneOfFirst n k) => coordinate_step_exists em complete cc us vl ss dd vU sU co tC tS stC stS mt dU tp pw uv ur ((mn k) o))) ;
+Section (c : rel (ring K)) (sq : (Forall (y : el U) -> C (C y) +_U S (S y) =_U mU c y)) (cm : (Forall (y : el U) -> C (S y) =_U S (C y))) ;
+let Wave k W W' := (IsWaveStep K G mm q c (quarterTurn K V m) Dd Tt k W W') ;
+Schema wave_step_same (k : Nat) (W W' A B : Self) (e : Id Self W A) (e' : Id Self W' B) (h : Wave k A B) : Wave k W W' :=
+  (transport (z. Wave k W z) (eq_sym e') (transport (z. Wave k z B) (eq_sym e) h)) ;
+Schema coordinate_step_laws (k : Nat) (W W' : Self) (h : Step k W W') : Wave k W W' :=
+  (exists_elim (R. a'. exists_elim (CC. b'. exists_elim (SS. g. wave_step_same em complete cc us vl ss dd vU sU co tC tS stC stS mt dU tp pw sq cm
+    (fst (snd g)) (snd (snd g))
+    (directional_wave_step em complete cc us vl ss dd vU sU co tC tS stC stS mt dU tp pw (fst h) (fst a') sq cm (fst (fst g)) (snd (fst g)))) b') (snd a'))
+      (snd h)) ;
+Schema transform_in_turn_laws (n : Nat) (P Q : Self) (h : IsTransformInTurn K E a f V ev U eU C S n P Q) :
+  IsInTurn (el G) (fn (k : Nat) (W W' : (Pi (s : el G) -> el G)) => IsWaveStep K G mm q c (quarterTurn K V m) Dd Tt k W W') n P Q :=
+  (waves_in_turn K G mm q (couple_vector_laws vl) c (quarterTurn K V m) Dd Tt (fn (k : Nat) (W W' : Self) => Step k W W')
+    (fn (k : Nat) (W W' : Self) (s : Step k W W') => coordinate_step_laws em complete cc us vl ss dd vU sU co tC tS stC stS mt dU tp pw sq cm s) n P Q h) ;
+End ;
+End ;

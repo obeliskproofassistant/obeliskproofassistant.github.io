@@ -1,0 +1,189 @@
+# texts/functional_analysis/complex_power_rows.obt
+# The inequality of Hoelder for complex functions, and its converse, for each exponent P > 1 and 1/P + 1/Q = 1. Complex functions are pairs of real ones; the size of (y, z) is sqrt(y^2 + z^2).
+#
+#   complexSize y z            the size of y + i z
+#   pair_row_bounded        if Re(the integral of (r + i s)(f + i g)) <= C |f + i g| for countably many f + i g, dense in L^P, then the integral of |r + i s|^Q is at most C^Q
+#   pair_row_value          if the integral of |r + i s|^Q is at most C^Q, then |the integral of (r + i s)(f + i g)| <= C |f + i g|
+#
+# The norm of f + i g is that of the real function |f + i g|, so L^P of real functions is enough.
+# Idea of the first: take f + i g = (r - i s) / |r + i s| times |r + i s|^(Q - 1). The quotient is measurable (../integration/measurable_quotients.obt).
+# Idea of the second: |z|^2 = Re(conj(z) z), and Re(w (r + i s)(f + i g)) <= |w| |r + i s| |f + i g|.
+use "power_kernel_converse.obt" ;
+use "complex_operator_kernel.obt" ;
+use "../integration/measurable_quotients.obt" ;
+
+Section (K : OrderedField) (pw : (Pi (x a : rel (ring K)) -> rel (ring K))) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: y = 3 and z = 4: 5.
+abbrevTerm complexSize (y z : Scalar) : Scalar := (pw (y * y + z * z) half) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema squares_sum_nonneg (y z : Scalar) : 0 <= y * y + z * z := (fadd_nonneg (fsquare_nonneg y) (fsquare_nonneg z)) ;
+Schema second_square_part (y z : Scalar) : z * z <= y * y + z * z := (fle_trans (fle_add_nonneg (z * z) (fsquare_nonneg y)) (fle_of_eq (calc z * z + y * y = y * y + z * z by algebra))) ;
+Schema below_root (x s : Scalar) (s0 : 0 <= s) (h : x * x <= s * s) : x <= s := (fle_trans fle_abs (fabs_le_of_square s0 h)) ;
+Schema unit_times_inverse (h : Scalar) (n : Not (h = 0)) : h * inv h = 1 := (finv_right n) ;
+# the product of h and its inverse, also for h = 0
+Schema unit_absorbs (em : ExcludedMiddle) (h : Scalar) : h * (h * inv h) = h :=
+  (or_elim (e. transport (z. z * (z * inv z) = z) (eq_sym e) (calc 0 * (0 * inv 0) = 0 by algebra)) (n. eq_trans (eq_map (z. h * z) (finv_right n)) (calc h * 1 = h by algebra)) (em (h = 0))) ;
+Schema unit_square_small (em : ExcludedMiddle) (h : Scalar) : (h * inv h) * (h * inv h) <= 1 :=
+  (or_elim (e. transport (z. (z * inv z) * (z * inv z) <= 1) (eq_sym e) (fle_trans (fle_of_eq (calc (0 * inv 0) * (0 * inv 0) = 0 by algebra)) (fst (fzero_lt_one K)))) (n. transport (z. z * z <= 1) (eq_sym (finv_right n)) (fle_of_eq (calc 1 * 1 = 1 by algebra))) (em (h = 0))) ;
+Schema direction_squares (r s t l : Scalar) : ((r * t) * l) * ((r * t) * l) + ((((-1) * s) * t) * l) * ((((-1) * s) * t) * l) = (r * r + s * s) * ((t * l) * (t * l)) := (calc ((r * t) * l) * ((r * t) * l) + ((((-1) * s) * t) * l) * ((((-1) * s) * t) * l) = (r * r + s * s) * ((t * l) * (t * l)) by algebra) ;
+Schema direction_products (r s t l : Scalar) : r * ((r * t) * l) - s * ((((-1) * s) * t) * l) = (r * r + s * s) * (t * l) := (calc r * ((r * t) * l) - s * ((((-1) * s) * t) * l) = (r * r + s * s) * (t * l) by algebra) ;
+Schema factors_joined (h t l : Scalar) : (h * h) * ((t * l) * (t * l)) = ((h * t) * (h * t)) * (l * l) := (calc (h * h) * ((t * l) * (t * l)) = ((h * t) * (h * t)) * (l * l) by algebra) ;
+Schema factor_joined (h t l : Scalar) : (h * h) * (t * l) = (h * (h * t)) * l := (calc (h * h) * (t * l) = (h * (h * t)) * l by algebra) ;
+Schema turned_gaps (y u z v : Scalar) : |y - u| + |z - v| = |u + (-1) * y| + |v + (-1) * z| :=
+  (eq_trans (eq_map (t. t + |z - v|) (eq_trans (norm_sub_flip K (fieldNormed K) y u) (eq_map (t. |t|) (calc u - y = u + (-1) * y by algebra)))) (eq_map (t. |u + (-1) * y| + t) (eq_trans (norm_sub_flip K (fieldNormed K) z v) (eq_map (t. |t|) (calc v - z = v + (-1) * z by algebra))))) ;
+Schema pair_near_values (p q a c N n C e : Scalar) (C0 : 0 <= C) (h : |p - a| <= C * e) (k : |q - c| <= C * e) (l : a - c <= C * n) (o : n <= N + (e + e)) : p - q <= C * N + e * ((C + C) + (C + C)) :=
+  (calc p - q = (p - a) + ((a - c) + (-(q - c))) by algebra <= C * e + (C * n + C * e) by fle_add_both (fle_trans fle_abs h) (fle_add_both l (fle_trans (fle_abs (-(q - c))) (fle_trans (fle_of_eq fabs_neg) k)))
+    <= C * e + (C * (N + (e + e)) + C * e) by fle_add_both fle_refl (fle_add_both (fmul_le C0 o) fle_refl) = C * N + e * ((C + C) + (C + C)) by algebra) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (Pi (t : rel (ring K)) -> rel (ring K))) (ex : IsRealExponential K X)
+  (pw : (Pi (x a : rel (ring K)) -> rel (ring K))) (p : IsPowerFunction K X pw) (a b : rel (ring K)) (a0 : flt K (rzero (ring K)) a) (b0 : flt K (rzero (ring K)) b) (e1 : Id (rel (ring K)) (radd (ring K) a b) (rone (ring K)))
+  (P Q : rel (ring K)) (P0 : flt K (rzero (ring K)) P) (Q0 : flt K (rzero (ring K)) Q) (pa : Id (rel (ring K)) (rmul (ring K) P a) (rone (ring K))) (qb : Id (rel (ring K)) (rmul (ring K) Q b) (rone (ring K))) ;
+open normed_signs K ;
+let size y z := (complexSize K pw y z) ;
+Schema pair_size_nonneg (y z : Scalar) : 0 <= size y z := (real_power_nonneg em ex p squares_sum_nonneg fhalf_pos) ;
+Schema pair_size_square (y z : Scalar) : size y z * size y z = y * y + z * z :=
+  (eq_trans (eq_sym (power_sum em ex p squares_sum_nonneg fhalf_pos fhalf_pos)) (eq_trans (eq_map (t. pw (y * y + z * z) t) (eq_trans (calc half + half = half * 1 + half * 1 by algebra) (fhalf_sum K 1))) (power_one em ex p (squares_sum_nonneg y z)))) ;
+Schema complex_size_below (y z c : Scalar) (c0 : 0 <= c) (h : y * y + z * z <= c * c) : size y z <= c := (below_root c0 (fle_trans (fle_of_eq (pair_size_square em complete ex p a0 b0 e1 P0 Q0 pa qb)) h)) ;
+Schema first_below_size (y z : Scalar) : |y| <= size y z := (fabs_le_of_square (pair_size_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb) (fle_trans (fle_add_nonneg (y * y) (fsquare_nonneg z)) (fle_of_eq (eq_sym (pair_size_square em complete ex p a0 b0 e1 P0 Q0 pa qb))))) ;
+Schema second_below_size (y z : Scalar) : |z| <= size y z := (fabs_le_of_square (pair_size_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb) (fle_trans second_square_part (fle_of_eq (eq_sym (pair_size_square em complete ex p a0 b0 e1 P0 Q0 pa qb y z))))) ;
+Schema pair_size_below_sum (y z : Scalar) : size y z <= |y| + |z| :=
+  (complex_size_below em complete ex p a0 b0 e1 P0 Q0 pa qb (fadd_nonneg fabs_nonneg fabs_nonneg) (fle_trans (fle_of_eq (eq_trans (eq_map (t. t + z * z) (eq_sym (fabs_square y))) (eq_map (t. |y| * |y| + t) (eq_sym (fabs_square z)))))
+    (fle_trans (fle_add_nonneg (|y| * |y| + |z| * |z|) (fmul_nonneg (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K))) (fmul_nonneg fabs_nonneg fabs_nonneg))) (fle_of_eq (calc (|y| * |y| + |z| * |z|) + (1 + 1) * (|y| * |z|) = (|y| + |z|) * (|y| + |z|) by algebra))))) ;
+# the inequality of Cauchy and Schwarz for two pairs
+Schema pair_product_below (y z u v : Scalar) : y * u + z * v <= size y z * size u v :=
+  (below_root (fmul_nonneg (pair_size_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb) (pair_size_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb)) (fle_trans mixed_square (fle_of_eq (eq_sym
+    (eq_trans (calc (size y z * size u v) * (size y z * size u v) = (size y z * size y z) * (size u v * size u v) by algebra) (eq_trans (eq_map (t. t * (size u v * size u v)) (pair_size_square em complete ex p a0 b0 e1 P0 Q0 pa qb y z)) (eq_map (t. (y * y + z * z) * t) (pair_size_square em complete ex p a0 b0 e1 P0 Q0 pa qb u v)))))))) ;
+Schema pair_size_triangle (y z u v : Scalar) : size y z <= size u v + size (y - u) (z - v) :=
+  (number_below_by_square (pair_size_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb) (fadd_nonneg (pair_size_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb) (pair_size_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb))
+    (fle_trans (fle_of_eq (eq_trans (pair_size_square em complete ex p a0 b0 e1 P0 Q0 pa qb) (calc y * y + z * z = (y * u + z * v) + (y * (y - u) + z * (z - v)) by algebra)))
+      (fle_trans (fle_add_both (pair_product_below em complete ex p a0 b0 e1 P0 Q0 pa qb y z u v) (pair_product_below em complete ex p a0 b0 e1 P0 Q0 pa qb y z (y - u) (z - v))) (fle_of_eq (calc size y z * size u v + size y z * size (y - u) (z - v) = (size u v + size (y - u) (z - v)) * size y z by algebra))))) ;
+Schema pair_size_gap (y z u v : Scalar) : size y z <= size u v + (|y - u| + |z - v|) := (fle_trans (pair_size_triangle em complete ex p a0 b0 e1 P0 Q0 pa qb y z u v) (fle_add_both fle_refl (pair_size_below_sum em complete ex p a0 b0 e1 P0 Q0 pa qb))) ;
+# w, r + i s and f + i g, with w = i - i n: a rotation keeps the size
+Schema rotated_pair_square (i n f g : Scalar) : (i * f + n * g) * (i * f + n * g) + (n * f - i * g) * (n * f - i * g) = (size i n * size f g) * (size i n * size f g) :=
+  (eq_trans (calc (i * f + n * g) * (i * f + n * g) + (n * f - i * g) * (n * f - i * g) = (i * i + n * n) * (f * f + g * g) by algebra) (eq_sym (eq_trans (calc (size i n * size f g) * (size i n * size f g) = (size i n * size i n) * (size f g * size f g) by algebra)
+    (eq_trans (eq_map (t. t * (size f g * size f g)) (pair_size_square em complete ex p a0 b0 e1 P0 Q0 pa qb i n)) (eq_map (t. (i * i + n * n) * t) (pair_size_square em complete ex p a0 b0 e1 P0 Q0 pa qb f g)))))) ;
+Schema rotated_pair_size (i n f g : Scalar) : size (i * f + n * g) (n * f - i * g) = size i n * size f g :=
+  (fle_antisym
+    (complex_size_below em complete ex p a0 b0 e1 P0 Q0 pa qb (fmul_nonneg (pair_size_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb) (pair_size_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb)) (fle_of_eq (rotated_pair_square em complete ex p a0 b0 e1 P0 Q0 pa qb)))
+    (below_root (pair_size_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb) (fle_of_eq (eq_trans (eq_sym (rotated_pair_square em complete ex p a0 b0 e1 P0 Q0 pa qb)) (eq_sym (pair_size_square em complete ex p a0 b0 e1 P0 Q0 pa qb (i * f + n * g) (n * f - i * g))))))) ;
+Schema rotated_product_below (i n r s f g : Scalar) : i * (r * f - s * g) + n * (s * f + r * g) <= size i n * (size r s * size f g) :=
+  (fle_trans (fle_of_eq (calc i * (r * f - s * g) + n * (s * f + r * g) = r * (i * f + n * g) + s * (n * f - i * g) by algebra)) (fle_trans (pair_product_below em complete ex p a0 b0 e1 P0 Q0 pa qb r s (i * f + n * g) (n * f - i * g))
+    (fle_of_eq (eq_trans (eq_map (t. size r s * t) (rotated_pair_size em complete ex p a0 b0 e1 P0 Q0 pa qb i n f g)) (calc size r s * (size i n * size f g) = size i n * (size r s * size f g) by algebra))))) ;
+
+Section (Y : Large) (L : (Pi (f : NumFun K Y) -> prop)) (I : (Pi (f : NumFun K Y) -> (rel (ring K)))) (w : IsSimpleIntegral K Y L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K Y)) (pr : SimpleProducts K Y L) (all : (Forall (A : Large) -> UniqueChoice A (rel (ring K)))) (co : (Forall (c : rel (ring K)) -> IsMeasurable K Y L I (fn (x : Y) => c))) ;
+let In f := (HasPower K pw Y L I P f) ;
+let Is f J := (IntegralIs K Y L I f J) ;
+let Meas f := (IsMeasurable K Y L I f) ;
+let sizes f g := (fn (x : Y) => complexSize K pw (f x) (g x)) ;
+Schema pair_size_measurable (f g : NumFun K Y) (mf : Meas f) (mg : Meas g) : Meas (sizes f g) :=
+  (power_measurable em complete ex p w cc (all Nat) (all Y) pr co (fn (x : Y) => squares_sum_nonneg) (measurable_sum em complete w cc (all Nat) (all Y) (measurable_product em complete w cc (all Nat) (all Y) pr mf mf) (measurable_product em complete w cc (all Nat) (all Y) pr mg mg)) (fhalf_pos K)) ;
+Schema smaller_has_power (f h : NumFun K Y) (mf : Meas f) (i : In h) (l : (Forall (x : Y) -> |f x| <= |h x|)) : In f :=
+  (both mf (measurable_is_integrable em complete w (null_empty w) (size_power_measurable em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co mf P0) (snd i)
+    (fn (x : Y) (t : Not False) => fle_trans (fle_of_eq (fabs_of_nonneg (real_power_nonneg em ex p fabs_nonneg P0))) (power_increases em ex p fabs_nonneg (l x) P0)))) ;
+Schema size_has_power (f : NumFun K Y) (i : In f) : In (fn (x : Y) => |f x|) := (smaller_has_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (measurable_abs em complete w cc (all Nat) (all Y) (fst i)) i (fn (x : Y) => fle_of_eq (fabs_of_nonneg fabs_nonneg))) ;
+Schema pair_size_power (f g : NumFun K Y) (i : In f) (j : In g) : In (sizes f g) :=
+  (smaller_has_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (pair_size_measurable em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (fst i) (fst j))
+    (has_power_sum em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (size_has_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co i) (size_has_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co j))
+    (fn (x : Y) => fle_trans (fle_of_eq (fabs_of_nonneg (pair_size_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb (f x) (g x)))) (fle_trans (pair_size_below_sum em complete ex p a0 b0 e1 P0 Q0 pa qb (f x) (g x)) fle_abs))) ;
+
+# ---- norms of sizes ----
+Section (M : NormedSpace K) (R : (Pi (f : NumFun K Y) (x : el (vecs M)) -> prop)) (m : IsPowerSpace K pw Y L I P M R) (V : (Pi (f : NumFun K Y) -> el (vecs M))) (hV : (Forall (f : NumFun K Y) (i : HasPower K pw Y L I P f) -> R f (V f))) ;
+Schema row_has_power (C : Scalar) (r : NumFun K Y) (bp : IsPowerBoundedRow K pw Y L I Q C r) : HasPower K pw Y L I Q r := (both (fst bp) (exists_elim (G. g. exists_intro G (fst g)) (snd bp))) ;
+Schema gap_has_power (f h : NumFun K Y) (i : In f) (j : In h) : In (fn (x : Y) => |f x + (-1) * h x|) := (size_has_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (has_power_sum em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co i (has_power_multiple em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (-1) j))) ;
+Schema vector_below (f h : NumFun K Y) (u v : Vec M) (hf : R f u) (hh : R h v) (l : (Forall (x : Y) -> |f x| <= |h x|)) : |u|_M <= |v|_M :=
+  (below_from_power em complete ex p a0 b0 e1 P0 Q0 pa qb (norm_nonneg u) (norm_nonneg v) (integral_is_monotone em complete w (snd ((snd (snd m)) f u hf)) (snd ((snd (snd m)) h v hh)) (fn (x : Y) => power_increases em ex p fabs_nonneg (l x) P0))) ;
+Schema gap_vector_size (f h : NumFun K Y) (i : In f) (j : In h) : |V (fn (x : Y) => |f x + (-1) * h x|)|_M <= |V f -_M V h|_M :=
+  (vector_below em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV (hV (fn (x : Y) => |f x + (-1) * h x|) (gap_has_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV i j)) (fst (power_space_difference em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m (hV f i) (hV h j))) (fn (x : Y) => fle_of_eq (fabs_of_nonneg fabs_nonneg))) ;
+Schema pair_vector_gap (f g h k : NumFun K Y) (i : In f) (j : In g) (i' : In h) (j' : In k) : |V (sizes h k)|_M <= |V (sizes f g)|_M + (|V f -_M V h|_M + |V g -_M V k|_M) :=
+  (fle_trans (vector_below em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV
+      (hV (sizes h k) (pair_size_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co i' j'))
+      ((fst (fst (snd m))) (sizes f g) (fn (x : Y) => |f x + (-1) * h x| + |g x + (-1) * k x|) (V (sizes f g)) (V (fn (x : Y) => |f x + (-1) * h x|) +_M V (fn (x : Y) => |g x + (-1) * k x|)) (hV (sizes f g) (pair_size_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co i j))
+        ((fst (fst (snd m))) (fn (x : Y) => |f x + (-1) * h x|) (fn (x : Y) => |g x + (-1) * k x|) (V (fn (x : Y) => |f x + (-1) * h x|)) (V (fn (x : Y) => |g x + (-1) * k x|)) (hV (fn (x : Y) => |f x + (-1) * h x|) (gap_has_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV i i')) (hV (fn (x : Y) => |g x + (-1) * k x|) (gap_has_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV j j'))))
+      (fn (x : Y) => fle_trans (fle_of_eq (fabs_of_nonneg (pair_size_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb (h x) (k x)))) (fle_trans (pair_size_gap em complete ex p a0 b0 e1 P0 Q0 pa qb (h x) (k x) (f x) (g x)) (fle_trans (fle_of_eq (eq_map (z. sizes f g x + z) (turned_gaps (h x) (f x) (k x) (g x)))) fle_abs))))
+    (fle_trans (norm_triangle (V (sizes f g)) (V (fn (x : Y) => |f x + (-1) * h x|) +_M V (fn (x : Y) => |g x + (-1) * k x|))) (fle_add_both fle_refl (fle_trans (norm_triangle (V (fn (x : Y) => |f x + (-1) * h x|)) (V (fn (x : Y) => |g x + (-1) * k x|))) (fle_add_both (gap_vector_size em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV i i') (gap_vector_size em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV j j')))))) ;
+# ---- the converse of the inequality of Hoelder ----
+Section (C : rel (ring K)) (C0 : 0 <= C) (r s : NumFun K Y) (br : IsPowerBoundedRow K pw Y L I Q C r) (bs : IsPowerBoundedRow K pw Y L I Q C s) ;
+# Re(the integral of (r + i s)(f + i g)) <= C |f + i g|
+# Example: r = s = 0. Counterexample: C = 0, and r and f not 0 at the same points, with g = 0.
+abbrevFm IsPairBounded (f g : NumFun K Y) := (Forall (t q : Scalar) (i : Is (fn (x : Y) => r x * f x) t) (j : Is (fn (x : Y) => s x * g x) q) -> t - q <= C * |V (sizes f g)|_M) ;
+Schema bounded_from_list (u : (Pi (j : Nat) -> NumFun K Y)) (iu : (Forall (j : Nat) -> In (u j))) (dn : IsPowerDenseList em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co M R m V hV u) (av cv : (Pi (j : Nat) -> Scalar)) (ta : (Forall (j : Nat) -> Is (fn (x : Y) => r x * (u j) x) (av j))) (tc : (Forall (j : Nat) -> Is (fn (x : Y) => s x * (u j) x) (cv j)))
+    (h : (Forall (i j : Nat) -> av j - cv i <= C * |V (sizes (u j) (u i))|_M)) (f g : NumFun K Y) (i : In f) (j : In g) : IsPairBounded em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co M R m V hV C C0 r s br bs f g :=
+  (fn (t q : Scalar) (jt : Is (fn (x : Y) => r x * f x) t) (jq : Is (fn (x : Y) => s x * g x) q) => below_by_small (fadd_nonneg (fadd_nonneg C0 C0) (fadd_nonneg C0 C0)) (fn (e : Scalar) (e0 : 0 < e) =>
+    exists_elim (n. o. exists_elim (k. l. pair_near_values C0
+        (fle_trans (bounded_row_gap em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 br (hV f i) (hV (u n) (iu n)) jt (ta n)) (fmul_le C0 o))
+        (fle_trans (bounded_row_gap em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 bs (hV g j) (hV (u k) (iu k)) jq (tc k)) (fmul_le C0 l))
+        (h k n) (fle_trans (pair_vector_gap em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV i j (iu n) (iu k)) (fle_add_both fle_refl (fle_add_both o l))))
+      (dn (V g) e e0)) (dn (V f) e e0))) ;
+Section (G : rel (ring K)) (jG : Is (fn (x : Y) => pw (|complexSize K pw (r x) (s x)|) Q) G) ;
+let sz := (fn (x : Y) => complexSize K pw (r x) (s x)) ;
+# |r + i s|^(Q - 1)
+# Example: r = s = 0: the function 0.
+abbrevTerm sizePeak (x : Y) : Scalar := (pw (pw (|sz x|) Q) a) ;
+let low := (fn (x : Y) => sizePeak em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co M R m V hV C C0 r s br bs G jG x) ;
+# (conjugate of r + i s) / |r + i s| times sizePeak
+let real := (fn (x : Y) => (r x * inv (sz x)) * low x) ;
+let imag := (fn (x : Y) => (((-1) * s x) * inv (sz x)) * low x) ;
+Schema lowered_nonneg (x : Y) : 0 <= low x := (real_power_nonneg em ex p (real_power_nonneg em ex p fabs_nonneg Q0) a0) ;
+Schema size_zero_first (x : Y) (e : sz x = 0) : r x = 0 := (fabs_definite (fle_antisym (fle_trans (first_below_size em complete ex p a0 b0 e1 P0 Q0 pa qb) (fle_of_eq e)) fabs_nonneg)) ;
+Schema size_zero_second (x : Y) (e : sz x = 0) : (-1) * s x = 0 := (eq_trans (eq_map (z. (-1) * z) (fabs_definite (fle_antisym (fle_trans (second_below_size em complete ex p a0 b0 e1 P0 Q0 pa qb) (fle_of_eq e)) (fabs_nonneg (s x))))) (calc (-1) * 0 = 0 by algebra)) ;
+Schema lowered_measurable : Meas low := (power_measurable em complete ex p w cc (all Nat) (all Y) pr co (fn (x : Y) => real_power_nonneg em ex p fabs_nonneg Q0) (size_power_measurable em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (pair_size_measurable em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (fst br) (fst bs)) Q0) a0) ;
+Schema lowered_power (x : Y) : pw (|low x|) P = pw (|sz x|) Q := (eq_trans (eq_map (z. pw z P) (fabs_of_nonneg (lowered_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 br bs jG x))) (root_then_power em complete ex p a0 b0 e1 P0 Q0 pa qb (real_power_nonneg em ex p fabs_nonneg Q0) a0 P0 pa)) ;
+Schema lowered_total : Is (fn (x : Y) => pw (|low x|) P) G := (integral_is_same em complete w jG (fn (x : Y) => eq_sym (lowered_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 br bs jG x))) ;
+Schema lowered_has_power : In low := (both lowered_measurable (exists_intro G lowered_total)) ;
+Schema real_measurable : Meas real := (measurable_product em complete w cc (all Nat) (all Y) pr (quotient_measurable em complete w cc (all Nat) (all Y) pr co (fst br) (pair_size_measurable em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (fst br) (fst bs)) (fn (x : Y) => pair_size_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb) (fn (x : Y) (e : sz x = 0) => size_zero_first em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 br bs jG e)) (lowered_measurable em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 br bs jG)) ;
+Schema imag_measurable : Meas imag := (measurable_product em complete w cc (all Nat) (all Y) pr (quotient_measurable em complete w cc (all Nat) (all Y) pr co (measurable_multiple em complete w cc (all Nat) (all Y) (-1) (fst bs)) (pair_size_measurable em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (fst br) (fst bs)) (fn (x : Y) => pair_size_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb) (fn (x : Y) (e : sz x = 0) => size_zero_second em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 br bs jG e)) (lowered_measurable em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 br bs jG)) ;
+Schema direction_size (x : Y) : complexSize K pw (real x) (imag x) <= low x :=
+  (complex_size_below em complete ex p a0 b0 e1 P0 Q0 pa qb lowered_nonneg (fle_trans (fle_of_eq (eq_trans direction_squares
+      (eq_trans (eq_map (z. z * ((inv (sz x) * low x) * (inv (sz x) * low x))) (eq_sym (pair_size_square em complete ex p a0 b0 e1 P0 Q0 pa qb (r x) (s x)))) (factors_joined (sz x) (inv (sz x)) (low x)))))
+    (fle_trans (fmul_le_right (fsquare_nonneg (low x)) (unit_square_small em (sz x))) (fle_of_eq (calc 1 * (low x * low x) = low x * low x by algebra))))) ;
+Schema lowered_size (x : Y) (t : Scalar) (l : t <= low x) : t <= |low x| := (fle_trans l fle_abs) ;
+Schema real_has_power : In real := (smaller_has_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co real_measurable lowered_has_power (fn (x : Y) => lowered_size (fle_trans (first_below_size em complete ex p a0 b0 e1 P0 Q0 pa qb (real x) (imag x)) (direction_size em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 br bs jG x)))) ;
+Schema imag_has_power : In imag := (smaller_has_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co imag_measurable lowered_has_power (fn (x : Y) => lowered_size (fle_trans (second_below_size em complete ex p a0 b0 e1 P0 Q0 pa qb (real x) (imag x)) (direction_size em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 br bs jG x)))) ;
+Schema lowered_vector_size : |V low|_M <= pw G a :=
+  (fle_of_eq (eq_trans (eq_sym (root_then_power em complete ex p a0 b0 e1 P0 Q0 pa qb (norm_nonneg (V low)) P0 a0 (eq_trans (calc a * P = P * a by algebra) pa))) (eq_map (z. pw z a) (integral_determined em complete w (snd ((snd (snd m)) low (V low) (hV low lowered_has_power))) (lowered_total em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 br bs jG))))) ;
+Schema direction_vector_size : |V (sizes real imag)|_M <= pw G a :=
+  (fle_trans (vector_below em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV (hV (sizes real imag) (pair_size_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co real_has_power imag_has_power)) (hV low lowered_has_power)
+    (fn (x : Y) => lowered_size (fle_trans (fle_of_eq (fabs_of_nonneg (pair_size_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb))) (direction_size em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 br bs jG x)))) lowered_vector_size) ;
+Schema lowered_product (x : Y) : sz x * low x = pw (|sz x|) Q :=
+  (eq_trans (eq_map (z. z * low x) (eq_sym (eq_trans (second_power_undone em complete ex p a0 b0 e1 P0 Q0 pa qb (fabs_nonneg (sz x))) (fabs_of_nonneg (pair_size_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb (r x) (s x)))))) (two_roots_joined em complete ex p a0 b0 e1 P0 Q0 pa qb (real_power_nonneg em ex p fabs_nonneg Q0))) ;
+Schema direction_product (x : Y) : r x * real x - s x * imag x = pw (|sz x|) Q :=
+  (eq_trans direction_products (eq_trans (eq_map (z. z * (inv (sz x) * low x)) (eq_sym (pair_size_square em complete ex p a0 b0 e1 P0 Q0 pa qb (r x) (s x))))
+    (eq_trans (factor_joined (sz x) (inv (sz x)) (low x)) (eq_trans (eq_map (z. z * low x) (unit_absorbs em (sz x))) (lowered_product em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 br bs jG x))))) ;
+Schema pair_total_below_power (h : IsPairBounded em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co M R m V hV C C0 r s br bs real imag) : G <= pw C Q :=
+  (value_from_root em complete ex p a0 b0 e1 P0 Q0 pa qb (integral_is_nonneg em complete w jG (fn (x : Y) => real_power_nonneg em ex p fabs_nonneg Q0)) C0
+    (exists_elim (t. jt. exists_elim (q. jq. fle_trans (fle_of_eq (integral_determined em complete w jG (integral_is_same em complete w (integral_is_difference em complete w jt jq) (fn (x : Y) => direction_product em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 br bs jG x)))) (fle_trans (h t q jt jq) (fmul_le C0 (direction_vector_size em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 br bs jG))))
+      (bounded_row_integrable em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 bs (hV imag imag_has_power))) (bounded_row_integrable em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 br (hV real real_has_power)))) ;
+End ;
+Schema pair_row_bounded (h : (Forall (f g : NumFun K Y) (i : In f) (j : In g) -> IsPairBounded em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co M R m V hV C C0 r s br bs f g)) : IsPowerBoundedRow K pw Y L I Q C (sizes r s) :=
+  (both (pair_size_measurable em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (fst br) (fst bs)) (exists_elim (G. jG. exists_intro G (both jG (pair_total_below_power em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co M R m V hV C C0 r s br bs G jG (h (fn (x : Y) => (r x * inv (complexSize K pw (r x) (s x))) * sizePeak em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co M R m V hV C C0 r s br bs G jG x) (fn (x : Y) => (((-1) * s x) * inv (complexSize K pw (r x) (s x))) * sizePeak em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co M R m V hV C C0 r s br bs G jG x) (real_has_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 br bs jG) (imag_has_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 br bs jG)))))
+    (snd (pair_size_power em complete ex p b0 a0 (second_share_sum em complete ex p a0 b0 e1 P0 Q0 pa qb) Q0 P0 qb pa w cc pr all co (row_has_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV br) (row_has_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV bs))))) ;
+End ;
+# ---- the inequality of Hoelder ----
+Section (C : rel (ring K)) (C0 : 0 <= C) (r s : NumFun K Y) (bp : IsPowerBoundedRow K pw Y L I Q C (fn (x : Y) => complexSize K pw (r x) (s x))) ;
+Schema smaller_row_bounded (q : NumFun K Y) (mq : Meas q) (l : (Forall (x : Y) -> |q x| <= complexSize K pw (r x) (s x))) : IsPowerBoundedRow K pw Y L I Q C q :=
+  (exists_elim (G. g. exists_elim (H. j. both mq (exists_intro H (both j (fle_trans (integral_is_monotone em complete w j (fst g) (fn (x : Y) => power_increases em ex p fabs_nonneg (fle_trans (l x) fle_abs) Q0)) (snd g)))))
+    (snd (smaller_has_power em K complete X ex pw p b a b0 a0 (second_share_sum em complete ex p a0 b0 e1 P0 Q0 pa qb) Q P Q0 P0 qb pa Y L I w cc pr all co q (sizes r s) mq (both (fst bp) (exists_intro G (fst g))) (fn (x : Y) => fle_trans (l x) fle_abs)))) (snd bp)) ;
+Schema pair_row_parts (mr : Meas r) (ms : Meas s) : Both (IsPowerBoundedRow K pw Y L I Q C r) (IsPowerBoundedRow K pw Y L I Q C s) :=
+  (both (smaller_row_bounded em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 bp mr (fn (x : Y) => first_below_size em complete ex p a0 b0 e1 P0 Q0 pa qb)) (smaller_row_bounded em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 bp ms (fn (x : Y) => second_below_size em complete ex p a0 b0 e1 P0 Q0 pa qb))) ;
+Section (f g : NumFun K Y) (n : Vec M) (hn : R (fn (x : Y) => complexSize K pw (f x) (g x)) n) ;
+Schema rotated_integral (t q c d i k : Scalar) (jt : Is (fn (x : Y) => r x * f x) t) (jq : Is (fn (x : Y) => s x * g x) q) (jc : Is (fn (x : Y) => s x * f x) c) (jd : Is (fn (x : Y) => r x * g x) d) :
+    Is (fn (x : Y) => i * (r x * f x - s x * g x) + k * (s x * f x + r x * g x)) (i * (t - q) + k * (c + d)) :=
+  (integral_is_sum em complete w (integral_is_multiple em complete w i (integral_is_difference em complete w jt jq)) (integral_is_multiple em complete w k (integral_is_sum em complete w jc jd))) ;
+Schema pair_row_value (t q c d : Scalar) (jt : Is (fn (x : Y) => r x * f x) t) (jq : Is (fn (x : Y) => s x * g x) q) (jc : Is (fn (x : Y) => s x * f x) c) (jd : Is (fn (x : Y) => r x * g x) d) : complexSize K pw (t - q) (c + d) <= C * |n|_M :=
+  (exists_elim (T. j. number_below_by_square (pair_size_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb) (fmul_nonneg C0 (norm_nonneg n))
+      (fle_trans (fle_of_eq (pair_size_square em complete ex p a0 b0 e1 P0 Q0 pa qb (t - q) (c + d))) (fle_trans (integral_is_monotone em complete w (rotated_integral em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 bp hn (t - q) (c + d) jt jq jc jd) (integral_is_multiple em complete w (complexSize K pw (t - q) (c + d)) j)
+          (fn (x : Y) => rotated_product_below em complete ex p a0 b0 e1 P0 Q0 pa qb))
+        (fle_trans (fmul_le (pair_size_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb) (fle_trans fle_abs (bounded_row_value em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 bp hn j))) (fle_of_eq (calc complexSize K pw (t - q) (c + d) * (C * |n|_M) = (C * |n|_M) * complexSize K pw (t - q) (c + d) by algebra))))))
+    (bounded_row_integrable em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 bp hn)) ;
+End ;
+End ;
+End ;
+End ;
+End ;

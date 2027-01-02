@@ -1,0 +1,221 @@
+# texts/functional_analysis/interval_integral.obt
+# The integral over [0, 1] of continuous functions, with weights that grow or fall fast.
+#
+# How to read the names (IsCurvePrimitive f F: F' = f on [0, 1], curve_integral.obt):
+#   IsUnitIntegral I        I f is the integral of f over [0, 1], if f has one (continuous_curve.obt)
+#   StaysAbove s c          1 <= c + t s <= 2 on [0, 1]: s = 1 and c = 1, or s = -1 and c = 2
+#   IsWeight s h r r' B     r' is the derivative of r, 1 <= r <= B and 2 h r <= s r', where s s = 1. So r grows fast for s = 1 and falls fast for s = -1, if h is large
+# Proved:
+# - weight_exists: there is such a weight for each h;
+# - weighted_estimate: if F' = f and s (r(1) F(1)^2 - r(0) F(0)^2) <= 0, then the integral of r F^2 is at most 1/h^2 times that of r f^2.
+# A falling weight divided by r(0) is a thin layer at 0: falling_layer in interval_primitives.obt.
+#
+# [WHY] The estimate is the reason why the integration has no eigenvalues: for a weight with a large h it is as small as one likes. No exponential function is needed: the weights are
+# the powers of 1 + t and 2 - t.
+use "line_primitive.obt" ;
+use "wave_transform.obt" ;
+use "generator_resolvents.obt" ;
+use "measure_family.obt" ;
+
+Section (K : OrderedField) ;
+open field_signs K ;
+Schema below_by_added_gap (a b d : F) (n : 0 <= d) (e : d = b + (-1) * a) : a <= b :=
+  (calc a = a + 0 by algebra <= a + d by fle_add_both fle_refl n = a + (b + (-1) * a) by e = b by algebra) ;
+End ;
+
+Section (K : OrderedField) ;
+open field_signs K ;
+Schema base_step (s x : F) (ss : s * s = 1) (b : x <= 1 + 1) : (half * half + half * half) * x <= s * (s + 0) :=
+  (calc (half * half + half * half) * x = half * half * (x + x) by algebra = half * (half * (x + x)) by algebra = half * x by fhalf_double <= half *
+    (1 + 1) by fmul_le (fst (fhalf_pos K)) b = 1 by fhalf_double = s * s by sym ss = s * (s + 0) by algebra) ;
+Schema quarters_reach (h n : F) (l : h + h + (h + h) <= n) : h <= n * (half * half) + half * half :=
+  (calc h = half * (h + h) by sym fhalf_double = half * (half * (h + h + (h + h))) by sym fhalf_double <= half * (half * n) by fmul_le (fst (fhalf_pos K))
+    (fmul_le (fst (fhalf_pos K)) l)
+    = n * (half * half) + 0 by algebra <= n * (half * half) + half * half by fle_add_both fle_refl (fmul_nonneg (fst (fhalf_pos K)) (fst (fhalf_pos K)))) ;
+Schema next_multiple (n q : F) : n * q + q + q = (n + 1) * q + q := (calc n * q + q + q = (n + 1) * q + q by algebra) ;
+Schema smaller_rate (h h' r z : F) (l : h' <= h) (r0 : 0 <= r) (k : (h + h) * r <= z) : (h' + h') * r <= z :=
+  (fle_trans (fmul_le_right r0 (fle_add_both l l)) k) ;
+Schema one_factor_out (a x : F) (e : a = 1) : x = a * x := (calc x = 1 * x by algebra = a * x by sym e) ;
+Schema calc_two (s h g r x y : F) (ss : s * s = 1) (gh : g * h = 1) : r * (h * (x * x)) + s * (g * h) * (r * (y * x + x * y)) + s * s * (g * h) * g *
+  (r * (y * y)) = r * (h * (x * x)) + s * 1 * (r * (y * x + x * y)) + 1 * 1 * g * (r * (y * y)) :=
+  (eq_trans (eq_map (z. r * (h * (x * x)) + s * z * (r * (y * x + x * y)) + s * s * z * g * (r * (y * y))) gh)
+    (eq_map (z. r * (h * (x * x)) + s * 1 * (r * (y * x + x * y)) + z * 1 * g * (r * (y * y))) ss)) ;
+Schema weighted_square_open (s h g r x y : F) (ss : s * s = 1) (gh : g * h = 1) : r * h * ((x + s * (g * y)) * (x + s * (g * y))) = r * (h * (x * x)) + s *
+  (r * (y * x + x * y)) + g * (r * (y * y)) :=
+  (calc r * h * ((x + s * (g * y)) * (x + s * (g * y))) = r * (h * (x * x)) + s * (g * h) * (r * (y * x + x * y)) + s * s * (g * h) * g *
+    (r * (y * y)) by algebra
+    = r * (h * (x * x)) + s * 1 * (r * (y * x + x * y)) + 1 * 1 * g * (r * (y * y)) by calc_two ss gh = r * (h * (x * x)) + s * (r * (y * x + x * y)) + g *
+      (r * (y * y)) by algebra) ;
+# h r F^2 <= (1/h) r f^2 + s (r F^2)', from 2 h r <= s r' and (F + s f/h)^2 >= 0
+Schema weighted_point (s h g r r' x y : F) (ss : s * s = 1) (gh : g * h = 1) (h0 : 0 <= h) (r0 : 0 <= r) (l : (h + h) * r <= s * r') : h * (r * (x * x)) <= g *
+  (r * (y * y)) + s * (r' * (x * x) + r * (y * x + x * y)) :=
+  (calc h * (r * (x * x)) = h * (r * (x * x)) + 0 by algebra <= h * (r * (x * x)) + r * h * ((x + s * (g * y)) * (x + s * (g * y))) by fle_add_both fle_refl
+      (fmul_nonneg (fmul_nonneg r0 h0) fsquare_nonneg)
+    = h * (r * (x * x)) + (r * (h * (x * x)) + s * (r * (y * x + x * y)) + g * (r * (y * y))) by weighted_square_open ss gh
+    = (h + h) * r * (x * x) + (s * (r * (y * x + x * y)) + g * (r * (y * y))) by algebra
+    <= s * r' * (x * x) + (s * (r * (y * x + x * y)) + g * (r * (y * y))) by fle_add_both
+      (fmul_le_right fsquare_nonneg l) fle_refl
+    = g * (r * (y * y)) + s * (r' * (x * x) + r * (y * x + x * y)) by algebra) ;
+Schema weights_multiply (s h k r r' q q' : F) (r0 : 0 <= r) (q0 : 0 <= q) (l : (h + h) * r <= s * r') (m : (k + k) * q <= s * q') : (h + k + (h + k)) *
+  (r * q) <= s * (r' * q + r * q') :=
+  (calc (h + k + (h + k)) * (r * q) = (h + h) * r * q + r * ((k + k) * q) by algebra <= s * r' * q + r * (s * q') by fle_add_both
+    (fmul_le_right q0 l) (fmul_le r0 m) = s * (r' * q + r * q') by algebra) ;
+Schema product_between (B C r q : F) (r1 : 1 <= r) (q1 : 1 <= q) (rB : r <= B) (qC : q <= C) : Both (1 <= r * q) (r * q <= B * C) :=
+  proof
+    have r0 : 0 <= r by fle_trans (fst (fzero_lt_one K)) r1
+    have q0 : 0 <= q by fle_trans (fst (fzero_lt_one K)) q1
+    have a : 1 <= r * q by (calc 1 = 1 * 1 by algebra <= r * 1 by fmul_le_right (fst (fzero_lt_one K)) r1 <= r * q by fmul_le r0 q1)
+    show Both (1 <= r * q) (r * q <= B * C) by both a (calc r * q <= B * q by fmul_le_right q0 rB <= B * C by fmul_le (fle_trans r0 rB) qC)
+  qed ;
+Schema quotient_moved (h g x y : F) (gh : g * h = 1) (g0 : 0 <= g) (l : h * x <= g * y) : x <= g * g * y :=
+  (calc x = g * h * x by one_factor_out gh = g * (h * x) by algebra <= g * (g * y) by fmul_le g0 l = g * g * y by algebra) ;
+Schema without_ends (a b c : F) (h : a <= b + c) (c0 : c <= 0) : a <= b := (calc a <= b + c by h <= b + 0 by fle_add_both fle_refl c0 = b by algebra) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Cont f := (CurveContinuous K Line f 0 1) ;
+let Prim f F := (IsCurvePrimitive K Line f F 0 1) ;
+Schema over_unit_length : 0 <= 1 := (fst (fzero_lt_one K)) ;
+Schema product_curve (f g : RealMap) (h : Cont f) (k : Cont g) : Cont (fn (t : Scalar) => f t * g t) := (continuous_product_on h k) ;
+Schema sum_curve (f g : RealMap) (h : Cont f) (k : Cont g) : Cont (fn (t : Scalar) => f t + g t) := (curves_add_continuous em h k) ;
+Schema constant_curve (c : Scalar) : Cont (fn (t : Scalar) => c) := (constant_curve_continuous em) ;
+Schema multiple_curve (c : Scalar) (f : RealMap) (h : Cont f) : Cont (fn (t : Scalar) => c * f t) :=
+  (product_curve em complete (constant_curve em complete c) h) ;
+Schema primitive_curve (f F : RealMap) (h : Cont f) (p : Prim f F) : Cont F := (primitive_is_continuous em complete (over_unit_length em complete) h p) ;
+Schema curve_primitive_multiple (c : Scalar) (f F : RealMap) (p : Prim f F) : Prim (fn (t : Scalar) => c * f t) (fn (t : Scalar) => c * F t) :=
+  (primitive_through (product_with_linear em complete c) (fabs_nonneg c) (fn (x : Scalar) => fle_of_eq fabs_mul) p) ;
+Schema primitive_moved (f F : RealMap) (c : Scalar) (p : Prim f F) : Prim f (fn (t : Scalar) => F t + c) :=
+  (primitive_same_growth (fn (p q : Scalar) (ap : 0 <= p) (pq : p <= q) (qb : q <= 1) => (calc F q - F p = F q + c - (F p + c) by algebra)) p) ;
+Section (cc : CountableChoice (Path K (fieldNormed K))) (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (I : (Pi (f : RealMap) -> Scalar))
+  (j : IsUnitIntegral em K (fieldNormed K) I) ;
+Schema value_from_primitive (f F : RealMap) (p : Prim f F) : I f = F 1 - F 0 := (j f (F 1 - F 0) (exists_intro F (both p refl))) ;
+Schema over_unit_primitive (f : RealMap) (h : Cont f) : (Exists (F : RealMap) * Both (Prim f F) (F 0 = 0)) :=
+  (normal_primitive_exists em complete (field_banach complete) cc us (over_unit_length em complete) h) ;
+Schema over_unit_sum (f g : RealMap) (h : Cont f) (k : Cont g) : I (fn (t : Scalar) => f t + g t) = I f + I g :=
+  proof
+    obtain (F : RealMap) where p by over_unit_primitive complete cc us j h
+    obtain (G : RealMap) where q by over_unit_primitive complete cc us j k
+    show I (fn (t : Scalar) => f t + g t) = I f + I g by (calc I (fn (t : Scalar) => f t + g t) = F 1 + G 1 -
+      (F 0 + G 0) by value_from_primitive complete cc us j (primitive_sum (fst p) (fst q))
+      = F 1 - F 0 + (G 1 - G 0) by algebra = I f + (G 1 - G 0) by sym value_from_primitive complete cc us j
+        (fst p) = I f + I g by sym value_from_primitive complete cc us j (fst q))
+  qed ;
+Schema over_unit_multiple (c : Scalar) (f : RealMap) (h : Cont f) : I (fn (t : Scalar) => c * f t) = c * I f :=
+  proof
+    obtain (F : RealMap) where p by over_unit_primitive complete cc us j h
+    show I (fn (t : Scalar) => c * f t) = c * I f by (calc I (fn (t : Scalar) => c * f t) = c * F 1 - c * F 0 by value_from_primitive complete cc us j
+      (curve_primitive_multiple em complete c (fst p))
+      = c * (F 1 - F 0) by algebra = c * I f by sym value_from_primitive complete cc us j (fst p))
+  qed ;
+Schema over_unit_constant (c : Scalar) : I (fn (t : Scalar) => c) = c :=
+  (eq_trans (value_from_primitive complete cc us j (primitive_constant K Line c 0 1)) (calc 1 * c - 0 * c = c by algebra)) ;
+Schema over_unit_nonneg (f : RealMap) (h : Cont f) (n : (Forall (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) -> 0 <= f t)) : 0 <= I f :=
+  proof
+    obtain (F : RealMap) where p by over_unit_primitive complete cc us j h
+    obtain (N : Scalar) where b by continuous_curve_bounded em complete (over_unit_length em complete) h
+    show 0 <= I f by (calc 0 = (1 - 0) * 0 by algebra <= F 1 - F 0 by growth_at_least em complete (over_unit_length em complete) (fst p)
+      (fn (t : Scalar) (l : 0 <= t) (l' : t <= 1) =>
+      both (n t l l') (fle_trans (fle_abs (f t)) (b t l l'))) = I f by sym value_from_primitive complete cc us j (fst p))
+  qed ;
+Schema over_unit_mono (f g : RealMap) (h : Cont f) (k : Cont g) (l : (Forall (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) -> f t <= g t)) : I f <= I g :=
+  proof
+    let d := (fn (t : Scalar) => g t + (-1) * f t)
+    have dc : Cont d by sum_curve em complete k (multiple_curve em complete (-1) h)
+    have n : 0 <= I d by over_unit_nonneg complete cc us j dc (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) =>
+      (calc 0 <= g t - f t by fsub_nonneg (l t t0 t1) = g t + (-1) * f t by algebra))
+    show I f <= I g by below_by_added_gap n (eq_trans (over_unit_sum complete cc us j k (multiple_curve em complete (-1) h))
+      (eq_map (r. I g + r) (over_unit_multiple complete cc us j (-1) h)))
+  qed ;
+Schema over_unit_same (f g : RealMap) (h : Cont f) (k : Cont g) (e : (Forall (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) -> f t = g t)) : I f = I g :=
+  (fle_antisym (over_unit_mono complete cc us j h k (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => fle_of_eq (e t t0 t1)))
+    (over_unit_mono complete cc us j k h (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => fle_of_eq (eq_sym (e t t0 t1))))) ;
+
+# ---- weights ----
+Section (s : (rel (ring K))) (ss : Id (rel (ring K)) (rmul (ring K) s s) (rone (ring K))) ;
+# Example: r(t) = 2 - t with s = -1, h = 1/4 and B = 2.
+# Counterexample: r(t) = 1, for each h > 0.
+abbrevFm IsWeight (h : Scalar) (r r' : RealMap) (B : Scalar) := (Both (Both (Cont r') (Prim r' r))
+  (Forall (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) -> Both (Both (1 <= r t) (r t <= B)) ((h + h) * r t <= s * r' t))) ;
+let Weight h r r' B := (IsWeight em K complete cc us I j s ss h r r' B) ;
+let HasWeight h := (Exists (r r' : RealMap) (B : Scalar) * Weight h r r' B) ;
+Schema weights_product (h k : Scalar) (a : HasWeight h) (b : HasWeight k) : HasWeight (h + k) :=
+  (exists_elim (r. a1. exists_elim (r'. a2. exists_elim (B. u. exists_elim (q. b1. exists_elim (q'. b2. exists_elim (C. v. proof
+    have rc : Cont r by primitive_curve em complete (fst (fst u)) (snd (fst u))
+    have qc : Cont q by primitive_curve em complete (fst (fst v)) (snd (fst v))
+    let d := (fn (t : Scalar) => r' t * q t + r t * q' t)
+    let e := (fn (t : Scalar) => r t * q t)
+    have dc : Cont d by sum_curve em complete (product_curve em complete (fst (fst u)) qc) (product_curve em complete rc (fst (fst v)))
+    have dp : Prim d e by primitive_product (snd (fst u)) (snd (fst v)) rc qc
+    show HasWeight (h + k) by exists_intro e (exists_intro d (exists_intro (B * C) (both (both dc dp) (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => both
+      (product_between (fst (fst ((snd u) t t0 t1))) (fst (fst ((snd v) t t0 t1))) (snd (fst ((snd u) t t0 t1))) (snd (fst ((snd v) t t0 t1))))
+      (weights_multiply (fle_trans (over_unit_length em complete) (fst (fst ((snd u) t t0 t1))))
+        (fle_trans (over_unit_length em complete) (fst (fst ((snd v) t t0 t1)))) (snd ((snd u) t t0 t1)) (snd ((snd v) t t0 t1)))))))
+  qed) b2) b1) b) a2) a1) a) ;
+Schema weight_smaller (h h' : Scalar) (l : h' <= h) (a : HasWeight h) : HasWeight h' :=
+  (exists_elim (r. a1. exists_elim (r'. a2. exists_elim (B. u. exists_intro r
+    (exists_intro r' (exists_intro B (both (fst u) (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) =>
+    both (fst ((snd u) t t0 t1)) (smaller_rate l (fle_trans (over_unit_length em complete) (fst (fst ((snd u) t t0 t1))))
+      (snd ((snd u) t t0 t1)))))))) a2) a1) a) ;
+# See the head of the file.
+abbrevFm StaysAbove (c : Scalar) := (Forall (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) -> Both (1 <= t * s + t * 0 + c) (t * s + t * 0 + c <= 1 + 1)) ;
+Section (c : (rel (ring K))) (side : StaysAbove em K complete cc us I j s ss c) ;
+Schema starting_weight : HasWeight (half * half) :=
+  proof
+    let r := (fn (t : Scalar) => t * s + t * 0 + c)
+    let r' := (fn (t : Scalar) => s + 0)
+    have p : Prim r' r by primitive_moved em complete c (primitive_sum (primitive_constant K Line s 0 1) (primitive_constant K Line 0 0 1))
+    show HasWeight (half * half) by exists_intro r (exists_intro r' (exists_intro (1 + 1)
+      (both (both (constant_curve em complete) p) (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => both (side t t0 t1) (base_step ss (snd (side t t0 t1)))))))
+  qed ;
+Schema weight_counted (n : Nat) : HasWeight (fnat K n * (half * half) + half * half) :=
+  (nat_rec (n. HasWeight (fnat K n * (half * half) + half * half)) (weight_smaller (fle_of_eq (calc 0 * (half * half) + half * half = half * half by algebra))
+    (starting_weight side))
+    (n. h. transport (x. HasWeight x) (next_multiple (fnat K n) (half * half)) (weights_product h (starting_weight side))) n) ;
+# See the head of the file.
+Schema weight_exists (h : Scalar) : HasWeight h :=
+  (exists_elim (n. l. weight_smaller (quarters_reach (fst l)) (weight_counted side)) (counts_exceed em complete (h + h + (h + h)))) ;
+End ;
+
+Section (h g : (rel (ring K))) (gh : Id (rel (ring K)) (rmul (ring K) g h) (rone (ring K))) (h0 : fle K (rzero (ring K)) h) (g0 : fle K (rzero (ring K)) g)
+  (r r' : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (B : (rel (ring K))) (u : IsWeight em K complete cc us I j s ss h r r' B) ;
+let rc := (primitive_curve em K complete r' r (fst (fst u)) (snd (fst u))) ;
+let rp := (snd (fst u)) ;
+let r0 t t0 t1 := (fle_trans (over_unit_length em K complete) (fst (fst ((snd u) t t0 t1)))) ;
+Schema integrals_from_points (a b d : RealMap) (ac : Cont a) (bc : Cont b) (dc : Cont d) (dp : Prim d a)
+  (l : (Forall (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) -> h * a t <= g * b t + s * d t)) (ends : s * (a 1 - a 0) <= 0) : I a <= g * g * I b :=
+  proof
+    have gc : Cont (fn (t : Scalar) => g * b t) by multiple_curve em complete bc
+    have sc : Cont (fn (t : Scalar) => s * d t) by multiple_curve em complete dc
+    have m : I (fn (t : Scalar) => h * a t) <= I (fn (t : Scalar) => g * b t + s * d t) by over_unit_mono complete cc us j (multiple_curve em complete ac)
+      (sum_curve em complete gc sc) l
+    have e : I (fn (t : Scalar) => g * b t + s * d t) = g * I b + s * (a 1 - a 0) by eq_trans (over_unit_sum complete cc us j gc sc)
+      (eq_map2 (x. y. x + y) (over_unit_multiple complete cc us j g bc)
+        (eq_trans (over_unit_multiple complete cc us j s dc) (eq_map (x. s * x) (value_from_primitive complete cc us j dp))))
+    show I a <= g * g * I b by quotient_moved gh g0 (without_ends (fle_eq (over_unit_multiple complete cc us j ac) e m) ends)
+  qed ;
+Schema weighted_estimate (f F : RealMap) (fc : Cont f) (p : Prim f F) (ends : s * (r 1 * (F 1 * F 1) - r 0 * (F 0 * F 0)) <= 0) :
+  I (fn (t : Scalar) => r t * (F t * F t)) <= g * g * I (fn (t : Scalar) => r t * (f t * f t)) :=
+  proof
+    have Fc : Cont F by primitive_curve em complete fc p
+    let q := (fn (t : Scalar) => F t * F t)
+    let q' := (fn (t : Scalar) => f t * F t + F t * f t)
+    have qc : Cont q by product_curve em complete Fc Fc
+    have qc' : Cont q' by sum_curve em complete (product_curve em complete fc Fc) (product_curve em complete Fc fc)
+    have qp : Prim q' q by primitive_product p p Fc Fc
+    let d := (fn (t : Scalar) => r' t * q t + r t * q' t)
+    have dc : Cont d by sum_curve em complete (product_curve em complete (fst (fst u)) qc) (product_curve em complete rc qc')
+    have dp : Prim d (fn (t : Scalar) => r t * q t) by primitive_product rp qp rc qc
+    let a := (fn (t : Scalar) => r t * q t)
+    let b := (fn (t : Scalar) => r t * (f t * f t))
+    have ac : Cont a by product_curve em complete rc qc
+    have bc : Cont b by product_curve em complete rc (product_curve em complete fc fc)
+    show I a <= g * g * I b by integrals_from_points gh h0 g0 u ac bc dc dp
+      (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => weighted_point ss gh h0 (r0 t t0 t1) (snd ((snd u) t t0 t1))) ends
+  qed ;
+End ;
+End ;
+End ;
+End ;

@@ -1,0 +1,115 @@
+# texts/functional_analysis/kato_rellich_below.obt
+# The second half of the theorem of Kato and Rellich: if A is self-adjoint with A >= -M, and B is symmetric on the domain of A with |B u| <= a |A u| + b |u| there, 0 <= a < 1 and b >= 0,
+# then A + B >= -(M + max(b/(1 - a), a |M| + b)).
+# T. Kato, Perturbation Theory for Linear Operators, chapter V, section 4.1, theorem 4.11; chapter 3 of the author's thesis on Schroedinger operators (#19).
+# There A >= c, and the bound is c - max(b/(1 - a), a |c| + b); here c = -M.
+#
+# How to read the names: see kato_rellich.obt (GraphSum, DomainWithin, ManyImaginary) and bounded_below_semigroup.obt (BoundedBelowGraph, RaisedBy).
+# Proved:
+# - sum_gap_below: |(A + B + r) u| >= k |u| with k > 0, if r - M is larger than that maximum;
+# - kato_rellich_below: the theorem.
+#
+# The proof: let d = r - M, v = (A + r) u and c = max(d, |M|). Then d |u| <= |v| and d |A u| <= c |v|, by the squares and <u, A u> >= -M |u|^2. So d |B u| <= (a c + b) |v|, and
+# d |(A + B + r) u| >= (d - a c - b) |v| >= (d - a c - b) d |u|, where d - a c - b > 0. So no number below the bound is in the spectrum of A + B, which is enough (bounded_below_by_gaps.obt).
+use "kato_rellich.obt" ;
+use "bounded_below_by_gaps.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# Here X = |u|^2, Y = |A u|^2 and p = <A u, u>; s = p + M X, and W = |A u + M u|^2. Then |(A + r) u|^2 is W + 2 d s + d^2 X for d = r - M.
+Schema square_from_lower (Y X p M d : Scalar) : Y + (M + d) * (M + d) * X + ((M + d) * p + (M + d) * p) = (Y + M * M * X + (M * p + M * p)) + (d * (p + M * X) + d * (p + M * X)) + d * d * X :=
+  (calc Y + (M + d) * (M + d) * X + ((M + d) * p + (M + d) * p) = (Y + M * M * X + (M * p + M * p)) + (d * (p + M * X) + d * (p + M * X)) + d * d * X by algebra) ;
+Schema image_from_lower (Y X p M : Scalar) : Y = (Y + M * M * X + (M * p + M * p)) - (M * (p + M * X) + M * (p + M * X)) + M * M * X :=
+  (calc Y = (Y + M * M * X + (M * p + M * p)) - (M * (p + M * X) + M * (p + M * X)) + M * M * X by algebra) ;
+Schema domain_part (W X s d : Scalar) (W0 : 0 <= W) (s0 : 0 <= s) (d0 : 0 <= d) : d * d * X <= W + (d * s + d * s) + d * d * X :=
+  (fle_trans (fle_add_nonneg (d * d * X) (fadd_nonneg W0 (fadd_nonneg (fmul_nonneg d0 s0) (fmul_nonneg d0 s0)))) (fle_of_eq (calc d * d * X + (W + (d * s + d * s)) = W + (d * s + d * s) + d * d * X by algebra))) ;
+Schema image_rest_below (W X s d c M : Scalar) : c * c * (W + (d * s + d * s) + d * d * X) - d * d * (W - (M * s + M * s) + M * M * X) = (c * c - d * d) * W + (1 + 1) * (d * s * (c * c + d * M)) + d * d * X * (c * c - M * M) :=
+  (calc c * c * (W + (d * s + d * s) + d * d * X) - d * d * (W - (M * s + M * s) + M * M * X) = (c * c - d * d) * W + (1 + 1) * (d * s * (c * c + d * M)) + d * d * X * (c * c - M * M) by algebra) ;
+Schema square_of_multiple_below (d q t : Scalar) (e : q * q = t) : d * d * t = (d * q) * (d * q) := (eq_trans (eq_map (z. d * d * z) (eq_sym e)) (calc d * d * (q * q) = (d * q) * (d * q) by algebra)) ;
+Schema times_one_twice (v : Scalar) : 1 * 1 * v = v := (calc 1 * 1 * v = v by algebra) ;
+Schema one_times_below (v : Scalar) : 1 * v = v := (calc 1 * v = v by algebra) ;
+Schema difference_returned (M r : Scalar) : M + (r - M) = r := (calc M + (r - M) = r by algebra) ;
+Schema root_unique (x y : Scalar) (x0 : 0 <= x) (y0 : 0 <= y) (e : x * x = y * y) : x = y := (fle_antisym (fle_of_square_le y0 (fle_of_eq e)) (fle_of_square_le x0 (fle_of_eq (eq_sym e)))) ;
+Schema size_bounds (M c : Scalar) (Mc : |M| <= c) : Both (M <= c) (-M <= c) := (both (fle_trans (fle_max_left M (-M)) Mc) (fle_trans (fle_max_right M (-M)) Mc)) ;
+Schema square_below_by_size (M c : Scalar) (Mc : |M| <= c) : M * M <= c * c :=
+  (fle_of_sub (transport (z. 0 <= z) (calc (c - M) * (c - (-M)) = c * c - M * M by algebra) (fmul_nonneg (fsub_nonneg (fst (size_bounds Mc))) (fsub_nonneg (snd (size_bounds Mc)))))) ;
+Schema mixed_square_nonneg (d c M : Scalar) (d0 : 0 <= d) (dc : d <= c) (Mc : |M| <= c) : 0 <= c * c + d * M :=
+  (transport (z. 0 <= z) (calc (c - d) * c + d * (c - (-M)) = c * c + d * M by algebra) (fadd_nonneg (fmul_nonneg (fsub_nonneg dc) (fle_trans d0 dc)) (fmul_nonneg d0 (fsub_nonneg (snd (size_bounds Mc)))))) ;
+Schema image_part (W X s d c M : Scalar) (W0 : 0 <= W) (X0 : 0 <= X) (s0 : 0 <= s) (d0 : 0 <= d) (dc : d <= c) (Mc : |M| <= c) : d * d * (W - (M * s + M * s) + M * M * X) <= c * c * (W + (d * s + d * s) + d * d * X) :=
+  (fle_of_sub (transport (z. 0 <= z) (eq_sym (image_rest_below W X s d c M))
+    (fadd_nonneg (fadd_nonneg (fmul_nonneg (fsub_nonneg (fsquare_le d0 dc)) W0) (fmul_nonneg (fst (ftwo_pos K)) (fmul_nonneg (fmul_nonneg d0 s0) (mixed_square_nonneg d0 dc Mc))))
+      (fmul_nonneg (fmul_nonneg (fsquare_nonneg d) X0) (fsub_nonneg (square_below_by_size Mc)))))) ;
+# |B u| = q, |A u| = z, |u| = x, |v| = v, |v + B u| = y
+Schema sum_estimate (a b c d x z q v y : Scalar) (a0 : 0 <= a) (b0 : 0 <= b) (d0 : 0 < d) (g0 : 0 <= d - a * c - b) (h : q <= a * z + b * x) (i : d * x <= v) (j : d * z <= c * v) (k : v <= y + q) : (d - a * c - b) * x <= y :=
+  (fle_cancel_left_factor (fst d0) (fpos_ne_zero d0) (fle_trans (fle_of_eq (calc d * ((d - a * c - b) * x) = (d - a * c - b) * (d * x) by algebra)) (fle_trans (fmul_le g0 i)
+    (fle_of_sub (transport (z. 0 <= z) (calc d * (y + q - v) + (d * (a * z + b * x - q) + (a * (c * v - d * z) + b * (v - d * x))) = d * y - (d - a * c - b) * v by algebra)
+      (fadd_nonneg (fmul_nonneg (fst d0) (fsub_nonneg k)) (fadd_nonneg (fmul_nonneg (fst d0) (fsub_nonneg h)) (fadd_nonneg (fmul_nonneg a0 (fsub_nonneg j)) (fmul_nonneg b0 (fsub_nonneg i)))))))))) ;
+# d - a max(d, m) - b > 0 for d > max(b/(1 - a), a m + b)
+Schema gap_first (a b d : Scalar) (a1 : a < 1) (h : b * inv (1 - a) < d) : 0 < d - a * d - b :=
+  (transport (z. 0 < z) (calc (1 - a) * d - b = d - a * d - b by algebra) (fsub_pos (fle_lt_trans (fle_of_eq (eq_sym (eq_trans (calc (1 - a) * (b * inv (1 - a)) = (inv (1 - a) * (1 - a)) * b by algebra) (eq_trans (eq_map (z. z * b) (finv_left (fpos_ne_zero (fsub_pos a1)))) (calc 1 * b = b by algebra))))) (fmul_lt_left (fsub_pos a1) h)))) ;
+Schema gap_second (a b d m : Scalar) (h : a * m + b < d) : 0 < d - a * m - b := (transport (z. 0 < z) (calc d - (a * m + b) = d - a * m - b by algebra) (fsub_pos h)) ;
+Schema gap_at_maximum (a b d m : Scalar) (a1 : a < 1) (h : max (b * inv (1 - a)) (a * m + b) < d) : 0 < d - a * max d m - b :=
+  (or_elim (l. (transport (z. 0 < d - a * z - b) (eq_sym (fmax_right l)) (gap_second (fle_lt_trans (fle_max_right (b * inv (1 - a)) (a * m + b)) h))))
+    (l. (transport (z. 0 < d - a * z - b) (eq_sym (fmax_left l)) (gap_first a1 (fle_lt_trans (fle_max_left (b * inv (1 - a)) (a * m + b)) h)))) (fle_total d m)) ;
+Schema past_bound (M q r : Scalar) (h : M + q < r) : q < r - M := (flt_of_sub_pos (transport (z. 0 < z) (calc r - (M + q) = (r - M) - q by algebra) (fsub_pos h))) ;
+Schema maximum_nonneg (a b m : Scalar) (a1 : a < 1) (b0 : 0 <= b) : 0 <= max (b * inv (1 - a)) (a * m + b) := (fle_trans (fmul_nonneg b0 (fst (finv_pos (fsub_pos a1)))) (fle_max_left (b * inv (1 - a)) (a * m + b))) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
+open inner_signs E ;
+Schema norms_from_squares (c d : Real) (c0 : (fle (RealField E) 0_R c)) (x y : Vec) (l : d *_R d *_R sqnorm x <=_R c *_R c *_R sqnorm y) : d *_R n x <=_R c *_R n y :=
+  (fle_of_square_le (fmul_nonneg c0 (snd (nq y))) (fle_eq
+    (square_of_multiple_below (fst (nq x))) (square_of_multiple_below (fst (nq y))) l)) ;
+Schema squares_from_norms_below (c : Real) (c0 : (fle (RealField E) 0_R c)) (x y : Vec) (l : c *_R n x <=_R n y) : c *_R c *_R sqnorm x <=_R sqnorm y :=
+  (fle_eq (eq_sym (square_of_multiple_below (fst (nq x)))) (fst (nq y)) (fsquare_le (fmul_nonneg c0 (snd (nq x))) l)) ;
+Schema norm_of_opposite (u : Vec) : n (-u) =_R n u := (root_unique Reals (n (-u)) (n u) (snd (nq (-u))) (snd (nq u)) (eq_trans (fst (nq (-u))) (eq_trans (square_neg u) (eq_sym (fst (nq u)))))) ;
+Schema norm_at_most_sum (v u : Vec) : n v <=_R n (v + u) +_R n u :=
+  (transport (z. n z <=_R n (v + u) +_R n u) (calc (v + u) + (-u) = v by algebra) (transport (z. n ((v + u) + (-u)) <=_R n (v + u) +_R z) (norm_of_opposite em h nq u) (triangle_inequality nq))) ;
+
+Section (G H : Relation E) (M : Real) (low : BoundedBelowGraph E G M) (a b : Real) (a0 : 0_R <=_R a) (b0 : 0_R <=_R b)
+  (k : (Forall (x z u : Vec) (g : G x z) (j : H x u) -> n u <=_R a *_R n z +_R b *_R n x)) ;
+Section (d : Real) (d0 : (flt (RealField E) 0_R d)) ;
+let c := (fmax Reals d (fabs Reals M)) ;
+let v x z := (z + complex (M +_R d) \Scaling x) ;
+Section (x z : Vec) (g : G x z) ;
+Schema lower_real : (Exists (p : Real) * Both (0_R <=_R p +_R M *_R sqnorm x) (inner z x =_C complex p)) :=
+  (exists_elim (p. w. (exists_intro p (both (fst w) (eq_trans (eq_sym ((fst low) x z g x z g)) (eq_sym (snd w)))))) ((snd low) x z g)) ;
+Section (p : Real) (s0 : 0_R <=_R p +_R M *_R sqnorm x) (e : inner z x =_C complex p) ;
+let rest := (sqnorm z +_R M *_R M *_R sqnorm x +_R (M *_R p +_R M *_R p)) ;
+Schema shifted_nonneg : 0_R <=_R rest := (transport (t. 0_R <=_R t) (square_plus_multiple M e) square_nonneg) ;
+Schema raised_square : sqnorm (v x z) =_R rest +_R (d *_R (p +_R M *_R sqnorm x) +_R d *_R (p +_R M *_R sqnorm x)) +_R d *_R d *_R sqnorm x :=
+  (eq_trans (square_plus_multiple (M +_R d) e) (square_from_lower Reals (sqnorm z) (sqnorm x) p M d)) ;
+Schema domain_squares : d *_R d *_R sqnorm x <=_R sqnorm (v x z) :=
+  (transport (t. d *_R d *_R sqnorm x <=_R t) (eq_sym (raised_square em h nq low a0 b0 k d0 g s0 e)) (domain_part Reals rest (sqnorm x) (p +_R M *_R sqnorm x) d (shifted_nonneg em h nq low a0 b0 k d0 g s0 e) s0 (fst d0))) ;
+Schema image_squares : d *_R d *_R sqnorm z <=_R c *_R c *_R sqnorm (v x z) :=
+  (transport (t. d *_R d *_R sqnorm z <=_R c *_R c *_R t) (eq_sym (raised_square em h nq low a0 b0 k d0 g s0 e)) (transport (t. d *_R d *_R t <=_R c *_R c *_R (rest +_R (d *_R (p +_R M *_R sqnorm x) +_R d *_R (p +_R M *_R sqnorm x)) +_R d *_R d *_R sqnorm x)) (eq_sym (image_from_lower Reals (sqnorm z) (sqnorm x) p M))
+    (image_part Reals rest (sqnorm x) (p +_R M *_R sqnorm x) d c M (shifted_nonneg em h nq low a0 b0 k d0 g s0 e) (square_nonneg x) s0 (fst d0) fle_max_left fle_max_right))) ;
+Schema domain_norm : d *_R n x <=_R n (v x z) := (fle_trans (norms_from_squares em E h n nq 1_R d (fst (fzero_lt_one Reals)) x (v x z) (transport (t. d *_R d *_R sqnorm x <=_R t) (eq_sym (times_one_twice Reals (sqnorm (v x z)))) (domain_squares em h nq low a0 b0 k d0 g s0 e)))
+  (fle_of_eq one_times_below)) ;
+Schema image_norm : d *_R n z <=_R c *_R n (v x z) := (norms_from_squares em h nq (fle_trans (fst d0) fle_max_left) (image_squares em h nq low a0 b0 k d0 g s0 e)) ;
+Schema sum_norm (u : Vec) (j : H x u) (gap : (fle (RealField E) 0_R (d -_R a *_R c -_R b))) : (d -_R a *_R c -_R b) *_R n x <=_R n (v x z + u) :=
+  (sum_estimate Reals a b c d (n x) (n z) (n u) (n (v x z)) (n (v x z + u)) a0 b0 d0 gap (k x z u g j) (domain_norm em h nq low a0 b0 k d0 g s0 e) (image_norm em h nq low a0 b0 k d0 g s0 e) (norm_at_most_sum em h nq (v x z) u)) ;
+End ;
+End ;
+let gapOf := (d -_R a *_R c -_R b) ;
+Section (gap : (flt (RealField E) 0_R gapOf)) ;
+Schema sum_square_large (x z u w : Vec) (g : G x z) (j : H x u) (e : z + u = vsub E w (complex (M +_R d) \Scaling x)) : gapOf *_R gapOf *_R sqnorm x <=_R sqnorm w :=
+  (exists_elim (p. f. (transport (t. gapOf *_R gapOf *_R sqnorm x <=_R sqnorm t) (eq_trans (calc z + complex (M +_R d) \Scaling x + u = (z + u) + complex (M +_R d) \Scaling x by algebra) (eq_trans (eq_map (t. t + complex (M +_R d) \Scaling x) e) (calc w - complex (M +_R d) \Scaling x + complex (M +_R d) \Scaling x = w by algebra)))
+      (squares_from_norms_below em h nq (fst gap) (sum_norm em h nq low a0 b0 k d0 g (fst f) (snd f) j (fst gap))))) (lower_real em h nq low a0 b0 k d0 g)) ;
+Schema sum_gap_below : (Exists (m : Real) * ValuesLarge E (RaisedBy E (GraphSum E G H) (M +_R d)) m) :=
+  (exists_intro (gapOf *_R gapOf) (both (fmul_pos gap gap)
+    (fn (x w : Vec) (r : (RaisedBy E (GraphSum E G H) (M +_R d)) x w) => exists_elim (z. y. (exists_elim (u. o. (sum_square_large em h nq low a0 b0 k d0 gap (fst o) (fst (snd o)) (snd (snd o)))) y)) r))) ;
+End ;
+End ;
+let bound := (M +_R fmax Reals (b *_R finv Reals (1_R -_R a)) (a *_R fabs Reals M +_R b)) ;
+Section (a1 : (flt (RealField E) a 1_R)) ;
+Schema gap_above_bound (r : Real) (l : (flt (RealField E) bound r)) : (Exists (m : Real) * ValuesLarge E (RaisedBy E (GraphSum E G H) r) m) :=
+  (transport (t. (Exists (m : Real) * ValuesLarge E (RaisedBy E (GraphSum E G H) t) m)) (difference_returned Reals M r)
+    (sum_gap_below em E h n nq G H M low a b a0 b0 k (r -_R M) (fle_lt_trans (maximum_nonneg Reals a b (fabs Reals M) a1 b0) (past_bound Reals M (fmax Reals (b *_R finv Reals (1_R -_R a)) (a *_R fabs Reals M +_R b)) r l))
+      (gap_at_maximum Reals a b (r -_R M) (fabs Reals M) a1 (past_bound Reals M (fmax Reals (b *_R finv Reals (1_R -_R a)) (a *_R fabs Reals M +_R b)) r l)))) ;
+# The theorem. Self-adjointness is kato_rellich_norm.
+Schema kato_rellich_below (uc : UniqueChoice Vec Vec) (im : ManyImaginary E) (t : SelfAdjointGraph E G) (i : IsGraphSubspace E H) (y : SymmetricGraph E H) (o : DomainWithin E G H) : BoundedBelowGraph E (GraphSum E G H) bound :=
+  (bounded_below_by_gaps em h uc (kato_rellich_norm em h im nq t i y o a0 a1 k) (fn (r : Real) (l : (flt (RealField E) bound r)) => gap_above_bound em h nq low a0 b0 k a1 l)) ;
+End ;
+End ;
+End ;

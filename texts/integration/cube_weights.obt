@@ -1,0 +1,151 @@
+# texts/integration/cube_weights.obt
+# The function that is 1 on the unit cube and 0 elsewhere, on a space F with d coordinates c(0), ..., c(d - 1). It is integrable, and its shift along the axis j by t changes it
+# only by q(x - (the unit vector j)) - q(x), with an integrable function q. For averages over cubes (weighted_averages.obt, #19).
+#
+# How to read the names (H is the step function on the line: 1 for 0 <= s, and 0 for s < 0):
+#   strip t s          H(s) - H(s - t): for 0 <= t this is 1 on [0, t) and 0 elsewhere
+#   ax j t             the vector with the coordinate t at j and 0 elsewhere
+#   boxWeight m x      the product of the strip 1 (c(i, x)) for i < m
+#   IsRestOfBox m j g       g is the product boxWeight m without the factor for j, with the properties that the proofs need
+# Proved:
+# - box_integrable: boxWeight d is integrable, if a set with bounded coordinates is bounded;
+# - box_step: for j < d and each t there is an integrable q with boxWeight d (x - ax j t) - boxWeight d x = q(x - ax j 1) - q(x).
+# [WHY] strip 1 (s - t) - strip 1 s = strip t (s - 1) - strip t s for all numbers s, t: both sides are four values of H. So no case t < 1 is needed.
+use "null_slices.obt" ;
+use "measurable_products.obt" ;
+use "../common/natural_successor.obt" ;
+use "../common/nat_addition.obt" ;
+
+Section (K : OrderedField) (H : (Pi (s : (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: t = 1 and s = 1/2: 1.
+abbrevTerm strip (t s : Scalar) : Scalar := (H s - H (s - t)) ;
+End ;
+Section (K : OrderedField) (F : NormedSpace K) (c : (Pi (i : Nat) (x : (el (vecs F))) -> (rel (ring K)))) (H : (Pi (s : (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: m = 2: the function 1 for 0 <= c(0, x) < 1 and 0 <= c(1, x) < 1, and 0 elsewhere.
+abbrevTerm boxWeight (m : Nat) : NumFun K (Vec F) := (nat_rec (m. NumFun K (Vec F)) (fn (x : Vec F) => 1) (m. w. (fn (x : Vec F) => w x * strip K H 1 (c m x))) m) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (S : BumpIntegral K F J)
+  (cj : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs F)))) (un : UniqueChoice Nat (rel (ring K))) (uj : UniqueChoice (el (vecs F)) (rel (ring K)))
+  (d : Nat) (c : (Pi (i : Nat) (x : (el (vecs F))) -> (rel (ring K)))) (ax : (Pi (i : Nat) (t : (rel (ring K))) -> (el (vecs F)))) (H : (Pi (s : (rel (ring K))) -> (rel (ring K)))) (iH : IsIndicator K (rel (ring K)) (fn (s : (rel (ring K))) => (fle K (rzero (ring K)) s)) H) ;
+open normed_signs K ;
+Section (dif : (Forall (i : Nat) (x y : Vec F) -> c i (x -_F y) = c i x - c i y)) (cont : (Forall (i : Nat) -> IsContinuousMap K F (fieldNormed K) (c i)))
+  (one : (Forall (i k : Nat) (h : (Id Nat (succ (nadd i k)) d)) (t : Scalar) -> c i (ax i t) = t))
+  (up : (Forall (i k : Nat) (t : Scalar) -> c (succ (nadd i k)) (ax i t) = 0)) (down : (Forall (i k : Nat) (t : Scalar) -> c i (ax (succ (nadd i k)) t) = 0)) ;
+let Bump := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
+let Meas := (fn (f : NumFun K (Vec F)) => IsMeasurable K (Vec F) Bump J f) ;
+Schema indicator_step_at (s : Scalar) (l : 0 <= s) : H s = 1 := ((fst (iH s)) l) ;
+Schema indicator_step_before (s : Scalar) (l : s < 0) : H s = 0 := ((snd (iH s)) (fn (a : 0 <= s) => (flt_not_le l a))) ;
+Schema indicator_step_between (s : Scalar) : Both (0 <= H s) (H s <= 1) :=
+  (or_elim (a. (transport (z. Both (0 <= z) (z <= 1)) (eq_sym (indicator_step_at em complete S cj un uj iH dif cont one up down a)) (both (fst (fzero_lt_one K)) (fle_refl 1)))) (a. (transport (z. Both (0 <= z) (z <= 1)) (eq_sym (indicator_step_before em complete S cj un uj iH dif cont one up down a)) (both (fle_refl 0) (fst (fzero_lt_one K))))) (fle_or_lt 0 s)) ;
+let st := (fn (t s : Scalar) => strip K H t s) ;
+Schema strip_bounded (t s : Scalar) : |st t s| <= 1 :=
+  (fabs_le (fsub_le_of_le_add (fle_trans (snd (indicator_step_between em complete S cj un uj iH dif cont one up down s)) (calc 1 <= 1 + H (s - t) by fle_add_nonneg (fst (indicator_step_between em complete S cj un uj iH dif cont one up down (s - t))) = H (s - t) + 1 by algebra)))
+    (fle_eq (calc H (s - t) - H s = -(H s - H (s - t)) by algebra) refl (fsub_le_of_le_add (fle_trans (snd (indicator_step_between em complete S cj un uj iH dif cont one up down (s - t))) (calc 1 <= 1 + H s by fle_add_nonneg (fst (indicator_step_between em complete S cj un uj iH dif cont one up down s)) = H s + 1 by algebra))))) ;
+Schema strip_shift (t s : Scalar) : st 1 (s - t) - st 1 s = st t (s - 1) - st t s :=
+  (eq_trans (eq_map (z. H (s - t) - H z - (H s - H (s - 1))) (calc s - t - 1 = s - 1 - t by algebra)) (calc H (s - t) - H (s - 1 - t) - (H s - H (s - 1)) = H (s - 1) - H (s - 1 - t) - (H s - H (s - t)) by algebra)) ;
+# Where the strip is not 0, |s| <= |t|.
+Schema from_gap_low (s t : Scalar) (l : s - t <= 0) : s <= t := (fle_eq (calc s - t + t = s by algebra) (eq_sym (calc t = 0 + t by algebra)) (fle_add l)) ;
+Schema from_gap_high (s t : Scalar) (l : 0 <= s - t) : t <= s := (fle_of_sub l) ;
+Schema outside_negative (s : Scalar) (n : Not (0 <= s)) : s < 0 := (or_elim (a. (false_elim (n a))) (a. a) (fle_or_lt 0 s)) ;
+Schema strip_support (t s : Scalar) (n : Not (st t s = 0)) : |s| <= |t| :=
+  (or_elim
+    (a. (or_elim (b. (false_elim (n (eq_trans (eq_map (z. z - H (s - t)) (indicator_step_at em complete S cj un uj iH dif cont one up down a)) (eq_trans (eq_map (z. 1 - z) (indicator_step_at em complete S cj un uj iH dif cont one up down b)) (calc 1 - 1 = 0 by algebra))))))
+        (b. (fle_eq (eq_sym (fabs_of_nonneg a)) refl (fle_trans (from_gap_low em complete S cj un uj iH dif cont one up down (fst b)) (fle_abs t)))) (fle_or_lt 0 (s - t))))
+    (a. (or_elim (b. (fle_eq (eq_sym (fabs_of_nonpos (fst a))) refl (fle_trans (fle_neg (from_gap_high em complete S cj un uj iH dif cont one up down b)) (fneg_le_abs t))))
+        (b. (false_elim (n (eq_trans (eq_map (z. z - H (s - t)) (indicator_step_before em complete S cj un uj iH dif cont one up down a)) (eq_trans (eq_map (z. 0 - z) (indicator_step_before em complete S cj un uj iH dif cont one up down b)) (calc 0 - 0 = 0 by algebra)))))) (fle_or_lt 0 (s - t))))
+    (fle_or_lt 0 s)) ;
+Schema room_below_edge (s r t : Scalar) (l : |r - s| < -(s - t)) : r - t < 0 := (flt_eq K (r - s + (s - t)) (r - t) (-(s - t) + (s - t)) 0 (calc r - s + (s - t) = r - t by algebra) (calc -(s - t) + (s - t) = 0 by algebra) (flt_add (fle_lt_trans fle_abs l))) ;
+Schema opposite_of_negative (s : Scalar) (l : s < 0) : 0 < -s := (flt_eq K (s + (-s)) 0 (0 + (-s)) (-s) (calc s + (-s) = 0 by algebra) (eq_sym (calc -s = 0 + (-s) by algebra)) (flt_add l)) ;
+Schema half_space_closed (i : Nat) (t : Scalar) : HasRoomOutside K F (fn (x : Vec F) => 0 <= c i x - t) :=
+  (fn (x : Vec F) (n : Not (0 <= c i x - t)) => (exists_elim (r. o. (exists_intro r (both (fst o) (fn (y : Vec F) (l : |y -_F x|_F < r) (b : 0 <= c i y - t) =>
+      (flt_not_le (room_below_edge em K complete F J S cj un uj d c ax H iH dif cont one up down (c i x) (c i y) t (((snd o) y) l)) b)))))
+    ((cont i x) (-(c i x - t)) (opposite_of_negative em complete S cj un uj iH dif cont one up down (outside_negative em complete S cj un uj iH dif cont one up down n))))) ;
+Schema step_measurable (i : Nat) (t : Scalar) : Meas (fn (x : Vec F) => H (c i x - t)) :=
+  (indicator_measurable em complete (half_space_closed em complete S cj un uj iH dif cont one up down i t) (fn (x : Vec F) => (iH (c i x - t))) S cj un uj) ;
+Schema strip_measurable (i : Nat) (t : Scalar) : Meas (fn (x : Vec F) => st t (c i x)) :=
+  (measurable_difference em complete S cj un uj (measurable_same em K complete (Vec F) Bump J S (fn (x : Vec F) => H (c i x - 0)) (step_measurable em complete S cj un uj iH dif cont one up down i 0) (fn (x : Vec F) => H (c i x)) (fn (x : Vec F) => (eq_map (z. H z) (calc c i x - 0 = c i x by algebra)))) (step_measurable em complete S cj un uj iH dif cont one up down i t)) ;
+let bw := (fn (m : Nat) => boxWeight K F c H m) ;
+Schema product_measurable_here (f g : NumFun K (Vec F)) (a : Meas f) (b : Meas g) : Meas (fn (x : Vec F) => f x * g x) := (measurable_product em complete S cj un uj bump_products a b) ;
+Schema product_within_one (s t : Scalar) (a : |s| <= 1) (b : |t| <= 1) : |s * t| <= 1 := (fle_trans (product_abs_below a b) (fle_of_eq (calc 1 * 1 = 1 by algebra))) ;
+Schema box_measurable (m : Nat) : Meas (bw m) :=
+  (nat_rec (m. Meas (bw m)) (bump_constant_measurable em complete S cj un uj) (m. o. (product_measurable_here em complete S cj un uj iH dif cont one up down o (strip_measurable em complete S cj un uj iH dif cont one up down m 1))) m) ;
+Schema box_below_one (m : Nat) : (Forall (x : Vec F) -> |(bw m) x| <= 1) :=
+  (nat_rec (m. (Forall (x : Vec F) -> |(bw m) x| <= 1)) (fn (x : Vec F) => (fle_of_eq (fabs_of_nonneg (fst (fzero_lt_one K))))) (m. o. (fn (x : Vec F) => (product_within_one em complete S cj un uj iH dif cont one up down (o x) (strip_bounded em complete S cj un uj iH dif cont one up down 1 (c m x))))) m) ;
+Schema factor_not_moved (i : Nat) (u x : Vec F) (z : c i u = 0) : st 1 (c i (x -_F u)) = st 1 (c i x) :=
+  (eq_map (s. st 1 s) (eq_trans (dif i x u) (eq_trans (eq_map (y. c i x - y) z) (calc c i x - 0 = c i x by algebra)))) ;
+Schema box_not_moved (u : Vec F) (m : Nat) : (Forall (z : (Forall (i k : Nat) (h : (Id Nat (succ (nadd i k)) m)) -> c i u = 0)) (x : Vec F) -> (bw m) (x -_F u) = (bw m) x) :=
+  (nat_rec (m. (Forall (z : (Forall (i k : Nat) (h : (Id Nat (succ (nadd i k)) m)) -> c i u = 0)) (x : Vec F) -> (bw m) (x -_F u) = (bw m) x))
+    (fn (z : (Forall (i k : Nat) (h : (Id Nat (succ (nadd i k)) zero)) -> c i u = 0)) (x : Vec F) => refl)
+    (m. o. (fn (z : (Forall (i k : Nat) (h : (Id Nat (succ (nadd i k)) (succ m))) -> c i u = 0)) (x : Vec F) =>
+      (eq_trans (eq_map (y. y * st 1 (c m (x -_F u))) ((o (fn (i k : Nat) (h : (Id Nat (succ (nadd i k)) m)) => (z i (succ k) (eq_map (n. (succ n)) h)))) x))
+        (eq_map (y. (bw m) x * y) (factor_not_moved em complete S cj un uj iH dif cont one up down x (z m zero refl)))))) m) ;
+Schema factors_not_zero (s t : Scalar) (n : Not (s * t = 0)) : Both (Not (s = 0)) (Not (t = 0)) :=
+  (both (fn (a : s = 0) => (n (eq_trans (eq_map (z. z * t) a) (calc 0 * t = 0 by algebra)))) (fn (a : t = 0) => (n (eq_trans (eq_map (z. s * z) a) (calc s * 0 = 0 by algebra))))) ;
+Schema index_below_next (j m k : Nat) (h : (Id Nat (succ (nadd j k)) (succ m))) : (Or (Id Nat j m) (Exists (l : Nat) * (Id Nat (succ (nadd j l)) m))) :=
+  ((nat_rec (k. (Forall (h : (Id Nat (succ (nadd j k)) (succ m))) -> (Or (Id Nat j m) (Exists (l : Nat) * (Id Nat (succ (nadd j l)) m)))))
+    (fn (h : (Id Nat (succ (nadd j zero)) (succ m))) => (or_left (succ_injective h))) (k. o. (fn (h : (Id Nat (succ (nadd j (succ k))) (succ m))) => (or_right (exists_intro k (succ_injective h))))) k) h) ;
+Schema unit_strip_support (s : Scalar) (n : Not (st 1 s = 0)) : |s| <= 1 := (fle_trans (strip_support em complete S cj un uj iH dif cont one up down n) (fle_of_eq (fabs_of_nonneg (fst (fzero_lt_one K))))) ;
+Schema box_support (x : Vec F) (m : Nat) : (Forall (n : Not ((bw m) x = 0)) (i k : Nat) (h : (Id Nat (succ (nadd i k)) m)) -> |c i x| <= 1) :=
+  (nat_rec (m. (Forall (n : Not ((bw m) x = 0)) (i k : Nat) (h : (Id Nat (succ (nadd i k)) m)) -> |c i x| <= 1))
+    (fn (n : Not ((bw zero) x = 0)) (i k : Nat) (h : (Id Nat (succ (nadd i k)) zero)) => (false_elim ((succ_not_zero (nadd i k)) h)))
+    (m. o. (fn (n : Not ((bw (succ m)) x = 0)) (i k : Nat) (h : (Id Nat (succ (nadd i k)) (succ m))) => (or_elim
+      (e. (transport (y. |c y x| <= 1) (eq_sym e) (unit_strip_support em complete S cj un uj iH dif cont one up down (snd (factors_not_zero em complete S cj un uj iH dif cont one up down n)))))
+      (e. (exists_elim (l. b. ((((o (fst (factors_not_zero em complete S cj un uj iH dif cont one up down n))) i) l) b)) e))
+      (index_below_next em complete S cj un uj iH dif cont one up down h)))) m) ;
+# See the head of the file.
+# Example: m = 1, j = 0 and g = 1. Counterexample: m = 1, j = 0 and g the strip itself.
+abbrevFm IsRestOfBox (m j : Nat) (g : NumFun K (Vec F)) := (Both (Both (Meas g) (Forall (x : Vec F) -> |g x| <= 1)) (Both (Forall (x : Vec F) (t : Scalar) -> g (x -_F (ax j t)) = g x) (Both (Forall (x : Vec F) -> (bw m) x = g x * st 1 (c j x))
+  (Forall (R : Scalar) (R1 : 1 <= R) (x : Vec F) (n : Not (g x = 0)) (a : |c j x| <= R) (i k : Nat) (h : (Id Nat (succ (nadd i k)) m)) -> |c i x| <= R)))) ;
+Schema rest_last (m : Nat) : IsRestOfBox em K complete F J S cj un uj d c ax H iH dif cont one up down (succ m) m (bw m) :=
+  (both (both (box_measurable em complete S cj un uj iH dif cont one up down) (box_below_one em complete S cj un uj iH dif cont one up down)) (both (fn (x : Vec F) (t : Scalar) => ((box_not_moved em complete S cj un uj iH dif cont one up down (ax m t) m) (fn (i k : Nat) (h : (Id Nat (succ (nadd i k)) m)) => (transport (n. c i (ax n t) = 0) h (down i k t))) x))
+    (both (fn (x : Vec F) => refl)
+      (fn (R : Scalar) (R1 : 1 <= R) (x : Vec F) (n : Not ((bw m) x = 0)) (a : |c m x| <= R) (i k : Nat) (h : (Id Nat (succ (nadd i k)) (succ m))) => (or_elim (e. (transport (y. |c y x| <= R) (eq_sym e) a))
+        (e. (exists_elim (l. b. (fle_trans ((((box_support em complete S cj un uj iH dif cont one up down x m) n) i) l b) R1)) e)) (index_below_next em complete S cj un uj iH dif cont one up down h)))))) ;
+Schema rest_next (m j l : Nat) (g : NumFun K (Vec F)) (r : IsRestOfBox em K complete F J S cj un uj d c ax H iH dif cont one up down m j g) (b : (Id Nat (succ (nadd j l)) m)) : IsRestOfBox em K complete F J S cj un uj d c ax H iH dif cont one up down (succ m) j (fn (x : Vec F) => g x * st 1 (c m x)) :=
+  (both (both (product_measurable_here em complete S cj un uj iH dif cont one up down (fst (fst r)) (strip_measurable em complete S cj un uj iH dif cont one up down m 1)) (fn (x : Vec F) => (product_within_one em complete S cj un uj iH dif cont one up down ((snd (fst r)) x) (strip_bounded em complete S cj un uj iH dif cont one up down))))
+    (both (fn (x : Vec F) (t : Scalar) => (eq_trans (eq_map (y. y * st 1 (c m (x -_F (ax j t)))) (((fst (snd r)) x) t)) (eq_map (y. g x * y) (factor_not_moved em complete S cj un uj iH dif cont one up down x (transport (n. c n (ax j t) = 0) b (up j l t))))))
+      (both (fn (x : Vec F) => (eq_trans (eq_map (y. y * st 1 (c m x)) ((fst (snd (snd r))) x)) (calc g x * st 1 (c j x) * st 1 (c m x) = g x * st 1 (c m x) * st 1 (c j x) by algebra)))
+        (fn (R : Scalar) (R1 : 1 <= R) (x : Vec F) (n : Not (g x * st 1 (c m x) = 0)) (a : |c j x| <= R) (i k : Nat) (h : (Id Nat (succ (nadd i k)) (succ m))) => (or_elim
+          (e. (transport (y. |c y x| <= R) (eq_sym e) (fle_trans (unit_strip_support em complete S cj un uj iH dif cont one up down (snd (factors_not_zero em complete S cj un uj iH dif cont one up down n))) R1)))
+          (e. (exists_elim (q. f. (((((((snd (snd (snd r))) R) R1) x) (fst (factors_not_zero em complete S cj un uj iH dif cont one up down n))) a) i q f)) e)) (index_below_next em complete S cj un uj iH dif cont one up down h)))))) ;
+Schema box_rest_exists (m : Nat) : (Forall (j k : Nat) (h : (Id Nat (succ (nadd j k)) m)) -> (Exists (g : NumFun K (Vec F)) * IsRestOfBox em K complete F J S cj un uj d c ax H iH dif cont one up down m j g)) :=
+  (nat_rec (m. (Forall (j k : Nat) (h : (Id Nat (succ (nadd j k)) m)) -> (Exists (g : NumFun K (Vec F)) * IsRestOfBox em K complete F J S cj un uj d c ax H iH dif cont one up down m j g)))
+    (fn (j k : Nat) (h : (Id Nat (succ (nadd j k)) zero)) => (false_elim ((succ_not_zero (nadd j k)) h)))
+    (m. o. (fn (j k : Nat) (h : (Id Nat (succ (nadd j k)) (succ m))) => (or_elim
+      (e. (transport (y. (Exists (g : NumFun K (Vec F)) * IsRestOfBox em K complete F J S cj un uj d c ax H iH dif cont one up down (succ m) y g)) (eq_sym e) (exists_intro (bw m) rest_last)))
+      (e. (exists_elim (l. b. (exists_elim (g. r. (exists_intro (fn (x : Vec F) => g x * st 1 (c m x)) (rest_next r b))) (o j l b))) e))
+      (index_below_next em complete S cj un uj iH dif cont one up down h)))) m) ;
+Section (inside : (Forall (R : Scalar) -> (Exists (B : Scalar) * Both (0 <= B) (Forall (x : Vec F) (a : (Forall (i k : Nat) (h : (Id Nat (succ (nadd i k)) d)) -> |c i x| <= R)) -> |x|_F <= B)))) ;
+Schema supported_integrable (f : NumFun K (Vec F)) (m : Meas f) (b : (Forall (x : Vec F) -> |f x| <= 1)) (B : Scalar) (B0 : 0 <= B) (s : (Forall (x : Vec F) (n : Not (f x = 0)) -> |x|_F <= B)) : IsIntegrable K (Vec F) Bump J f :=
+  (measurable_is_integrable em K complete (Vec F) Bump J S (fn (x : Vec F) => False) (null_empty S) f m (fn (x : Vec F) => plateau K F B x)
+    (exists_intro (J (fn (x : Vec F) => plateau K F B x)) (integral_is_simple em complete S (plateau_is_bump B0)))
+    (fn (x : Vec F) (t : Not False) => (or_elim (z. (fle_eq (eq_sym (eq_trans (eq_map (y. |y|) z) fabs_zero)) refl (plateau_nonneg B x))) (z. (fle_trans (b x) (fle_of_eq (eq_sym (plateau_one (s x z)))))) (em (f x = 0))))) ;
+Schema box_integrable : IsIntegrable K (Vec F) Bump J (bw d) :=
+  (exists_elim (B. o. (supported_integrable em complete S cj un uj iH dif cont one up down inside (box_measurable em complete S cj un uj iH dif cont one up down) (box_below_one em complete S cj un uj iH dif cont one up down) (fst o) (fn (x : Vec F) (n : Not ((bw d) x = 0)) => ((snd o) x ((box_support em complete S cj un uj iH dif cont one up down x d) n))))) (inside 1)) ;
+Schema rest_values (u v g a b : Scalar) (p : u = g * a) (q : v = g * b) : u - v = g * a - g * b := (eq_trans (eq_map (z. z - v) p) (eq_map (z. g * a - z) q)) ;
+Schema strip_product_step (g : Scalar) (t s : Scalar) : g * st 1 (s - t) - g * st 1 s = g * st t (s - 1) - g * st t s :=
+  (eq_trans (calc g * st 1 (s - t) - g * st 1 s = g * (st 1 (s - t) - st 1 s) by algebra) (eq_trans (eq_map (z. g * z) (strip_shift em complete S cj un uj iH dif cont one up down t s)) (calc g * (st t (s - 1) - st t s) = g * st t (s - 1) - g * st t s by algebra))) ;
+Schema axis_moves (j k : Nat) (h : (Id Nat (succ (nadd j k)) d)) (t : Scalar) (x : Vec F) : c j (x -_F (ax j t)) = c j x - t := (eq_trans (dif j x (ax j t)) (eq_map (z. c j x - z) (one j k h t))) ;
+Schema rest_step (j k : Nat) (h : (Id Nat (succ (nadd j k)) d)) (g : NumFun K (Vec F)) (r : IsRestOfBox em K complete F J S cj un uj d c ax H iH dif cont one up down d j g) (t : Scalar) (x : Vec F) :
+    (bw d) (x -_F (ax j t)) - (bw d) x = g (x -_F (ax j 1)) * st t (c j (x -_F (ax j 1))) - g x * st t (c j x) :=
+  (eq_trans (rest_values em complete S cj un uj iH dif cont one up down inside
+      (eq_trans ((fst (snd (snd r))) (x -_F (ax j t))) (eq_trans (eq_map (z. z * st 1 (c j (x -_F (ax j t)))) (((fst (snd r)) x) t)) (eq_map (z. g x * st 1 z) (axis_moves em complete S cj un uj iH dif cont one up down inside h t x)))) ((fst (snd (snd r))) x))
+    (eq_trans (strip_product_step em complete S cj un uj iH dif cont one up down inside)
+      (eq_sym (rest_values em K complete F J S cj un uj d c ax H iH dif cont one up down inside (g (x -_F (ax j 1)) * st t (c j (x -_F (ax j 1)))) (g x * st t (c j x)) (g x) (st t (c j x - 1)) (st t (c j x))
+        (eq_trans (eq_map (z. z * st t (c j (x -_F (ax j 1)))) (((fst (snd r)) x) 1)) (eq_map (z. g x * st t z) (axis_moves em complete S cj un uj iH dif cont one up down inside h 1 x))) refl)))) ;
+Schema rest_integrable (j : Nat) (g : NumFun K (Vec F)) (r : IsRestOfBox em K complete F J S cj un uj d c ax H iH dif cont one up down d j g) (t : Scalar) : IsIntegrable K (Vec F) Bump J (fn (x : Vec F) => g x * st t (c j x)) :=
+  (exists_elim (B. o. (supported_integrable em complete S cj un uj iH dif cont one up down inside (product_measurable_here em complete S cj un uj iH dif cont one up down (fst (fst r)) (strip_measurable em complete S cj un uj iH dif cont one up down j t))
+      (fn (x : Vec F) => (product_within_one em complete S cj un uj iH dif cont one up down ((snd (fst r)) x) (strip_bounded em complete S cj un uj iH dif cont one up down))) (fst o)
+      (fn (x : Vec F) (n : Not (g x * st t (c j x) = 0)) => ((snd o) x (fn (i k : Nat) (h : (Id Nat (succ (nadd i k)) d)) => ((snd (snd (snd r))) (1 + |t|) (fle_add_nonneg fabs_nonneg) x (fst (factors_not_zero em complete S cj un uj iH dif cont one up down n))
+        (fle_trans (strip_support em complete S cj un uj iH dif cont one up down (snd (factors_not_zero em complete S cj un uj iH dif cont one up down n))) (calc |t| <= |t| + 1 by fle_add_nonneg (fst (fzero_lt_one K)) = 1 + |t| by algebra)) i k h))))))
+    (inside (1 + |t|))) ;
+Schema box_step (j k : Nat) (h : (Id Nat (succ (nadd j k)) d)) (t : Scalar) : (Exists (q : NumFun K (Vec F)) * Both (IsIntegrable K (Vec F) Bump J q) (Forall (x : Vec F) -> (bw d) (x -_F (ax j t)) - (bw d) x = q (x -_F (ax j 1)) - q x)) :=
+  (exists_elim (g. r. (exists_intro (fn (x : Vec F) => g x * st t (c j x)) (both (rest_integrable inside r) (fn (x : Vec F) => (rest_step inside h r))))) ((box_rest_exists em complete S cj un uj iH dif cont one up down d) j k h)) ;
+End ;
+End ;
+End ;

@@ -1,0 +1,80 @@
+# texts/schroedinger/difference_of_rows.obt
+# Two orbits a(s), b(s) of the heat semigroup S (rows of its kernel around two points) and an orbit v(s) of the perturbed semigroup S', where S - S' has the slope W at 0.
+# The number f(s) = <a(s) - b(s), v(t - s)> changes slowly for s -> 0, although a(s) - b(s) has no limit: if
+#   |<a(s) - b(s), k>| <= (B/r) <n(s), k>  for all k in the cone D, with s = r^2,   |W| <= M in the order of D,   and <n(s), v(t - s)> <= G for s <= t/2,
+# then |f(r^2/4) - f(r^2)| <= r 2 B M G. So the values f(r^2/4^k) tend with geometric steps, and no integral with the singularity 1/sqrt(s) is needed.
+# For the first derivatives in x of the kernel of a Schroedinger operator, chapter 3 of the author's thesis (#19), where B = |h| b for two points at the distance |h|.
+#
+#   potential_in_order   |<W u, v>| <= B M <n, v> from the first two premises, for one u and n
+#   rows_difference_step   the statement
+use "pair_difference.obt" ;
+use "cone_potential.obt" ;
+use "action_slopes.obt" ;
+use "exponential_gauss.obt" ;
+use "gauss_kernel.obt" ;
+use "power_weight_moves.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (D : (Pi (x : (el (vecs E))) -> prop)) ;
+open normed_signs K ;
+# the number <u, k> is at most <n, k> in size, for each k in the cone D
+# Example: the functions u and n on the line with |u| <= n, and D the functions >= 0. Counterexample: u = 1 and n = 0 on the interval from 0 to 1.
+abbrevFm IsBelowInPairs (u n : Vec E) (B : Scalar) := (Forall (k : Vec E) (c : D k) -> |g u k| <= B * g n k) ;
+# the potential W lies between -M and M on the cone D
+# Example: (W f)(y) = V(y) f(y) with |V| <= M. Counterexample: W f = 2 f and M = 1.
+abbrevFm IsBetweenMultiples (W : Fun K E E) (M : Scalar) := (Forall (k : Vec E) (c : D k) -> Both (D (M \Scaling_E k +_E W k)) (D (M \Scaling_E k -_E W k))) ;
+Schema twice_below_gives (p B q : Scalar) (h : |p + p| <= B * (q + q)) : |p| <= B * q :=
+  (positive_cancel (fadd_pos_right (fst (fzero_lt_one K)) fzero_lt_one) (fle_eq (eq_trans (eq_map (z. |z|) (calc p + p = (1 + 1) * p by algebra)) (eq_trans (fabs_mul (1 + 1) p) (eq_map (z. z * |p|) (fabs_of_nonneg (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K))))))) (calc B * (q + q) = (1 + 1) * (B * q) by algebra) h)) ;
+Schema pair_right_multiple (c : Scalar) (x y : Vec E) : g x (c \Scaling_E y) = c * g x y := (eq_trans ((fst ig) x (c \Scaling_E y)) (eq_trans (form_left_multiple ig y x) (eq_map (z. c * z) ((fst ig) y x)))) ;
+Schema potential_in_order (W : Fun K E E) (sW : (Forall (x y : Vec E) -> g (W x) y = g x (W y))) (M : Scalar) (bW : IsBetweenMultiples K E (x. y. g x y) ig D W M) (u n : Vec E) (B : Scalar) (h : IsBelowInPairs K E (x. y. g x y) ig D u n B) (v : Vec E) (c : D v) : |g (W u) v| <= B * (M * g n v) :=
+  (twice_below_gives ig D
+    (fle_trans (fle_of_eq (eq_map (z. |z|) (eq_trans (eq_map (z. z + z) (sW u v)) (eq_sym (eq_trans (eq_map (z. z - g u (M \Scaling_E v -_E W v)) (form_right_sum ig u (M \Scaling_E v) (W v))) (eq_trans (eq_map (z. g u (M \Scaling_E v) + g u (W v) - z) (form_right_gap ig u (M \Scaling_E v) (W v)))
+        (calc g u (M \Scaling_E v) + g u (W v) - (g u (M \Scaling_E v) - g u (W v)) = g u (W v) + g u (W v) by algebra)))))))
+      (fle_trans (fle_trans (fle_of_eq (eq_map (z. |z|) (calc g u (M \Scaling_E v +_E W v) - g u (M \Scaling_E v -_E W v) = g u (M \Scaling_E v +_E W v) + (-(g u (M \Scaling_E v -_E W v))) by algebra))) (fle_trans fabs_triangle (fle_of_eq (eq_map (z. |g u (M \Scaling_E v +_E W v)| + z) (fabs_neg (g u (M \Scaling_E v -_E W v)))))))
+        (fle_trans (fle_add_both (h (M \Scaling_E v +_E W v) (fst (bW v c))) (h (M \Scaling_E v -_E W v) (snd (bW v c))))
+          (fle_of_eq (eq_trans (eq_map (z. B * z + B * g n (M \Scaling_E v -_E W v)) (form_right_sum ig n (M \Scaling_E v) (W v))) (eq_trans (eq_map (z. B * (g n (M \Scaling_E v) + g n (W v)) + B * z) (form_right_gap ig n (M \Scaling_E v) (W v)))
+            (eq_trans (calc B * (g n (M \Scaling_E v) + g n (W v)) + B * (g n (M \Scaling_E v) - g n (W v)) = B * (g n (M \Scaling_E v) + g n (M \Scaling_E v)) by algebra) (eq_map (z. B * (z + z)) (pair_right_multiple ig D M n v)))))))))) ;
+End ;
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema fle_of_square_factors (r : Scalar) (r0 : 0 <= r) : half * r * (half * r) <= r * r :=
+  (fmul_le_both (fmul_nonneg (fst (fhalf_pos K)) r0) (half_below r0) (fmul_nonneg (fst (fhalf_pos K)) r0) (half_below r0)) ;
+Schema part_removed_below (a b : Scalar) (b0 : 0 <= b) : a - b <= a := (fle_of_sub (transport (z. 0 <= z) (calc b = a - (a - b) by algebra) b0)) ;
+End ;
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (S S' : TimeFamily K E) (W : Fun K E E) (lS : FamilyLinear K E S) (lS' : FamilyLinear K E S')
+  (gS : IsSemigroup K E S) (gS' : IsSemigroup K E S') (cS : StronglyContinuous K E S) (cS' : StronglyContinuous K E S') (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : (IsDecay K M d)) (M0 : (fle K (rzero (ring K)) M))
+  (bS : (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) -> BoundedBy K E E (S r) (finv K (d r)))) (bS' : (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) -> BoundedBy K E E (S' r) (finv K (d r))))
+  (sy' : (Forall (h : (rel (ring K))) (h0 : (fle K (rzero (ring K)) h)) (x y : (el (vecs E))) -> (Id (rel (ring K)) (g ((S' h) x) y) (g x ((S' h) y))))) (c t : (rel (ring K))) (c0 : (fle K (rzero (ring K)) c)) (t0 : (flt K (rzero (ring K)) t)) (near : (AreNear em K complete E (x. y. g x y) ig S S' W lS lS' c t)) (slope : (HasDifferenceSlope em K complete E (x. y. g x y) ig S S' W lS lS'))
+  (u v : Path K E) (ou : (IsOrbit K E S u)) (ov : (IsOrbit K E S' v)) ;
+open normed_signs K ;
+Schema orbit_backwards (p q : Scalar) (pq : p <= q) (qt : q < t) : v (t - p) =_E (S' (q - p)) (v (t - q)) :=
+  (eq_trans (row_orbit_later ov (fsub_pos qt) (sub_falls E pq))
+    (eq_map Scalar (Vec E) (z. (S' z) (v (t - q))) (t - p - (t - q)) (q - p) (calc t - p - (t - q) = q - p by algebra))) ;
+Schema growth_between (p q C : Scalar) (p0 : 0 < p) (pq : p <= q) (qt : q < t) (bound : (Forall (r : Scalar) (pr : p <= r) (rq : r <= q) -> |g (W (u r)) (v (t - r))| <= C)) : |g (u q) (v (t - q)) - g (u p) (v (t - p))| <= (q - p) * C :=
+  (pair_growth sy' c0 near slope (fst p0) pq (fst qt)
+    (fn (a b : Scalar) (pa : p <= a) (ab : a <= b) (bq : b <= q) => (row_orbit_later ou (flt_le_trans p0 pa) ab)) (fn (a b : Scalar) (pa : p <= a) (ab : a <= b) (bq : b <= q) => (orbit_backwards gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ou ov ab (fle_lt_trans bq qt)))
+    (row_orbit_continuous ou lS gS cS i M0 bS p0 pq) (row_orbit_mirrored_continuous ov lS' gS' cS' i M0 bS' qt pq) bound) ;
+Section (D : (Pi (x : (el (vecs E))) -> prop)) (kv : (Forall (s : (rel (ring K))) (s0 : 0 < s) -> D (v s))) (sW : (Forall (x y : (el (vecs E))) -> g (W x) y = g x (W y))) (bW : IsBetweenMultiples K E (x. y. g x y) ig D W M) (n : Path K E) (B G : (rel (ring K))) (B0 : 0 <= B) (G0 : 0 <= G)
+  (ord : (Forall (r : (rel (ring K))) (r0 : 0 < r) -> IsBelowInPairs K E (x. y. g x y) ig D (u (r * r)) (n (r * r)) (B * inv r))) (small : (Forall (s : (rel (ring K))) (s0 : 0 < s) (l : s <= half * t) -> g (n s) (v (t - s)) <= G)) ;
+let two := (1 + 1) ;
+Schema slope_at_root (r : Scalar) (r0 : 0 < r) (l : r * r <= half * t) : |g (W (u (r * r))) (v (t - r * r))| <= B * inv r * (M * G) :=
+  (fle_trans (potential_in_order sW bW (ord r r0) (kv (t - r * r) (rest_positive t0 l)))
+    (fmul_le (fmul_nonneg B0 (fst (finv_pos r0))) (fmul_le M0 (small (r * r) (fmul_pos r0 r0) l)))) ;
+Schema inverse_of_half (r : Scalar) (r0 : 0 < r) : inv (half * r) = two * inv r :=
+  (eq_trans (calc inv (half * r) = 1 * inv (half * r) by algebra) (eq_trans (eq_map (z. z * inv (half * r)) (eq_sym (fhalf_sum K 1))) (eq_trans (calc (half * 1 + half * 1) * inv (half * r) = two * (half * inv (half * r)) by algebra) (eq_map (z. two * z) (half_inverse (fhalf_pos K) r0))))) ;
+Schema potential_slope_between (r : Scalar) (r0 : 0 < r) (l : r * r <= half * t) (s : Scalar) (a : half * r * (half * r) <= s) (b : s <= r * r) : |g (W (u s)) (v (t - s))| <= B * (two * inv r) * (M * G) :=
+  ((fn (h0 : 0 < half * r) => (exists_elim (q. h. (transport (s. |g (W (u s)) (v (t - s))| <= B * (two * inv r) * (M * G)) (snd h)
+      (fle_trans (slope_at_root gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ou ov kv sW bW B0 G0 ord small (fst h) (fle_trans (fle_of_eq (snd h)) (fle_trans b l)))
+        (fmul_le_right (fmul_nonneg M0 G0) (fmul_le B0 (fle_trans (inverse_falls h0 (fle_of_square_le (fst (fst h)) (fle_trans a (fle_of_eq (eq_sym (snd h)))))) (fle_of_eq (inverse_of_half gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ou ov kv sW bW B0 G0 ord small r0))))))))
+    (positive_root_of complete (flt_le_trans (fmul_pos h0 h0) a)))) (fmul_pos fhalf_pos r0)) ;
+Schema quarter_below (r : Scalar) (r0 : 0 < r) : half * r * (half * r) <= r * r := (fle_of_square_factors (fst r0)) ;
+Schema step_collected (r C : Scalar) (r0 : 0 < r) : r * r * (B * (two * inv r) * C) = r * (two * B * C) :=
+  (eq_trans (calc r * r * (B * (two * inv r) * C) = r * (inv r * r) * (two * B * C) by algebra) (eq_trans (eq_map (z. r * z * (two * B * C)) (finv_left (fpos_ne_zero r0))) (calc r * 1 * (two * B * C) = r * (two * B * C) by algebra))) ;
+Schema rows_difference_step (r : Scalar) (r0 : 0 < r) (l : r * r <= half * t) :
+    |g (u (half * r * (half * r))) (v (t - half * r * (half * r))) - g (u (r * r)) (v (t - r * r))| <= r * (two * B * (M * G)) :=
+  (fle_trans (fle_of_eq abs_swap_change)
+    (fle_trans (growth_between gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ou ov (fmul_pos (fmul_pos fhalf_pos r0) (fmul_pos fhalf_pos r0)) (quarter_below gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ou ov kv sW bW B0 G0 ord small r0) (fle_lt_trans l (half_strictly_below t0))
+        (fn (s : Scalar) (a : half * r * (half * r) <= s) (b : s <= r * r) => (potential_slope_between gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ou ov kv sW bW B0 G0 ord small r0 l a b)))
+      (fle_trans (fmul_le_right (fmul_nonneg (fmul_nonneg B0 (fmul_nonneg (one_and_one_nonneg K) (fst (finv_pos r0)))) (fmul_nonneg M0 G0)) (part_removed_below (r * r) (fst (fmul_pos (fmul_pos (fhalf_pos K) r0) (fmul_pos (fhalf_pos K) r0)))))
+        (fle_of_eq (step_collected gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ou ov kv sW bW B0 G0 ord small (M * G) r0))))) ;
+End ;
+End ;

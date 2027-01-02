@@ -1,0 +1,161 @@
+# texts/schroedinger/schroedinger_gradient.obt
+# The kernel p(t, x, y) of e^(-tH) for H = -L + V on K^r (L: the sum of the second derivatives, V measurable and |V| <= M almost everywhere) has a first derivative in each
+# coordinate x_j, for all t > 0, x and y. With the heat kernel G_s(z) and for each q > 0 with q^2 <= t/2 it is at most
+#   8 * 4^r (1/q + 4 q M) e^(tM) (G_2t(x - y) + G_2t(x - y)).
+# With q = (t/2)^(1/2) this is a constant times t^(-1/2) (1 + 2 M t) e^(tM) G_2t(x - y).
+# Chapter 3 of the author's thesis on Schroedinger operators (#19), the proposition on the gradient of the kernel.
+#
+#   gaussian_weights_are_family   the Gaussian weights satisfy the premises IsWeightFamily of kernel_gradient.obt
+#   schroedinger_gradient         the derivative and its bound (HasSlopesBelowAlong)
+#   schroedinger_kernel_changes   the change of p from x to x + h e_j, for all h, with the same factor (ChangesBelowAlong)
+#   schroedinger_gradient_continuous   this derivative is continuous in (t, x, y) together (HasContinuousSlopesAlong, gradient_continuous.obt)
+#   schroedinger_second_gradient, schroedinger_second_continuous   the same for the derivatives in y, since p(t, x, y) = p(t, y, x)
+#
+# [WHY] The thesis has the smaller constants b_r e^(tM) t^(-1/2) (1 + 2^(r/2 + 1) M t) and one G_2t; they are in sharp_schroedinger_gradient.obt. Here
+# the constants come from the comparison of G_s with G_t for s <= t <= 4 s by the factor 2^r, which needs no roots of numbers.
+use "schroedinger_series.obt" ;
+use "schroedinger_gap.obt" ;
+use "heat_weight_moves.obt" ;
+use "gradient_continuous.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (rel (ring K)) (rel (ring K)))
+  (cn : (Forall (n : Nat) -> CountableChoice (Pi (i : Nat) -> NumFun K (el (vecs (normedPower K n)))))) (ux : (Forall (n : Nat) -> UniqueChoice (el (vecs (normedPower K n))) (rel (ring K))))
+  (a : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ja : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) -> (IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d (heatRate K t)) (a t)))) (n : Nat) ;
+open normed_signs K ;
+let q s := (gaussWeight K d (a s) (heatRate K s)) ;
+let four := (1 + 1 + (1 + 1)) ;
+let P2 := (powered K (1 + 1) 1 n) ;
+Schema two_powers_nonneg : 0 <= P2 := (nat_rec (n. 0 <= powered K (1 + 1) 1 n) (fst (fzero_lt_one K)) (n. h. (fmul_nonneg one_and_one_nonneg h)) n) ;
+Schema four_powers_nonneg : 0 <= four * P2 := (fmul_nonneg (fadd_nonneg one_and_one_nonneg one_and_one_nonneg) (two_powers_nonneg em complete i v cc un uc cn ux ja)) ;
+Schema gaussian_total (s : Scalar) (s0 : 0 < s) : IntegralIs K (Vec (normedPower K n)) (fn (f : NumFun K (Vec (normedPower K n))) => (IsBump K (normedPower K n) f)) (powerIntegral K I n) (powerWeight K (q s) n) 1 :=
+  (power_weight_total em complete (line_integral_laws em complete v) (fn (y : Scalar) => (gauss_weight_nonneg em complete i v cc un uc (heat_rate_positive s0) (ja s s0))) (fn (y : Scalar) => (gauss_weight_bounded em complete i v cc un uc (heat_rate_positive s0) (ja s s0) y))
+    (gauss_weight_continuous em complete i v cc un uc (heat_rate_positive s0) (ja s s0)) (gauss_weight_total em complete i v cc un uc (heat_rate_positive s0) (ja s s0)) cn un ux n) ;
+Schema gaussian_moved (j : Nat) (r : Scalar) (r0 : 0 < r) : IsMovedBy K (normedPower K n) (powerWeight K (q (r * r)) n) (powerWeight K (q (r * r + r * r)) n) (axis K n j) (four * P2 * inv r) :=
+  (transport (z. IsMovedBy K (normedPower K n) (powerWeight K (q (r * r)) n) (powerWeight K (q (r * r + r * r)) n) (axis K n j) z) (calc four * inv r * P2 = four * P2 * inv r by algebra) (heat_weight_moved em complete i v cc un uc cn ux ja r0)) ;
+Schema gaussian_weights_are_family (j : Nat) : IsWeightFamily K (normedPower K n) (powerIntegral K I n) (axis K n j) (fn (s : Scalar) => powerWeight K (q s) n) (four * P2) P2 :=
+  (both (fn (s : Scalar) (s0 : 0 < s) => (gaussian_total em complete i v cc un uc cn ux ja s0)) (both (fn (r : Scalar) (r0 : 0 < r) => (gaussian_moved em complete i v cc un uc cn ux ja r0))
+    (fn (s t : Scalar) (s0 : 0 < s) (st : s <= t) (ts : t <= (s + s) + (s + s)) (z : (Vec (normedPower K n))) => (heat_weight_between em complete i v cc un uc cn ux ja s0 st ts)))) ;
+End ;
+
+Section (Z : ComplexField) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (q : (SpaceLaws Z G m B Q)) (rpart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) ;
+# The real part of <x, y>, as one function of x and y (compare powerValue in dynamic_kernel.obt).
+# Example: G = the complex numbers: the scalar product of two points of the plane.
+abbrevTerm realPairing : (Pi (x y : (el G)) -> (rel (ring (cf_reals Z)))) := (fn (x y : (el G)) => (rpart (ip (mkInnerProductSpace Z G m B Q q) x y))) ;
+Section (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) ;
+let H := (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) ;
+# A family of maps, an action, a path of vectors, rows, a map, a pairing and a set of G, read as those of the normed space L^2.
+# [WHY] Names with these types, because the comparison of the types with those of the group G takes most of the 100000 steps of the type checker, if a theorem has many such arguments.
+# Example: asTimeFamily .. S is S.
+abbrevTerm asTimeFamily (S : (Pi (t : (rel (ring (cf_reals Z)))) -> (Map G G))) : TimeFamily (cf_reals Z) H := S ;
+abbrevTerm asAction (F : NormedSpace (cf_reals Z)) (V : (Pi (c : (el (vecs F))) -> (Map G G))) : (Pi (c : (el (vecs F))) -> Fun (cf_reals Z) H H) := V ;
+abbrevTerm asPath (rho : (Pi (t : (rel (ring (cf_reals Z)))) -> (el G))) : (Pi (t : (rel (ring (cf_reals Z)))) -> (el (vecs H))) := rho ;
+abbrevTerm asRows (F : NormedSpace (cf_reals Z)) (kk : (Pi (t : (rel (ring (cf_reals Z)))) (x : (el (vecs F))) -> (el G))) : (Pi (t : (rel (ring (cf_reals Z)))) (x : (el (vecs F))) -> (el (vecs H))) := kk ;
+abbrevTerm asOperator (W : (Map G G)) : Fun (cf_reals Z) H H := W ;
+abbrevTerm asPairing : (Pi (x y : (el (vecs H))) -> (rel (ring (cf_reals Z)))) := (realPairing Z G m B Q q rpart) ;
+abbrevFm IsInSetOf (C : (Pi (x : (el G)) -> prop)) (x : (el (vecs H))) := (C x) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (r : Nat) (J : (Pi (f : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (v : GivesLineValues (cf_reals Z) J) (complete : (SupremumLaw (cf_reals Z)))
+  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice (el (vecs (normedPower (cf_reals Z) r))) (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r))))) (v : (el G)) -> prop))
+  (s : (IsL2Space Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+  (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
+  (d : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (i : IsDecay (cf_reals Z) (rone (ring (cf_reals Z))) d)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z))))))
+  (cl : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) (ux : UniqueChoice (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (uq : UniqueChoice (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (rel (ring (cf_reals Z))))
+  (up : UniqueChoice (rel (ring (cf_reals Z))) (PairOf (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) (fieldNormed (cf_reals Z))))
+  (V : (Pi (c : (el (vecs (normedPower (cf_reals Z) r)))) -> (Map G G))) (jV : (AreTranslations Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G R V))
+  (D : (Pi (j : Nat) -> (Pi (y : (rel (ring (cf_reals Z)))) -> (Map G G)))) (h : (IsHeatOf Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R q n nq d J (fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) D))
+  (cns : (Forall (n : Nat) -> (CountableChoice (Pi (i : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) n)))))))) (uxs : (Forall (n : Nat) -> (UniqueChoice (el (vecs (normedPower (cf_reals Z) n))) (rel (ring (cf_reals Z))))))
+  (pot : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) (T : (Pi (x : (el (vecs (normedPower (cf_reals Z) r)))) -> prop)) (null : (IsNull (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) T)) (mV : (IsMeasurable (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) pot)) (M : (rel (ring (cf_reals Z)))) (b : (BoundedOutside (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))) pot M T))
+  (W : (Map G G)) (jW : (MapsVectors (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r)))) (IsL2 Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart) G R (mulReal Z (el (vecs (normedPower (cf_reals Z) r))) pot) W)) (M0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) M)) (dm : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (im : (IsDecay (cf_reals Z) M dm))
+  (cq : CountableChoice (Path (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq))) (ut : (UniqueChoice (Sigma (y : (rel (ring (cf_reals Z)))) * (el G)) (el G))) (uv : (UniqueChoice (el G) (el G)))
+  (S : (Pi (t : (rel (ring (cf_reals Z)))) -> (Map G G))) (gS : (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq (familyProduct (mkInnerProductSpace Z G m B Q q) n nq D r)) W) dm S))
+  (ur : (UniqueChoice (rel (ring (cf_reals Z))) (el G))) ;
+let K := (cf_reals Z) ;
+let F := (normedPower (cf_reals Z) r) ;
+let Whole := (powerIntegral (cf_reals Z) J r) ;
+let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let H := (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) ;
+let val x y := (rpart (ip (mkInnerProductSpace Z G m B Q q) x y)) ;
+let ig := (real_part_form Space rpart ipart join p n nq) ;
+let simple := (power_simple_integral em Z complete rpart ipart join p J v r) ;
+let moves := (power_translated em (cf_reals Z) complete J v r) ;
+let laws := (power_l2_laws em Z complete rpart ipart join p J v r cp un uc) ;
+let ax j := (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j)) ;
+let P := (familyProduct Space n nq D r) ;
+let Cone := (fn (x : (el G)) => (NumberCone Space rpart n nq (fn (x : (el G)) => (IsNonnegClass Z (el (vecs F)) Bump Whole rpart ipart G R x)) (join (rzero (ring K)) (rone (ring K))) x)) ;
+open normed_signs K ;
+Schema space_is_banach : IsBanach K H := (hilbert_is_banach nq hE) ;
+Schema power_weights_simple : IsSimpleIntegral K (el (vecs F)) Bump Whole := simple ;
+Schema power_weights_moved : TranslationInvariant K F Whole := moves ;
+Schema heat_is_semigroup : IsSemigroup K H P := (fst (snd (free_heat_like em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS))) ;
+Schema free_symmetric_operators (h1 : Scalar) (h0 : 0 <= h1) : SymmetricOperator Space (P h1) := ((snd (snd (snd (snd (free_heat_like em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS))))) h1 h0) ;
+Schema free_is_symmetric : IsSymmetricOnPairs K H (x. y. (rpart (ip Space x y))) P := (fn (h1 : Scalar) (h0 : 0 <= h1) (x y : (el G)) => (eq_map (z. rpart z) ((free_symmetric_operators em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur h0) x y))) ;
+Schema free_is_tame : IsTameSemigroup K H (x. y. (rpart (ip Space x y))) P :=
+  (tame_intro (free_linear em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur) (heat_is_semigroup em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur) (free_continuous em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur) (free_contraction em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur) (free_is_symmetric em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur)) ;
+Schema perturbed_is_symmetric : IsSymmetricOnPairs K H (x. y. (rpart (ip Space x y))) S := (fn (h1 : Scalar) (h0 : 0 <= h1) (x y : (el G)) => (eq_map (z. rpart z) ((snd gS) h1 h0 x y))) ;
+Schema potential_is_symmetric (x y : (el G)) : (rpart (ip Space (W x) y)) = (rpart (ip Space x (W y))) := (eq_map (z. rpart z) ((multiplier_symmetric em complete simple p laws s cp un uc bump_products q null mV b jW) x y)) ;
+Schema potential_up (y : (el G)) (z : Cone y) : Cone (M \Scaling_H y -_H W y) :=
+  (transport (z. Cone z) (one_multiple (M \Scaling_H y) (W y)) (above_multiple em complete simple p laws s cp un uc bump_products null mV b jW (fn (x : (el (vecs F))) (o : (Not (T x))) => (coupling_below one_small (b x o))) z)) ;
+Schema potential_low (y : (el G)) (z : Cone y) : Cone (M \Scaling_H y +_H W y) :=
+  (transport (z. Cone z) (minus_negative_multiple (M \Scaling_H y) (W y)) (above_multiple em complete simple p laws s cp un uc bump_products null mV b jW (fn (x : (el (vecs F))) (o : (Not (T x))) => (coupling_below minus_one_small (b x o))) z)) ;
+Schema perturbed_curve (t : Scalar) (t0 : 0 < t) (h1 : Scalar) (n0 : 0 <= h1) (n1 : h1 <= t) (x : (el G)) : (IsCurveIntegral K H (duhamelCurve K H P W S h1 x) 0 h1 (gadd G ((P h1) x) (gneg G ((S h1) x)))) := (laplace_duhamel em complete p v null cp un uc mV b s jW hE ut (free_semigroup em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS) M0 im gS t0 cq ur n0 n1 x) ;
+Schema perturbed_duhamel : HasDuhamelIntegral K H P S W := (fn (t : Scalar) (t0 : 0 < t) (h1 : Scalar) (n0 : 0 <= h1) (n1 : h1 <= t) (x : (el G)) => (perturbed_curve em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur t0 n0 n1)) ;
+Schema potential_perturbs : IsPerturbedBy K H (x. y. (rpart (ip Space x y))) Cone M dm P S W :=
+  (perturbed_intro em complete (free_contraction em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur) M0 (potential_bounded em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur) im (perturbed_growth em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS) (perturbed_duhamel em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur) (schroedinger_slope em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur) (fn (x y : (el G)) => (potential_is_symmetric em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur)) (fn (k : (el G)) (c : Cone k) => (potential_low em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur c)) (fn (k : (el G)) (c : Cone k) => (potential_up em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur c))) ;
+Section (a : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (ja : (Forall (t : (rel (ring (cf_reals Z)))) (t0 : 0 < t) -> (IntegralIs (cf_reals Z) (rel (ring (cf_reals Z))) (fn (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) => (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) J (bell (cf_reals Z) d (heatRate (cf_reals Z) t)) (a t))))
+  (rho : (Pi (t : (rel (ring (cf_reals Z)))) -> (el G))) (rows : (Forall (t : (rel (ring (cf_reals Z)))) (t0 : 0 < t) -> (IsHeatRow Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R q n nq V ((familyProduct (mkInnerProductSpace Z G m B Q q) n nq D r) t) (powerWeight (cf_reals Z) (gaussWeight (cf_reals Z) d (a t) (heatRate (cf_reals Z) t)) r) (rho t))))
+  (kk : (Pi (t : (rel (ring (cf_reals Z)))) (x : (el (vecs (normedPower (cf_reals Z) r)))) -> (el G))) (fam : (IsRowFamily (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) (normedPower (cf_reals Z) r) M dm S V rho kk)) ;
+let wts := (fn (t : Scalar) => powerWeight K (gaussWeight K d (a t) (heatRate K t)) r) ;
+let two := (1 + 1) ;
+let four := (1 + 1 + (1 + 1)) ;
+let P2 := (powered K (1 + 1) 1 r) ;
+let PH := (asTimeFamily Z G m B Q q rpart n nq (familyProduct (mkInnerProductSpace Z G m B Q q) n nq D r)) ;
+let SH := (asTimeFamily Z G m B Q q rpart n nq S) ;
+let VH := (asAction Z G m B Q q rpart n nq F V) ;
+let rhoH := (asPath Z G m B Q q rpart n nq rho) ;
+let kkH := (asRows Z G m B Q q rpart n nq F kk) ;
+let WH := (asOperator Z G m B Q q rpart n nq W) ;
+let Gp := (asPairing Z G m B Q q rpart n nq) ;
+let CH := (fn (x : (el (vecs H))) => (IsInSetOf Z G m B Q q rpart n nq (fn (x : (el G)) => (InPowerCone Z rpart ipart join r J G m B Q R q n nq x)) x)) ;
+Schema gradient_rows : (AreOrderedRowsBy K H Gp CH M dm PH SH F VH rhoH) := (schroedinger_has_rows em Z rpart ipart join p r J v complete cp un uc G m B Q R s q hE n nq d i cc cl ux uq up V jV D h cns uxs pot T null mV M b W jW M0 dm im cq ut uv S gS wts rho rows) ;
+Schema heat_average_at (t : Scalar) (t0 : 0 < t) : IsAverageOf K H (x. y. (rpart (ip Space x y))) (el (vecs F)) Bump Whole (wts t) V (P t) := (fst (snd (rows t t0))) ;
+Schema heat_averages : AreAveragesBy K H Gp F VH Whole (fn (t : Scalar) => wts t) PH := (fn (t : Scalar) (t0 : 0 < t) => (heat_average_at em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam t0)) ;
+Schema translations_linear (y : (el (vecs F))) : (IsLinear K H H (V y)) := (real_linear_operator nq (fst (each_translation_unitary em complete p simple moves cp un uc s q laws jV y))) ;
+Schema tame_by : IsTameSemigroupBy K H Gp PH := (free_is_tame em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur) ;
+Schema symmetric_by : IsSymmetricBy K H Gp SH := (perturbed_is_symmetric em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur) ;
+Schema perturbed_in_order : IsPerturbedInOrder K H Gp CH M dm PH SH WH := (potential_perturbs em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur) ;
+Schema rows_typed : IsRowFamily K H F M dm SH VH rhoH kkH := fam ;
+Schema gradient_premises : HasGradientPremises K H Gp CH M dm PH SH F VH rhoH Whole (fn (t : Scalar) => wts t) WH :=
+  (gradient_premises_intro (gradient_rows em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam) (fn (y : (Vec F)) => (translations_linear em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam)) (heat_averages em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam) (power_weights_simple em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur) (power_weights_moved em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur) (space_is_banach em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur) cq ut (tame_by em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam) (symmetric_by em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam) (perturbed_strongly_continuous em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS) (perturbed_in_order em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam)) ;
+let X := (el (vecs F)) ;
+let kernel := (fn (t : Scalar) (x y : (Vec F)) => rpart (kernelOf Z X G B kk t x y)) ;
+let wider := (fn (t : Scalar) (x y : (Vec F)) => inv (dm t) * (P2 * (wts (t + t)) (x -_F y))) ;
+Schema half_of_doubled_time (t : Scalar) : half * (t + t) = t := (eq_trans (calc half * (t + t) = half * t + half * t by algebra) fhalf_sum) ;
+Schema rows_give_wide_gauss (t : Scalar) (t0 : 0 < t) (x y : (Vec F)) : (rpart (B ((V (gneg (vecs F) x)) (rho t)) ((V (gneg (vecs F) y)) (rho t)))) = (wts (t + t)) (x -_F y) :=
+  (transport (z. (rpart (B ((V (gneg (vecs F) x)) (rho z)) ((V (gneg (vecs F) y)) (rho z)))) = (wts (t + t)) (x -_F y)) (half_of_doubled_time em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam t) (heat_kernel_value em p v complete cp un uc s hE i cc cl ux uq up jV cns uxs ja rows (fadd_pos_right (fst t0) t0))) ;
+Schema pairing_value (u z : (el G)) : Gp u z = (rpart (B u z)) := refl ;
+Schema wide_pair_value (t : Scalar) (x y : (Vec F)) : Gp ((VH (-_F x)) (rhoH t)) ((VH (-_F y)) (rhoH t)) = (rpart (B ((V (gneg (vecs F) x)) (rho t)) ((V (gneg (vecs F) y)) (rho t)))) := (pairing_value em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam) ;
+Schema wide_value_typed (t : Scalar) (t0 : 0 < t) (x y : (Vec F)) : Gp ((VH (-_F x)) (rhoH t)) ((VH (-_F y)) (rhoH t)) = (wts (t + t)) (x -_F y) := (eq_trans (wide_pair_value em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam) (rows_give_wide_gauss em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam t0 x y)) ;
+Schema kernel_value_same (t : Scalar) (t0 : 0 < t) (x y : (Vec F)) : (kernelBy K H Gp F kkH) t x y = kernel t x y := refl ;
+Schema kernel_has_values : HasKernelValues K H Gp F kkH kernel := (fn (t : Scalar) (t0 : 0 < t) (x y : (Vec F)) => (kernel_value_same em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam t0)) ;
+Schema gauss_has_values : HasWideValues K H Gp F VH rhoH (fn (t : Scalar) => wts t) := (fn (t : Scalar) (t0 : 0 < t) (x y : (Vec F)) => (wide_value_typed em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam t0)) ;
+Schema schroedinger_gradient (j : Nat) : HasSlopesBelowAlong K F (axis K r j) kernel wider (two * (four * P2) * P2) M :=
+  (gradient_of_values em complete (gradient_premises em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam) (rows_typed em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam) (four_powers_nonneg em complete i v cl un ux cns uxs ja) (two_powers_nonneg em complete i v cl un ux cns uxs ja) (gaussian_weights_are_family em complete i v cl un ux cns uxs ja) (kernel_has_values em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam) (gauss_has_values em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam)) ;
+Schema schroedinger_kernel_changes (j : Nat) : ChangesBelowAlong K F (axis K r j) kernel wider (two * (four * P2) * P2) M :=
+  (change_of_values em complete (gradient_premises em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam) (rows_typed em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam) (four_powers_nonneg em complete i v cl un ux cns uxs ja) (two_powers_nonneg em complete i v cl un ux cns uxs ja) (gaussian_weights_are_family em complete i v cl un ux cns uxs ja) (kernel_has_values em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam) (gauss_has_values em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam)) ;
+Schema schroedinger_gradient_continuous (j : Nat) : HasContinuousSlopesAlong K F (axis K r j) kernel :=
+  (continuous_gradient_of_values em complete (gradient_premises em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam) (rows_typed em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam) (four_powers_nonneg em complete i v cl un ux cns uxs ja r) (two_powers_nonneg em complete i v cl un ux cns uxs ja r) (gaussian_weights_are_family em complete i v cl un ux cns uxs ja) (kernel_has_values em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam)) ;
+let kernelTurned := (fn (t : Scalar) (x y : (Vec F)) => rpart (kernelOf Z X G B kk t y x)) ;
+Schema kernel_turned (t : Scalar) (x y : (Vec F)) : rpart (kernelOf Z X G B kk t x y) = rpart (kernelOf Z X G B kk t y x) := (real_part_symmetric Space rpart ipart join p ((kk (half * t)) x) ((kk (half * t)) y)) ;
+Schema schroedinger_second_gradient (j : Nat) : HasSlopesBelowAlong K F (axis K r j) kernelTurned wider (two * (four * P2) * P2) M :=
+  (slopes_replaced (fn (t : Scalar) (t0 : 0 < t) (x y : (Vec F)) => (kernel_turned em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam t x y)) (fn (t : Scalar) (t0 : 0 < t) (x y : (Vec F)) => refl) (schroedinger_gradient em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam j)) ;
+Schema schroedinger_second_continuous (j : Nat) : HasContinuousSlopesAlong K F (axis K r j) kernelTurned :=
+  (continuous_slopes_replaced (fn (t : Scalar) (t0 : 0 < t) (x y : (Vec F)) => (kernel_turned em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam t x y)) (schroedinger_gradient_continuous em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS ur ja rows fam j)) ;
+End ;
+End ;

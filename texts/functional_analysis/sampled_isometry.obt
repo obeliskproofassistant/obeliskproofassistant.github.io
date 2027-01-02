@@ -1,0 +1,209 @@
+# texts/functional_analysis/sampled_isometry.obt
+# A linear map of pairs (x, y) of real functions that keeps the integral of x^2 + y^2 gives a unitary operator on L^2, if the real functions are dense and each pair is an image.
+#
+# How to read the names (L^2 is the space G with the relation R f v, "v is the class of f", of ../integration/l2_classes.obt; V is a real vector space whose elements x stand for functions val x):
+#   waveOf val s          for the pair s = (x, y) the complex function x + i y
+#   IsSampleOf val S      S x y is the integral of (val x)(val y), each val x is square-integrable, and val is linear
+#   IsDenseSample val     each real square-integrable function is near to some val x
+#   pairTurned a b s        the pair of (a + i b)(x + i y)
+#   IsPairIsometry S T    T keeps differences, the multiples pairTurned a b, and S x x + S y y
+# Proved:
+# - wave_length: the class v of x + i y has |v|^2 = S x x + S y y;
+# - waves_dense: the classes of the functions x + i y are dense in L^2;
+# - pair_isometry_extends: there is a unitary U that takes the class of waveOf s to that of waveOf (T s), for each pair s.
+#
+# [WHY] The Schwartz space has no product of its own here. So the statement speaks of any real vector space of functions, and the Fourier transform is only one map T.
+use "unitary_extension.obt" ;
+use "../integration/l2_simple_dense.obt" ;
+use "../integration/l2_limits.obt" ;
+
+Section (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
+  (p : (HasRealParts Z rpart ipart join)) (full : (Forall (s t : (rel (ring (cf_reals Z)))) -> Id (rel (ring (cf_reals Z))) (ipart (join s t)) t)) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+Schema join_from_parts (z : Complex) (a b : Scalar) (h : rpart z = a) (k : ipart z = b) : z =_Z join a b :=
+  (parts_equal p (eq_trans h (eq_sym (join_real_part p))) (eq_trans k (eq_sym (full a b)))) ;
+Schema join_sum (a b a' b' : Scalar) : join a b +_Z join a' b' =_Z join (a + a') (b + b') :=
+  (join_from_parts p full
+    (eq_trans (sum_real_part p) (eq_map2 (x. y. x + y) (join_real_part p a b) (join_real_part p a' b')))
+    (eq_trans (sum_imag_part p) (eq_map2 (x. y. x + y) (full a b) (full a' b')))) ;
+Schema join_times (c : Complex) (a b : Scalar) : c *_Z join a b =_Z join (rpart c * a - ipart c * b) (rpart c * b + ipart c * a) :=
+  (join_from_parts p full
+    (eq_trans (times_real_part p) (eq_map2 (x. y. rpart c * x - ipart c * y) (join_real_part p a b) (full a b)))
+    (eq_trans (times_imag_part p) (eq_map2 (y. x. rpart c * y + ipart c * x) (full a b) (join_real_part p a b)))) ;
+Schema join_square_real (a b : Scalar) : rpart (conj (join a b) *_Z join a b) = a * a + b * b :=
+  (eq_trans (product_real_part p) (eq_map2 (x. y. x * x + y * y) (join_real_part p a b) (full a b))) ;
+Schema join_square_imag (a b : Scalar) : ipart (conj (join a b) *_Z join a b) = 0 :=
+  (eq_trans (product_imag_part p (join a b) (join a b)) (calc rpart (join a b) * ipart (join a b) - ipart (join a b) * rpart (join a b) = 0 by algebra)) ;
+End ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> rel (ring K))) (V : AbelianGroup)
+  (times : (Pi (c : rel (ring K)) (x : el V) -> el V)) (val : (Pi (x : el V) -> NumFun K X)) (S : (Pi (x y : el V) -> rel (ring K))) ;
+open normed_signs K ;
+let Couple := (Sigma (x : el V) * el V) ;
+# Example: V = the Schwartz space on K, val x = the function x, and S x y = the integral of x y.
+# Counterexample: the same with S x y = 0.
+abbrevFm IsSampleOf := (Both (Both (Forall (x y : el V) (t : X) -> (val (gadd V x y)) t = (val x) t + (val y) t) (Forall (c : Scalar) (x : el V) (t : X) -> (val (times c x)) t = c * (val x) t))
+  (Both (Forall (x : el V) -> IsSquareIntegrable K X L I (val x)) (Forall (x y : el V) -> IntegralIs K X L I (fn (t : X) => (val x) t * (val y) t) (S x y)))) ;
+# Example: V = the Schwartz space on K.
+# Counterexample: V = the space with only 0.
+abbrevFm IsDenseSample := (Forall (f : NumFun K X) (sf : IsSquareIntegrable K X L I f) (e : Scalar) (e0 : 0 < e) -> (Exists (x : el V) * SquareNear K X L I f (val x) e)) ;
+End ;
+
+Section (K : OrderedField) (V : AbelianGroup) (S : (Pi (x y : el V) -> rel (ring K))) ;
+open normed_signs K ;
+let Couple := (Sigma (x : el V) * el V) ;
+# Example: S x y = the integral of x y: the integral of |x + i y|^2.
+abbrevTerm pairSquare (s : Couple) : Scalar := (S (fst s) (fst s) + S (snd s) (snd s)) ;
+End ;
+Section (K : OrderedField) (V : AbelianGroup) (times : (Pi (c : rel (ring K)) (x : el V) -> el V)) ;
+open normed_signs K ;
+let Couple := (Sigma (x : el V) * el V) ;
+# Example: a = 0 and b = 1: (x, y) goes to (-y, x).
+abbrevTerm pairTurned (a b : Scalar) (s : Couple) : Couple := (pair (x. el V) (gadd V (times a (fst s)) (times (-b) (snd s))) (gadd V (times a (snd s)) (times b (fst s)))) ;
+# Example: ((x, y), (x', y')) goes to (x - x', y - y'), if times is the usual multiple.
+abbrevTerm pairGap (s s' : Couple) : Couple := (pair (x. el V) (gadd V (fst s) (times (-1) (fst s'))) (gadd V (snd s) (times (-1) (snd s')))) ;
+End ;
+Section (K : OrderedField) (V : AbelianGroup) (times : (Pi (c : rel (ring K)) (x : el V) -> el V)) (S : (Pi (x y : el V) -> rel (ring K))) ;
+open normed_signs K ;
+let Couple := (Sigma (x : el V) * el V) ;
+# Example: S the integral of x y, and T the Fourier transform with a factor; or T (x, y) = (-y, x).
+# Counterexample: T (x, y) = (x, -y), which does not keep the multiples by i.
+abbrevFm IsPairIsometry (T : (Pi (s : Couple) -> Couple)) := (Both (Both (Forall (s s' : Couple) -> Id Couple (T (pairGap K V times s s')) (pairGap K V times (T s) (T s')))
+  (Forall (a b : Scalar) (s : Couple) -> Id Couple (T (pairTurned K V times a b s)) (pairTurned K V times a b (T s))))
+  (Forall (s : Couple) -> pairSquare K V S (T s) = pairSquare K V S s)) ;
+End ;
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
+  (p : (HasRealParts Z rpart ipart join)) (full : (Forall (s t : (rel (ring (cf_reals Z)))) -> Id (rel (ring (cf_reals Z))) (ipart (join s t)) t))
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) X)) (un : UniqueChoice Nat (rel (ring (cf_reals Z)))) (uc : UniqueChoice X (rel (ring (cf_reals Z))))
+  (pr : SimpleProducts (cf_reals Z) X L) (l : L2Laws Z X L I rpart ipart) (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G) (B : Form G (additive (cf_ring Z)))
+  (Q : Map G (additive (ring (cf_reals Z)))) (R : (Pi (f : ComplexFun Z X) (v : el G) -> prop)) (s : IsL2Space Z X L I rpart ipart G m B Q R) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+open l2_signs Z X L I rpart ipart ;
+let K := (cf_reals Z) ;
+# ---- functions and their classes ----
+Schema read_same_function (f g : Fun) (a : InL2 f) (v : el G) (i : R f v) (e : (Forall (x : X) -> f x =_Z g x)) : R g v :=
+  (exists_elim (v'. i'. transport (v. R g v) (eq_sym (l2_vectors_equal l s a i (l2_same em complete w p a e) i'
+      (same_everywhere w e))) i')
+    ((fst (snd (fst s))) g (l2_same em complete w p a e))) ;
+Schema read_sum (f g : Fun) (a : InL2 f) (b : InL2 g) (v v' : el G) (i : R f v) (j : R g v') : R ((Sum f) g) (gadd G v v') :=
+  ((fst (snd (snd (snd (snd (fst s)))))) f g a b v v' i j) ;
+Schema read_negative (f : Fun) (a : InL2 f) (v : el G) (i : R f v) : R (Neg f) (gneg G v) := ((fst (snd (snd (snd (snd (snd (fst s))))))) f a v i) ;
+Schema read_multiple (c : Number) (f : Fun) (a : InL2 f) (v : el G) (i : R f v) : R ((Scale c) f) ((m c) v) := ((snd (snd (snd (snd (snd (snd (fst s))))))) f a c v i) ;
+# ---- joined real functions ----
+Section (a b : NumFun (cf_reals Z) X) ;
+Schema joined_in_l2 (sa : IsSquareIntegrable K X L I a) (sb : IsSquareIntegrable K X L I b) : InL2 (fn (t : X) => join (a t) (b t)) :=
+  (both (square_integrable_same em complete w sa (fn (t : X) => eq_sym (join_real_part p)))
+    (square_integrable_same em complete w sb (fn (t : X) => eq_sym (full (a t) (b t))))) ;
+Schema joined_inner (A A' : Scalar) (i : IntegralIs K X L I (fn (t : X) => a t * a t) A) (j : IntegralIs K X L I (fn (t : X) => b t * b t) A') :
+  ((Inner (fn (t : X) => join (a t) (b t))) (fn (t : X) => join (a t) (b t))) (complex (A + A')) :=
+  (both (transport (z. IntegralIs K X L I (fn (t : X) => rpart (conj (join (a t) (b t)) *_Z join (a t) (b t))) z) (eq_sym (real_real_part p (A + A')))
+      (integral_is_same em complete w (integral_is_sum em complete w i j) (fn (t : X) => eq_sym (join_square_real p full))))
+    (transport (z. IntegralIs K X L I (fn (t : X) => ipart (conj (join (a t) (b t)) *_Z join (a t) (b t))) z) (eq_sym (real_imag_part p (A + A')))
+      (integral_is_same em complete w (integral_of_zero_function em complete w) (fn (t : X) => eq_sym (join_square_imag p full))))) ;
+Schema joined_length (sa : IsSquareIntegrable K X L I a) (sb : IsSquareIntegrable K X L I b) (A A' : Scalar) (i : IntegralIs K X L I (fn (t : X) => a t * a t) A)
+  (j : IntegralIs K X L I (fn (t : X) => b t * b t) A') (v : el G) (k : R (fn (t : X) => join (a t) (b t)) v) : Q v = A + A' :=
+  (l2_norm_square l s (joined_in_l2 em complete w p full cc un uc pr l s sa sb) k (joined_inner em complete w p full cc un uc pr l s i j)) ;
+Schema joined_pair_near (f : Fun) (e : Scalar) (n : SquareNear K X L I (fn (t : X) => rpart (f t)) a (half * e)) (n' : SquareNear K X L I (fn (t : X) => ipart (f t)) b (half * e)) :
+  PartsNear Z X L I rpart ipart f (fn (t : X) => join (a t) (b t)) e :=
+  (parts_near_from_halves
+    (square_near_other_limit em complete w n (fn (t : X) => eq_sym (join_real_part p)))
+    (square_near_other_limit em complete w n' (fn (t : X) => eq_sym (full (a t) (b t))))) ;
+End ;
+End ;
+# ---- the classes of the pairs ----
+Section (Z : ComplexField) (X : (LargeType 0)) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (V : AbelianGroup) (val : (Pi (x : el V) -> NumFun (cf_reals Z) X)) ;
+# Example: x = cos and y = sin: the function e^(i t).
+abbrevTerm waveOf (s : (Sigma (x : el V) * el V)) : (ComplexFun Z X) := (fn (t : X) => join ((val (fst s)) t) ((val (snd s)) t)) ;
+End ;
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
+  (p : (HasRealParts Z rpart ipart join)) (full : (Forall (s t : (rel (ring (cf_reals Z)))) -> Id (rel (ring (cf_reals Z))) (ipart (join s t)) t))
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) X)) (un : UniqueChoice Nat (rel (ring (cf_reals Z)))) (uc : UniqueChoice X (rel (ring (cf_reals Z))))
+  (pr : SimpleProducts (cf_reals Z) X L) (l : L2Laws Z X L I rpart ipart) (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G) (B : Form G (additive (cf_ring Z)))
+  (Q : Map G (additive (ring (cf_reals Z)))) (R : (Pi (f : ComplexFun Z X) (v : el G) -> prop)) (s : IsL2Space Z X L I rpart ipart G m B Q R)
+  (V : AbelianGroup) (times : (Pi (c : rel (ring (cf_reals Z))) (x : el V) -> el V)) (val : (Pi (x : el V) -> NumFun (cf_reals Z) X))
+  (S : (Pi (x y : el V) -> rel (ring (cf_reals Z)))) (sp : IsSampleOf (cf_reals Z) X L I V times val S) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+open l2_signs Z X L I rpart ipart ;
+let K := (cf_reals Z) ;
+let Couple := (Sigma (x : el V) * el V) ;
+let wave c := (waveOf Z X join V val c) ;
+Schema wave_in_l2 (c : Couple) : InL2 (wave c) := (joined_in_l2 em complete w p full cc un uc pr l s ((fst (snd sp)) (fst c)) ((fst (snd sp)) (snd c))) ;
+Schema wave_length (c : Couple) (v : el G) (i : R (wave c) v) : Q v = pairSquare K V S c :=
+  (joined_length em complete w p full cc un uc pr l s ((fst (snd sp)) (fst c)) ((fst (snd sp)) (snd c)) ((snd (snd sp)) (fst c) (fst c))
+    ((snd (snd sp)) (snd c) (snd c)) i) ;
+Schema sample_combined (a b : Scalar) (x y : el V) (t : X) : a * (val x) t + b * (val y) t = (val (gadd V (times a x) (times b y))) t :=
+  (eq_sym (eq_trans ((fst (fst sp)) (times a x) (times b y) t) (eq_map2 (p. q. p + q) ((snd (fst sp)) a x t) ((snd (fst sp)) b y t)))) ;
+Schema sample_gap (x y : el V) (t : X) : (val x) t + (-1) * (val y) t = (val (gadd V x (times (-1) y))) t :=
+  (eq_sym (eq_trans ((fst (fst sp)) x (times (-1) y) t) (eq_map (q. (val x) t + q) ((snd (fst sp)) (-1) y t)))) ;
+Schema join_minus (a b : Scalar) : -_Z (join a b) =_Z join ((-1) * a) ((-1) * b) :=
+  (join_from_parts p full
+    (eq_trans (neg_real_part p) (eq_trans (eq_map (z. -z) (join_real_part p a b)) (calc -a = (-1) * a by algebra)))
+    (eq_trans (neg_imag_part p) (eq_trans (eq_map (z. -z) (full a b)) (calc -b = (-1) * b by algebra)))) ;
+Schema wave_gap_value (c c' : Couple) (t : X) : (wave c) t +_Z (-_Z ((wave c') t)) =_Z (wave (pairGap K V times c c')) t :=
+  (eq_trans (eq_map (z. (wave c) t +_Z z) (join_minus em complete w p full cc un uc pr l s sp ((val (fst c')) t) ((val (snd c')) t)))
+    (eq_trans (join_sum p full)
+      (eq_map2 (x. y. join x y) (sample_gap em complete w p full cc un uc pr l s sp (fst c) (fst c') t) (sample_gap em complete w p full cc un uc pr l s sp (snd c) (snd c') t)))) ;
+Schema wave_turned_value (d : Complex) (c : Couple) (t : X) : d *_Z (wave c) t =_Z (wave (pairTurned K V times (rpart d) (ipart d) c)) t :=
+  (eq_trans (join_times p full d ((val (fst c)) t) ((val (snd c)) t))
+      (eq_map2 (x. y. join x y) (eq_trans (calc rpart d * (val (fst c)) t - ipart d * (val (snd c)) t = rpart d * (val (fst c)) t + (-(ipart d)) * (val (snd c)) t by algebra)
+        (sample_combined em complete w p full cc un uc pr l s sp (rpart d) (-(ipart d)) (fst c) (snd c) t))
+       (sample_combined em complete w p full cc un uc pr l s sp (rpart d) (ipart d) (snd c) (fst c) t))) ;
+Schema wave_gap_class (c c' : Couple) (v v' : el G) (i : R (wave c) v) (j : R (wave c') v') : R (wave (pairGap K V times c c')) (gadd G v (gneg G v')) :=
+  (read_same_function em complete w p full cc un uc pr l s
+    (l2_sum em complete w p cc un uc pr (wave_in_l2 em complete w p full cc un uc pr l s sp) (l2_neg em complete w p cc un uc pr (wave_in_l2 em complete w p full cc un uc pr l s sp))) (read_sum em complete w p full cc un uc pr l s (wave_in_l2 em complete w p full cc un uc pr l s sp) (l2_neg em complete w p cc un uc pr (wave_in_l2 em complete w p full cc un uc pr l s sp)) i
+      (read_negative em complete w p full cc un uc pr l s (wave_in_l2 em complete w p full cc un uc pr l s sp) j)) (fn (t : X) => wave_gap_value em complete w p full cc un uc pr l s sp)) ;
+Schema wave_turned_class (d : Number) (c : Couple) (v : el G) (i : R (wave c) v) : R (wave (pairTurned K V times (rpart d) (ipart d) c)) ((m d) v) :=
+  (read_same_function em complete w p full cc un uc pr l s
+    (l2_scale em complete w p cc un uc pr (wave_in_l2 em complete w p full cc un uc pr l s sp)) (read_multiple em complete w p full cc un uc pr l s d (wave_in_l2 em complete w p full cc un uc pr l s sp) i)
+    (fn (t : X) => wave_turned_value em complete w p full cc un uc pr l s sp)) ;
+Schema wave_has_class (c : Couple) : (Exists (v : el G) * R (wave c) v) := ((fst (snd (fst s))) (wave c) (wave_in_l2 em complete w p full cc un uc pr l s sp)) ;
+# See the head of the file.
+Schema waves_dense (dn : IsDenseSample K X L I V times val S) (v : el G) (e : Scalar) (e0 : 0 < e) : (Exists (c : Couple) * (Exists (u : el G) * Both (R (wave c) u) (Q (gadd G v (gneg G u)) <= e))) :=
+  (exists_elim (f. i. exists_elim (x. n. exists_elim (y. n'. exists_elim (u. j. exists_intro (pair x y) (exists_intro u (both j
+      (l2_vectors_near em complete w p cc un uc pr l s (fst i) (snd i) (wave_in_l2 em complete w p full cc un uc pr l s sp) j
+        (joined_pair_near em complete w p full cc un uc pr l s n n')))))
+      (wave_has_class em complete w p full cc un uc pr l s sp (pair x y)))
+    (dn (fn (t : X) => ipart (f t)) (snd (fst i)) (half * e) (fhalf_of_pos e0)))
+    (dn (fn (t : X) => rpart (f t)) (fst (fst i)) (half * e) (fhalf_of_pos e0))) ((fst (fst s)) v)) ;
+Section (T : (Pi (c : (Sigma (x : el V) * el V)) -> (Sigma (x : el V) * el V))) (iso : IsPairIsometry (cf_reals Z) V times S T) ;
+# Example: T c = c: v and u are equal, and the class of a wave.
+# Counterexample: T c = c, v = 0 and u the class of a function that is not 0.
+abbrevFm IsWaveImage (v u : el G) := (Exists (c : Couple) * Both (R (wave c) v) (R (wave (T c)) u)) ;
+Schema wave_image_gap (v v' u u' : el G) (a : IsWaveImage em Z complete X L I w rpart ipart join p full cc un uc pr l G m B Q R s V times val S sp T iso v u) (b : IsWaveImage em Z complete X L I w rpart ipart join p full cc un uc pr l G m B Q R s V times val S sp T iso v' u') : IsWaveImage em Z complete X L I w rpart ipart join p full cc un uc pr l G m B Q R s V times val S sp T iso (gadd G v (gneg G v')) (gadd G u (gneg G u')) :=
+  (exists_elim (c. i. exists_elim (c'. j. exists_intro (pairGap K V times c c') (both (wave_gap_class em complete w p full cc un uc pr l s sp (fst i) (fst j))
+    (transport (d. R (wave d) (gadd G u (gneg G u'))) (eq_sym ((fst (fst iso)) c c')) (wave_gap_class em complete w p full cc un uc pr l s sp (snd i) (snd j))))) b) a) ;
+Schema wave_image_multiple (d : Number) (v u : el G) (a : IsWaveImage em Z complete X L I w rpart ipart join p full cc un uc pr l G m B Q R s V times val S sp T iso v u) : IsWaveImage em Z complete X L I w rpart ipart join p full cc un uc pr l G m B Q R s V times val S sp T iso ((m d) v) ((m d) u) :=
+  (exists_elim (c. i. exists_intro (pairTurned K V times (rpart d) (ipart d) c) (both (wave_turned_class em complete w p full cc un uc pr l s sp (fst i))
+    (transport (e. R (wave e) ((m d) u)) (eq_sym ((snd (fst iso)) (rpart d) (ipart d) c)) (wave_turned_class em complete w p full cc un uc pr l s sp (snd i))))) a) ;
+Schema wave_image_length (v u : el G) (a : IsWaveImage em Z complete X L I w rpart ipart join p full cc un uc pr l G m B Q R s V times val S sp T iso v u) : Q v = Q u :=
+  (exists_elim (c. i. eq_trans (wave_length em complete w p full cc un uc pr l s sp (fst i)) (eq_trans (eq_sym ((snd iso) c)) (eq_sym (wave_length em complete w p full cc un uc pr l s sp (snd i))))) a) ;
+Section (q : SpaceLaws Z G m B Q) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+Schema image_isometric : IsIsometricRelation Space (overOwn Space) (fn (v u : el G) => IsWaveImage em Z complete X L I w rpart ipart join p full cc un uc pr l G m B Q R s V times val S sp T iso v u) :=
+  (both (both (fn (v v' : el G) (u u' : el G) (a : IsWaveImage em Z complete X L I w rpart ipart join p full cc un uc pr l G m B Q R s V times val S sp T iso v u) (b : IsWaveImage em Z complete X L I w rpart ipart join p full cc un uc pr l G m B Q R s V times val S sp T iso v' u') => wave_image_gap a b)
+    (fn (d : Number) (v : el G) (u : el G) (a : IsWaveImage em Z complete X L I w rpart ipart join p full cc un uc pr l G m B Q R s V times val S sp T iso v u) => wave_image_multiple a))
+    (fn (v : el G) (u : el G) (a : IsWaveImage em Z complete X L I w rpart ipart join p full cc un uc pr l G m B Q R s V times val S sp T iso v u) => wave_image_length a)) ;
+Section (dn : IsDenseSample (cf_reals Z) X L I V times val S) ;
+Schema image_from : IsReachedFrom Space (overOwn Space) (fn (v u : el G) => IsWaveImage em Z complete X L I w rpart ipart join p full cc un uc pr l G m B Q R s V times val S sp T iso v u) :=
+  (fn (v : el G) (e : Scalar) (e0 : 0 < e) => exists_elim (c. i. exists_elim (v'. j. exists_elim (u. k. exists_intro v' (exists_intro u (both (exists_intro c (both (fst j) k))
+    (fle_trans (fle_of_eq (dsq_sym Space v' v)) (snd j))))) (wave_has_class em complete w p full cc un uc pr l s sp (T c))) i) (waves_dense em complete w p full cc un uc pr l s sp dn v e0)) ;
+Schema image_into (onto : (Forall (c : Couple) -> (Exists (c' : Couple) * Id Couple (T c') c))) : IsReachedInto Space (overOwn Space) (fn (v u : el G) => IsWaveImage em Z complete X L I w rpart ipart join p full cc un uc pr l G m B Q R s V times val S sp T iso v u) :=
+  (fn (y : el G) (e : Scalar) (e0 : 0 < e) => exists_elim (c. i. exists_elim (u. j. exists_elim (c'. o. exists_elim (v. k. exists_intro v (exists_intro u (both
+      (exists_intro c' (both k (transport (d. R (wave d) u) (eq_sym o) (fst j)))) (fle_trans (fle_of_eq (dsq_sym Space u y)) (snd j))))) (wave_has_class em complete w p full cc un uc pr l s sp c')) (onto c)) i) (waves_dense em complete w p full cc un uc pr l s sp dn y e0)) ;
+# See the head of the file.
+Schema pair_isometry_extends (onto : (Forall (c : Couple) -> (Exists (c' : Couple) * Id Couple (T c') c))) (h : HilbertSpace Space) (ug : UniqueChoice (el G) (el G)) :
+  (Exists (U W : (Map G G)) * Both (IsUnitaryBetween Space (overOwn Space) U W) (Forall (c : Couple) (v u : el G) (i : R (wave c) v) (j : R (wave (T c)) u) -> Id (el G) (U v) u)) :=
+  (exists_elim (U. i. exists_elim (W. j. exists_intro U (exists_intro W (both (fst j)
+      (fn (c : Couple) (v u : el G) (a : R (wave c) v) (b : R (wave (T c)) u) => (snd j) v u (exists_intro c (both a b)))))) i)
+    (unitary_extension image_isometric em h h ug ug (image_from dn) (image_into em complete w p full cc un uc pr l s sp iso q dn onto))) ;
+End ;
+End ;
+End ;
+End ;

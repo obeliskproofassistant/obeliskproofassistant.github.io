@@ -1,0 +1,196 @@
+# texts/schroedinger/sector_derivative.obt
+# The semigroup S = e^(-tA) at the complex times of the sector |t| <= s (sector_times.obt) has a complex derivative in the operator norm at each time inside the sector, if S
+# is smoothing: S(r) maps into the domain of A, and |A S(r) x| <= c(r) |x|. For Davies' operator, chapter 6 of the author's thesis (#19).
+#
+# How to read the names (A, T, V, S as in sector_semigroup.obt):
+#   IsSmoothing S A        the premise: for each r > 0 there is c with |A S(r) x| <= c |x|
+#   Y                      the operator A S(r)
+#   core_near              T(r + p) V(r + q) x is near M x - (a + i b) M A x, for x = S(r) S(r) v, M = T(r) V(r), p = (a + b)/2 and q = (a - b)/2
+# Proved: sector_derivative.
+# [WHY] S(r) S(r) maps into the domain of A^2. There T and V have second order expansions (two_times.obt), and p (1 + i) + q (1 - i) = a + i b.
+use "sector_times.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema edge_step_sum (p q : Scalar) (y m : Vec E) : p \Scaling_E (y +_E m) +_E q \Scaling_E (y +_E (-_E m)) =_E (p + q) \Scaling_E y +_E (p - q) \Scaling_E m :=
+  (eq_trans (eq_map2 (u. v. u +_E v) (scaled_add p y m) (eq_trans (scaled_add q y (-_E m)) (eq_map (v. q \Scaling_E y +_E v) (scaled_neg q m))))
+    (eq_trans (calc (p \Scaling_E y +_E p \Scaling_E m) +_E (q \Scaling_E y +_E (-_E (q \Scaling_E m))) =_E (p \Scaling_E y +_E q \Scaling_E y) +_E (p \Scaling_E m +_E (-_E (q \Scaling_E m))) by algebra)
+      (eq_map2 (u. v. u +_E v) (eq_sym (add_scaled p q y)) (eq_trans (eq_map (v. p \Scaling_E m +_E v) (eq_sym (neg_scaled q m))) (eq_sym (add_scaled p (-q) m)))))) ;
+Schema edge_parts (a b : Scalar) : Both (half * (a + b) + half * (a - b) = a) (half * (a + b) - half * (a - b) = b) :=
+  (both (eq_trans (calc half * (a + b) + half * (a - b) = (half + half) * a by algebra) (eq_trans (eq_map (z. z * a) (fhalf_and_half K)) (calc 1 * a = a by algebra)))
+    (eq_trans (calc half * (a + b) - half * (a - b) = (half + half) * b by algebra) (eq_trans (eq_map (z. z * b) (fhalf_and_half K)) (calc 1 * b = b by algebra)))) ;
+Schema part_within (a b R : Scalar) (aR : |a| <= R) (bR : |b| <= R) : |half * (a + b)| <= R :=
+  (fle_trans (fle_of_eq (eq_trans fabs_mul (eq_map (z. z * |a + b|) (fabs_of_nonneg (fst (fhalf_pos K)))))) (fle_trans (fmul_le (fst (fhalf_pos K)) (fle_trans (fabs_triangle a b) (fle_add_both aR bR)))
+    (fle_of_eq (eq_trans (calc half * (R + R) = half * R + half * R by algebra) (fhalf_sum R))))) ;
+Schema opposite_within_size (b R : Scalar) (bR : |b| <= R) : | -b| <= R := (fle_trans (fle_of_eq fabs_neg) bR) ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+Schema edge_sum_back (i : Complex) (u : IsImaginaryNumber E i) (a b : Real) (y : Vec) :
+  complex (fhalf Reals *_R (a +_R b)) \Scaling (y + i \Scaling y) + complex (fhalf Reals *_R (a -_R b)) \Scaling (y + conj i \Scaling y) = fromParts E i a b \Scaling y :=
+  (eq_trans (eq_map (p. complex (fhalf Reals *_R (a +_R b)) \Scaling (y + i \Scaling y) + complex (fhalf Reals *_R (a -_R b)) \Scaling (y + p)) (eq_trans (eq_map (c. c \Scaling y) (fst u)) (group_hom_neg (r. t. scale_sum_of_scalars r t y) i)))
+    (eq_trans (edge_step_sum Reals N (fhalf Reals *_R (a +_R b)) (fhalf Reals *_R (a -_R b)) y (i \Scaling y))
+      (eq_trans (eq_map2 (p. q. complex p \Scaling y + complex q \Scaling (i \Scaling y)) (fst (edge_parts N a b)) (snd (edge_parts N a b)))
+        (eq_trans (eq_map (p. complex a \Scaling y + p) (scale_product (complex b) i y)) (eq_sym (scale_sum_of_scalars (complex a) (complex b *_C i) y)))))) ;
+Schema unit_multiple_size (i : Complex) (u : IsImaginaryNumber E i) (x : Vec) : n (i \Scaling x) =_R n x :=
+  (eq_trans (inner_scaled_norm nq (fst (fzero_lt_one Reals)) (eq_trans (rone_left (ring Reals) 1_R) (eq_sym (square_of_imaginary u))) x) (rone_left (ring Reals) (n x))) ;
+Schema edge_size (i : Complex) (u : IsImaginaryNumber E i) (x : Vec) : n (x + i \Scaling x) <=_R (1_R +_R 1_R) *_R n x :=
+  (fle_trans (norm_triangle Reals N x (i \Scaling x)) (fle_of_eq (eq_trans (eq_map (p. n x +_R p) (unit_multiple_size nq u x)) (two_times Reals (n x))))) ;
+# S(r) maps into the domain of A, and A S(r) is bounded
+# Example: A bounded. Counterexample: A = i d/dx on L^2(R), where S(r) is a translation.
+abbrevFm IsSmoothing (S : (Pi (t : Real) -> Operator E)) (A : Relation E) :=
+  (Forall (r : Real) (r0 : pos E r) -> (Exists (c : Real) * Both (0_R <=_R c) (Forall (v : Vec) -> (Exists (y : Vec) * Both (A ((S r) v) y) (n y <=_R c *_R n v))))) ;
+Section (A : Relation E) (l : IsGraphSubspace E A) (i : Complex) ;
+Schema edge_kept (x y : Vec) (a : A x y) : A (x + i \Scaling x) (y + i \Scaling y) := (graph_keeps_sums l a ((snd (snd l)) i x y a)) ;
+End ;
+Schema edge_twice_size (i k : Complex) (u : IsImaginaryNumber E i) (v : IsImaginaryNumber E k) (x : Vec) (Z : Real) (b : n x <=_R Z) : n ((x + i \Scaling x) + k \Scaling (x + i \Scaling x)) <=_R (1_R +_R 1_R) *_R ((1_R +_R 1_R) *_R Z) :=
+  (fle_trans (edge_size nq v (x + i \Scaling x)) (fmul_le (fst (ftwo_pos Reals)) (fle_trans (edge_size nq u x) (fmul_le (fst (ftwo_pos Reals)) b)))) ;
+Schema six_composed (F1 F2 F3 F4 F5 F6 : Operator E) (l1 : IsLinearOperator E F1) (l2 : IsLinearOperator E F2) (l3 : IsLinearOperator E F3) (l4 : IsLinearOperator E F4) (l5 : IsLinearOperator E F5) (l6 : IsLinearOperator E F6) : IsLinearOperator E (fn (w : Vec) => F1 (F2 (F3 (F4 (F5 (F6 w)))))) :=
+  (operators_composed l1 (operators_composed l2 (operators_composed l3 (operators_composed l4 (operators_composed l5 l6))))) ;
+Schema opposite_linear (L : Operator E) (o : IsLinearOperator E L) : IsLinearOperator E (fn (w : Vec) => - (L w)) :=
+  (both (fn (x y : Vec) => (eq_trans (eq_map (p. - p) ((fst o) x y)) (calc - (L x + L y) = - (L x) + (- (L y)) by algebra)))
+    (fn (c : Complex) (x : Vec) => (eq_trans (eq_map (p. - p) ((snd o) c x)) (eq_sym (group_hom_neg (r. t. scale_sum_of_vectors c r t) (L x)))))) ;
+Schema opposite_bounded (L : Operator E) (c : Real) (b : (Forall (w : Vec) -> n (L w) <=_R c *_R n w)) : BoundedBy Reals N N (fn (w : Vec) => - (L w)) c := (fn (w : Vec) => (fle_trans (fle_of_eq (norm_neg Reals N (L w))) (b w))) ;
+# a derivative from steps that are small for |a|, |b| <= R, R <= r and C R <= e
+Schema derivative_from_steps (i : Complex) (F : (Pi (s t : Real) -> Operator E)) (D : Operator E) (s t C r : Real) (C0 : 0_R <=_R C) (rpos : pos E r)
+  (step : (Forall (w : Vec) (R0 h k d e : Real) (hR : fabs Reals h <=_R R0) (kR : fabs Reals k <=_R R0) (Rr : R0 <=_R r) (Rd : R0 <=_R d) (o : C *_R d <=_R e) -> IsNear Reals N (e *_R (R0 *_R n w)) ((F (s +_R h) (t +_R k)) w) ((F s t) w + fromParts E i h k \Scaling (D w)))) : HasComplexDerivative E n nq i F s t D :=
+  (fn (e : Real) (e0 : pos E e) => (exists_elim (d. a. exists_elim (r1. b. (exists_intro r1 (both (fst b) (fn (R0 h k : Real) (m : R0 <=_R r1) (hR : fabs Reals h <=_R R0) (kR : fabs Reals k <=_R R0) (w : Vec) =>
+      step w R0 h k d e hR kR (fle_trans m (snd (snd b))) (fle_trans m (fst (snd b))) (snd a))))) (smaller_above (fst a) rpos)) (short_enough Reals C C0 e e0))) ;
+Schema moved_step (x : Real) (a a' b b' d : Vec) (e : a = a') (f : b = b') (k : IsNear Reals N x a (b + d)) : IsNear Reals N x a' (b' + d) := (transport (p. IsNear Reals N x p (b' + d)) e (transport (p. IsNear Reals N x a (p + d)) f k)) ;
+Section (T V : (Pi (t : Real) -> Operator E)) (s t P Q : Real) (eP : fhalf Reals *_R (s +_R t) =_R P) (eQ : fhalf Reals *_R (s -_R t) =_R Q) ;
+let F := (sectorTime E T V) ;
+Schema sector_point (h k : Real) (w : Vec) : (T (P +_R fhalf Reals *_R (h +_R k))) ((V (Q +_R fhalf Reals *_R (h -_R k))) w) = (F (s +_R h) (t +_R k)) w :=
+  (eq_sym
+    (eq_map2 (p. q. (T p) ((V q) w))
+      (eq_trans (first_part_added Reals s h t k) (eq_map (p. p +_R fhalf Reals *_R (h +_R k)) eP)) (eq_trans (second_part_added Reals s h t k) (eq_map (p. p +_R fhalf Reals *_R (h -_R k)) eQ)))) ;
+Schema sector_base (w : Vec) : (T P) ((V Q) w) = (F s t) w := (eq_sym (eq_map2 (p. q. (T p) ((V q) w)) eP eQ)) ;
+End ;
+Section (em : ExcludedMiddle) (complete : SupremumLaw Reals) (A : Relation E) (l : IsGraphSubspace E A) (i : Complex) (u : IsImaginaryNumber E i) (T V : (Pi (t : Real) -> Operator E)) (hT : IsContractive Reals N T) (hV : IsContractive Reals N V) (com : FamiliesCommute E n nq T V)
+  (slT : (Forall (x y : Vec) (a : A x y) -> HasSlope0 Reals N T x (y + i \Scaling y))) (slV : (Forall (x y : Vec) (a : A x y) -> HasSlope0 Reals N V x (y + conj i \Scaling y))) ;
+let four := (fn (Z : Real) => (1_R +_R 1_R) *_R ((1_R +_R 1_R) *_R Z)) ;
+Schema core_near (x y z : Vec) (a : A x y) (b : A y z) (R0 Z r p q : Real) (zZ : n z <=_R Z) (r0 : 0_R <=_R r) (rp : 0_R <=_R r +_R p) (rq : 0_R <=_R r +_R q) (pR : fabs Reals p <=_R R0) (qR : fabs Reals q <=_R R0) :
+  IsNear Reals N ((1_R +_R 1_R +_R (1_R +_R 1_R) +_R 1_R) *_R (R0 *_R (R0 *_R ((1_R +_R 1_R) *_R ((1_R +_R 1_R) *_R Z))))) ((T (r +_R p)) ((V (r +_R q)) x)) ((T r) ((V r) x) - complex p \Scaling ((T r) ((V r) (y + i \Scaling y))) - complex q \Scaling ((T r) ((V r) (y + conj i \Scaling y)))) :=
+  (two_times_near em Reals complete N R0 ((1_R +_R 1_R) *_R ((1_R +_R 1_R) *_R Z)) T (fst hT) (fst (snd hT)) (fst (snd (snd hT))) V (fst hV) (fst (snd hV)) (fst (snd (snd hV))) com
+    x (y + i \Scaling y) ((z + i \Scaling z) + i \Scaling (z + i \Scaling z)) (y + conj i \Scaling y) ((z + conj i \Scaling z) + i \Scaling (z + conj i \Scaling z)) ((z + conj i \Scaling z) + conj i \Scaling (z + conj i \Scaling z))
+    (slT x y a) (slT (y + i \Scaling y) (z + i \Scaling z) (edge_kept nq l b)) (slV x y a) (slV (y + conj i \Scaling y) (z + conj i \Scaling z) (edge_kept nq l b)) (slT (y + conj i \Scaling y) (z + conj i \Scaling z) (edge_kept nq l b))
+    (edge_twice_size nq u u zZ) (edge_twice_size nq (conjugate_is_imaginary u) u zZ) (edge_twice_size nq (conjugate_is_imaginary u) (conjugate_is_imaginary u) zZ)
+    r r p q r0 r0 rp rq pR qR) ;
+End ;
+# M x - p M (1 + i) y - q M (1 - i) y = M x + (a + i b)(-(M y))
+Schema core_value (i : Complex) (u : IsImaginaryNumber E i) (M : Operator E) (m : IsLinearOperator E M) (x y : Vec) (a b : Real) :
+  M x - complex (fhalf Reals *_R (a +_R b)) \Scaling (M (y + i \Scaling y)) - complex (fhalf Reals *_R (a -_R b)) \Scaling (M (y + conj i \Scaling y)) = M x + fromParts E i a b \Scaling (- (M y)) :=
+  (eq_trans (eq_map2 (v. w. M x - complex (fhalf Reals *_R (a +_R b)) \Scaling v - complex (fhalf Reals *_R (a -_R b)) \Scaling w) (edge_values i m y) (edge_values (conj i) m y))
+    (eq_trans (calc M x - complex (fhalf Reals *_R (a +_R b)) \Scaling (M y + i \Scaling (M y)) - complex (fhalf Reals *_R (a -_R b)) \Scaling (M y + conj i \Scaling (M y)) = M x - (complex (fhalf Reals *_R (a +_R b)) \Scaling (M y + i \Scaling (M y)) + complex (fhalf Reals *_R (a -_R b)) \Scaling (M y + conj i \Scaling (M y))) by algebra)
+      (eq_map (v. M x + v) (eq_trans (eq_map (v. - v) (edge_sum_back nq u a b (M y))) (eq_sym (group_hom_neg (r. t. scale_sum_of_vectors (fromParts E i a b) r t) (M y))))))) ;
+End ;
+
+# ---- the operator A S(r) ----
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (cc : CountableChoice (Path (RealField E) (normedFrom E n nq))) (uc : UniqueChoice (Sigma (t : rel (ring (RealField E))) * Vector E) (Vector E)) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+Section (A : Relation E) (l : IsGraphSubspace E A) (S : (Pi (t : Real) -> Operator E)) (gS : IsGeneratedBy Reals N (x. z. A x z) S) ;
+Schema one_graph_value (x y y' : Vec) (a : A x y) (b : A x y') : y = y' := (generated_value_single em (fst hs) (hilbert_is_banach hs) cc uc gS x y y' a b) ;
+# Y v is the value of A at S(r) v, and |Y v| <= c |v|
+# Example: S(t) x = e^(-t) x, A x = x, Y v = e^(-r) v and c = 1. Counterexample: the same with Y v = v, if r > 0.
+abbrevFm IsValueAfter (r c : Real) (Y : Operator E) := Both (IsLinearOperator E Y) (Both (Forall (v : Vec) -> A ((S r) v) (Y v)) (BoundedBy Reals N N Y c)) ;
+Section (r : Real) (r0 : 0_R <=_R r) (Y : Operator E) (h : (Forall (v : Vec) -> A ((S r) v) (Y v))) ;
+Schema values_linear : IsLinearOperator E Y :=
+  ((fn (o : IsLinearOperator E (S r)) => (both (fn (x y : Vec) => (one_graph_value em hs cc uc l gS (h (x + y)) (transport (p. A p (Y x + Y y)) (eq_sym ((fst o) x y)) (graph_keeps_sums l (h x) (h y)))))
+    (fn (c : Complex) (x : Vec) => (one_graph_value em hs cc uc l gS (h (c \Scaling x)) (transport (p. A p (c \Scaling (Y x))) (eq_sym ((snd o) c x)) ((snd (snd l)) c ((S r) x) (Y x) (h x)))))))
+    ((snd (generated_is_complex em hs cc uc l gS)) r r0)) ;
+End ;
+Schema value_after_exists (sm : IsSmoothing E n nq S A) (r : Real) (r0 : pos E r) : (Exists (c : Real) * (Exists (Y : Operator E) * Both (0_R <=_R c) (IsValueAfter em E hs n nq cc uc A l S gS r c Y))) :=
+  (exists_elim (c. a. exists_elim (Y. b. (exists_intro c (exists_intro Y (both (fst a) (both (values_linear em hs cc uc l gS (fst r0) (fn (v : Vec) => fst (b v))) (both (fn (v : Vec) => fst (b v)) (fn (v : Vec) => snd (b v)))))))
+    ) (chosen_operator Reals N (choice_for_vectors em (fst hs) (hilbert_is_banach hs) cc uc) (v. y. Both (A ((S r) v) y) (n y <=_R c *_R n v)) (snd a) (fn (v y z : Vec) (k : Both (A ((S r) v) y) (n y <=_R c *_R n v)) (k' : Both (A ((S r) v) z) (n z <=_R c *_R n v)) => one_graph_value em hs cc uc l gS (fst k) (fst k')))) (sm r r0)) ;
+End ;
+End ;
+
+# ---- the times ----
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema time_regrouped (P r p : Scalar) : P + p = (r + p) + (r + (P - (r + r))) := (calc P + p = (r + p) + (r + (P - (r + r))) by algebra) ;
+Schema sector_bound_regrouped (f R c w : Scalar) : f * (R * (R * ((1 + 1) * ((1 + 1) * (c * (c * w)))))) = ((f * ((1 + 1) * ((1 + 1) * (c * c)))) * R) * (R * w) := (calc f * (R * (R * ((1 + 1) * ((1 + 1) * (c * (c * w)))))) = ((f * ((1 + 1) * ((1 + 1) * (c * c)))) * R) * (R * w) by algebra) ;
+Schema sector_rate_nonneg (c : Scalar) : 0 <= (1 + 1 + (1 + 1) + 1) * ((1 + 1) * ((1 + 1) * (c * c))) :=
+  (fmul_nonneg (fadd_nonneg (fadd_nonneg (fst (ftwo_pos K)) (fst (ftwo_pos K))) (fst (fzero_lt_one K))) (fmul_nonneg (fst (ftwo_pos K)) (fmul_nonneg (fst (ftwo_pos K)) (fsquare_nonneg c)))) ;
+Schema rate_small (C R d e w : Scalar) (C0 : 0 <= C) (R0 : 0 <= R) (w0 : 0 <= w) (Rd : R <= d) (o : C * d <= e) : (C * R) * (R * w) <= e * (R * w) := (fmul_le_right (fmul_nonneg R0 w0) (fle_trans (fmul_le C0 Rd) o)) ;
+Schema small_part_stays (r p R : Scalar) (pR : |p| <= R) (Rr : R <= r) : 0 <= r + p := (size_covers_part (fle_trans pR Rr)) ;
+Section (E : NormedSpace K) (T V S : TimeFamily K E) (com : (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) -> (T s) ((V t) x) =_E (V t) ((T s) x))) (gT : IsSemigroup K E T) (gV : IsSemigroup K E V) (joined : (Forall (t : Scalar) (t0 : 0 <= t) (x : Vec E) -> (T t) ((V t) x) =_E (S t) ((S t) x)))
+  (P Q r : Scalar) (r0 : 0 <= r) (hP : 0 <= P - (r + r)) (hQ : 0 <= Q - (r + r)) ;
+Schema sector_times_split (p q : Scalar) (rp : 0 <= r + p) (rq : 0 <= r + q) (w : Vec E) : (T (P + p)) ((V (Q + q)) w) =_E (T (r + p)) ((V (r + q)) ((S r) ((S r) ((T (P - (r + r))) ((V (Q - (r + r))) w))))) :=
+  (eq_trans (eq_map2 (s. t. (T s) ((V t) w)) (time_regrouped P r p) (time_regrouped Q r q)) (eq_trans (two_times_law com gT gV rp (fadd_nonneg r0 hP) rq (fadd_nonneg r0 hQ))
+    (eq_map (v. (T (r + p)) ((V (r + q)) v)) (eq_trans (two_times_law com gT gV r0 hP r0 hQ w) (joined r r0 ((T (P - (r + r))) ((V (Q - (r + r))) w))))))) ;
+Schema sector_times_split_base (w : Vec E) : (T P) ((V Q) w) =_E (T r) ((V r) ((S r) ((S r) ((T (P - (r + r))) ((V (Q - (r + r))) w))))) :=
+  (eq_trans (eq_map2 (s. t. (T s) ((V t) w)) (calc P = P + 0 by algebra) (calc Q = Q + 0 by algebra))
+    (eq_trans (sector_times_split K E T V S com gT gV joined P Q r r0 hP hQ 0 0 (fadd_nonneg r0 fle_refl) (fadd_nonneg r0 fle_refl) w)
+      (eq_map2 (s. t. (T s) ((V t) ((S r) ((S r) ((T (P - (r + r))) ((V (Q - (r + r))) w)))))) (calc r + 0 = r by algebra) (calc r + 0 = r by algebra)))) ;
+End ;
+End ;
+
+# ---- the derivative ----
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+Section (em : ExcludedMiddle) (complete : SupremumLaw Reals) (A : Relation E) (l : IsGraphSubspace E A) (i : Complex) (u : IsImaginaryNumber E i) (T V : (Pi (t : Real) -> Operator E)) (hT : IsContractive Reals N T) (hV : IsContractive Reals N V) (com : FamiliesCommute E n nq T V)
+  (slT : (Forall (x y : Vec) (a : A x y) -> HasSlope0 Reals N T x (y + i \Scaling y))) (slV : (Forall (x y : Vec) (a : A x y) -> HasSlope0 Reals N V x (y + conj i \Scaling y))) (kT : IsLinearLater E n nq T) (kV : IsLinearLater E n nq V)
+  (r c : Real) (r0 : 0_R <=_R r) (c0 : 0_R <=_R c) ;
+Schema middle_linear : IsLinearOperator E (fn (x : Vec) => (T r) ((V r) x)) := (operators_composed ((snd kT) r r0) ((snd kV) r r0)) ;
+# x, y, z are S(r) S(r) v, S(r) Y v, Y Y v
+Schema core_at (x y z v : Vec) (a : A x y) (b : A y z) (R0 h k : Real) (zZ : n z <=_R c *_R (c *_R n v)) (hR : fabs Reals h <=_R R0) (kR : fabs Reals k <=_R R0) (Rr : R0 <=_R r) :
+  IsNear Reals N ((1_R +_R 1_R +_R (1_R +_R 1_R) +_R 1_R) *_R (R0 *_R (R0 *_R ((1_R +_R 1_R) *_R ((1_R +_R 1_R) *_R (c *_R (c *_R n v))))))) ((T (r +_R fhalf Reals *_R (h +_R k))) ((V (r +_R fhalf Reals *_R (h -_R k))) x)) ((T r) ((V r) x) + fromParts E i h k \Scaling (- ((T r) ((V r) y)))) :=
+  ((fn (pR : fabs Reals (fhalf Reals *_R (h +_R k)) <=_R R0) (qR : fabs Reals (fhalf Reals *_R (h -_R k)) <=_R R0) =>
+      (transport (p. IsNear Reals N ((1_R +_R 1_R +_R (1_R +_R 1_R) +_R 1_R) *_R (R0 *_R (R0 *_R ((1_R +_R 1_R) *_R ((1_R +_R 1_R) *_R (c *_R (c *_R n v))))))) ((T (r +_R fhalf Reals *_R (h +_R k))) ((V (r +_R fhalf Reals *_R (h -_R k))) x)) p)
+        (core_value nq u (middle_linear em complete l u hT hV com slT slV kT kV r0 c0) x y h k)
+        (core_near em complete l u hT hV com slT slV a b zZ r0 (small_part_stays pR Rr) (small_part_stays qR Rr) pR qR)))
+    (part_within N hR kR) (part_within N hR (opposite_within_size N kR))) ;
+Section (S : (Pi (t : Real) -> Operator E)) (sS : IsContraction Reals N S) (gS : IsSemigroup Reals N S) (joined : (Forall (t : Real) (t0 : 0_R <=_R t) (x : Vec) -> (T t) ((V t) x) = (S t) ((S t) x))) (keep : (Forall (x y : Vec) (a : A x y) -> A ((S r) x) ((S r) y)))
+  (Y : Operator E) (hY : (Forall (v : Vec) -> A ((S r) v) (Y v))) (bY : BoundedBy Reals N N Y c) ;
+Section (P Q : Real) (hP : 0_R <=_R P -_R (r +_R r)) (hQ : 0_R <=_R Q -_R (r +_R r)) ;
+# the vector before the last steps
+let beforeLast := (fn (w : Vec) => (T (P -_R (r +_R r))) ((V (Q -_R (r +_R r))) w)) ;
+Schema first_steps_contract (w : Vec) : n (beforeLast w) <=_R n w :=
+  (fle_trans (without_one ((fst (snd (snd hT))) (P -_R (r +_R r)) hP ((V (Q -_R (r +_R r))) w))) (without_one ((fst (snd (snd hV))) (Q -_R (r +_R r)) hQ w))) ;
+Schema two_values_size (w : Vec) : n (Y (Y (beforeLast w))) <=_R c *_R (c *_R n w) := (fle_trans (bY (Y (beforeLast w))) (fmul_le c0 (fle_trans (bY (beforeLast w)) (fmul_le c0 (first_steps_contract em complete l u hT hV com slT slV kT kV r0 c0 sS gS joined keep hY bY hP hQ w))))) ;
+Schema core_step (w : Vec) (R0 h k : Real) (hR : fabs Reals h <=_R R0) (kR : fabs Reals k <=_R R0) (Rr : R0 <=_R r) :
+  IsNear Reals N ((1_R +_R 1_R +_R (1_R +_R 1_R) +_R 1_R) *_R (R0 *_R (R0 *_R ((1_R +_R 1_R) *_R ((1_R +_R 1_R) *_R (c *_R (c *_R n w))))))) ((T (r +_R fhalf Reals *_R (h +_R k))) ((V (r +_R fhalf Reals *_R (h -_R k))) ((S r) ((S r) (beforeLast w))))) ((T r) ((V r) ((S r) ((S r) (beforeLast w)))) + fromParts E i h k \Scaling (- ((T r) ((V r) ((S r) (Y (beforeLast w))))))) :=
+  (core_at em complete l u hT hV com slT slV kT kV r0 c0 (keep ((S r) (beforeLast w)) (Y (beforeLast w)) (hY (beforeLast w))) (hY (Y (beforeLast w))) (two_values_size em complete l u hT hV com slT slV kT kV r0 c0 sS gS joined keep hY bY hP hQ w) hR kR Rr) ;
+let lastSteps := (fn (w : Vec) => (T r) ((V r) ((S r) (Y ((T (P -_R (r +_R r))) ((V (Q -_R (r +_R r))) w)))))) ;
+Schema part_room (h R0 : Real) (hR : fabs Reals h <=_R R0) (Rr : R0 <=_R r) : 0_R <=_R r +_R h := (small_part_stays hR Rr) ;
+Schema split_start (w : Vec) (R0 h k : Real) (hR : fabs Reals h <=_R R0) (kR : fabs Reals k <=_R R0) (Rr : R0 <=_R r) : (T (r +_R fhalf Reals *_R (h +_R k))) ((V (r +_R fhalf Reals *_R (h -_R k))) ((S r) ((S r) (beforeLast w)))) = (T (P +_R fhalf Reals *_R (h +_R k))) ((V (Q +_R fhalf Reals *_R (h -_R k))) w) :=
+  (eq_sym (sector_times_split Reals N T V S com (fst (snd hT)) (fst (snd hV)) joined P Q r r0 hP hQ (fhalf Reals *_R (h +_R k)) (fhalf Reals *_R (h -_R k))
+      (small_part_stays (part_within N hR kR) Rr) (small_part_stays (part_within N hR (opposite_within_size N kR)) Rr) w)) ;
+Schema split_end (w d : Vec) : (T r) ((V r) ((S r) ((S r) (beforeLast w)))) + d = (T P) ((V Q) w) + d := (eq_map (p. p + d) (eq_sym (sector_times_split_base Reals N T V S com (fst (snd hT)) (fst (snd hV)) joined P Q r r0 hP hQ w))) ;
+Schema split_step (w : Vec) (R0 h k : Real) (hR : fabs Reals h <=_R R0) (kR : fabs Reals k <=_R R0) (Rr : R0 <=_R r) :
+  IsNear Reals N ((1_R +_R 1_R +_R (1_R +_R 1_R) +_R 1_R) *_R (R0 *_R (R0 *_R ((1_R +_R 1_R) *_R ((1_R +_R 1_R) *_R (c *_R (c *_R n w))))))) ((T (P +_R fhalf Reals *_R (h +_R k))) ((V (Q +_R fhalf Reals *_R (h -_R k))) w)) ((T P) ((V Q) w) + fromParts E i h k \Scaling (- (lastSteps w))) :=
+  (near_replaced
+    (split_start em complete l u hT hV com slT slV kT kV r0 c0 sS gS joined keep hY bY hP hQ w hR kR Rr) (split_end em complete l u hT hV com slT slV kT kV r0 c0 sS gS joined keep hY bY hP hQ w (fromParts E i h k \Scaling (- (lastSteps w))))
+    (core_step em complete l u hT hV com slT slV kT kV r0 c0 sS gS joined keep hY bY hP hQ w hR kR Rr)) ;
+Schema split_step_small (w : Vec) (R0 h k d e : Real) (hR : fabs Reals h <=_R R0) (kR : fabs Reals k <=_R R0) (Rr : R0 <=_R r) (Rd : R0 <=_R d) (o : ((1_R +_R 1_R +_R (1_R +_R 1_R) +_R 1_R) *_R ((1_R +_R 1_R) *_R ((1_R +_R 1_R) *_R (c *_R c)))) *_R d <=_R e) :
+  IsNear Reals N (e *_R (R0 *_R n w)) ((T (P +_R fhalf Reals *_R (h +_R k))) ((V (Q +_R fhalf Reals *_R (h -_R k))) w)) ((T P) ((V Q) w) + fromParts E i h k \Scaling (- (lastSteps w))) :=
+  (near_less (fle_trans (fle_of_eq (sector_bound_regrouped Reals (1_R +_R 1_R +_R (1_R +_R 1_R) +_R 1_R) R0 c (n w)))
+      (rate_small (sector_rate_nonneg Reals c) (fle_trans fabs_nonneg hR) (snd (nq w)) Rd o)) (split_step em complete l u hT hV com slT slV kT kV r0 c0 sS gS joined keep hY bY hP hQ w hR kR Rr)) ;
+Schema last_steps_bounded (w : Vec) : n (lastSteps w) <=_R c *_R n w :=
+  (fle_trans (without_one ((fst (snd (snd hT))) r r0 ((V r) ((S r) (Y (beforeLast w))))))
+    (fle_trans (without_one ((fst (snd (snd hV))) r r0 ((S r) (Y (beforeLast w)))))
+      (fle_trans (without_one (sS r r0 (Y (beforeLast w)))) (fle_trans (bY (beforeLast w)) (fmul_le c0 (first_steps_contract em complete l u hT hV com slT slV kT kV r0 c0 sS gS joined keep hY bY hP hQ w)))))) ;
+Schema last_steps_linear (kS : IsLinearOperator E (S r)) (kY : IsLinearOperator E Y) : IsLinearOperator E (fn (w : Vec) => (T r) ((V r) ((S r) (Y ((T (P -_R (r +_R r))) ((V (Q -_R (r +_R r))) w)))))) :=
+  (six_composed nq ((snd kT) r r0) ((snd kV) r r0) kS kY ((snd kT) (P -_R (r +_R r)) hP) ((snd kV) (Q -_R (r +_R r)) hQ)) ;
+# the same at s + i t, P = (s + t)/2 and Q = (s - t)/2
+Section (s t : Real) (eP : fhalf Reals *_R (s +_R t) =_R P) (eQ : fhalf Reals *_R (s -_R t) =_R Q) ;
+let F := (sectorTime E T V) ;
+let D := (fn (w : Vec) => - ((T r) ((V r) ((S r) (Y ((T (P -_R (r +_R r))) ((V (Q -_R (r +_R r))) w))))))) ;
+Schema sector_step (w : Vec) (R0 h k d e : Real) (hR : fabs Reals h <=_R R0) (kR : fabs Reals k <=_R R0) (Rr : R0 <=_R r) (Rd : R0 <=_R d) (o : ((1_R +_R 1_R +_R (1_R +_R 1_R) +_R 1_R) *_R ((1_R +_R 1_R) *_R ((1_R +_R 1_R) *_R (c *_R c)))) *_R d <=_R e) :
+  IsNear Reals N (e *_R (R0 *_R n w)) ((F (s +_R h) (t +_R k)) w) ((F s t) w + fromParts E i h k \Scaling (D w)) :=
+  (moved_step (sector_point nq eP eQ) (sector_base nq eP eQ)
+    (split_step_small em complete l u hT hV com slT slV kT kV r0 c0 sS gS joined keep hY bY hP hQ w hR kR Rr Rd o)) ;
+Schema sector_derivative_at (rpos : pos E r) : HasComplexDerivative E n nq i F s t D :=
+  (derivative_from_steps (sector_rate_nonneg Reals c) rpos (fn (w : Vec) (R0 h k d e : Real) (hR : fabs Reals h <=_R R0) (kR : fabs Reals k <=_R R0) (Rr : R0 <=_R r) (Rd : R0 <=_R d) (o : ((1_R +_R 1_R +_R (1_R +_R 1_R) +_R 1_R) *_R ((1_R +_R 1_R) *_R ((1_R +_R 1_R) *_R (c *_R c)))) *_R d <=_R e) =>
+      sector_step em complete l u hT hV com slT slV kT kV r0 c0 sS gS joined keep hY bY hP hQ eP eQ w hR kR Rr Rd o)) ;
+Schema sector_bounded_derivative (rpos : pos E r) (kS : IsLinearOperator E (S r)) (kY : IsLinearOperator E Y) : HasBoundedDerivative E n nq i F s t :=
+  (bounded_derivative_from c0 (opposite_linear nq (last_steps_linear em complete l u hT hV com slT slV kT kV r0 c0 sS gS joined keep hY bY hP hQ kS kY)) (opposite_bounded (fn (w : Vec) => last_steps_bounded em complete l u hT hV com slT slV kT kV r0 c0 sS gS joined keep hY bY hP hQ)) (sector_derivative_at em complete l u hT hV com slT slV kT kV r0 c0 sS gS joined keep hY bY hP hQ eP eQ rpos)) ;
+End ;
+End ;
+End ;
+End ;
+End ;

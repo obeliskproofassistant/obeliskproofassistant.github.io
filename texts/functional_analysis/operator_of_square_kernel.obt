@@ -1,0 +1,97 @@
+# texts/functional_analysis/operator_of_square_kernel.obt
+# The converse of square_kernel.obt: a measurable function k on a product E x F, with the integral of k(x, y)^2 over y at most C^2 for almost every x,
+# is the kernel of a linear operator A from L^2 of F to the bounded functions on E, with |A f| <= C |f|.
+#
+#   square_rows_exist                for each square-integrable f, k(x, y) f(y) is integrable in y for almost every x
+#   square_values_measurable         the integral is a measurable function of x
+#   square_kernel_gives_operator     there is A with the kernel k; it is linear, with measurable values and the bound C
+#
+# Steps: the inequality of Cauchy and Schwarz bounds each integral by C |f|. For a bump f the integral is measurable in x by the theorem of Fubini (../integration/bump_rows.obt), because k is integrable against each bump of E x F
+# (../integration/integrable_rows.obt); a square-integrable f is a limit of bumps, and the integrals tend. operator_of_rows.obt gives A.
+use "square_kernel.obt" ;
+use "operator_of_rows.obt" ;
+use "../integration/integrable_rows.obt" ;
+use "../integration/kernel_images.obt" ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (C : (rel (ring K))) ;
+open normed_signs K ;
+# The function r is square-integrable, and the integral of its square is at most C^2.
+# Example: r = 0. Counterexample: on the line, r = 1.
+abbrevFm IsBoundedRow (r : NumFun K X) := (Both (IsSquareIntegrable K X L I r) (Exists (G : Scalar) * Both (IntegralIs K X L I (fn (x : X) => r x * r x) G) (G <= C * C))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (cn : CountableChoice Nat) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (pr : SimpleProducts K X L)
+  (M : NormedSpace K) (R : (Pi (f : NumFun K X) (x : el (vecs M)) -> prop)) (m : IsSquareSpace K X L I M R) (V : (Pi (f : NumFun K X) -> el (vecs M))) (hV : (Forall (f : NumFun K X) (i : IsSquareIntegrable K X L I f) -> R f (V f)))
+  (C : (rel (ring K))) (C0 : fle K (rzero (ring K)) C) (r : NumFun K X) (b : IsBoundedRow K X L I C r) ;
+open normed_signs K ;
+let Is f J := (IntegralIs K X L I f J) ;
+Schema length_of_row : (Exists (N : Scalar) * Both (0 <= N) (Both (Is (fn (x : X) => r x * r x) (N * N)) (N <= C))) :=
+  (exists_elim (G. g. exists_elim (N. n. exists_intro N (both (fst n) (both (transport (z. Is (fn (x : X) => r x * r x) z) (eq_sym (snd n)) (fst g)) (fle_trans fle_abs (fabs_le_of_square C0 (fle_trans (fle_of_eq (snd n)) (snd g)))))))
+    (root_exists_from complete (integral_is_nonneg em complete w (fst g) (fn (x : X) => fsquare_nonneg)))) (snd b)) ;
+Schema row_value_gap (f g : NumFun K X) (u v : Vec M) (hf : R f u) (hg : R g v) (t s : Scalar) (p : Is (fn (x : X) => r x * f x) t) (q : Is (fn (x : X) => r x * g x) s) : |t - s| <= C * |u -_M v|_M :=
+  (exists_elim (N. n. fle_trans (tested_gap em complete w cc cn un uc pr m hV (fst n) (fst (snd n)) hf hg p q) (fmul_le_right (norm_nonneg (u -_M v)) (snd (snd n)))) (length_of_row em complete w cc cn un uc pr m hV C0 b)) ;
+Schema row_value_size (f : NumFun K X) (v : Vec M) (hf : R f v) (t : Scalar) (p : Is (fn (x : X) => r x * f x) t) : |t| <= C * |v|_M :=
+  (exists_elim (N. n. fle_trans (inner_below em complete w cc cn un uc pr m hV (fst n) (norm_nonneg v) (fst (snd n)) (size_of_vector em complete w cc cn un uc pr m hV hf) p) (fmul_le_right (norm_nonneg v) (snd (snd n)))) (length_of_row em complete w cc cn un uc pr m hV C0 b)) ;
+Schema row_value_determined (f g : NumFun K X) (v : Vec M) (hf : R f v) (hg : R g v) (t s : Scalar) (p : Is (fn (x : X) => r x * f x) t) (q : Is (fn (x : X) => r x * g x) s) : t = s :=
+  (group_sub_zero (fabs_definite (fle_antisym (fle_trans (row_value_gap em complete w cc cn un uc pr m hV C0 b hf hg p q) (fle_of_eq (eq_trans (eq_map (z. C * z) (norm_sub_itself v)) (calc C * 0 = 0 by algebra)))) (fabs_nonneg (t - s))))) ;
+Schema bounded_row_tested (f : NumFun K X) (v : Vec M) (hf : R f v) : (Exists (t : Scalar) * Is (fn (x : X) => r x * f x) t) :=
+  (square_product_integrable em complete w cc un uc pr (fst b) (fst ((snd (snd m)) f v hf))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E I) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
+  (M : NormedSpace K) (R : (Pi (f : NumFun K (el (vecs F))) (x : el (vecs M)) -> prop)) (m : IsSquareSpace K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J M R)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (ccF : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs F)))) (cp : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) (cn : CountableChoice Nat) (all : (Forall (A : (LargeType 0)) -> UniqueChoice A (rel (ring K)))) ;
+open normed_signs K ;
+let Pt := (XYPairs (Vec E) (Vec F)) ;
+let BumpE := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let BumpF := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
+let BumpP := (fn (f : NumFun K Pt) => IsBump K (normedProduct K E F) f) ;
+let Double := (fn (f : NumFun K Pt) => iterated K (Vec E) (Vec F) I J f) ;
+let row k x := (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y)) ;
+Section (V : (Pi (f : NumFun K (el (vecs F))) -> el (vecs M))) (hV : (Forall (f : NumFun K (el (vecs F))) (i : IsSquareIntegrable K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J f) -> R f (V f)))
+  (C : (rel (ring K))) (C0 : fle K (rzero (ring K)) C) (k : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) (h : HasSquareRows em K complete E F I S J T cc ccF cp cn all C k) ;
+Schema rows_are_bounded : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IsBoundedRow K (Vec F) BumpF J C (row k x)) := (snd h) ;
+Schema square_rows_exist (f : NumFun K (Vec F)) (v : Vec M) (r : R f v) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => (Exists (t : Scalar) * HasRowAt K E F J k f x t)) :=
+  (null_subset (rows_are_bounded m hV C0 h) (fn (x : Vec E) (z : Not (Exists (t : Scalar) * HasRowAt K E F J k f x t)) (b : IsBoundedRow K (Vec F) BumpF J C (row k x)) => z (bounded_row_tested em complete T ccF cn (all Nat) (all (Vec F)) bump_products m hV C0 b r))) ;
+Schema square_rows_same (v : Vec M) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => HasEqualVectorRows K E F J M R k v x) :=
+  (null_subset (rows_are_bounded m hV C0 h) (fn (x : Vec E) (z : Not (HasEqualVectorRows K E F J M R k v x)) (b : IsBoundedRow K (Vec F) BumpF J C (row k x)) =>
+    z (fn (s t : Scalar) (p : HasVectorRow K E F J M R k v x s) (q : HasVectorRow K E F J M R k v x t) => exists_elim (f. a. exists_elim (g. c. row_value_determined em complete T ccF cn (all Nat) (all (Vec F)) bump_products m hV C0 b (fst a) (fst c) (snd a) (snd c)) q) p))) ;
+Schema square_row_operator_exists : (Exists (A : (Pi (v : Vec M) -> NumFun K (Vec E))) * IsRowOperator K E F I J M R k A) :=
+  (row_operator_exists em complete S T cc (all (XYPairs (Vec M) (Vec E))) (fn (f : NumFun K (Vec F)) (v : Vec M) (r : R f v) => square_rows_exist m hV C0 h r) (fn (v : Vec M) => square_rows_same m hV C0 h)) ;
+Section (A : (Pi (v : el (vecs M)) -> NumFun K (el (vecs E)))) (o : IsRowOperator K E F I J M R k A) ;
+Schema square_values_bounded (v : Vec M) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => |A v x| <= C * |v|_M) :=
+  (exists_elim (f. r. almost_two em complete S cc (rows_are_bounded m hV C0 h) (o f v r) (fn (x : Vec E) (b : IsBoundedRow K (Vec F) BumpF J C (row k x)) (t : HasRowAt K E F J k f x (A v x)) => row_value_size em complete T ccF cn (all Nat) (all (Vec F)) bump_products m hV C0 b r t)) ((snd (fst m)) v)) ;
+Schema bump_values_measurable (f : NumFun K (Vec F)) (bf : BumpF f) (v : Vec M) (r : R f v) : IsMeasurable K (Vec E) BumpE I (A v) :=
+  (bump_image_measurable em complete S T cc (all Nat) (all (Vec E)) (fn (u : NumFun K Pt) (bu : BumpP u) => kernel_times_simple h bu) bf (o f v r)) ;
+Schema values_gap (f g : NumFun K (Vec F)) (u v : Vec M) (hf : R f u) (hg : R g v) (x : Vec E) (b : IsBoundedRow K (Vec F) BumpF J C (row k x)) (p : HasRowAt K E F J k f x (A u x)) (q : HasRowAt K E F J k g x (A v x)) (e : Scalar) (l : |v -_M u|_M <= e) : |A u x - A v x| <= C * e :=
+  (fle_trans (row_value_gap em K complete (Vec F) BumpF J T ccF cn (all Nat) (all (Vec F)) bump_products M R m V hV C C0 (row k x) b f g u v hf hg (A u x) (A v x) p q) (fmul_le C0 (fle_trans (fle_of_eq norm_sub_flip) l))) ;
+# ---- limits of bumps ----
+# The bumps u(n) tend to v in the mean square.
+# Example: v = 0 and u(n) = 0. Counterexample: v = 0 and u(n) the same bump for all n, not 0.
+abbrevFm IsBumpApproach (v : Vec M) (u : (Pi (n : Nat) -> NumFun K (Vec F))) := (Forall (n : Nat) -> Both (BumpF (u n)) (|v -_M (V (u n))|_M <= freciprocal K n)) ;
+Schema bump_approach_exists (v : Vec M) : (Exists (u : (Pi (n : Nat) -> NumFun K (Vec F))) * IsBumpApproach em K complete E F I S J T M R m cc ccF cp cn all V hV C C0 k h A o v u) :=
+  (function_choice K (Vec F) ccF (fn (n : Nat) (r : NumFun K (Vec F)) => Both (BumpF r) (|v -_M (V r)|_M <= freciprocal K n)) (fn (n : Nat) => vector_near_simple em complete T ccF cn (all Nat) (all (Vec F)) bump_products m hV (freciprocal_pos K n))) ;
+Schema approach_vectors (v : Vec M) (u : (Pi (n : Nat) -> NumFun K (Vec F))) (a : IsBumpApproach em K complete E F I S J T M R m cc ccF cp cn all V hV C C0 k h A o v u) (n : Nat) : R (u n) (V (u n)) := (hV (u n) (simple_in_square em complete T ccF cn (all Nat) (all (Vec F)) bump_products m hV (fst (a n)))) ;
+Schema approach_rows (v : Vec M) (u : (Pi (n : Nat) -> NumFun K (Vec F))) (a : IsBumpApproach em K complete E F I S J T M R m cc ccF cp cn all V hV C C0 k h A o v u) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => (Forall (n : Nat) -> HasRowAt K E F J k (u n) x (A (V (u n)) x))) :=
+  (almost_each em K complete (Vec E) BumpE I S cc (fn (n : Nat) (x : Vec E) => HasRowAt K E F J k (u n) x (A (V (u n)) x)) (fn (n : Nat) => o (u n) (V (u n)) (approach_vectors a))) ;
+Schema approach_tends (v : Vec M) (f : NumFun K (Vec F)) (r : R f v) (u : (Pi (n : Nat) -> NumFun K (Vec F))) (a : IsBumpApproach em K complete E F I S J T M R m cc ccF cp cn all V hV C C0 k h A o v u) (x : Vec E) (b : IsBoundedRow K (Vec F) BumpF J C (row k x)) (p : HasRowAt K E F J k f x (A v x)) (q : (Forall (n : Nat) -> HasRowAt K E F J k (u n) x (A (V (u n)) x))) : TendsTo K (fn (n : Nat) => A (V (u n)) x) (A v x) :=
+  (fn (e : Scalar) (e0 : 0 < e) => eventually_map (n. l. fle_trans (values_gap m hV C0 h o (approach_vectors a) r b (q n) p (snd (a n))) l) (share_vanishes em complete C0 e0)) ;
+Schema approach_tends_almost (v : Vec M) (f : NumFun K (Vec F)) (r : R f v) (u : (Pi (n : Nat) -> NumFun K (Vec F))) (a : IsBumpApproach em K complete E F I S J T M R m cc ccF cp cn all V hV C C0 k h A o v u) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => TendsTo K (fn (n : Nat) => A (V (u n)) x) (A v x)) :=
+  (almost_two em complete S cc (rows_are_bounded m hV C0 h) (almost_both em complete S cc (o f v r) (approach_rows a))
+    (fn (x : Vec E) (b : IsBoundedRow K (Vec F) BumpF J C (row k x)) (p : Both (HasRowAt K E F J k f x (A v x)) (Forall (n : Nat) -> HasRowAt K E F J k (u n) x (A (V (u n)) x))) => approach_tends r a b (fst p) (snd p))) ;
+Schema square_values_measurable (v : Vec M) : IsMeasurable K (Vec E) BumpE I (A v) :=
+  (exists_elim (f. r. exists_elim (u. a. measurable_limit em K complete (Vec E) BumpE I S cc (all Nat) (all (Vec E)) (fn (n : Nat) => A (V (u n))) (fn (n : Nat) => bump_values_measurable em K complete E F I S J T M R m cc ccF cp cn all V hV C C0 k h A o (u n) (fst (a n)) (V (u n)) (approach_vectors a))
+      (fn (x : Vec E) => Not (TendsTo K (fn (n : Nat) => A (V (u n)) x) (A v x))) (approach_tends_almost r a) (A v) (fn (x : Vec E) (z : Not (Not (TendsTo K (fn (n : Nat) => A (V (u n)) x) (A v x)))) => by_contradiction em (d. z d)))
+    (bump_approach_exists m hV C0 h o v)) ((snd (fst m)) v)) ;
+Schema square_values_linear : Both (Forall (u v : Vec M) -> HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => A (u +_M v) x = A u x + A v x)) (Forall (c : Scalar) (v : Vec M) -> HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => A (c \Scaling_M v) x = c * A v x)) :=
+  (both (fn (u v : Vec M) => row_values_added em complete S T cc o (snd (fst m)) (fst (fst (snd m)))) (fn (c : Scalar) (v : Vec M) => row_values_scaled em complete S T cc o (snd (fst m)) (snd (fst (snd m))))) ;
+Schema row_operator_bounded : IsOperatorToBounded K M (Vec E) BumpE I A C :=
+  (both (fn (v : Vec M) => square_values_measurable m hV C0 h o) (both (square_values_linear m hV C0 h o) (fn (v : Vec M) => square_values_bounded m hV C0 h o))) ;
+Schema row_operator_kernel : IsKernelWithSquareBound em K complete E F I S J T M R m cc ccF cp cn all A C k := (both h o) ;
+End ;
+End ;
+Schema square_kernel_gives_operator (uv : UniqueChoice (NumFun K (Vec F)) (Vec M)) (C : Scalar) (C0 : 0 <= C) (k : NumFun K Pt) (h : HasSquareRows em K complete E F I S J T cc ccF cp cn all C k) :
+    (Exists (A : (Pi (v : Vec M) -> NumFun K (Vec E))) * Both (IsOperatorToBounded K M (Vec E) BumpE I A C) (IsKernelWithSquareBound em K complete E F I S J T M R m cc ccF cp cn all A C k)) :=
+  (exists_elim (V. hV. exists_elim (A. o. exists_intro A (both (row_operator_bounded m hV C0 h o) (row_operator_kernel hV C0 h o))) (square_row_operator_exists m hV C0 h)) (square_vector_choice em complete S T m cc ccF cp cn all uv)) ;
+End ;

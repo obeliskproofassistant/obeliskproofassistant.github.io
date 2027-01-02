@@ -1,0 +1,54 @@
+# texts/schroedinger/row_gap_order.obt
+# Vectors of L^2 that are classes of real functions, and their order: if w1(x) - w2(x) <= c w3(x) for all x and v1, v2, v3 are the classes of w1, w2, w3, then
+#   <v1, k> - <v2, k> <= c <v3, k>   for each k in the cone of the functions >= 0.
+# For the rows of the heat kernel and their derivatives, chapter 3 of the author's thesis on Schroedinger operators (#19). Letters as in size_operator.obt.
+#
+#   IsRealRow w v       v is the class of the real function w
+#   real_row_sum, real_row_multiple     the classes of w + w' and c w
+#   real_rows_ordered   the statement
+use "coupled_potential.obt" ;
+use "cut_kernel.obt" ;
+use "perturbed_kernel.obt" ;
+
+Section (Z : ComplexField) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) ;
+# Example: L^2 of the line, w(x) = e^(-x^2) and its class v. Counterexample: the class of i e^(-x^2), for the same w.
+abbrevFm IsRealRow (u : (NumFun (cf_reals Z) X)) (v : (el G)) := (Both ((IsL2 Z X L I rpart ipart) (fn (x : X) => ((cf_real Z) (u x)))) (R (fn (x : X) => ((cf_real Z) (u x))) v)) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
+  (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R)) 
+  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X)))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z))))) (pr : (SimpleProducts (cf_reals Z) X L)) (q : (SpaceLaws Z G m B Q)) ;
+open l2_signs Z X L I rpart ipart ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+let Gr := (fst (snd l)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let fun_of u := (fn (x : X) => ((cf_real Z) (u x))) ;
+let Row u v := (IsRealRow Z X L I rpart ipart G R u v) ;
+Schema real_row_sum (u u1 : (NumFun (cf_reals Z) X)) (v v1 : (el G)) (h : Row u v) (k : Row u1 v1) : Row (fn (x : X) => u x + u1 x) (gadd G v v1) :=
+  (class_of_equal em complete w p s q l cc un uc pr ((fst (fst (fst Gr))) (fun_of u) (fun_of u1) (fst h) (fst k)) (fn (x : X) => (eq_sym real_sum_law)) ((fst (snd (snd (snd (snd (fst s)))))) (fun_of u) (fun_of u1) (fst h) (fst k) v v1 (snd h) (snd k))) ;
+Schema real_row_multiple (c : Scalar) (u : (NumFun (cf_reals Z) X)) (v : (el G)) (h : Row u v) : Row (fn (x : X) => c * u x) ((m ((cf_real Z) c)) v) :=
+  (class_of_equal em complete w p s q l cc un uc pr ((fst ((fst (snd (snd l))) ((cf_real Z) c))) (fun_of u) (fst h)) (fn (x : X) => (eq_sym real_product_law)) ((snd (snd (snd (snd (snd (snd (fst s))))))) (fun_of u) (fst h) ((cf_real Z) c) v (snd h))) ;
+Schema real_row_nonneg (u : (NumFun (cf_reals Z) X)) (v : (el G)) (h : Row u v) (u0 : (Forall (x : X) -> 0 <= u x)) : (IsNonnegClass Z X L I rpart ipart G R v) :=
+  (exists_intro (fun_of u) (both (fst h) (both (snd h) (fn (x : X) => (both (transport (z. 0 <= z) (eq_sym (real_real_part p (u x))) (u0 x)) (real_imag_part p (u x))))))) ;
+Section (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) ;
+let H := (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) ;
+let val x y := (rpart (ip (mkInnerProductSpace Z G m B Q q) x y)) ;
+let ig := (real_part_form Space rpart ipart join p n nq) ;
+Schema gap_from_positive (c a1 a2 a3 : Scalar) (h : 0 <= c * a3 + (a2 + (-1) * a1)) : a1 - a2 <= c * a3 := (fle_of_sub (transport (z. 0 <= z) (calc c * a3 + (a2 + (-1) * a1) = c * a3 - (a1 - a2) by algebra) h)) ;
+Schema gap_value (c : Scalar) (v1 v2 v3 k : (el G)) : val (c \Scaling_H v3 +_H (v2 +_H (-1) \Scaling_H v1)) k = c * val v3 k + (val v2 k + (-1) * val v1 k) :=
+  (eq_trans (form_left_sum ig (c \Scaling_H v3) (v2 +_H (-1) \Scaling_H v1) k) (eq_map2 (x. y. x + y) (form_left_multiple ig c v3 k) (eq_trans (form_left_sum ig v2 ((-1) \Scaling_H v1) k) (eq_map (z. val v2 k + z) (form_left_multiple ig (-1) v1 k))))) ;
+let Kept e k := (NumberCone (mkInnerProductSpace Z G m B Q q) rpart n nq (fn (x : (el G)) => (IsNonnegClass Z X L I rpart ipart G R x)) e k) ;
+Schema nonneg_row_paired (v k : (el G)) (e : (rel (cf_ring Z))) (ck : Kept e k) (h : (IsNonnegClass Z X L I rpart ipart G R v)) : 0 <= val v k := (transport (z. 0 <= z) ((fst ig) k v) ((fst ck) v h)) ;
+let gap_function c w1 w2 w3 := (fn (x : X) => c * w3 x + (w2 x + (-1) * w1 x)) ;
+Schema gap_row (w1 w2 w3 : (NumFun (cf_reals Z) X)) (v1 v2 v3 : (el G)) (c : Scalar) (h1 : Row w1 v1) (h2 : Row w2 v2) (h3 : Row w3 v3) : Row (gap_function c w1 w2 w3) (c \Scaling_H v3 +_H (v2 +_H (-1) \Scaling_H v1)) :=
+  (real_row_sum em complete w p l s cc un uc pr q (real_row_multiple em complete w p l s cc un uc pr q c h3) (real_row_sum em complete w p l s cc un uc pr q h2 (real_row_multiple em complete w p l s cc un uc pr q (-1) h1))) ;
+Schema gap_function_nonneg (c a1 a2 a3 : Scalar) (o : a1 - a2 <= c * a3) : 0 <= c * a3 + (a2 + (-1) * a1) := (fle_trans (fsub_nonneg o) (fle_of_eq (calc c * a3 - (a1 - a2) = c * a3 + (a2 + (-1) * a1) by algebra))) ;
+Schema real_rows_ordered (w1 w2 w3 : (NumFun (cf_reals Z) X)) (v1 v2 v3 : (el G)) (c : Scalar) (h1 : Row w1 v1) (h2 : Row w2 v2) (h3 : Row w3 v3) (o : (Forall (x : X) -> w1 x - w2 x <= c * w3 x)) (e : (rel (cf_ring Z))) (k : (el G)) (ck : Kept e k) : val v1 k - val v2 k <= c * val v3 k :=
+  (gap_from_positive em complete w p l s cc un uc pr nq (fle_trans (nonneg_row_paired em complete w p l s cc un uc pr ck (real_row_nonneg em complete w p l s cc un uc pr q (gap_row em complete w p l s cc un uc pr nq c h1 h2 h3) (fn (x : X) => (gap_function_nonneg em complete w p l s cc un uc pr nq (o x))))) (fle_of_eq (gap_value em complete w p l s cc un uc pr nq c v1 v2 v3 k)))) ;
+End ;
+End ;

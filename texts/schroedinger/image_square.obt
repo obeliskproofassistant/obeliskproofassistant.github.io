@@ -1,0 +1,179 @@
+# texts/schroedinger/image_square.obt
+# The bound of e^(-tH), H = -Laplacian + V with |V| <= M, from L^1 to L^2 with the constant of chapter 3 of the author's thesis on Schroedinger operators (#19).
+# Here d(t) = e^(-Mt), and front t = (4 pi t)^(-r/2) is the largest value of the heat kernel g_t.
+#
+#   squares_near_by_totals  the integrals of u^2 and v^2 are near, if |u - v| <= q and the integrals of |u| and |v| are finite
+#   bump_image_square       if h >= 0 is a bump with the integral A and u is the image of h at the time t, then the integral of u^2 is at most A^2 front(2t)/d(2t)
+#   integrable_to_square    the same for each integrable f, with A the integral of |f|: |u|_2 <= e^(Mt) (8 pi t)^(-r/4) |f|_1
+#   schroedinger_integrable_to_square     this one for the kernel of e^(-tH)
+#
+# How: the integral of u^2 is that of h(x) u'(x), where u' is the image of h at the time 2t (the kernel is symmetric, and two integrals are exchanged twice,
+# kernel_law_on_powers), and u' <= A front(2t)/d(2t). For an integrable f take bumps near f in the mean.
+use "schroedinger_integrable.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema product_by_sizes (s t q r : Scalar) (h : |s| <= q) (k : |t| <= r) : s * t <= q * r := (fle_trans (fle_abs (s * t)) (fle_trans (fle_of_eq (fabs_mul s t)) (fmul_le_both fabs_nonneg h fabs_nonneg k))) ;
+Schema square_near_other (a b q : Scalar) (h : |a - b| <= q) : a * a <= b * b + q * (|a| + |b|) :=
+  (fle_trans (fle_of_eq (calc a * a = b * b + (a - b) * (a + b) by algebra)) (fle_add_both fle_refl (product_by_sizes h (fabs_triangle a b)))) ;
+Schema square_by_size (a C : Scalar) (h : |a| <= C) : |a * a| <= C * |a| := (fle_trans (fle_of_eq (fabs_mul a a)) (fmul_le_right fabs_nonneg h)) ;
+Schema square_below_larger (a b : Scalar) (h : |a| <= b) : a * a <= b * b := (fle_trans (fle_abs (a * a)) (fle_trans (fle_of_eq (fabs_mul a a)) (fmul_le_both fabs_nonneg h fabs_nonneg h))) ;
+Schema mean_error_total (c A s E : Scalar) (c0 : 0 <= c) (s0 : 0 <= s) (s1 : s <= 1) (A0 : 0 <= A) : c * ((A + s) * (A + s)) + s * E <= c * (A * A) + s * (c * (A + A + 1) + E) :=
+  (fle_trans (fle_of_eq (calc c * ((A + s) * (A + s)) + s * E = c * (A * A) + s * (c * (A + A + s) + E) by algebra))
+    (fle_add_both fle_refl (fmul_le s0 (fle_add_both (fmul_le c0 (fle_add_both fle_refl s1)) fle_refl)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (J : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (S : IsSimpleIntegral K X L J) ;
+open normed_signs K ;
+let Has := (fn (f : NumFun K X) (R : Scalar) => IntegralIs K X L J f R) ;
+Schema square_is_integrable (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat Scalar) (uc : UniqueChoice X Scalar) (pr : SimpleProducts K X L) (u : NumFun K X) (i : IsIntegrable K X L J u) (C : Scalar) (b : (Forall (x : X) -> |u x| <= C)) : IsIntegrable K X L J (fn (x : X) => u x * u x) :=
+  (exists_elim (A. jA. (exists_elim (B. jB. (measurable_is_integrable em K complete X L J S (fn (x : X) => False) (null_empty S) (fn (x : X) => u x * u x) (integrable_product_measurable em complete S cc un uc pr i i) (fn (x : X) => C * |u x|) (exists_intro (C * B) (integral_is_multiple em complete S C jB)) (fn (x : X) (z : Not False) => (square_by_size (b x)))))
+    (integral_has_abs em complete S jA))) i) ;
+Schema squares_near_by_totals (u v : NumFun K X) (q A B R T : Scalar) (n : (Forall (x : X) -> |u x - v x| <= q)) (jA : IntegralIs K X L J (fn (x : X) => |u x|) A) (jB : IntegralIs K X L J (fn (x : X) => |v x|) B) (jR : IntegralIs K X L J (fn (x : X) => u x * u x) R) (jT : IntegralIs K X L J (fn (x : X) => v x * v x) T) : R <= T + q * (A + B) :=
+  (integral_is_monotone em complete S jR (integral_is_sum em complete S jT (integral_is_multiple em complete S q (integral_is_sum em complete S jA jB))) (fn (x : X) => (square_near_other (n x)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (rel (ring K)) (rel (ring K)))
+  (cn : (Forall (n : Nat) -> CountableChoice (Pi (i : Nat) -> NumFun K (el (vecs (normedPower K n)))))) (ux : (Forall (n : Nat) -> UniqueChoice (el (vecs (normedPower K n))) (rel (ring K))))
+  (a : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ja : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) -> (IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d (heatRate K t)) (a t)))) (n : Nat) ;
+open normed_signs K ;
+let F := (normedPower K n) ;
+let gauss t := (powerWeight K (gaussWeight K d (a t) (heatRate K t)) n) ;
+Section (up : UniqueChoice (rel (ring K)) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) (uq : UniqueChoice (XYPairs (rel (ring K)) (el (vecs (normedPower K n)))) (rel (ring K)))
+  (ck : CountableChoice (Pi (n1 : Nat) -> NumFun K (XYPairs (el (vecs (normedPower K n))) (el (vecs (normedPower K n)))))) (uw : UniqueChoice (XYPairs (el (vecs (normedPower K n))) (el (vecs (normedPower K n)))) (rel (ring K)))
+  (M : (rel (ring K))) (M0 : (fle K (rzero (ring K)) M)) (dm : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (im : IsDecay K M dm) (p : (Pi (t : (rel (ring K))) (x y : (el (vecs (normedPower K n)))) -> (rel (ring K)))) ;
+Section (bd : IsBetweenGaussians em K complete d i I v cc un uc cn ux a ja n up uq ck uw M M0 dm im p) (jc : AreJointlyContinuous em K complete d i I v cc un uc cn ux a ja n up uq ck uw M M0 dm im p) (co : AreComposed em K complete d i I v cc un uc cn ux a ja n up uq ck uw M M0 dm im p) ;
+let Whole := (powerIntegral K I n) ;
+let simple := (power_integral K I (line_integral_laws em K complete I v) n) ;
+let moves := (fn (f : NumFun K (el (vecs (normedPower K n)))) (R : (rel (ring K))) (j : (IntegralIs K (el (vecs (normedPower K n))) (fn (f : NumFun K (el (vecs (normedPower K n)))) => (IsBump K (normedPower K n) f)) (powerIntegral K I n) f R)) (c : (el (vecs (normedPower K n)))) => (power_integral_translated em K complete I v n f R j c)) ;
+let front := (fn (t : Scalar) => powered K (inv (a t)) 1 n) ;
+let Value := (fn (t : Scalar) (f u : NumFun K (Vec F)) => (Forall (x : Vec F) -> IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole (fn (y : Vec F) => p t x y * f y) (u x))) ;
+Section (sy : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) (x y : (el (vecs (normedPower K n)))) -> (Id (rel (ring K)) (p t x y) (p t y x)))) ;
+Schema entry_nonneg (t : Scalar) (t0 : 0 < t) (x y : Vec F) : 0 <= p t x y := (fle_trans (fmul_nonneg (fst (fst ((fst (snd im)) t (fst t0)))) (gauss_above_zero em complete i v cc un uc cn ux ja t0)) (fst (bd t t0 x y))) ;
+Schema entry_continuous_joint (t : Scalar) (t0 : 0 < t) : IsJointlyContinuous K F (fn (x y : Vec F) => p t x y) := (jc t t0) ;
+let top2 t := (inv (dm (t + t)) * front (t + t)) ;
+Schema peak_nonneg (t : Scalar) (t0 : 0 < t) : 0 <= top2 t := (fle_trans fabs_nonneg (entry_below_front bd jc co (fadd_pos_right (fst t0) t0) 0_F 0_F)) ;
+# The image of the image: the kernel at the time 2t.
+Schema image_twice (t : Scalar) (t0 : 0 < t) (h w W : NumFun K (Vec F)) (C : Scalar) (hc : IsContinuousMap K F (fieldNormed K) h) (hb : (Forall (x : Vec F) -> |h x| <= C)) (vw : Value t h w) (vW : Value (t + t) h W) : Value t w W :=
+  (fn (z1 : Vec F) => (split_everywhere em K complete I v n up uq ck un (ux n) uw (cn n) M M0 dm im (fn (t : Scalar) => gauss t) (fn (t : Scalar) (t0 : 0 < t) (z : Vec F) => gauss_above_zero em complete i v cc un uc cn ux ja t0) (fn (t : Scalar) (t0 : 0 < t) => gauss_has_total em complete i v cc un uc cn ux ja t0) p bd (fn (t : Scalar) (t0 : 0 < t) => gauss_has_bound em complete i v cc un uc cn ux ja t0) jc co h C hb hc t t t0 t0 w W vw vW z1)) ;
+Schema square_as_pairing (t : Scalar) (t0 : 0 < t) (h w W : NumFun K (Vec F)) (C B R : Scalar) (h0 : (Forall (x : Vec F) -> 0 <= h x)) (hc : IsContinuousMap K F (fieldNormed K) h) (hb : (Forall (x : Vec F) -> |h x| <= C)) (wc : IsContinuousMap K F (fieldNormed K) w) (wb : (Forall (x : Vec F) -> |w x| <= B)) (w0 : (Forall (x : Vec F) -> 0 <= w x))
+    (vw : Value t h w) (vW : Value (t + t) h W) (jR : IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole (fn (x : Vec F) => w x * w x) R) : IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole (fn (x : Vec F) => h x * W x) R :=
+  (kernel_law_on_powers em complete v up uq ck un (ux n) hc (entry_continuous_joint bd jc co sy t0) wc hb (fn (x y : Vec F) => (entry_below_front bd jc co t0 x y)) wb uw h0 (fn (x y : Vec F) => (entry_nonneg bd jc co sy t0 x y)) w0
+    (fn (z : Vec F) => (integral_is_same em complete simple (vw z) (fn (x : Vec F) => (eq_trans (eq_map (r. r * h x) (sy t t0 z x)) rmul_comm)))) jR (image_twice bd jc co sy t0 hc hb vw vW)) ;
+Schema image_below_peak (t : Scalar) (t0 : 0 < t) (h W : NumFun K (Vec F)) (h0 : (Forall (x : Vec F) -> 0 <= h x)) (A : Scalar) (jA : IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole h A) (vW : Value (t + t) h W) (x : Vec F) : W x <= top2 t * A :=
+  (integral_is_monotone em complete simple (vW x) (integral_is_multiple em complete simple (top2 t) jA) (fn (y : Vec F) => (fmul_le_right (h0 y) (fle_trans (fle_abs (p (t + t) x y)) (entry_below_front bd jc co (fadd_pos_right (fst t0) t0) x y))))) ;
+Schema bump_image_square (t : Scalar) (t0 : 0 < t) (h w W : NumFun K (Vec F)) (C B R A : Scalar) (h0 : (Forall (x : Vec F) -> 0 <= h x)) (hc : IsContinuousMap K F (fieldNormed K) h) (hb : (Forall (x : Vec F) -> |h x| <= C)) (wc : IsContinuousMap K F (fieldNormed K) w) (wb : (Forall (x : Vec F) -> |w x| <= B)) (w0 : (Forall (x : Vec F) -> 0 <= w x))
+    (jA : IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole h A) (vw : Value t h w) (vW : Value (t + t) h W) (jR : IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole (fn (x : Vec F) => w x * w x) R) : R <= top2 t * (A * A) :=
+  (fle_trans (integral_is_monotone em complete simple (square_as_pairing bd jc co sy t0 h0 hc hb wc wb w0 vw vW jR) (integral_is_multiple em complete simple (top2 t * A) jA)
+      (fn (x : Vec F) => (fle_trans (fmul_le (h0 x) (image_below_peak bd jc co sy t0 h0 jA vW x)) (fle_of_eq rmul_comm)))) (fle_of_eq (calc (top2 t * A) * A = top2 t * (A * A) by algebra))) ;
+let Has := (fn (f : NumFun K (Vec F)) (R : Scalar) => IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole f R) ;
+let Integrable := (fn (f : NumFun K (Vec F)) => IsIntegrable K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole f) ;
+let size_ t := (inv (dm t) * front t) ;
+Schema same_values_image (u u' : NumFun K (Vec F)) (B C : Scalar) (e : (Forall (x : Vec F) -> u x = u' x)) (h : IsBoundedImage K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole u B C) : IsBoundedImage K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole u' B C :=
+  (both (both (exists_elim (A. jA. (exists_intro A (integral_is_same em complete simple jA e))) (fst (fst h))) (exists_elim (R. hR. (exists_intro R (both (integral_is_same em complete simple (fst hR) (fn (x : Vec F) => (eq_map (z. |z|) (e x)))) (snd hR)))) (snd (fst h))))
+    (fn (x : Vec F) => (transport (z. |z| <= C) (e x) ((snd h) x)))) ;
+Schema image_is_bounded (t : Scalar) (t0 : 0 < t) (f u : NumFun K (Vec F)) (A0 : Scalar) (fi : IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole f A0) (A : Scalar) (jA : Has (fn (x : Vec F) => |f x|) A) (h : Value t f u) : IsBoundedImage K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole u (inv (dm t) * A) (size_ t * A) :=
+  (exists_elim (u1. h1. (same_values_image bd jc co sy (fn (x : Vec F) => (integral_determined em complete simple ((fst h1) x) (h x))) (snd h1))) (integrable_evolution bd jc co t0 (exists_intro A0 fi) jA)) ;
+Schema image_square_exists (u : NumFun K (Vec F)) (B C : Scalar) (h : IsBoundedImage K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole u B C) : Integrable (fn (x : Vec F) => u x * u x) :=
+  (square_is_integrable em complete simple (cn n) un (ux n) (bump_products F) (fst (fst h)) (snd h)) ;
+Schema image_nonneg (t : Scalar) (t0 : 0 < t) (h w : NumFun K (Vec F)) (h0 : (Forall (x : Vec F) -> 0 <= h x)) (vw : Value t h w) (x : Vec F) : 0 <= w x := (integral_is_nonneg em complete simple (vw x) (fn (y : Vec F) => (fmul_nonneg (entry_nonneg bd jc co sy t0 x y) (h0 y)))) ;
+Schema image_below_larger (t : Scalar) (t0 : 0 < t) (r m w : NumFun K (Vec F)) (vr : Value t r m) (vw : Value t (fn (x : Vec F) => |r x|) w) (x : Vec F) : m x <= w x := (integral_is_monotone em complete simple (vr x) (vw x) (fn (y : Vec F) => (fmul_le (entry_nonneg bd jc co sy t0 x y) (fle_abs (r y))))) ;
+Schema image_of_negative (t : Scalar) (r m : NumFun K (Vec F)) (vr : Value t r m) : Value t (fn (x : Vec F) => -(r x)) (fn (x : Vec F) => -(m x)) :=
+  (fn (x : Vec F) => (transport (z. Has (fn (y : Vec F) => p t x y * (-(r y))) z) (calc (-1) * m x = -(m x) by algebra) (integral_is_same em complete simple (integral_is_multiple em complete simple (-1) (vr x)) (fn (y : Vec F) => (calc (-1) * (p t x y * r y) = p t x y * (-(r y)) by algebra))))) ;
+Schema image_size_below (t : Scalar) (t0 : 0 < t) (r m w : NumFun K (Vec F)) (vr : Value t r m) (vw : Value t (fn (x : Vec F) => |r x|) w) (x : Vec F) : |m x| <= w x :=
+  (fabs_le (image_below_larger bd jc co sy t0 vr vw x) (integral_is_monotone em complete simple ((image_of_negative bd jc co sy vr) x) (vw x) (fn (y : Vec F) => (fmul_le (entry_nonneg bd jc co sy t0 x y) (fneg_le_abs (r y)))))) ;
+Schema size_of_size (r : NumFun K (Vec F)) (A : Scalar) (jA : Has (fn (x : Vec F) => |r x|) A) : Has (fn (x : Vec F) => |(|r x|)|) A := (integral_is_same em complete simple jA (fn (x : Vec F) => (eq_sym (fabs_of_nonneg (fabs_nonneg (r x)))))) ;
+Schema image_of_size (t : Scalar) (t0 : 0 < t) (r w : NumFun K (Vec F)) (A : Scalar) (jA : Has (fn (x : Vec F) => |r x|) A) (vw : Value t (fn (x : Vec F) => |r x|) w) : IsBoundedImage K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole w (inv (dm t) * A) (size_ t * A) :=
+  (image_is_bounded bd jc co sy t0 jA (size_of_size bd jc co sy jA) vw) ;
+Schema bump_square_with (t : Scalar) (t0 : 0 < t) (r : NumFun K (Vec F)) (br : IsBump K F r) (A : Scalar) (jA : Has (fn (x : Vec F) => |r x|) A) (m : NumFun K (Vec F)) (vr : Value t r m) (T : Scalar) (jT : Has (fn (x : Vec F) => m x * m x) T) (w W : NumFun K (Vec F)) (C B : Scalar)
+    (hb : (Forall (x : Vec F) -> |(|r x|)| <= C)) (wc : IsContinuousMap K F (fieldNormed K) w) (wb : (Forall (x : Vec F) -> |w x| <= B)) (vw : Value t (fn (x : Vec F) => |r x|) w) (vW : Value (t + t) (fn (x : Vec F) => |r x|) W) : T <= top2 t * (A * A) :=
+  (exists_elim (R. jR. (fle_trans (integral_is_monotone em complete simple jT jR (fn (x : Vec F) => (square_below_larger (image_size_below bd jc co sy t0 vr vw x))))
+      (bump_image_square em K complete d i I v cc un uc cn ux a ja n up uq ck uw M M0 dm im p bd jc co sy t t0 (fn (x : Vec F) => |r x|) w W C B R A (fn (x : Vec F) => (fabs_nonneg (r x))) (bump_continuous_map (bump_abs br)) hb wc wb (fn (x : Vec F) => (image_nonneg bd jc co sy t0 (fn (x : Vec F) => (fabs_nonneg (r x))) vw x)) jA vw vW jR)))
+    (image_square_exists bd jc co sy (image_of_size bd jc co sy t0 jA vw))) ;
+Schema bump_square_below (t : Scalar) (t0 : 0 < t) (r : NumFun K (Vec F)) (br : IsBump K F r) (A : Scalar) (jA : Has (fn (x : Vec F) => |r x|) A) (m : NumFun K (Vec F)) (vr : Value t r m) (T : Scalar) (jT : Has (fn (x : Vec F) => m x * m x) T) : T <= top2 t * (A * A) :=
+  (exists_elim (C. o. (exists_elim (U. hU. (bump_square_with em K complete d i I v cc un uc cn ux a ja n up uq ck uw M M0 dm im p bd jc co sy t t0 r br A jA m vr T jT (U t) (U (t + t)) (C * inv (dm 0)) (C * inv (dm t)) (fn (x : Vec F) => (transport (z. |z| <= C * inv (dm 0)) ((fst (fst (fst hU))) x) ((fst (fst (snd (fst hU)))) 0 fle_refl x)))
+        (continuous_of_uniform em ((snd (fst (snd (fst hU)))) t (fst t0))) ((fst (fst (snd (fst hU)))) t (fst t0)) ((snd (fst (fst hU))) t t0) ((snd (fst (fst hU))) (t + t) (fadd_pos_right (fst t0) t0)))) o))
+    (vanishing_evolution bd jc co (bump_continuous_map (bump_abs br)) (bump_vanishes_far bd jc co (bump_abs br)))) ;
+Schema image_of_difference (t : Scalar) (f r u m : NumFun K (Vec F)) (h : Value t f u) (k : Value t r m) : Value t (fn (x : Vec F) => f x - r x) (fn (x : Vec F) => u x - m x) :=
+  (fn (x : Vec F) => (integral_is_same em complete simple (integral_is_difference em complete simple (h x) (k x)) (fn (y : Vec F) => (calc p t x y * f y - p t x y * r y = p t x y * (f y - r y) by algebra)))) ;
+Schema total_near_total (f r : NumFun K (Vec F)) (A b B : Scalar) (jA : Has (fn (x : Vec F) => |f x|) A) (jd : Has (fn (x : Vec F) => |f x - r x|) b) (jB : Has (fn (x : Vec F) => |r x|) B) : B <= A + b :=
+  (integral_is_monotone em complete simple jB (integral_is_sum em complete simple jA jd) (fn (x : Vec F) => (fle_trans (fle_of_eq (eq_map (y. |y|) (calc r x = f x + (-(f x - r x)) by algebra))) (fle_trans fabs_triangle (fle_add_both (fle_refl (|f x|)) (fle_of_eq (fabs_neg (f x - r x)))))))) ;
+Schema inverse_growth_nonneg (t : Scalar) (t0 : 0 < t) : 0 <= inv (dm t) := (fst (growth_positive im (fst t0))) ;
+Schema peak_size_nonneg (t : Scalar) (t0 : 0 < t) : 0 <= size_ t := (fle_trans fabs_nonneg (entry_below_front bd jc co t0 0_F 0_F)) ;
+let errorRate t A := (top2 t * (A + A + 1) + size_ t * (inv (dm t) * A + inv (dm t) * (A + 1))) ;
+Schema square_near_bump_square (t : Scalar) (t0 : 0 < t) (u m : NumFun K (Vec F)) (A A1 b s R T : Scalar) (A0 : 0 <= A) (s0 : 0 <= s) (s1 : s <= 1) (bs : b <= s) (A2 : 0 <= A1) (l : A1 <= A + b)
+    (hu : IsBoundedImage K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole u (inv (dm t) * A) (size_ t * A)) (hm : IsBoundedImage K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole m (inv (dm t) * A1) (size_ t * A1)) (near : (Forall (x : Vec F) -> |u x - m x| <= size_ t * b))
+    (jR : IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole (fn (x : Vec F) => u x * u x) R) (jT : Has (fn (x : Vec F) => m x * m x) T) (lT : T <= top2 t * (A1 * A1)) : R <= top2 t * (A * A) + s * errorRate t A :=
+  (exists_elim (B1. h1. (exists_elim (B2. h2. ((fn (k : A1 <= A + s) => (fle_trans (squares_near_by_totals em complete simple (fn (x : Vec F) => (fle_trans (near x) (fmul_le (peak_size_nonneg bd jc co sy t0) bs))) (fst h1) (fst h2) jR jT)
+      (fle_trans (fle_add_both (fle_trans lT (fmul_le (peak_nonneg bd jc co sy t0) (fmul_le_both A2 k A2 k))) (fmul_le (fmul_nonneg (peak_size_nonneg bd jc co sy t0) s0) (fle_add_both (snd h1) (fle_trans (snd h2) (fmul_le (inverse_growth_nonneg bd jc co sy t0) (fle_trans k (fle_add_both (fle_refl A) s1)))))))
+        (fle_trans (fle_of_eq (calc top2 t * ((A + s) * (A + s)) + (size_ t * s) * (inv (dm t) * A + inv (dm t) * (A + 1)) = top2 t * ((A + s) * (A + s)) + s * (size_ t * (inv (dm t) * A + inv (dm t) * (A + 1))) by algebra))
+          (mean_error_total (peak_nonneg bd jc co sy t0) s0 s1 A0))))) (fle_trans l (fle_add_both (fle_refl A) bs)))) (snd (fst hm)))) (snd (fst hu))) ;
+Section (t : Scalar) (t0 : 0 < t) (f u : NumFun K (Vec F)) (fi : IsIntegrable K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole f) (A : Scalar) (jA : IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole (fn (x : Vec F) => |f x|) A) (h : Value t f u) ;
+Schema start_total_nonneg : 0 <= A := (integral_is_nonneg em complete simple jA (fn (x : Vec F) => (fabs_nonneg (f x)))) ;
+Schema image_here_bounded : IsBoundedImage K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole u (inv (dm t) * A) (size_ t * A) := (exists_elim (A0. j0. (image_is_bounded bd jc co sy t0 j0 jA h)) fi) ;
+Schema square_with_mean_error (R : Scalar) (jR : IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole (fn (x : Vec F) => u x * u x) R) (s : Scalar) (s0 : 0 < s) (s1 : s <= 1) : R <= top2 t * (A * A) + s * errorRate t A :=
+  proof
+    obtain (A0 : Scalar) where j0 : Has f A0 by fi
+    obtain (r : NumFun K (Vec F)) where br : IsBump K F r and near : MeanNear K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole f r s by simple_mean_near em complete simple j0 s0
+    obtain (b : Scalar) where jb : Has (fn (x : Vec F) => |f x - r x|) b and bs : b <= s by near
+    obtain (m : NumFun K (Vec F)) where vr : Value t r m and mm : IsMeasurable K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole m by bump_images_tame bd jc co t0 br
+    have jr : Has (fn (x : Vec F) => |r x|) (Whole (fn (x : Vec F) => |r x|)) by integral_is_simple em complete simple (bump_abs br)
+    have hm : IsBoundedImage K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole m (inv (dm t) * Whole (fn (x : Vec F) => |r x|)) (size_ t * Whole (fn (x : Vec F) => |r x|)) by image_is_bounded bd jc co sy t0 (integral_is_simple em K complete (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole simple r br) jr vr
+    have hg : IsBoundedImage K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole (fn (x : Vec F) => u x - m x) (inv (dm t) * b) (size_ t * b) by image_is_bounded bd jc co sy t0 (integral_is_difference em complete simple j0 (integral_is_simple em K complete (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole simple r br)) jb (image_of_difference bd jc co sy h vr)
+    obtain (T : Scalar) where jT : Has (fn (x : Vec F) => m x * m x) T by image_square_exists bd jc co sy hm
+    show R <= top2 t * (A * A) + s * errorRate t A by square_near_bump_square bd jc co sy t0 (start_total_nonneg bd jc co sy t0 fi jA h) (fst s0) s1 bs (integral_is_nonneg em complete simple jr (fn (x : Vec F) => (fabs_nonneg (r x)))) (total_near_total bd jc co sy jA jb jr) (image_here_bounded bd jc co sy t0 fi jA h) hm (snd hg) jR jT (bump_square_below bd jc co sy t0 br jr vr jT)
+  qed ;
+Schema error_rate_nonneg : 0 <= errorRate t A :=
+  ((fn (a0 : 0 <= A) => (fadd_nonneg (fmul_nonneg (peak_nonneg bd jc co sy t0) (fadd_nonneg (fadd_nonneg a0 a0) (fst (fzero_lt_one K)))) (fmul_nonneg (peak_size_nonneg bd jc co sy t0) (fadd_nonneg (fmul_nonneg (inverse_growth_nonneg bd jc co sy t0) a0) (fmul_nonneg (inverse_growth_nonneg bd jc co sy t0) (fadd_nonneg a0 (fst (fzero_lt_one K))))))))
+    (start_total_nonneg bd jc co sy t0 fi jA h)) ;
+# See the head of the file.
+Schema integrable_to_square : (Exists (R : Scalar) * Both (IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) Whole (fn (x : Vec F) => u x * u x) R) (R <= top2 t * (A * A))) :=
+  (exists_elim (R. jR. (exists_intro R (both jR (fle_with_room (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (s. hs. (fle_trans (square_with_mean_error bd jc co sy t0 fi jA h jR (fst hs) (fst (snd hs))) (fle_add_both fle_refl (snd (snd hs))))) (small_factor K (errorRate t A) e (error_rate_nonneg bd jc co sy t0 fi jA h) e0)))))))
+    (image_square_exists bd jc co sy (image_here_bounded bd jc co sy t0 fi jA h))) ;
+End ;
+End ;
+End ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (r : Nat) (J : (Pi (f : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (v : GivesLineValues (cf_reals Z) J) (complete : (SupremumLaw (cf_reals Z)))
+  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice (el (vecs (normedPower (cf_reals Z) r))) (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r))))) (v : (el G)) -> prop))
+  (s : (IsL2Space Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+  (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
+  (d : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (i : IsDecay (cf_reals Z) (rone (ring (cf_reals Z))) d)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z))))))
+  (cl : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) (ux : UniqueChoice (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (uq : UniqueChoice (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (rel (ring (cf_reals Z))))
+  (up : UniqueChoice (rel (ring (cf_reals Z))) (PairOf (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) (fieldNormed (cf_reals Z))))
+  (V : (Pi (c : (el (vecs (normedPower (cf_reals Z) r)))) -> (Map G G))) (jV : (AreTranslations Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G R V))
+  (cns : (Forall (n : Nat) -> (CountableChoice (Pi (i : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) n)))))))) (uxs : (Forall (n : Nat) -> (UniqueChoice (el (vecs (normedPower (cf_reals Z) n))) (rel (ring (cf_reals Z))))))
+  (a : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (ja : (Forall (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) -> (IntegralIs (cf_reals Z) (rel (ring (cf_reals Z))) (fn (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) => (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) J (bell (cf_reals Z) d (heatRate (cf_reals Z) t)) (a t))))
+  (P : (Pi (t : (rel (ring (cf_reals Z)))) -> (Map G G))) (rho : (Pi (t : (rel (ring (cf_reals Z)))) -> (el G))) (rows : (Forall (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) -> (IsHeatRow Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R q n nq V (P t) (powerWeight (cf_reals Z) (gaussWeight (cf_reals Z) d (a t) (heatRate (cf_reals Z) t)) r) (rho t))))
+  (uv : (UniqueChoice (el G) (el G))) (M : (rel (ring (cf_reals Z)))) (dm : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (im : (IsDecay (cf_reals Z) M dm))
+  (ck : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (XYPairs (el (vecs (normedPower (cf_reals Z) r))) (el (vecs (normedPower (cf_reals Z) r)))))))) (ukk : (UniqueChoice (XYPairs (el (vecs (normedPower (cf_reals Z) r))) (el (vecs (normedPower (cf_reals Z) r)))) (rel (ring (cf_reals Z))))) (uf : (UniqueChoice (XYPairs (rel (ring (cf_reals Z))) (el (vecs (normedPower (cf_reals Z) r)))) (rel (ring (cf_reals Z)))))
+  (cn : (CountableChoice Nat)) (cv : (CountableChoice (el G))) (uvc : UniqueChoice (el G) (rel (cf_ring Z))) ;
+open normed_signs (cf_reals Z) ;
+let K := (cf_reals Z) ;
+let F := (normedPower (cf_reals Z) r) ;
+let Whole := (powerIntegral (cf_reals Z) J r) ;
+let simple := (power_simple_integral em Z complete rpart ipart join p J v r) ;
+let moves := (power_translated em (cf_reals Z) complete J v r) ;
+let laws := (power_l2_laws em Z complete rpart ipart join p J v r cp un uc) ;
+let gauss t := (powerWeight K (gaussWeight K d (a t) (heatRate K t)) r) ;
+let less x y := (gadd (vecs F) x (gneg (vecs F) y)) ;
+let orders := (fn (f : (NumFun K (XYPairs (el (vecs (normedPower (cf_reals Z) r))) (el (vecs (normedPower (cf_reals Z) r)))))) (o : (rel (ring (cf_reals Z)))) (j : (IntegralIs K (XYPairs (el (vecs (normedPower (cf_reals Z) r))) (el (vecs (normedPower (cf_reals Z) r)))) (fn (f : (NumFun K (XYPairs (el (vecs (normedPower (cf_reals Z) r))) (el (vecs (normedPower (cf_reals Z) r)))))) => (IsBump K (normedProduct K F F) f)) (fn (f : (NumFun K (XYPairs (el (vecs (normedPower (cf_reals Z) r))) (el (vecs (normedPower (cf_reals Z) r)))))) => (iterated K (el (vecs (normedPower (cf_reals Z) r))) (el (vecs (normedPower (cf_reals Z) r))) Whole Whole f)) f o)) => (snd (fubini_powers em K complete J v r r up uf f o j))) ;
+let X := (el (vecs (normedPower (cf_reals Z) r))) ;
+
+
+let heat := (fn (t : Scalar) => powerWeight K (gaussWeight K d (a t) (heatRate K t)) r) ;
+Section (S : (Pi (t : (rel (ring (cf_reals Z)))) -> (Map G G))) (kk : (Pi (t : (rel (ring (cf_reals Z)))) (x : (el (vecs (normedPower (cf_reals Z) r)))) -> (el G))) (pk : IsPerturbedKernel Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R q n nq V rho dm S kk) (M0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) M)) ;
+let entry := (realEntries Z rpart G B (el (vecs (normedPower (cf_reals Z) r))) kk) ;
+let front := (fn (t : Scalar) => powered K (inv (a t)) 1 r) ;
+# f is integrable, A the integral of |f| and u = e^(-tH) f: the integral of u^2 is at most A^2 front(2t)/d(2t).
+Schema schroedinger_integrable_to_square (t : Scalar) (t0 : 0 < t) (f u : NumFun K X) (fi : IsIntegrable K X (fn (f : NumFun K X) => IsBump K F f) Whole f) (A : Scalar) (jA : IntegralIs K X (fn (f : NumFun K X) => IsBump K F f) Whole (fn (x : X) => |f x|) A) (h : (Forall (x : X) -> IntegralIs K X (fn (f : NumFun K X) => IsBump K F f) Whole (fn (y : X) => entry t x y * f y) (u x))) :
+    (Exists (R : Scalar) * Both (IntegralIs K X (fn (f : NumFun K X) => IsBump K F f) Whole (fn (x : X) => u x * u x) R) (R <= (inv (dm (t + t)) * front (t + t)) * (A * A))) :=
+  (integrable_to_square (entries_between_gaussians p cp uc s hE cc uq jV rows uv cn cv uvc pk) (entries_continuous_at_times p cp uc s hE cc uq jV rows uv cn cv uvc pk) (entries_composed_at_times em p v complete cp un uc s hE i cc cl ux uq up jV cns uxs ja rows uv im ck ukk uf cn cv uvc pk M0) (fn (t : Scalar) (t0 : 0 < t) (x y : X) => entries_mirrored em p v complete cp un uc s hE i cc cl ux uq up jV cns uxs ja rows uv im ck ukk uf cn cv uvc pk M0 t0 x y) t0 fi jA h) ;
+End ;
+End ;

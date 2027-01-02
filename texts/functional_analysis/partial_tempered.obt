@@ -1,0 +1,76 @@
+# texts/functional_analysis/partial_tempered.obt
+# Tempered distributions in several variables: the continuous linear functionals on the Schwartz space on K^d, their partial derivatives, and their composition with a map.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Definitions 3.36, 3.42 and 3.47, and Example 3.41 (i), (ii), (iv), (v).
+# The case of one variable is in tempered_distributions.obt, which has the same steps.
+#
+# How to read the names (X, I, move, V, m, ev, p as in partial_function_space.obt; w are weights with 1 <= w n t and |w n t| <= |w (n + 1) t|):
+#   IsTemperedOn L       L is linear and continuous for the seminorms p
+# Proved:
+# - partial_tempered_bound, partial_tempered_from_bound: a linear L is tempered exactly if |L x| <= C p n x for some n and C;
+# - partial_tempered_value: x -> (D^a x)(t) is tempered; partial_tempered_derivative: the partial derivatives of a tempered distribution are tempered;
+# - partial_tempered_transform: for a continuous linear map F of the Schwartz space into itself, x -> L (F x) is tempered. With the Fourier transform F this is Definition 3.47;
+# - multi_weights_grow: the weights (1 + |t|)^n on K^d are such weights.
+use "tempered_distributions.obt" ;
+use "partial_distributions.obt" ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (p : (Pi (n : Nat) -> SizeOn K V m)) ;
+open normed_signs K ;
+# Example: V the Schwartz space on K^2 and L x = x(0), or L x = the integral of t1 x(t) over K^2.
+# Counterexample: L x = the integral of e^(|t|^2) x(t), which does not exist for each x in V.
+abbrevFm IsTemperedOn (L : SizeOn K V m) := (Both (IsLinearFunctional K V (c. x. m c x) L) (IsContinuousFunctional K V m Nat p L)) ;
+End ;
+
+# ---- the weights ----
+Section (K : OrderedField) (d : Nat) ;
+open normed_signs K ;
+let E := (normedPower K d) ;
+let heavy n t := (((multiGrowingWeight K d) n) t) ;
+Schema multi_weights_grow (n : Nat) (t : Vec E) : |heavy n t| <= |heavy (succ n) t| :=
+  (calc |heavy n t| = 1 * |heavy n t| by algebra <= (1 + |t|_E) * |heavy n t| by fmul_le_right fabs_nonneg
+    (fle_add_nonneg norm_nonneg)
+    = |1 + |t|_E| * |heavy n t| by sym fabs_of_nonneg (fadd_nonneg (fst (fzero_lt_one K)) norm_nonneg)
+    = |(1 + |t|_E) * heavy n t| by sym fabs_mul) ;
+End ;
+Section (K : OrderedField) (X : (LargeType 0)) (w : PointWeights K X) (w1 : (Forall (n : Nat) (t : X) -> fle K (rone (ring K)) ((w n) t)))
+  (wi : (Forall (n : Nat) (t : X) -> fle K (fabs K ((w n) t)) (fabs K ((w (succ n)) t)))) ;
+open normed_signs K ;
+Schema later_weights (n i : Nat) (t : X) : |(w n) t| <= |(w (nadd n i)) t| :=
+  (nat_rec (i. |(w n) t| <= |(w (nadd n i)) t|) fle_refl
+    (i. h. fle_trans h ((wi (nadd n i)) t)) i) ;
+End ;
+
+# ---- tempered distributions ----
+Section (K : OrderedField) (X I : (LargeType 0)) (move : (Pi (i : I) (s : rel (ring K)) (x : X) -> X)) (start : X) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K X I)) (w : PointWeights K X)
+  (w1 : (Forall (n : Nat) (t : X) -> fle K (rone (ring K)) ((w n) t))) (wi : (Forall (n : Nat) (t : X) -> fle K (fabs K ((w n) t)) (fabs K ((w (succ n)) t))))
+  (Z : Sets X) (p : (Pi (n : Nat) -> SizeOn K V m)) (sp : IsPartialSpaceBy K X I move V m ev w Z) (sz : IsWordSize K X I V m ev w p) ;
+open normed_signs K ;
+open groups_signs ;
+Schema partial_schwartz_size_grows (n i : Nat) (x : el V) : (p n) x <= (p (nadd n i)) x :=
+  (word_size_is_smallest move start vl (fst sp) sz (fn (k : (List I)) (i' : Nat) (l : Id Nat n (nadd (wordLength I k) i')) (t : X) =>
+  (calc |(w n) t| * |((ev x) k) t| <= |(w (nadd n i)) t| * |((ev x) k) t| by fmul_le_right fabs_nonneg (later_weights w1 wi) <= (p (nadd n i)) x by
+  (((((word_size_is_bound move start vl (fst sp) sz (nadd n i) x) k) (nadd i' i)) (eq_trans (eq_map (z. nadd z i) l) nadd_assoc)) t)))) ;
+Schema partial_tempered_bound (L : SizeOn K V m) (h : IsTemperedOn K V m p L) : IsBelowOne K V m p (fn (x : el V) => |L x|) :=
+  (continuous_below_one (fn (n i : Nat) (x : el V) => partial_schwartz_size_grows start vl w1 wi sp sz) vl (word_seminorms move start vl (fst sp) sz) (fst h)
+  (snd h)) ;
+Schema partial_tempered_from_bound (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L) (h : IsBelowOne K V m p (fn (x : el V) => |L x|))
+  : IsTemperedOn K V m p L := (both l (below_one_continuous (fn (n i : Nat) (x : el V) => partial_schwartz_size_grows start vl w1 wi sp sz) vl
+  (word_seminorms move start vl (fst sp) sz) l h)) ;
+Schema partial_tempered_value (k : (List I)) (t : X) : IsTemperedOn K V m p (fn (x : el V) => ((ev x) k) t) :=
+  (partial_tempered_from_bound start vl w1 wi sp sz (both (fn (x y : el V) => word_evaluated_sum move start vl (fst sp) sz)
+  (fn (c : Scalar) (x : el V) => word_evaluated_multiple move start vl (fst sp) sz))
+  (below_one_by K V m p (fn (n i : Nat) (x : el V) => partial_schwartz_size_grows start vl w1 wi sp sz) (fn (x : el V) => |((ev x) k) t|) (wordLength I k) 1
+  (fst (fzero_lt_one K)) (fn (x : el V) => (calc |((ev x) k) t| <= (p (wordLength I k)) x by word_value_below_size move start vl (fst sp) sz
+  (fn (n : Nat) (t : X) => (w1 n) t) = 1 * (p (wordLength I k)) x by algebra)))) ;
+Schema partial_tempered_derivative (q : I) (d : (Pi (x : el V) -> el V)) (dd : IsPartialDifferentiation K X I V m ev q d) (L : SizeOn K V m)
+  (h : IsTemperedOn K V m p L) : IsTemperedOn K V m p (derivedFunctional K V m d L) :=
+  (partial_tempered_from_bound start vl w1 wi sp sz (partial_derived_functional_linear move start vl (fst sp) sz (snd (snd (snd sp))) dd (fst h))
+  (exists_elim (n. a. exists_elim (C. b. below_one_by K V m p (fn (n i : Nat) (x : el V) => partial_schwartz_size_grows start vl w1 wi sp sz)
+  (fn (x : el V) => | -(L (d x))|) (succ n) C (fst b) (fn (x : el V) => fle_trans (fle_of_eq fabs_neg)
+  (fle_trans ((snd b) (d x)) (fmul_le (fst b) (partial_derivative_size move start vl (fst sp) sz (snd (snd (snd sp))) dd
+  (fn (n : Nat) (t : X) => (wi n) t) n x))))) a) (partial_tempered_bound start vl w1 wi sp sz h))) ;
+Schema partial_tempered_transform (F : (Pi (x : el V) -> el V)) (l : (Both (Forall (x y : el V) -> F (x +_V y) =_V F x +_V F y)
+  (Forall (c : Scalar) (x : el V) -> F (m c x) =_V m c (F x)))) (co : IsFamilyContinuousMap K V m vl Nat p
+  (word_seminorms K X I move start V m vl ev w p (fst sp) sz) V m vl Nat p (word_seminorms K X I move start V m vl ev w p (fst sp) sz) F l) (L : SizeOn K V m)
+  (h : IsTemperedOn K V m p L) : IsTemperedOn K V m p (fn (x : el V) => L (F x)) := (both (composed_linear co (fst h)) (composed_continuous co (snd h))) ;
+End ;

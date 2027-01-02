@@ -1,0 +1,72 @@
+# texts/schroedinger/slopes_of_averages.obt
+# Families Y(h) of functions with a slope at h = 0 that is the same in size for all points, and averages of them. For the theorem on bounded continuous start values of
+# the heat equation in chapter 2 of the author's thesis on Schroedinger operators (#19).
+#
+#   IsSlopeOf Y v v'         |Y(h)(x) - v(x) - h v'(x)| <= h^2 B for all x and all small h
+#   slope_determined         there is at most one such v'
+#   slope_of_same            v' can be replaced by a function with the same values
+#   average_keeps_slope_of   the averages with a fixed kernel have the average of v' as slope
+#   kernels_give_slope       the averages of a fixed function with kernels k_h have a slope, if the k_h have one (IsNumberStep, kernel_steps.obt)
+# Two cases are used: Y(h)(x) = v(x + h u), the derivative in the direction u, and Y(h) = U(t + h), the derivative in the time.
+use "derived_averages.obt" ;
+use "../functional_analysis/complete_product.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema quadratic_size (d B c e : Scalar) (c0 : 0 < c) (l : |c * d| <= (c * c) * B) (k : c * B <= e) : |d| <= e :=
+  (fle_trans (fle_cancel_left_factor (fst c0) (fpos_ne_zero c0) (fle_trans (fle_of_eq (eq_sym (eq_trans (fabs_mul c d) (eq_map (z. z * |d|) (fabs_of_nonneg (fst c0)))))) (fle_trans l (fle_of_eq (calc (c * c) * B = c * (c * B) by algebra))))) k) ;
+Schema quadratic_is_zero (d B r : Scalar) (r0 : 0 < r) (B0 : 0 <= B) (h : (Forall (c : Scalar) (c0 : 0 < c) (l : c <= r) -> |c * d| <= (c * c) * B)) : d = 0 :=
+  (fabs_definite (fle_zero (fabs_nonneg d) (below_by_small (fst (fzero_lt_one K)) (fn (e : Scalar) (e0 : 0 < e) =>
+    (exists_elim (a. ha. (exists_elim (c. hc. (quadratic_size (fst hc) (h c (fst hc) (snd (snd hc)))
+        (fle_trans (fmul_le_right B0 (fst (snd hc))) (fle_trans (snd (snd ha)) (fle_of_eq (calc e = 0 + e * 1 by algebra))))))
+      (below_both K a r (fst ha) r0))) (small_factor K B e B0 e0)))))) ;
+Schema two_slopes_apart (X a b h B1 B2 : Scalar) (l : |X - h * a| <= (h * h) * B1) (m : |X - h * b| <= (h * h) * B2) : |h * (a + (-(b)))| <= (h * h) * (B1 + B2) :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (calc h * (a + (-(b))) = (X - h * b) + (-(X - h * a)) by algebra)))
+    (fle_trans (fabs_triangle (X - h * b) (-(X - h * a))) (fle_trans (fle_add_both m (fle_trans (fle_of_eq (fabs_neg (X - h * a))) l)) (fle_of_eq (calc (h * h) * B2 + (h * h) * B1 = (h * h) * (B1 + B2) by algebra))))) ;
+Schema equal_by_difference (a b : Scalar) (e : a + (-(b)) = 0) : a = b := (eq_trans (calc a = (a + (-(b))) + b by algebra) (eq_trans (eq_map (z. z + b) e) (calc 0 + b = b by algebra))) ;
+Schema small_is_near (c r : Scalar) (c0 : 0 < c) (l : c <= r) : |c| <= r := (fle_trans (fle_of_eq (fabs_of_nonneg (fst c0))) l) ;
+End ;
+
+Section (K : OrderedField) (F : NormedSpace K) ;
+open normed_signs K ;
+# |Y(h)(x) - v(x) - h v'(x)| <= h^2 B for all x and |h| <= r, with one number B.
+# Example: Y(h)(x) = (x + h)^2 on the line, v(x) = x^2 and v'(x) = 2 x, with B = 1 and any r. Counterexample: Y(h)(x) = (x + h)^3, v(x) = x^3 and v'(x) = 3 x^2.
+abbrevFm HasSlopeUpTo (Y : (Pi (h : Scalar) -> NumFun K (Vec F))) (v v' : NumFun K (Vec F)) (r : Scalar) :=
+  (Exists (B : Scalar) * Both (0 <= B) (Forall (h : Scalar) (l : |h| <= r) (x : Vec F) -> |(Y h) x - v x - h * v' x| <= (h * h) * B)) ;
+# This for some r > 0.
+# Example: Y(h)(x) = cos(x + h), v = cos and v' = -sin. Counterexample: the same with v' = sin.
+abbrevFm IsSlopeOf (Y : (Pi (h : Scalar) -> NumFun K (Vec F))) (v v' : NumFun K (Vec F)) := (Exists (r : Scalar) * Both (0 < r) (HasSlopeUpTo K F Y v v' r)) ;
+Schema slope_below (Y : (Pi (h : Scalar) -> NumFun K (Vec F))) (v v' : NumFun K (Vec F)) (r c : Scalar) (l : c <= r) (s : HasSlopeUpTo K F Y v v' r) : HasSlopeUpTo K F Y v v' c :=
+  (exists_elim (B. b. (exists_intro B (both (fst b) (fn (h : Scalar) (m : |h| <= c) (x : Vec F) => ((snd b) h (fle_trans m l) x))))) s) ;
+Schema slope_values_agree (Y : (Pi (h : Scalar) -> NumFun K (Vec F))) (v a b : NumFun K (Vec F)) (r : Scalar) (r0 : 0 < r) (s : HasSlopeUpTo K F Y v a r) (t : HasSlopeUpTo K F Y v b r) (x : Vec F) : a x = b x :=
+  (exists_elim (A. ha. (exists_elim (B. hb. (equal_by_difference (quadratic_is_zero r0 (fadd_nonneg (fst ha) (fst hb))
+    (fn (c : Scalar) (c0 : 0 < c) (l : c <= r) => (two_slopes_apart ((snd ha) c (small_is_near c0 l) x) ((snd hb) c (small_is_near c0 l) x)))))) t)) s) ;
+Schema slope_determined (Y : (Pi (h : Scalar) -> NumFun K (Vec F))) (v a b : NumFun K (Vec F)) (s : IsSlopeOf K F Y v a) (t : IsSlopeOf K F Y v b) (x : Vec F) : a x = b x :=
+  (exists_elim (p. hp. (exists_elim (q. hq. (exists_elim (c. hc. (slope_values_agree (fst hc) (slope_below (fst (snd hc)) (snd hp)) (slope_below (snd (snd hc)) (snd hq)) x))
+    (below_both K p q (fst hp) (fst hq)))) t)) s) ;
+Schema slope_of_same (Y : (Pi (h : Scalar) -> NumFun K (Vec F))) (v v' w : NumFun K (Vec F)) (e : (Forall (x : Vec F) -> v' x = w x)) (s : IsSlopeOf K F Y v v') : IsSlopeOf K F Y v w :=
+  (exists_elim (r. hr. (exists_elim (B. b. (exists_intro r (both (fst hr) (exists_intro B (both (fst b) (fn (h : Scalar) (l : |h| <= r) (x : Vec F) =>
+    (transport (z. |(Y h) x - v x - h * z| <= (h * h) * B) (e x) ((snd b) h l x)))))))) (snd hr))) s) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (S : BumpIntegral K F J)
+  (moves : (Forall (f : NumFun K (el (vecs F))) (R : (rel (ring K))) (j : (IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) J f R)) (c : (el (vecs F))) -> (IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) J (fn (x : (el (vecs F))) => f (gadd (vecs F) x c)) R)))
+  (G : NumFun K (el (vecs F))) (G0 : (Forall (z : (el (vecs F))) -> (fle K (rzero (ring K)) (G z)))) (G1 : (IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) J G (rone (ring K)))) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
+let Has := (fn (f : NumFun K (Vec F)) (R : Scalar) => IntegralIs K (Vec F) Bump J f R) ;
+let Average k f v := (IsMovingAverage em K complete F J S moves k f v) ;
+Section (k : NumFun K (el (vecs F))) (D : (rel (ring K))) (kb : (Forall (z : (el (vecs F))) -> (fle K (fabs K (k z)) (rmul (ring K) D (G z))))) ;
+Schema family_error_total (y0 f0 f' u0 v0 v' : NumFun K (Vec F)) (h : Scalar) (ay : Average k y0 u0) (a0 : Average k f0 v0) (a' : Average k f' v') (x : Vec F) : Has (fn (z : Vec F) => k z * (y0 (x +_F z) - f0 (x +_F z) - h * f' (x +_F z))) (u0 x - v0 x - h * v' x) :=
+  (integral_is_same em complete S (integral_is_difference em complete S (integral_is_difference em complete S (ay x) (a0 x)) (integral_is_multiple em complete S h (a' x)))
+    (fn (z : Vec F) => (weighted_error_right F (k z) (y0 (x +_F z)) (f0 (x +_F z)) (f' (x +_F z)) h))) ;
+Schema average_keeps_slope_of (D0 : 0 <= D) (Y Y' : (Pi (h : Scalar) -> NumFun K (Vec F))) (f0 f' v0 v' : NumFun K (Vec F)) (r : Scalar) (a0 : Average k f0 v0) (a' : Average k f' v') (ah : (Forall (h : Scalar) (l : |h| <= r) -> Average k (Y h) (Y' h))) (s : HasSlopeUpTo K F Y f0 f' r) : HasSlopeUpTo K F Y' v0 v' r :=
+  (exists_elim (B. b. (exists_intro (D * B) (both (fmul_nonneg D0 (fst b)) (fn (h : Scalar) (l : |h| <= r) (x : Vec F) =>
+      (fle_trans (integral_size_below em complete S (family_error_total G0 G1 kb h (ah h l) a0 a' x) (majorant_multiple em complete S moves G0 G1 (D * ((h * h) * B)))
+          (fn (z : Vec F) => (kernel_times_bounded em complete S moves G0 G1 (kb z) ((snd b) h l (x +_F z)))))
+        (fle_of_eq (calc D * ((h * h) * B) = (h * h) * (D * B) by algebra))))))) s) ;
+End ;
+Schema kernels_give_slope (f : NumFun K (Vec F)) (C : Scalar) (C0 : 0 <= C) (bf : (Forall (x : Vec F) -> |f x| <= C)) (D : Scalar) (D0 : 0 <= D) (k0 k' : NumFun K (Vec F)) (kt : (Pi (h : Scalar) -> NumFun K (Vec F))) (Y : (Pi (h : Scalar) -> NumFun K (Vec F))) (v0 v' : NumFun K (Vec F)) (r : Scalar)
+  (s : (Forall (h : Scalar) (l : |h| <= r) (z : Vec F) -> IsNumberStep K h (k0 z) ((kt h) z) (k' z) (D * G z))) (a0 : Average k0 f v0) (a' : Average k' f v') (ah : (Forall (h : Scalar) (l : |h| <= r) -> Average (kt h) f (Y h))) : HasSlopeUpTo K F Y v0 v' r :=
+  (exists_intro (D * C) (both (fmul_nonneg D0 C0) (fn (h : Scalar) (l : |h| <= r) (x : Vec F) => (average_moves_at G0 G1 bf (fn (z : Vec F) => s h l z) a0 (ah h l) a')))) ;
+End ;

@@ -6,265 +6,246 @@
 #   t0, t1      g(t) is on f for t0 < t < q and for q1 < t < t1
 #   u, v        a change of the parameter with u(b) = q, so g(u(x)) goes on from b
 #   h           the closed curve: g(q1) for x <= a, f(x) for a < x < b, and g(u(x)) from b on
+#   LeavesAndReturns, IsClosingMap   the premises on g and on h
 #   closed_by_curve   h is a closed curve that visits no point twice, on the interval from a to v(q1)
 #   closed_values_open  its points form an open set
 #
 # [WHY] The case q = q1 is allowed: then the only point of g between is g(q), as for a circle without one point.
 use "closed_curves.obt";
 
+Section (K : OrderedField) (M : TopSpace) ;
+open normed_signs K ;
+# g is on f for t0 < t < q, leaves f at q by its end b, is not on f from q to q1, comes back there by the end a, and is on f for q1 < t < t1.
+# Example: M the circle, f the circle without the point (1, 0), run through once, and g the circle run through once, so that q = q1 is the time of (1, 0).
+# Counterexample: M = R: a curve that leaves the interval f at b can come back at b only.
+abbrevFm LeavesAndReturns (f : (Pi (x : Scalar) -> pt M)) (a b : Scalar) (g : (Pi (x : Scalar) -> pt M)) (c d t0 q q1 t1 : Scalar) :=
+  (Both (Both (c <= t0) (Both (t0 < q) (Both (q <= q1) (Both (q1 < t1) (t1 <= d))))) (Both (Both
+      (Forall (t : Scalar) (l : t0 < t) (r : t < q) -> ((pointsOn K M f a b) (g t))) (Both (Forall (t : Scalar) (l : q1 < t) (r : t < t1) ->
+        ((pointsOn K M f a b) (g t))) (Forall (t : Scalar) (l : q <= t) (r : t <= q1) -> Not ((pointsOn K M f a b) (g t)))))
+          (Both (RunsToEnd K M f a b g q) (RunsToEnd K M (turned K M f) (-b) (-a) (turned K M g) (-q1))))) ;
+Schema leaves_and_returns (f : (Pi (x : Scalar) -> pt M)) (a b : Scalar) (g : (Pi (x : Scalar) -> pt M)) (c d t0 q q1 t1 : Scalar) (ct : c <= t0)
+    (tq : t0 < q) (qq : q <= q1) (qt : q1 < t1) (td : t1 <= d) (gu(t : Scalar) (l : t0 < t) (r : t < q) : ((pointsOn K M f a b) (g t)))
+      (gu1(t : Scalar) (l : q1 < t) (r : t < t1) : ((pointsOn K M f a b) (g t))) (off(t : Scalar) (l : q <= t) (r : t <= q1) : Not
+        ((pointsOn K M f a b) (g t))) (run : RunsToEnd K M f a b g q) (run1 : RunsToEnd K M (turned K M f) (-b) (-a) (turned K M g)
+          (-q1)) : LeavesAndReturns K M f a b g c d t0 q q1 t1 :=
+  (both (both ct (both tq (both qq (both qt td)))) (both (both (fn (t : Scalar) (l : t0 < t) (r : t < q) => gu t l r)
+      (both (fn (t : Scalar) (l : q1 < t) (r : t < t1) => gu1 t l r) (fn (t : Scalar) (l : q <= t) (r : t <= q1) => off t l r))) (both run run1))) ;
+
+# h is the closed curve: g(q1) up to a, f on (a, b), and g(u(x)) from b on, where u changes the parameter with u(b) = q and u(b1) = d.
+# Example: the circle with f and g as for LeavesAndReturns, u(x) = x + q - b.
+# Counterexample: a constant h: on (a, b) it is not f.
+abbrevFm IsClosingMap (f : (Pi (x : Scalar) -> pt M)) (a b : Scalar) (g : (Pi (x : Scalar) -> pt M)) (d q q1 : Scalar) (u v : (Pi (x : Scalar) -> Scalar))
+    (b1 : Scalar) (h : (Pi (x : Scalar) -> pt M)) :=
+  (Both (Both (IsLineChange K u v) (Both (b < b1) (Both (u b = q) (u b1 = d)))) (Both (Forall (x : Scalar) (l : x <= a) -> Id (pt M) (h x) (g q1))
+      (Both (Forall (x : Scalar) (l : a < x) (r : x < b) -> Id (pt M) (h x) (f x)) (Forall (x : Scalar) (l : b <= x) -> Id (pt M) (h x) (g (u x)))))) ;
+Schema closes_up_with (f : (Pi (x : Scalar) -> pt M)) (a b : Scalar) (g : (Pi (x : Scalar) -> pt M)) (d q q1 : Scalar) (u v : (Pi (x : Scalar) -> Scalar))
+    (b1 : Scalar) (h : (Pi (x : Scalar) -> pt M)) (i : IsLineChange K u v) (bb : b < b1) (e : u b = q) (e1 : u b1 = d)
+      (ha : (Forall (x : Scalar) (l : x <= a) -> Id (pt M) (h x) (g q1))) (hf : (Forall (x : Scalar) (l : a < x) (r : x < b) -> Id (pt M) (h x) (f x)))
+        (hg : (Forall (x : Scalar) (l : b <= x) -> Id (pt M) (h x) (g (u x)))) : IsClosingMap K M f a b g d q q1 u v b1 h :=
+  (both (both i (both bb (both e e1))) (both ha (both hf hg))) ;
+
+End ;
+
 Section (K : OrderedField) (M : TopSpace) (f : (Pi (x : (rel (ring K))) -> pt M)) (a b : (rel (ring K))) (p : pt M) ;
 open normed_signs K ;
 Schema back_from_turned (h : ((pointsOn K M (turned K M f) (-b) (-a)) p)) : ((pointsOn K M f a b) p) :=
-  (points_grow K M f (-(-a)) (-(-b)) a b (fle_of_eq K a (-(-a)) (eq_sym Scalar (-(-a)) a (double_negative K a)))
-    (fle_of_eq K (-(-b)) b (double_negative K b)) p (points_turned_back K M f (-b) (-a) p h)) ;
+  (points_grow (fle_of_eq (eq_sym double_negative))
+    (fle_of_eq double_negative) (points_turned_back h)) ;
 Schema to_turned (h : ((pointsOn K M f a b) p)) : ((pointsOn K M (turned K M f) (-b) (-a)) p) :=
-  (points_turned K M f (-b) (-a) p (points_grow K M f a b (-(-a)) (-(-b)) (fle_of_eq K (-(-a)) a (double_negative K a))
-    (fle_of_eq K b (-(-b)) (eq_sym Scalar (-(-b)) b (double_negative K b))) p h)) ;
+  (points_turned (points_grow (fle_of_eq double_negative)
+    (fle_of_eq (eq_sym double_negative)) h)) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (M : TopSpace) (hM : Hausdorff M)
-  (f : (Pi (x : (rel (ring K))) -> pt M)) (a b : (rel (ring K))) (F : (IsArc K M f a b)) (g : (Pi (x : (rel (ring K))) -> pt M)) (c d : (rel (ring K)))
-    (G : (IsArc K M g c d))
-  (t0 q q1 t1 : (rel (ring K))) (ct : fle K c t0) (tq : (flt K t0 q)) (qq : fle K q q1) (qt : (flt K q1 t1)) (td : fle K t1 d)
-  (gu(t : (rel (ring K))) (l : (flt K t0 t)) (r : (flt K t q)) : ((pointsOn K M f a b) (g t)))
-    (gu1(t : (rel (ring K))) (l : (flt K q1 t)) (r : (flt K t t1)) : ((pointsOn K M f a b) (g t)))
-  (off(t : (rel (ring K))) (l : fle K q t) (r : fle K t q1) : Not ((pointsOn K M f a b) (g t))) (run : RunsToEnd K M f a b g q)
-  (run1 : RunsToEnd K M (turned K M f) (rneg (ring K) b) (rneg (ring K) a) (turned K M g) (rneg (ring K) q1))
-  (u v : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (i : IsLineChange K u v) (b1 : (rel (ring K))) (bb : (flt K b b1)) (e : Id (rel (ring K)) (u b) q)
-    (e1 : Id (rel (ring K)) (u b1) d) (h : (Pi (x : (rel (ring K))) -> pt M))
-  (ha : (Forall (x : (rel (ring K))) (l : fle K x a) -> Id (pt M) (h x) (g q1)))
-    (hf : (Forall (x : (rel (ring K))) (l : (flt K a x)) (r : (flt K x b)) -> Id (pt M) (h x) (f x)))
-  (hg : (Forall (x : (rel (ring K))) (l : fle K b x) -> Id (pt M) (h x) (g (u x)))) ;
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (M : TopSpace) (hM : Hausdorff M) (f : (Pi (x : (rel (ring K))) -> pt M))
+  (a b : (rel (ring K))) (F : (IsArc K M f a b)) (g : (Pi (x : (rel (ring K))) -> pt M)) (c d : (rel (ring K))) (G : (IsArc K M g c d))
+  (t0 q q1 t1 : (rel (ring K))) (lr : LeavesAndReturns K M f a b g c d t0 q q1 t1) (u v : (Pi (x : (rel (ring K))) -> (rel (ring K))))
+  (b1 : (rel (ring K))) (h : (Pi (x : (rel (ring K))) -> pt M)) (cl : IsClosingMap K M f a b g d q q1 u v b1 h) ;
 open normed_signs K ;
-Schema closes_later : b <= (v q1) := (transport Scalar (z. z <= (v q1)) (v q) b
-  (eq_trans Scalar (v q) (v (u b)) b (eq_map Scalar Scalar (z. v z) q (u b) (eq_sym Scalar (u b) q e)) ((fst (snd i)) b))
-  (change_keeps_le K v u (change_reversed K u v i) q q1 qq)) ;
-Schema closes_before : (v q1) < b1 := (change_right K u v i b1 q1 (transport Scalar (z. q1 < z) d (u b1) (eq_sym Scalar (u b1) d e1)
-  (flt_le_trans K q1 t1 d qt td))) ;
-Schema first_after : a < (v q1) := (flt_le_trans K a b (v q1) (fst (fst F))
-  (closes_later em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-  (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg)) ;
-Schema curve_from (x : Scalar) (l : b <= x) : q <= u x := (transport Scalar (z. z <= u x) (u b) q e (change_keeps_le K u v i b x l)) ;
-Schema curve_start (t : Scalar) (k : q <= t) : b <= v t := (transport Scalar (z. z <= v t) (v q) b
-  (eq_trans Scalar (v q) (v (u b)) b (eq_map Scalar Scalar (z. v z) q (u b) (eq_sym Scalar (u b) q e)) ((fst (snd i)) b))
-  (change_keeps_le K v u (change_reversed K u v i) q t k)) ;
-Schema curve_until (x : Scalar) (r : x < (v q1)) : u x < q1 := (transport Scalar (z. u x < z) (u (v q1)) q1 ((snd (snd i)) q1) (((fst (fst i)) x (v q1)) r)) ;
-Schema curve_upto (x : Scalar) (r : x <= (v q1)) : u x <= q1 := (transport Scalar (z. u x <= z) (u (v q1)) q1 ((snd (snd i)) q1)
-  (change_keeps_le K u v i x (v q1) r)) ;
-Schema closes_up : Id (pt M) (h a) (h (v q1)) := (eq_trans (pt M) (h a) (g q1) (h (v q1)) ((ha a) (fle_refl K a))
-  (eq_sym (pt M) (h (v q1)) (g q1) (eq_trans (pt M) (h (v q1)) (g (u (v q1))) (g q1)
-  ((hg (v q1)) (closes_later em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-  (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg)) (eq_map Scalar (pt M) (z. g z) (u (v q1)) q1 ((snd (snd i)) q1))))) ;
+let ct := (fst (fst lr)) ;
+let tq := (fst (snd (fst lr))) ;
+let qq := (fst (snd (snd (fst lr)))) ;
+let qt := (fst (snd (snd (snd (fst lr))))) ;
+let td := (snd (snd (snd (snd (fst lr))))) ;
+let gu := (fst (fst (snd lr))) ;
+let gu1 := (fst (snd (fst (snd lr)))) ;
+let off := (snd (snd (fst (snd lr)))) ;
+let run := (fst (snd (snd lr))) ;
+let run1 := (snd (snd (snd lr))) ;
+let i := (fst (fst cl)) ;
+let bb := (fst (snd (fst cl))) ;
+let e := (fst (snd (snd (fst cl)))) ;
+let e1 := (snd (snd (snd (fst cl)))) ;
+let ha := (fst (snd cl)) ;
+let hf := (fst (snd (snd cl))) ;
+let hg := (snd (snd (snd cl))) ;
+Schema closes_later : b <= (v q1) := (transport (z. z <= (v q1))
+  (eq_trans (eq_map (z. v z) (eq_sym e)) ((fst (snd i)) b))
+  (change_keeps_le (change_reversed i) qq)) ;
+Schema closes_before : (v q1) < b1 := (change_right i (transport (z. q1 < z) (eq_sym e1)
+  (flt_le_trans qt td))) ;
+Schema first_after : a < (v q1) := (flt_le_trans (fst (fst F))
+  (closes_later em complete hM F G lr cl)) ;
+Schema curve_from (x : Scalar) (l : b <= x) : q <= u x := (transport (z. z <= u x) e (change_keeps_le i l)) ;
+Schema curve_start (t : Scalar) (k : q <= t) : b <= v t := (transport (z. z <= v t)
+  (eq_trans (eq_map (z. v z) (eq_sym e)) ((fst (snd i)) b))
+  (change_keeps_le (change_reversed i) k)) ;
+Schema curve_until (x : Scalar) (r : x < (v q1)) : u x < q1 := (transport (z. u x < z) ((snd (snd i)) q1) (((fst (fst i)) x (v q1)) r)) ;
+Schema curve_upto (x : Scalar) (r : x <= (v q1)) : u x <= q1 := (transport (z. u x <= z) ((snd (snd i)) q1)
+  (change_keeps_le i r)) ;
+Schema closes_up : Id (pt M) (h a) (h (v q1)) := (eq_trans ((ha a) fle_refl)
+  (eq_sym (eq_trans
+  ((hg (v q1)) (closes_later em complete hM F G lr cl)) (eq_map (z. g z) ((snd (snd i)) q1))))) ;
 Schema return_inside (t : Scalar) (l : t0 < t) (r : t < t1) : Both (c < t) (t < d) :=
-  (both (c < t) (t < d) (fle_lt_trans K c t0 t ct l) (flt_le_trans K t t1 d r td)) ;
+  (both (fle_lt_trans ct l) (flt_le_trans r td)) ;
 Schema return_continuous (t : Scalar) (l : t0 < t) (r : t < t1) : IsContinuousAt K M g t :=
-  (((fst (snd G)) t) (return_inside em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-  (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg t l r)) ;
-Schema return_between : Both (t0 < q1) (q1 < t1) := (both (t0 < q1) (q1 < t1) (flt_le_trans K t0 q q1 tq qq) qt) ;
+  (((fst (snd G)) t) (return_inside em complete hM F G lr cl l r)) ;
+Schema return_between : Both (t0 < q1) (q1 < t1) := (both (flt_le_trans tq qq) qt) ;
 
 # near its end a the arc f runs along g just after q1
 Schema start_caught (m : Scalar) (qm : q1 < m) (mt : m <= t1) : (Exists (s : Scalar) * Both (Both ((-b) < s) (s < (-a)))
   (Forall (x : Scalar) (l : s < x) (r : x < -a) -> ((pointsOn K M (turned K M g) (-m) (-q1)) (f (-x))))) :=
-  (end_is_caught em K complete M hM (turned K M f) (-b) (-a) (arc_turned K M f a b F) (turned K M g) (-q1)
-    (follows_turned K M g (-q1) (transport Scalar (z. IsContinuousAt K M g z) q1 (-(-q1)) (eq_sym Scalar (-(-q1)) q1 (double_negative K q1))
-      (return_continuous em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-      (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg q1 (fst
-      (return_between em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-      (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg)) (snd
-      (return_between em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-      (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg)))))
+  (end_is_caught em complete hM (arc_turned F)
+    (follows_turned (transport (z. IsContinuousAt K M g z) (eq_sym (double_negative q1))
+      (return_continuous em complete hM F G lr cl (fst
+      (return_between em complete hM F G lr cl)) (snd
+      (return_between em complete hM F G lr cl)))))
     (fn (k : ((pointsOn K M (turned K M f) (-b) (-a)) (g (-(-q1))))) =>
-      ((off q1 qq (fle_refl K q1)) (transport Scalar (z. ((pointsOn K M f a b) (g z))) (-(-q1)) q1 (double_negative K q1)
-      (back_from_turned K M f a b (g (-(-q1))) k))))
-    (-m) (flt_neg K q1 m qm)
-    (t. l. r. (to_turned K M f a b (g (-t)) (gu1 (-t) (flt_neg_right K t q1 r) (flt_le_trans K (-t) m t1 (flt_neg_left K m t l) mt))))
-    (t. l. r. (follows_turned K M g t (return_continuous em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r))
-      (t. l. r. (gu1 t l r)) (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg (-t)
-      (fle_lt_trans K t0 q1 (-t) (fst (fst (return_between em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r))
-      (t. l. r. (gu1 t l r)) (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg))) (flt_neg_right K t q1 r))
-      (flt_le_trans K (-t) m t1 (flt_neg_left K m t l) mt)))) run1) ;
+      ((((off q1) qq) fle_refl) (transport (z. ((pointsOn K M f a b) (g z))) (double_negative q1)
+      (back_from_turned k)))) (flt_neg qm)
+    (t. l. r. (to_turned (((gu1 (-t)) (flt_neg_right r)) (flt_le_trans (flt_neg_left l) mt))))
+    (t. l. r. (follows_turned (return_continuous em complete hM F G lr cl
+      (fle_lt_trans (fst (fst (return_between em complete hM F G lr cl))) (flt_neg_right r))
+      (flt_le_trans (flt_neg_left l) mt)))) run1) ;
 
 Schema starts_in (V : Sets (pt M)) (r m s : Scalar) (mr : m <= r) (w : V (g q1)) (gv(y : Scalar) (k : q1 < y) (l : y < r) : V (g y)) (bs : -b < s)
   (j(x : Scalar) (l : s < x) (r : x < -a) : ((pointsOn K M (turned K M g) (-m) (-q1)) (f (-x)))) (y : Scalar) (ys : y < -s) : V (h y) :=
-  (or_elim (y <= a) (a < y) (V (h y)) (k. (transport (pt M) (z. V z) (g q1) (h y) (eq_sym (pt M) (h y) (g q1) ((ha y) k)) w))
-    (k. (exists_elim (t. n. (transport (pt M) (z. V z) (g (-t)) (h y) (eq_trans (pt M) (g (-t)) (f (-(-y))) (h y) (snd n)
-      (eq_trans (pt M) (f (-(-y))) (f y) (h y) (eq_map Scalar (pt M) (z. f z) (-(-y)) y (double_negative K y))
-      (eq_sym (pt M) (h y) (f y) (((hf y) k) (fle_lt_trans K y (-s) b (fst ys) (flt_neg_left K b s bs))))))
-      (gv (-t) (flt_neg_right K t q1 (snd (fst n))) (flt_le_trans K (-t) m r (flt_neg_left K m t (fst (fst n))) mr))))
-      (j (-y) (flt_neg_right K y s ys) (flt_neg K a y k)))) (fle_or_lt K y a)) ;
+  (or_elim (k. (transport (z. V z) (eq_sym ((ha y) k)) w))
+    (k. (exists_elim (t. n. (transport (z. V z) (eq_trans (snd n)
+      (eq_trans (eq_map (z. f z) (double_negative y))
+      (eq_sym (((hf y) k) (fle_lt_trans (fst ys) (flt_neg_left bs))))))
+      (gv (-t) (flt_neg_right (snd (fst n))) (flt_le_trans (flt_neg_left (fst (fst n))) mr))))
+      (j (-y) (flt_neg_right ys) (flt_neg k)))) (fle_or_lt y a)) ;
 
 Schema continuous_start : IsContinuousAt K M h a :=
   (fn (V : Sets (pt M)) (o : Open M V) (w : V (h a)) => (exists_elim (l. k. (exists_elim (r. k. (exists_elim (m. n. (exists_elim (s. j.
-    (exists_intro (l. (Exists (r : Scalar) * Both (Both (l < a) (a < r)) (Forall (y : Scalar) (k : l < y) (n : y < r) -> V (h y)))) (a - 1)
-   (exists_intro (r. Both (Both ((a - 1) < a) (a < r)) (Forall (y : Scalar) (k : (a - 1) < y) (n : y < r) -> V (h y))) (-s)
-     (both (Both ((a - 1) < a) (a < (-s))) (Forall (y : Scalar) (k : a - 1 < y) (n : y < -s) -> V (h y))
-     (both (a - 1 < a) (a < -s) (fbelow K a 1 (fzero_lt_one K)) (flt_neg_right K s a (snd (fst j))))
-      (fn (y : Scalar) (p : a - 1 < y) (n1 : y < -s) => (starts_in em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r))
-        (t. l. r. (gu1 t l r)) (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg V r m s (fst (snd n))
-        (transport (pt M) (z. V z) (h a) (g q1) ((ha a) (fle_refl K a)) w)
-        (y. p. x. ((((snd k) y) (fle_lt_trans K l q1 y (fst (fst (fst k))) p)) x)) (fst (fst j)) (x. l. r. ((((snd j) x) l) r)) y n1))))))
-    (start_caught em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-      (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg m (fst n) (snd (snd n))))) (smaller_above K r t1 q1 (snd (fst k)) qt))) k))
-    ((((return_continuous em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-      (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg q1 (fst
-      (return_between em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-      (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg)) (snd
-      (return_between em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-      (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg))) V) o) (transport (pt M) (z. V z) (h a) (g q1) ((ha a) (fle_refl K a)) w)))) ;
+    (exists_intro (a - 1)
+   (exists_intro (-s)
+     (both
+     (both (fbelow fzero_lt_one) (flt_neg_right (snd (fst j))))
+      (fn (y : Scalar) (p : a - 1 < y) (n1 : y < -s) => (starts_in em complete hM F G lr cl (fst (snd n))
+        (transport (z. V z) ((ha a) fle_refl) w)
+        (y. p. x. ((((snd k) y) (fle_lt_trans (fst (fst (fst k))) p)) x)) (fst (fst j)) (x. l. r. ((((snd j) x) l) r)) n1))))))
+    (start_caught em complete hM F G lr cl (fst n) (snd (snd n))))) (smaller_above (snd (fst k)) qt))) k))
+    ((((return_continuous em complete hM F G lr cl (fst
+      (return_between em complete hM F G lr cl)) (snd
+      (return_between em complete hM F G lr cl))) V) o) (transport (z. V z) ((ha a) fle_refl) w)))) ;
 Schema continuous_later (x : Scalar) (ax : a < x) (xb : x < b1) : IsContinuousAt K M h x :=
-  (joined_continuous em K complete M hM f a b F (alongChange K M u v i g) (v c) b1 (arc_changed_to K M u v i g c d (v c) b1 ((snd (snd i)) c) e1 G)
-      (change_right K u v i b c (transport Scalar (z. c < z) q (u b) (eq_sym Scalar (u b) q e) (fle_lt_trans K c t0 q ct tq))) bb h hf hg
-      (run_changed K M u v i g f a b q b e run) (transport Scalar (z. Not ((pointsOn K M f a b) (g z))) q (u b) (eq_sym Scalar (u b) q e)
-        (off q (fle_refl K q) qq)) x (both (a < x) (x < b1) ax xb)) ;
+  (joined_continuous em complete hM F (arc_changed_to ((snd (snd i)) c) e1 G)
+      (joined_at_end (change_right i (transport (z. c < z) (eq_sym e) (fle_lt_trans ct tq))) bb hf hg (run_changed i e run)
+        (transport (z. Not ((pointsOn K M f a b) (g z))) (eq_sym e)
+        (((off q) fle_refl) qq))) (both ax xb)) ;
 Schema closed_continuous (x : Scalar) (l : a <= x) (r : x <= (v q1)) : IsContinuousAt K M h x :=
-  (or_elim (x <= a) (a < x) (IsContinuousAt K M h x) (k. (transport Scalar (z. IsContinuousAt K M h z) a x (fle_antisym K a x l k)
-    (continuous_start em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-    (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg)))
-    (k. (continuous_later em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-      (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg x k (fle_lt_trans K x (v q1) b1 r
-      (closes_before em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-      (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg)))) (fle_or_lt K x a)) ;
+  (or_elim (k. (transport (z. IsContinuousAt K M h z) (fle_antisym l k)
+    (continuous_start em complete hM F G lr cl)))
+    (k. (continuous_later em complete hM F G lr cl k (fle_lt_trans r
+      (closes_before em complete hM F G lr cl)))) (fle_or_lt x a)) ;
 
 # the three parts of the closed curve
 Schema closed_parts (x : Scalar) (l : a <= x) (C : prop) (s(k : x = a) : C) (m(k : a < x) (n : x < b) : C) (t(k : b <= x) : C) : C :=
-  (or_elim (x <= a) (a < x) C (k. (s (fle_antisym K x a k l))) (k. (or_elim (b <= x) (x < b) C (n. (t n)) (n. (m k n)) (fle_or_lt K b x))) (fle_or_lt K x a)) ;
+  (or_elim (k. (s (fle_antisym k l))) (k. (or_elim (n. (t n)) (n. (m k n)) (fle_or_lt b x))) (fle_or_lt x a)) ;
 Schema start_not_on (y : Scalar) (l : a < y) (r : y < b) (n : Id (pt M) (h a) (h y)) : False :=
-  ((off q1 qq (fle_refl K q1)) (transport (pt M) (z. ((pointsOn K M f a b) z)) (f y) (g q1)
-    (eq_trans (pt M) (f y) (h y) (g q1) (eq_sym (pt M) (h y) (f y) (((hf y) l) r))
-    (eq_trans (pt M) (h y) (h a) (g q1) (eq_sym (pt M) (h a) (h y) n) ((ha a) (fle_refl K a)))) (point_on K M f a b y l r))) ;
+  ((((off q1) qq) fle_refl) (transport (z. ((pointsOn K M f a b) z))
+    (eq_trans (eq_sym (((hf y) l) r))
+    (eq_trans (eq_sym n) ((ha a) fle_refl))) (point_on l r))) ;
 Schema curve_injective (s t : Scalar) (l : q <= s) (m : s <= q1) (l1 : q <= t) (m1 : t <= q1) (n : Id (pt M) (g s) (g t)) : s = t :=
-  (((((snd (fst G)) s t) (return_inside em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-    (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg s (flt_le_trans K t0 q s tq l) (fle_lt_trans K s q1 t1 m qt)))
-    (return_inside em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-    (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg t (flt_le_trans K t0 q t tq l1) (fle_lt_trans K t q1 t1 m1 qt))) n) ;
+  (((((snd (fst G)) s t) (return_inside em complete hM F G lr cl (flt_le_trans tq l) (fle_lt_trans m qt)))
+    (return_inside em complete hM F G lr cl (flt_le_trans tq l1) (fle_lt_trans m1 qt))) n) ;
 Schema start_not_later (y : Scalar) (l : b <= y) (r : y < (v q1)) (n : Id (pt M) (h a) (h y)) : False :=
-  ((snd (curve_until em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-    (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg y r)) (curve_injective em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td
-    (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r)) (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg (u y) q1
-    (curve_from em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-    (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg y l) (fst
-    (curve_until em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-    (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg y r)) qq (fle_refl K q1)
-    (eq_trans (pt M) (g (u y)) (h y) (g q1) (eq_sym (pt M) (h y) (g (u y)) ((hg y) l))
-      (eq_trans (pt M) (h y) (h a) (g q1) (eq_sym (pt M) (h a) (h y) n) ((ha a) (fle_refl K a)))))) ;
+  ((snd (curve_until em complete hM F G lr cl r)) (curve_injective em complete hM F G lr cl
+    (curve_from em complete hM F G lr cl l) (fst
+    (curve_until em complete hM F G lr cl r)) qq fle_refl
+    (eq_trans (eq_sym ((hg y) l))
+      (eq_trans (eq_sym n) ((ha a) fle_refl))))) ;
 Schema arc_not_curve (x y : Scalar) (l : a < x) (r : x < b) (k : b <= y) (m : y < (v q1)) (n : Id (pt M) (h x) (h y)) : False :=
-  ((off (u y) (curve_from em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-    (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg y k) (fst
-    (curve_until em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-    (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg y m))) (transport (pt M) (z. ((pointsOn K M f a b) z)) (f x) (g (u y))
-    (eq_trans (pt M) (f x) (h x) (g (u y)) (eq_sym (pt M) (h x) (f x) (((hf x) l) r)) (eq_trans (pt M) (h x) (h y) (g (u y)) n ((hg y) k)))
-    (point_on K M f a b x l r))) ;
+  ((((off (u y)) (curve_from em complete hM F G lr cl k)) (fst
+    (curve_until em complete hM F G lr cl m))) (transport (z. ((pointsOn K M f a b) z))
+    (eq_trans (eq_sym (((hf x) l) r)) (eq_trans n ((hg y) k)))
+    (point_on l r))) ;
 Schema start_only (y : Scalar) (l : a <= y) (r : y < (v q1)) (n : Id (pt M) (h a) (h y)) : a = y :=
-  (closed_parts em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-    (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg y l (a = y) (k. (eq_sym Scalar y a k))
-    (k. m. (false_elim (a = y) (start_not_on em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-    (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg y k m n)))
-    (k. (false_elim (a = y) (start_not_later em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-    (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg y k r n)))) ;
+  (closed_parts em complete hM F G lr cl l (k. (eq_sym k))
+    (k. m. (false_elim (start_not_on em complete hM F G lr cl k m n)))
+    (k. (false_elim (start_not_later em complete hM F G lr cl k r n)))) ;
 Schema closed_injective (x y : Scalar) (j : Both (a <= x) (x < (v q1))) (k : Both (a <= y) (y < (v q1))) (n : Id (pt M) (h x) (h y)) : x = y :=
-  (closed_parts em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-    (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg x (fst j) (x = y)
-    (m. (eq_trans Scalar x a y m (start_only em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-      (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg y (fst k) (snd k)
-      (eq_trans (pt M) (h a) (h x) (h y) (eq_map Scalar (pt M) (z. h z) a x (eq_sym Scalar x a m)) n))))
-    (m. p. (closed_parts em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-      (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg y (fst k) (x = y)
-      (w. (eq_trans Scalar x a y (eq_sym Scalar a x (start_only em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r))
-        (t. l. r. (gu1 t l r)) (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg x (fst j) (snd j)
-        (eq_trans (pt M) (h a) (h y) (h x) (eq_map Scalar (pt M) (z. h z) a y (eq_sym Scalar y a w)) (eq_sym (pt M) (h x) (h y) n)))) (eq_sym Scalar y a w)))
-      (w. s. (((((snd (fst F)) x y) (both (a < x) (x < b) m p)) (both (a < y) (y < b) w s))
-        (eq_trans (pt M) (f x) (h x) (f y) (eq_sym (pt M) (h x) (f x) (((hf x) m) p)) (eq_trans (pt M) (h x) (h y) (f y) n (((hf y) w) s)))))
-      (w. (false_elim (x = y) (arc_not_curve em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-        (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg x y m p w (snd k) n)))))
-    (m. (closed_parts em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-      (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg y (fst k) (x = y)
-      (w. (eq_trans Scalar x a y (eq_sym Scalar a x (start_only em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r))
-        (t. l. r. (gu1 t l r)) (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg x (fst j) (snd j)
-        (eq_trans (pt M) (h a) (h y) (h x) (eq_map Scalar (pt M) (z. h z) a y (eq_sym Scalar y a w)) (eq_sym (pt M) (h x) (h y) n)))) (eq_sym Scalar y a w)))
-      (w. s. (false_elim (x = y) (arc_not_curve em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-        (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg y x w s m (snd j) (eq_sym (pt M) (h x) (h y) n))))
-      (w. (eq_trans Scalar x (v (u x)) y (eq_sym Scalar (v (u x)) x ((fst (snd i)) x))
-        (eq_trans Scalar (v (u x)) (v (u y)) y (eq_map Scalar Scalar (z. v z) (u x) (u y)
-        (curve_injective em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-          (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg (u x) (u y)
-          (curve_from em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-          (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg x m)
-          (fst (curve_until em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-          (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg x (snd j)))
-          (curve_from em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-          (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg y w)
-          (fst (curve_until em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-          (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg y (snd k)))
-          (eq_trans (pt M) (g (u x)) (h x) (g (u y)) (eq_sym (pt M) (h x) (g (u x)) ((hg x) m)) (eq_trans (pt M) (h x) (h y) (g (u y)) n ((hg y) w)))))
+  (closed_parts em complete hM F G lr cl (fst j)
+    (m. (eq_trans m (start_only em complete hM F G lr cl (fst k) (snd k)
+      (eq_trans (eq_map (z. h z) (eq_sym m)) n))))
+    (m. p. (closed_parts em complete hM F G lr cl (fst k)
+      (w. (eq_trans (eq_sym (start_only em complete hM F G lr cl (fst j) (snd j)
+        (eq_trans (eq_map (z. h z) (eq_sym w)) (eq_sym n)))) (eq_sym w)))
+      (w. s. (((((snd (fst F)) x y) (both m p)) (both w s))
+        (eq_trans (eq_sym (((hf x) m) p)) (eq_trans n (((hf y) w) s)))))
+      (w. (false_elim (arc_not_curve em complete hM F G lr cl m p w (snd k) n)))))
+    (m. (closed_parts em complete hM F G lr cl (fst k)
+      (w. (eq_trans (eq_sym (start_only em complete hM F G lr cl (fst j) (snd j)
+        (eq_trans (eq_map (z. h z) (eq_sym w)) (eq_sym n)))) (eq_sym w)))
+      (w. s. (false_elim (arc_not_curve em complete hM F G lr cl w s m (snd j) (eq_sym n))))
+      (w. (eq_trans (eq_sym ((fst (snd i)) x))
+        (eq_trans (eq_map (z. v z)
+        (curve_injective em complete hM F G lr cl
+          (curve_from em complete hM F G lr cl m)
+          (fst (curve_until em complete hM F G lr cl (snd j)))
+          (curve_from em complete hM F G lr cl w)
+          (fst (curve_until em complete hM F G lr cl (snd k)))
+          (eq_trans (eq_sym ((hg x) m)) (eq_trans n ((hg y) w)))))
             ((fst (snd i)) y))))))) ;
 Schema closed_by_curve : IsLoopOn K M h a (v q1) :=
-  (both (Both (a < (v q1)) (Id (pt M) (h a) (h (v q1)))) (Both (Forall (x : Scalar) (l : a <= x) (r : x <= (v q1)) -> IsContinuousAt K M h x)
-      (Forall (x y : Scalar) (i : Both (a <= x) (x < (v q1))) (j : Both (a <= y) (y < (v q1))) (e : Id (pt M) (h x) (h y)) -> x = y))
-    (both (a < (v q1)) (Id (pt M) (h a) (h (v q1))) (first_after em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r))
-      (t. l. r. (gu1 t l r)) (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg)
-      (closes_up em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-      (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg))
-    (both (Forall (x : Scalar) (l : a <= x) (r : x <= (v q1)) -> IsContinuousAt K M h x)
-      (Forall (x y : Scalar) (i : Both (a <= x) (x < (v q1))) (j : Both (a <= y) (y < (v q1))) (e : Id (pt M) (h x) (h y)) -> x = y)
-      (fn (x : Scalar) (l : a <= x) (r : x <= (v q1)) => (closed_continuous em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r))
-        (t. l. r. (gu1 t l r)) (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg x l r))
+  (both
+    (both (first_after em complete hM F G lr cl)
+      (closes_up em complete hM F G lr cl))
+    (both
+      (fn (x : Scalar) (l : a <= x) (r : x <= (v q1)) => (closed_continuous em complete hM F G lr cl l r))
       (fn (x y : Scalar) (m : Both (a <= x) (x < (v q1))) (n : Both (a <= y) (y < (v q1))) (w : Id (pt M) (h x) (h y)) =>
-        (closed_injective em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-        (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg x y m n w)))) ;
+        (closed_injective em complete hM F G lr cl m n w)))) ;
 
 # ---- the points of the closed curve ----
 Schema arc_values (p : pt M) (k : ((pointsOn K M f a b) p)) : (Exists (x : Scalar) * Both (Both (a <= x) (x <= (v q1))) (Id (pt M) (h x) p)) :=
-  (exists_elim (x. n. (exists_intro (x. Both (Both (a <= x) (x <= (v q1))) (Id (pt M) (h x) p)) x (both (Both (a <= x) (x <= (v q1))) (Id (pt M) (h x) p)
-    (both (a <= x) (x <= (v q1)) (fst (fst (fst n))) (fle_trans K x b (v q1) (fst (snd (fst n)))
-      (closes_later em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-      (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg))) (eq_trans (pt M) (h x) (f x) p (((hf x) (fst (fst n))) (snd (fst n))) (snd n))))) k) ;
+  (exists_elim (x. n. (exists_intro x (both
+    (both (fst (fst (fst n))) (fle_trans (fst (snd (fst n)))
+      (closes_later em complete hM F G lr cl))) (eq_trans (((hf x) (fst (fst n))) (snd (fst n))) (snd n))))) k) ;
 Schema curve_value (t : Scalar) (l : t0 < t) (r : t < t1) : (Exists (x : Scalar) * Both (Both (a <= x) (x <= (v q1))) (Id (pt M) (h x) (g t))) :=
-  (or_elim (q <= t) (t < q) (Exists (x : Scalar) * Both (Both (a <= x) (x <= (v q1))) (Id (pt M) (h x) (g t)))
-    (k. (or_elim (t <= q1) (q1 < t) (Exists (x : Scalar) * Both (Both (a <= x) (x <= (v q1))) (Id (pt M) (h x) (g t)))
-      (m. (exists_intro (x. Both (Both (a <= x) (x <= (v q1))) (Id (pt M) (h x) (g t))) (v t)
-        (both (Both (a <= v t) (v t <= (v q1))) (Id (pt M) (h (v t)) (g t))
-        (both (a <= v t) (v t <= (v q1)) (fle_trans K a b (v t) (fst (fst (fst F)))
-          (curve_start em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-          (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg t k)) (change_keeps_le K v u (change_reversed K u v i) t q1 m))
-        (eq_trans (pt M) (h (v t)) (g (u (v t))) (g t) ((hg (v t)) (curve_start em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td
-          (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r)) (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg t k))
-          (eq_map Scalar (pt M) (z. g z) (u (v t)) t ((snd (snd i)) t))))))
-      (m. (arc_values em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-        (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg (g t) (gu1 t m r))) (fle_or_lt K t q1)))
-    (k. (arc_values em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-      (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg (g t) (gu t l k))) (fle_or_lt K q t)) ;
+  (or_elim
+    (k. (or_elim
+      (m. (exists_intro (v t)
+        (both
+        (both (fle_trans (fst (fst (fst F)))
+          (curve_start em complete hM F G lr cl k)) (change_keeps_le (change_reversed i) m))
+        (eq_trans ((hg (v t)) (curve_start em complete hM F G lr cl k))
+          (eq_map (z. g z) ((snd (snd i)) t))))))
+      (m. (arc_values em complete hM F G lr cl (((gu1 t) m) r))) (fle_or_lt t q1)))
+    (k. (arc_values em complete hM F G lr cl (((gu t) l) k))) (fle_or_lt q t)) ;
 Schema closed_value_part (x : Scalar) (l : a <= x) (r : x <= (v q1)) : Or ((pointsOn K M f a b) (h x)) ((pointsOn K M g t0 t1) (h x)) :=
-  (closed_parts em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-    (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg x l (Or ((pointsOn K M f a b) (h x)) ((pointsOn K M g t0 t1) (h x)))
-    (k. (or_right ((pointsOn K M f a b) (h x)) ((pointsOn K M g t0 t1) (h x))
-      (transport (pt M) (z. ((pointsOn K M g t0 t1) z)) (g q1) (h x) (eq_sym (pt M) (h x) (g q1) ((ha x) (fle_of_eq K x a k)))
-      (point_on K M g t0 t1 q1 (fst (return_between em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-      (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg)) (snd
-      (return_between em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-      (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg))))))
-    (k. n. (or_left ((pointsOn K M f a b) (h x)) ((pointsOn K M g t0 t1) (h x))
-      (transport (pt M) (z. ((pointsOn K M f a b) z)) (f x) (h x) (eq_sym (pt M) (h x) (f x) (((hf x) k) n)) (point_on K M f a b x k n))))
-    (k. (or_right ((pointsOn K M f a b) (h x)) ((pointsOn K M g t0 t1) (h x))
-      (transport (pt M) (z. ((pointsOn K M g t0 t1) z)) (g (u x)) (h x) (eq_sym (pt M) (h x) (g (u x)) ((hg x) k))
-      (point_on K M g t0 t1 (u x) (flt_le_trans K t0 q (u x) tq (curve_from em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r))
-      (t. l. r. (gu1 t l r)) (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg x k))
-      (fle_lt_trans K (u x) q1 t1 (curve_upto em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-      (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg x r) qt)))))) ;
+  (closed_parts em complete hM F G lr cl l
+    (k. (or_right
+      (transport (z. ((pointsOn K M g t0 t1) z)) (eq_sym ((ha x) (fle_of_eq k)))
+      (point_on (fst (return_between em complete hM F G lr cl)) (snd
+      (return_between em complete hM F G lr cl))))))
+    (k. n. (or_left
+      (transport (z. ((pointsOn K M f a b) z)) (eq_sym (((hf x) k) n)) (point_on k n))))
+    (k. (or_right
+      (transport (z. ((pointsOn K M g t0 t1) z)) (eq_sym ((hg x) k))
+      (point_on (flt_le_trans tq (curve_from em complete hM F G lr cl k))
+      (fle_lt_trans (curve_upto em complete hM F G lr cl r) qt)))))) ;
 Schema closed_values_open : Open M (fn (p : pt M) => (Exists (x : Scalar) * Both (Both (a <= x) (x <= (v q1))) (Id (pt M) (h x) p))) :=
-  (open_local M (fn (p : pt M) => (Exists (x : Scalar) * Both (Both (a <= x) (x <= (v q1))) (Id (pt M) (h x) p)))
-    (p. k. (exists_elim (x. n. (or_elim ((pointsOn K M f a b) p) ((pointsOn K M g t0 t1) p)
-    (Inside (pt M) (opens M) (fn (p : pt M) => (Exists (x : Scalar) * Both (Both (a <= x) (x <= (v q1))) (Id (pt M) (h x) p))) p)
-      (m. (inside (pt M) (opens M) (fn (p : pt M) => (Exists (x : Scalar) * Both (Both (a <= x) (x <= (v q1))) (Id (pt M) (h x) p))) p (pointsOn K M f a b)
-        (((snd (snd F)) a b (fle_refl K a)) (fle_refl K b)) m (fn (p : pt M) (m : ((pointsOn K M f a b) p)) =>
-        (arc_values em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-        (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg p m))))
-      (m. (inside (pt M) (opens M) (fn (p : pt M) => (Exists (x : Scalar) * Both (Both (a <= x) (x <= (v q1))) (Id (pt M) (h x) p))) p (pointsOn K M g t0 t1)
+  (open_local
+    (p. k. (exists_elim (x. n. (or_elim
+      (m. (inside
+        (((snd (snd F)) a b fle_refl) fle_refl) m (fn (p : pt M) (m : ((pointsOn K M f a b) p)) =>
+        (arc_values em complete hM F G lr cl m))))
+      (m. (inside
         (((snd (snd G)) t0 t1 ct) td) m
         (fn (p : pt M) (m : ((pointsOn K M g t0 t1) p)) => (exists_elim
-          (t. w. (transport (pt M) (z. (Exists (x : Scalar) * Both (Both (a <= x) (x <= (v q1))) (Id (pt M) (h x) z))) (g t) p (snd w)
-          (curve_value em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-          (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg t (fst (fst w)) (snd (fst w))))) m))))
-      (transport (pt M) (z. Or ((pointsOn K M f a b) z) ((pointsOn K M g t0 t1) z)) (h x) p (snd n)
-        (closed_value_part em K complete M hM f a b F g c d G t0 q q1 t1 ct tq qq qt td (t. l. r. (gu t l r)) (t. l. r. (gu1 t l r))
-        (t. l. r. (off t l r)) run run1 u v i b1 bb e e1 h ha hf hg x (fst (fst n)) (snd (fst n)))))) k))) ;
+          (t. w. (transport (z. (Exists (x : Scalar) * Both (Both (a <= x) (x <= (v q1))) (Id (pt M) (h x) z))) (snd w)
+          (curve_value em complete hM F G lr cl (fst (fst w)) (snd (fst w))))) m))))
+      (transport (z. Or ((pointsOn K M f a b) z) ((pointsOn K M g t0 t1) z)) (snd n)
+        (closed_value_part em complete hM F G lr cl (fst (fst n)) (snd (fst n)))))) k))) ;
 End ;

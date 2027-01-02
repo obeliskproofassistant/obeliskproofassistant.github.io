@@ -1,0 +1,65 @@
+# The premises that the theorems in one chart of a semi-Riemannian manifold share, each group under one name: Bär, Differential Geometry, section 5.4.
+#
+# How to read the names:
+#   IsSemiRiemannianChart   W is open, g a semi-Riemannian metric on W, G its Christoffel symbols and GG their derivatives
+#   ChartHasRicciBound      ric(u, u) >= (n - 1) kap g(u, u) in this chart
+#   IsFrameWeight           a factor ph for the fields of a parallel frame, with its derivative, and a primitive Ps of (n - 1) (ph'^2 - kap ph^2)
+#
+# riemannian_manifold.obt has such names for a manifold with many charts. The lines `open chart_parts rc ;` and `open weight_parts wt ;` bring the names of
+# the parts into a section.
+use "../analysis/usual_principles.obt";
+use "chart_curvature.obt";
+use "ricci_algebra.obt";
+use "ricci.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) (W : Sets (el (vecs E))) (g : (Pi (x v w : (el (vecs E))) -> (rel (ring K)))) (G : ConnectionMap K E)
+  (GG : (Pi (x t u v : (el (vecs E))) -> (el (vecs E)))) ;
+open normed_signs K ;
+
+# g is a semi-Riemannian metric on the open set W of E, G(x) are its Christoffel symbols, and GG(x)(t) is the derivative of G at x in the direction t.
+# Example: W = K^n, a constant g such as x1 y1 - x2 y2, and G = GG = 0.
+# Counterexample: the same with G(x)(v, w) = g(v, w) e for a vector e other than 0: such a connection does not respect g.
+abbrevFm IsSemiRiemannianChart := Both (Both (IsNormOpen K E W) (LeviCivitaIn K E W g G)) (Both (IsConnectionMap K E W G) (IsSymbolDerivative K E W G GG)) ;
+
+# e0 is a basis of E with the coordinates w0, and ric(u, u) >= (n - 1) kap g(u, u) on W for the dimension n of E.
+# Example: a chart of the sphere of radius 1 and kap = 1.
+# Counterexample: K^n with a constant metric, where ric = 0, for n = 2 and kap = 1.
+abbrevFm ChartHasRicciBound (m0 : Nat) (e0 : (Pi (i : Nat) -> Vec E)) (w0 : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (kap : Scalar) :=
+  Both (IsFrame K E m0 e0 w0) (Forall (x : Vec E) (i : W x) (u : Vec E) ->
+    (frameSize K E m0 e0 w0 - 1) * kap * (((g x) u) u) <= ricciAt K E m0 e0 w0 G GG x u u) ;
+
+End ;
+
+# The parts of a proof rc of IsSemiRiemannianChart.
+Notation chart_parts (rc : (IsSemiRiemannianChart K E W g G GG)) ;
+let oW := (fst (fst rc)) ;
+let lc := (snd (fst rc)) ;
+let hG := (fst (snd rc)) ;
+let dG := (snd (snd rc)) ;
+End ;
+
+Section (K : OrderedField) (l kap : (rel (ring K))) (ph ph1 Ps ps : Path K (fieldNormed K)) ;
+open normed_signs K ;
+
+# ph is smooth with the derivative ph1, and Ps has the smooth derivative ps = l ph1^2 - l kap ph^2. For l = n - 1 this is the bound of the sum of the
+# second variations of a geodesic over the fields ph v(i) for an orthonormal frame v.
+# Example: ph(t) = t and ph1 = 1, with kap = 0, ps = l and Ps(t) = l t.
+# Counterexample: the same ph with Ps(t) = t^2, which has another derivative.
+abbrevFm IsFrameWeight := Both
+  (Both (Both (Forall (t : Scalar) -> HasSlopeAt K (fieldNormed K) ph t (ph1 t)) (Forall (t : Scalar) -> HasSlopeAt K (fieldNormed K) Ps t (ps t)))
+    (Both (Forall (a b : Scalar) -> IsSmooth K (fieldNormed K) (fieldNormed K) (interval K a b) ph)
+      (Forall (a b : Scalar) -> IsSmooth K (fieldNormed K) (fieldNormed K) (interval K a b) ph1)))
+  (Both (Forall (a b : Scalar) -> IsSmooth K (fieldNormed K) (fieldNormed K) (interval K a b) ps)
+    (Forall (t : Scalar) -> ps t = ph1 t * ph1 t * l - ph t * ph t * (l * kap))) ;
+
+End ;
+
+# The parts of a proof wt of IsFrameWeight.
+Notation weight_parts (wt : (IsFrameWeight K l kap ph ph1 Ps ps)) ;
+let df := (fst (fst (fst wt))) ;
+let dP := (snd (fst (fst wt))) ;
+let sf := (fst (snd (fst wt))) ;
+let sf1 := (snd (snd (fst wt))) ;
+let sp := (fst (snd wt)) ;
+let eps := (snd (snd wt)) ;
+End ;

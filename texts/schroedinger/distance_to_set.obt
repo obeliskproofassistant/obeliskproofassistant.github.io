@@ -1,0 +1,59 @@
+# texts/schroedinger/distance_to_set.obt
+# The distance to a set A in K^n for the Euclidean length, limited by a number D > 0: d(x) = the supremum of the u with 0 <= u <= D and u^2 <= S(x - y) for all y in A,
+# where S(x) = x_1^2 + ... + x_n^2 (squaredLength).
+#
+#   set_distance_exists      there is such a function d
+#   distance_moves           |d(x + c) - d(x)| <= h, if S(c) <= h^2 with h >= 0
+#   distance_short_path      d moves by at most the length of (c(0), ..., c(n-1)) along c(0) e(0) + ... + c(n-1) e(n-1) for the axes e(j)
+#   distance_steady          d is bounded and has a Lipschitz constant
+#   distance_on_set, distance_far_away   d = 0 on A, and d = D at each point x with S(x - y) >= D^2 for all y in A
+#
+# [WHY] The limit D makes d bounded and gives a value also for the empty set. Without a square root the definition needs only the supremum law.
+use "euclidean_length.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (n : Nat) (A : (Pi (x : (el (vecs (normedPower K n)))) -> prop)) (D : (rel (ring K))) (D0 : (flt K (rzero (ring K)) D)) ;
+open normed_signs K ;
+let E := (normedPower K n) ;
+let Len x := ((squaredLength K n) x) ;
+# Example: u = 0. Counterexample: u = 1/2 for a point x in A.
+abbrevFm IsWithinDistance (x : Vec E) (u : Scalar) := (Both (0 <= u) (Both (u <= D) (Forall (y : Vec E) (a : A y) -> u * u <= Len (x -_E y)))) ;
+# Example: n = 1, A = {0} and D = 1: d(x) = min(|x|, 1). Counterexample: d(x) = |x| there, as it has values above 1.
+abbrevFm IsSetDistance (d : NumFun K (Vec E)) := (Forall (x : Vec E) -> IsSupremum K (u. IsWithinDistance em K complete n A D D0 x u) (d x)) ;
+let Under x u := (IsWithinDistance em K complete n A D D0 x u) ;
+Schema zero_under_distance (x : Vec E) : Under x 0 := (both fle_refl (both (fst D0) (fn (y : Vec E) (a : A y) => fle_trans (fle_of_eq (calc 0 * 0 = 0 by algebra)) ((length_square_nonneg K n) (x -_E y))))) ;
+Schema set_distance_exists (uc : UniqueChoice (Vec E) Scalar) : (Exists (d : NumFun K (Vec E)) * IsSetDistance em K complete n A D D0 d) :=
+  (uc (fn (x : Vec E) (s : Scalar) => IsSupremum K (u. Under x u) s) (fn (x : Vec E) => exists_elim (s. h. exists_intro s (both h (fn (z : Scalar) (k : IsSupremum K (u. Under x u) z) => supremum_unique k h)))
+    (complete (fn (u : Scalar) => Under x u) (exists_intro 0 zero_under_distance) (exists_intro D (fn (u : Scalar) (h : Under x u) => fst (snd h)))))) ;
+Section (d : NumFun K (Vec E)) (i : IsSetDistance em K complete n A D D0 d) ;
+Schema set_distance_nonneg (x : Vec E) : 0 <= d x := ((fst (i x)) 0 zero_under_distance) ;
+Schema distance_limited (x : Vec E) : d x <= D := ((snd (i x)) D (fn (u : Scalar) (h : Under x u) => fst (snd h))) ;
+Schema distance_far_away (x : Vec E) (far : (Forall (y : Vec E) (a : A y) -> D * D <= Len (x -_E y))) : d x = D := (fle_antisym (distance_limited i) ((fst (i x)) D (both (fst D0) (both fle_refl far)))) ;
+Schema root_at_most_zero (u : Scalar) (h : u * u <= 0) : u <= 0 := (or_elim (j. j) (j. false_elim (flt_not_le (fmul_pos j j) h)) (fle_or_lt u 0)) ;
+Schema distance_on_set (x : Vec E) (a : A x) : d x = 0 :=
+  (fle_antisym ((snd (i x)) 0 (fn (u : Scalar) (h : Under x u) => root_at_most_zero i (fle_trans ((snd (snd h)) x a) (fle_of_eq (eq_trans (eq_map (z. Len z) (calc x -_E x =_E 0_E by algebra)) length_of_zero)))))
+    (set_distance_nonneg i)) ;
+# u - h is within the distance at x, if u > h is within it at x + c
+Schema within_after_move (x c : Vec E) (h u : Scalar) (h0 : 0 < h) (l : Len c <= h * h) (w : Under (x +_E c) u) (g : h < u) : Under x (u - h) :=
+  (both (fst (fsub_pos g)) (both (fle_trans (fle_trans (fle_add_nonneg (fst h0)) (fle_of_eq (calc (u - h) + h = u by algebra))) (fst (snd w)))
+    (fn (y : Vec E) (a : A y) => or_elim (j. j) (j. false_elim (flt_not_le (strict_triangle (fsub_pos g) h0 j l) (fle_trans (fle_of_eq (calc ((u - h) + h) * ((u - h) + h) = u * u by algebra)) (fle_trans ((snd (snd w)) y a)
+      (fle_of_eq (eq_map (z. Len z) (calc (x +_E c) -_E y =_E (x -_E y) +_E c by algebra))))))) (fle_or_lt ((u - h) * (u - h)) (Len (x -_E y)))))) ;
+Schema distance_grows_little (x c : Vec E) (h : Scalar) (h0 : 0 < h) (l : Len c <= h * h) : d (x +_E c) <= d x + h :=
+  ((snd (i (x +_E c))) (d x + h) (fn (u : Scalar) (w : Under (x +_E c) u) => or_elim (j. fle_trans j (fle_trans (fle_add_nonneg h (set_distance_nonneg i x)) (fle_of_eq (calc h + d x = d x + h by algebra))))
+    (j. fle_trans (fle_of_eq (calc u = (u - h) + h by algebra)) (fle_add_both ((fst (i x)) (u - h) (within_after_move i h0 l w j)) fle_refl)) (fle_or_lt u h))) ;
+Schema distance_grows_at_most (x c : Vec E) (h : Scalar) (h0 : 0 <= h) (l : Len c <= h * h) : d (x +_E c) <= d x + h :=
+  (below_all_small (fn (e : Scalar) (e0 : 0 < e) => fle_trans (distance_grows_little i (flt_le_trans e0 (fle_trans (fle_add_nonneg h0) (fle_of_eq (calc e + h = h + e by algebra)))) (fle_trans l (fmul_le_both h0 (fle_add_nonneg (fst e0)) h0 (fle_add_nonneg (fst e0)))))
+    (fle_of_eq (calc d x + (h + e) = (d x + h) + e by algebra)))) ;
+Schema distance_moves (x c : Vec E) (h : Scalar) (h0 : 0 <= h) (l : Len c <= h * h) : |d (x +_E c) - d x| <= h :=
+  (fabs_le (fsub_le_of_le_add (distance_grows_at_most i h0 l))
+    (fle_trans (fle_of_eq (calc -(d (x +_E c) - d x) = d x - d (x +_E c) by algebra)) (fsub_le_of_le_add (fle_trans (fle_of_eq (eq_map (z. d z) (calc x =_E (x +_E c) +_E (-_E c) by algebra)))
+      (distance_grows_at_most i (x +_E c) h0 (fle_trans (fle_of_eq ((length_of_opposite K n) c)) l)))))) ;
+Schema distance_short_path : MovesShort K E (axes K n) n d :=
+  (fn (c : (Pi (j : Nat) -> Scalar)) (h : Scalar) (h0 : 0 <= h) (l : psum K (fn (j : Nat) => c j * c j) n <= h * h) (x : Vec E) => distance_moves i h0 (fle_trans ((path_length K n) c) l)) ;
+Schema distance_short_along : MovesShortAlong K E (axes K n) d :=
+  (fn (j : Nat) (t : Scalar) (x : Vec E) => distance_moves i fabs_nonneg (fle_trans ((axes_are_short K n) j t) (fle_of_eq (eq_sym fabs_square)))) ;
+Schema distance_slope (x y : Vec E) : |d x - d y| <= 1 * |x -_E y|_E :=
+  (fle_trans (fle_trans (fle_of_eq (eq_map (z. |d z - d y|) (calc x =_E y +_E (x -_E y) by algebra))) (distance_moves i norm_nonneg ((length_below_norm K n) (x -_E y)))) (fle_of_eq (calc |x -_E y|_E = 1 * |x -_E y|_E by algebra))) ;
+Schema distance_steady : IsBoundedSteady K E d :=
+  (exists_intro 1 (exists_intro D (both (fst (fzero_lt_one K)) (both (fn (x y : Vec E) => distance_slope i) (fn (x : Vec E) => fle_trans (fle_of_eq (fabs_of_nonneg (set_distance_nonneg i))) (distance_limited i x)))))) ;
+End ;
+End ;

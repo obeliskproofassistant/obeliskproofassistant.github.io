@@ -1,6 +1,6 @@
 # texts/functional_analysis/imaginary_number.obt
 # The numbers i and -i among the scalars of an inner product space, for the texts that need complex and not real scalars.
-use "vector_space_laws.obt";
+use "selfadjoint_spectrum.obt";
 
 Section (R : CommutativeRing) ;
 open ring_signs R ;
@@ -13,24 +13,47 @@ open inner_signs E ;
 # Example: the complex number i, and also -i.
 # Counterexample: 1; and no real number.
 abbrevFm IsImaginaryNumber (i : Complex) := Both (conj i =_C -_C i) (conj i *_C i =_C complex 1_R) ;
-Schema square_of_imaginary (i : Complex) (u : IsImaginaryNumber E i) : sqabs i =_R 1_R := (creal_injective E (sqabs i) 1_R (eq_trans Complex (complex (sqabs i)) (conj i *_C i) (complex 1_R) (modulus_product E i) (snd u))) ;
+Schema square_of_imaginary (i : Complex) (u : IsImaginaryNumber E i) : sqabs i =_R 1_R := (creal_injective (eq_trans modulus_product (snd u))) ;
 Schema imaginary_back (i : Complex) (u : IsImaginaryNumber E i) (x : Vec) : i \Scaling (conj i \Scaling x) = x :=
-  (calc i \Scaling (conj i \Scaling x) = (i *_C conj i) \Scaling x by scale_product E i (conj i) x = (conj i *_C i) \Scaling x by rmul_comm (cf_ring (field_of E)) i (conj i) in Complex = complex 1_R \Scaling x by snd u in Complex = x by scale_one E x) ;
-Schema conj_imaginary (i : Complex) (u : IsImaginaryNumber E i) : conj (conj i) =_C i := (calc conj (conj i) =_C conj (-_C i) by fst u in Complex =_C -_C (conj i) by conj_neg E i =_C -_C (-_C i) by fst u in Complex =_C i by algebra) ;
+  (calc i \Scaling (conj i \Scaling x) = (i *_C conj i) \Scaling x by scale_product = (conj i *_C i) \Scaling x by rmul_comm (cf_ring (field_of E)) i
+    (conj i) in Complex = complex 1_R \Scaling x by snd u in Complex = x by scale_one) ;
+Schema conj_imaginary (i : Complex) (u : IsImaginaryNumber E i) : conj (conj i) =_C i :=
+  (calc conj (conj i) =_C conj (-_C i) by fst u in Complex =_C -_C (conj i) by conj_neg =_C -_C (-_C i) by fst u in Complex =_C i by algebra) ;
 Schema conjugate_is_imaginary (i : Complex) (u : IsImaginaryNumber E i) : IsImaginaryNumber E (conj i) :=
   proof
     let j := (conj i)
-    have t : conj j =_C i by conj_imaginary E i u
-    show Both (conj j =_C -_C j) (conj j *_C j =_C complex 1_R) by both (conj j =_C -_C j) (conj j *_C j =_C complex 1_R)
-      (eq_trans Complex (conj j) (conj (-_C i)) (-_C j) (eq_map Complex Complex (z. conj z) j (-_C i) (fst u)) (group_hom_neg C C (z. conj z) (z. w. cbar_add E z w) i))
-      (eq_trans Complex (conj j *_C j) (i *_C j) (complex 1_R) (eq_map Complex Complex (z. z *_C j) (conj j) i t) (eq_trans Complex (i *_C j) (j *_C i) (complex 1_R) (rmul_comm (cf_ring (field_of E)) i j) (snd u)))
+    have t : conj j =_C i by conj_imaginary u
+    show Both (conj j =_C -_C j) (conj j *_C j =_C complex 1_R) by both
+      (eq_trans (eq_map (z. conj z) (fst u)) (group_hom_neg (z. w. cbar_add z w) i))
+      (eq_trans (eq_map (z. z *_C j) t) (eq_trans (rmul_comm (cf_ring (field_of E)) i j) (snd u)))
   qed ;
 # i (i x) = -x
 Schema imaginary_twice (i : Complex) (u : IsImaginaryNumber E i) (x : Vec) : i \Scaling (i \Scaling x) = complex (-_R 1_R) \Scaling x :=
   proof
-    have a : i *_C i =_C complex (-_R 1_R) by eq_trans Complex (i *_C i) (-_C (conj i *_C i)) (complex (-_R 1_R))
-      (eq_trans Complex (i *_C i) (-_C ((-_C i) *_C i)) (-_C (conj i *_C i)) (square_by_opposite (cf_ring (field_of E)) i) (eq_map Complex Complex (z. -_C (z *_C i)) (-_C i) (conj i) (eq_sym Complex (conj i) (-_C i) (fst u))))
-      (eq_trans Complex (-_C (conj i *_C i)) (-_C (complex 1_R)) (complex (-_R 1_R)) (eq_map Complex Complex (z. -_C z) (conj i *_C i) (complex 1_R) (snd u)) (eq_sym Complex (complex (-_R 1_R)) (-_C (complex 1_R)) (group_hom_neg R C (z. complex z) (z. w. creal_add E z w) 1_R)))
-    show i \Scaling (i \Scaling x) = complex (-_R 1_R) \Scaling x by eq_trans Vec (i \Scaling (i \Scaling x)) ((i *_C i) \Scaling x) (complex (-_R 1_R) \Scaling x) (scale_product E i i x) (eq_map Complex Vec (z. z \Scaling x) (i *_C i) (complex (-_R 1_R)) a)
+    have a : i *_C i =_C complex (-_R 1_R) by eq_trans
+      (eq_trans (square_by_opposite (cf_ring (field_of E)) i) (eq_map (z. -_C (z *_C i)) (eq_sym (fst u))))
+      (eq_trans (eq_map (z. -_C z) (snd u)) (eq_sym (group_hom_neg (z. w. creal_add E z w) 1_R)))
+    show i \Scaling (i \Scaling x) = complex (-_R 1_R) \Scaling x by eq_trans scale_product (eq_map (z. z \Scaling x) a)
   qed ;
+End ;
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+Schema four_not_nothing (a b c d : Scalar) (e : c + d = a + a + (b + b)) (ha : a = 1) (hb : b = 1) (hc : c = 0) (hd : d = 0) : False :=
+  proof
+    have p : 0 < 1 + 1 + (1 + 1) by fadd_pos_right (fst (ftwo_pos K)) ftwo_pos
+    have q : 0 = 1 + 1 + (1 + 1) by eq_trans (calc 0 = 0 + 0 by algebra) (eq_trans (eq_map2 (y. t. y + t) (eq_sym hc) (eq_sym hd))
+      (eq_trans e (eq_map2 (y. t. y + y + (t + t)) ha hb)))
+    show False by (snd p) q
+  qed ;
+End ;
+
+Section (E : InnerProductSpace) (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i) ;
+open inner_signs E ;
+Schema no_real_part : sqabs (i +_C conj i) =_R 0_R :=
+  (eq_trans (eq_map (y. sqabs y) (eq_trans (eq_map (y. i +_C y) (fst u)) (group_neg_right i))) (modulus_zero E)) ;
+# i is not real.
+Schema imaginary_square_not_zero : imaginarySquare E i ≠_R 0_R :=
+  (fn (z : imaginarySquare E i =_R 0_R) => four_not_nothing Reals (sqabs i) (sqabs (conj i)) (sqabs (i -_C conj i)) (sqabs (i +_C conj i))
+    (modulus_parallelogram i (conj i)) (square_of_imaginary u) (square_of_imaginary (conjugate_is_imaginary u)) z (no_real_part u)) ;
 End ;

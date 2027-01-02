@@ -1,0 +1,51 @@
+# texts/schroedinger/stretched_cut_offs.obt
+# Cut-offs chi and their stretched forms x -> chi(b x). s is a squared length with s(b x) = b^2 s(x), and G bounds the rate: |chi(. + z) - chi|^2 <= G |chi|^2 s(z) for the norm of L^2.
+# For a smooth chi, G is the square of |grad chi| / |chi|. So chi(x/R) has the rate G/R^2, as in lemma dynamic_spectral_localization
+# in chapter 5 of the author's thesis on Schroedinger operators (#19). The integral is not assumed to be that of K^n: k is the factor of space_scaling.obt.
+#
+#   IsCutShape          the premises on chi
+#   shape_stretched     chi(b .) is a cut-off for b^2, if chi is one for 1
+use "../integration/space_scaling.obt" ;
+use "../integration/smooth_dense.obt" ;
+use "../integration/measurable_products.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (s : (NumFun K (el (vecs E)))) ;
+open normed_signs K ;
+
+# chi is a Lipschitz function with |chi| <= 1 that is 0 for q s(x) >= 1, its square has an integral above 0, and the rate of its translates is at most G q.
+# Example: the line, s(x) = x^2, q = 1, chi(x) = 1 - |x| for |x| <= 1 and 0 for other x, with G = 3. Counterexample: chi = 0.
+abbrevFm IsCutShape (q G : Scalar) (chi : NumFun K (Vec E)) :=
+  (Both (Both (IsBump K E chi) (Forall (x : Vec E) -> |chi x| <= 1)) (Both (Forall (x : Vec E) (o : 1 <= q * s x) -> chi x = 0)
+    (Both (0 < I (fn (x : Vec E) => chi x * chi x)) (Forall (z : Vec E) -> I (fn (x : Vec E) => (chi (x +_E z) - chi x) * (chi (x +_E z) - chi x)) <= ((G * q) * I (fn (x : Vec E) => chi x * chi x)) * s z)))) ;
+Section (em : ExcludedMiddle) (complete : SupremumLaw K) (w : BumpIntegral K E I) (b k : (rel (ring K))) (homogeneous : (Forall (x : (el (vecs E))) -> s (b \Scaling_E x) = (b * b) * s x)) (b0 : flt K (rzero (ring K)) b) (k0 : flt K (rzero (ring K)) k) (stretch : IsStretchedBy K E I b k) (G : (rel (ring K))) (chi : (NumFun K (el (vecs E)))) (h : (IsCutShape K E I s 1 G chi)) ;
+let wide := (fn (x : Vec E) => chi (b \Scaling_E x)) ;
+let Sq := (fn (x : Vec E) => chi x * chi x) ;
+let gap z := (fn (x : Vec E) => (chi (x +_E z) - chi x) * (chi (x +_E z) - chi x)) ;
+let Bump f := (IsBump K E f) ;
+Schema square_total_stretched : I (fn (x : Vec E) => wide x * wide x) = k * I Sq := (snd ((stretch Sq) (bump_product_is_bump (fst (fst h)) (fst (fst h))))) ;
+Schema gap_square_is_bump (z : Vec E) : Bump (gap z) := (difference_square_bump em complete w (bump_translated (fst (fst h)) z) (fst (fst h))) ;
+Schema wide_gap_values (z x : Vec E) : (gap (b \Scaling_E z)) (b \Scaling_E x) = (wide (x +_E z) - wide x) * (wide (x +_E z) - wide x) :=
+  (eq_map (y. (chi y - chi (b \Scaling_E x)) * (chi y - chi (b \Scaling_E x))) (eq_sym (scaled_add b x z))) ;
+Schema wide_gap_total (z : Vec E) : I (fn (x : Vec E) => (wide (x +_E z) - wide x) * (wide (x +_E z) - wide x)) = k * I (gap (b \Scaling_E z)) :=
+  (eq_trans
+    (eq_sym
+      (snd (simple_same K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I w (fn (x : Vec E) => (gap (b \Scaling_E z)) (b \Scaling_E x)) (fst ((stretch (gap (b \Scaling_E z))) (gap_square_is_bump em complete w homogeneous b0 k0 stretch h)))
+        (fn (x : Vec E) => (wide (x +_E z) - wide x) * (wide (x +_E z) - wide x)) (fn (x : Vec E) => wide_gap_values em complete w homogeneous b0 k0 stretch h))))
+    (snd ((stretch (gap (b \Scaling_E z))) (gap_square_is_bump em complete w homogeneous b0 k0 stretch h)))) ;
+Schema rate_regrouped (N t : Scalar) : k * (((G * 1) * N) * ((b * b) * t)) = ((G * (b * b)) * (k * N)) * t := (calc k * (((G * 1) * N) * ((b * b) * t)) = ((G * (b * b)) * (k * N)) * t by algebra) ;
+Schema wide_rate (z : Vec E) : I (fn (x : Vec E) => (wide (x +_E z) - wide x) * (wide (x +_E z) - wide x)) <= ((G * (b * b)) * I (fn (x : Vec E) => wide x * wide x)) * s z :=
+  (fle_eq
+    (eq_sym (wide_gap_total em complete w homogeneous b0 k0 stretch h))
+    (eq_trans (eq_map (t. k * (((G * 1) * I Sq) * t)) (homogeneous z))
+      (eq_trans (rate_regrouped em complete w homogeneous b0 k0 stretch h)
+        (eq_map (t. ((G * (b * b)) * t) * s z) (eq_sym (square_total_stretched em complete w homogeneous b0 k0 stretch h)))))
+    (fmul_le (fst k0) ((snd (snd (snd h))) (b \Scaling_E z)))) ;
+Schema wide_vanishes (x : Vec E) (o : 1 <= (b * b) * s x) : wide x = 0 :=
+  ((fst (snd h)) (b \Scaling_E x) (transport (t. 1 <= t) (eq_trans (eq_sym (homogeneous x)) (eq_sym (rone_left (s (b \Scaling_E x))))) o)) ;
+Schema shape_stretched : (IsCutShape K E I s (b * b) G (fn (x : Vec E) => chi (b \Scaling_E x))) :=
+  (both (both (bump_stretched b0 (fst (fst h))) (fn (x : Vec E) => (snd (fst h)) (b \Scaling_E x)))
+    (both (fn (x : Vec E) (o : 1 <= (b * b) * s x) => wide_vanishes em complete w homogeneous b0 k0 stretch h o)
+      (both (transport (t. 0 < t) (eq_sym (square_total_stretched em complete w homogeneous b0 k0 stretch h)) (fmul_pos k0 (fst (snd (snd h)))))
+        (fn (z : Vec E) => wide_rate em complete w homogeneous b0 k0 stretch h)))) ;
+End ;
+End ;

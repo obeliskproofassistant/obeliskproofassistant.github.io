@@ -1,0 +1,85 @@
+# texts/integration/theorem_of_birkhoff.obt
+# The theorem of Birkhoff for d commuting maps T(0), ..., T(d - 1) that keep a probability measure: the means of a bounded integrable function f over cubes tend to one number
+# at almost every point, if the measure is ergodic. For the heat trace per unit volume in the author's thesis on Schroedinger operators (#19).
+#
+# - means_tend_at: at a point where the functions |M(j) f - c| have small means (means_everywhere.obt), the means M(k) f tend to c;
+# - birkhoff: the theorem, for any family P of maps such that the means are steady along P (ergodic_mean_limit.obt) and the measure is ergodic for P;
+# - birkhoff_for_maps: the theorem with P the maps T(0), ..., T(d - 1) themselves.
+# Proof: M(k) f - c = (M(k) f - M(k) M(j) f) + M(k) (M(j) f - c). For fixed j the first part tends to 0 uniformly. The second is at most the largest mean of |M(j) f - c|,
+# whose integral is small for some j (ergodic_mean_limit).
+use "means_everywhere.obt" ;
+use "cube_averages.obt" ;
+use "ergodic_mean_limit.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+    (unit : (IntegralIs K X L I (fn (x : X) => (rone (ring K))) (rone (ring K)))) (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (pr : SimpleProducts K X L)
+    (T : (Pi (j : Nat) (x : X) -> X)) (keeps : (Forall (j : Nat) -> KeepsIntegral em K complete X L I w (T j))) (com : (Forall (i j : Nat) (x : X) -> (Id X (T i (T j x)) (T j (T i x))))) (d : Nat)
+    (C : (rel (ring K))) (C0 : (fle K (rzero (ring K)) C)) (f : NumFun K X) (lf : IsLimitedFunction em K complete X L I w f) (fb : (Forall (x : X) -> fle K (fabs K (f x)) C)) ;
+open normed_signs K ;
+let Has := (fn (f : NumFun K X) (t : Scalar) => IntegralIs K X L I f t) ;
+let M := (fn (k : Nat) (f : NumFun K X) => cubeMean K X T d k f) ;
+Section (c : (rel (ring K))) ;
+let h := (fn (j : Nat) (x : X) => |(M j f) x - c|) ;
+Schema mean_gap_bound_nonneg : 0 <= C + |c| := (fadd_nonneg C0 fabs_nonneg) ;
+Schema mean_gap_bounded (j : Nat) (x : X) : h j x <= C + |c| := (fle_trans fabs_triangle (fle_add_both (cube_mean_bounded T d j fb x) (fle_of_eq (fabs_neg c)))) ;
+Schema mean_of_mean_near (j k : Nat) (e : Scalar) (x : X) (l : (cubeSum K X T d (succ k) (h j)) x <= cubeSize K d (succ k) * e) : |(M k (M j f)) x - c| <= e :=
+  (transport (z. |z| <= e) (eq_trans (cube_mean_of_difference T d k (M j f) (fn (x : X) => c) x) (eq_map (z. (M k (M j f)) x - z) (cube_mean_of_constant T d k c x)))
+    (mean_abs_below (fle_trans (cube_sum_abs_below K X T d (succ k) (fn (x : X) => (M j f) x - c) x) l))) ;
+Schema two_mean_gaps (a b e : Scalar) (l : |a - b| <= half * e) (m : |b - c| <= half * e) : |a - c| <= e :=
+  (transport (z. |z| <= e) (calc a - b + (b - c) = a - c by algebra) (fle_trans (fabs_triangle (a - b) (b - c)) (fle_eq refl (fhalf_sum e) (fle_add_both l m)))) ;
+Schema gap_integrable (j : Nat) : IsIntegrable K X L I (h j) :=
+  (exists_elim (t. i. (integral_has_abs em complete w i)) (fst (limited_difference (cube_mean_limited em K complete X L I w T keeps d j f lf) (limited_constant em complete w unit c)))) ;
+Schema means_tend_at (x : X) (g : HasSmallMeans em K complete X L I w unit cc un uc pr T keeps (C + |c|) (mean_gap_bound_nonneg em K complete X L I w unit cc un uc pr T keeps com d C C0 f lf fb c) d h x) : TendsTo K (fn (k : Nat) => (M k f) x) c :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (j. o. (eventually_map
+      (k. l. (two_mean_gaps unit cc un uc pr keeps com d C0 lf fb (l x) (mean_of_mean_near unit cc un uc pr keeps com C0 lf fb (o k))))
+      (cube_mean_forgets em complete com d fb j (fhalf_of_pos e0))))
+    ((g (half * e)) (fhalf_of_pos e0)))) ;
+# If the integrals of |M(j) f - c| come below each e > 0, then the means tend to c at almost every point.
+Schema means_tend_everywhere (small : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (n : Nat) * (Exists (H : Scalar) * Both (Has (fn (x : X) => |(M n f) x - c|) H) (H <= e))))) : IsNull K X L I (fn (x : X) => Not (TendsTo K (fn (k : Nat) => (M k f) x) c)) :=
+  (exists_elim (H. jh. (null_subset
+      (small_means_everywhere em K complete X L I w unit cc un uc pr T keeps (C + |c|) (mean_gap_bound_nonneg unit cc un uc pr keeps com d C0 lf fb) d h (fn (j : Nat) (x : X) => fabs_nonneg) (fn (j : Nat) (x : X) => (mean_gap_bounded unit cc un uc pr keeps com C0 lf fb)) H jh
+        (fn (a : Scalar) (a0 : 0 < a) => (exists_elim (n. o. (exists_intro n (exists_elim (G. j. (fle_trans (integral_is_monotone em complete w (jh n) (fst j) (fn (x : X) => (fle_refl (h n x)))) (snd j))) o))) ((small a) a0)))) (fn (x : X) (n : Not (TendsTo K (fn (k : Nat) => (M k f) x) c)) (g : HasSmallMeans em K complete X L I w unit cc un uc pr T keeps (C + |c|) (mean_gap_bound_nonneg unit cc un uc pr keeps com d C0 lf fb) d h x) => (n (means_tend_at g)))))
+    (integrals_exist em complete w un (fn (j : Nat) => (gap_integrable unit cc un uc pr keeps com d C0 lf fb c j)))) ;
+End ;
+Schema gap_of_total (H : Scalar) (jf : Has f H) (c : Scalar) (n : Nat) (G : Scalar) (j : Has (fn (x : X) => |(M n f) x - c|) G) : |H - c| <= G :=
+  (fabs_le (integral_is_monotone em complete w (integral_is_difference em complete w (cube_mean_total keeps d jf n) (total_of_constant em complete w unit c)) j (fn (x : X) => fle_abs))
+    (fle_eq (calc c - H = -(H - c) by algebra) refl (integral_is_monotone em complete w (integral_is_difference em complete w (total_of_constant em complete w unit c) (cube_mean_total keeps d jf n)) j
+      (fn (x : X) => (fle_eq (calc -((M n f) x - c) = c - (M n f) x by algebra) refl (fneg_le_abs ((M n f) x - c))))))) ;
+Schema mean_value_only (H : Scalar) (jf : Has f H) (c : Scalar) (small : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (n : Nat) * (Exists (G : Scalar) * Both (Has (fn (x : X) => |(M n f) x - c|) G) (G <= e))))) : c = H :=
+  (eq_trans (calc c = H - (H - c) by algebra) (eq_trans (eq_map (z. H - z) (fabs_definite (fle_antisym (fle_with_room (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (n. o. (exists_elim (G. j. (fle_trans (gap_of_total unit cc un uc pr keeps com C0 lf fb jf (fst j)) (fle_trans (snd j) (fle_of_eq (calc e = 0 + e by algebra))))) o)) ((small e) e0)))) fabs_nonneg)))
+    (calc H - 0 = H by algebra))) ;
+Section (cn : CountableChoice Nat) (P : (Pi (S : (Pi (x : X) -> X)) -> prop)) (keepsAll : (Forall (S : (Pi (x : X) -> X)) (p : P S) -> KeepsIntegral em K complete X L I w S)) ;
+# See the head of the file.
+Schema birkhoff (steady : (Forall (S : (Pi (x : X) -> X)) (p : P S) (e : Scalar) (e0 : 0 < e) -> Eventually (k. (Forall (x : X) -> |(M k f) (S x) - (M k f) x| <= e)))) (erg : IsErgodicFor em K complete X L I w P) :
+    (Exists (c : Scalar) * IsNull K X L I (fn (x : X) => Not (TendsTo K (fn (k : Nat) => (M k f) x) c))) :=
+  (exists_elim (c. o. (exists_intro c (means_tend_everywhere unit cc un uc pr keeps com C0 lf fb o)))
+    (ergodic_mean_limit unit cc keepsAll C0 (fn (k : Nat) (x : X) => (cube_mean_bounded fb)) steady cn un uc pr (fn (k : Nat) => (cube_mean_limited em K complete X L I w T keeps d k f lf)) erg
+      (cube_means_cauchy keeps d unit cc un uc pr com C0 lf fb))) ;
+# The number is the integral H of f.
+Schema birkhoff_value (steady : (Forall (S : (Pi (x : X) -> X)) (p : P S) (e : Scalar) (e0 : 0 < e) -> Eventually (k. (Forall (x : X) -> |(M k f) (S x) - (M k f) x| <= e)))) (erg : IsErgodicFor em K complete X L I w P) (H : Scalar) (jf : Has f H) :
+    IsNull K X L I (fn (x : X) => Not (TendsTo K (fn (k : Nat) => (M k f) x) H)) :=
+  (exists_elim (c. o. (transport (z. IsNull K X L I (fn (x : X) => Not (TendsTo K (fn (k : Nat) => (M k f) x) z))) (mean_value_only unit cc un uc pr keeps com C0 lf fb jf o) (means_tend_everywhere unit cc un uc pr keeps com C0 lf fb o)))
+    (ergodic_mean_limit unit cc keepsAll C0 (fn (k : Nat) (x : X) => (cube_mean_bounded fb)) steady cn un uc pr (fn (k : Nat) => (cube_mean_limited em K complete X L I w T keeps d k f lf)) erg
+      (cube_means_cauchy keeps d unit cc un uc pr com C0 lf fb))) ;
+End ;
+
+# ---- the maps themselves ----
+# R is one of the maps T(0), ..., T(d - 1).
+# Example: d = 2 and R = T(1). Counterexample: d = 1 and R(x) = T(0) (T(0) x) for the shift T(0) x = x + 1.
+abbrevFm IsOneOfMaps (R : (Pi (x : X) -> X)) := (Exists (j m : Nat) * Both (Id Nat (succ (nadd j m)) d) (Forall (x : X) -> (Id X (T j x) (R x)))) ;
+Schema one_map_keeps (R : (Pi (x : X) -> X)) (o : IsOneOfMaps em K complete X L I w unit cc un uc pr T keeps com d C C0 f lf fb R) : KeepsIntegral em K complete X L I w R :=
+  (exists_elim (j. a. (exists_elim (m. b. (fn (g : NumFun K X) (t : Scalar) (i : Has g t) => (integral_is_same em complete w ((keeps j) g t i) (fn (x : X) => (eq_map (y. g y) ((snd b) x)))))) a)) o) ;
+Schema mean_after_map (j k : Nat) (x : X) : (M k (fn (x : X) => f x - f (T j x))) x = (M k f) x - (M k f) (T j x) :=
+  (eq_trans (cube_mean_of_difference T d k f (fn (x : X) => f (T j x)) x) (eq_map (z. (M k f) x - inv (cubeSize K d (succ k)) * z) ((cube_sum_commutes (succ k) (fn (i : Nat) (x : X) => (com i j x)) f d) x))) ;
+Schema mean_step_from_map (j k : Nat) (e : Scalar) (x : X) (l : |(cubeSum K X T d (succ k) (fn (x : X) => f x - f (T j x))) x| <= cubeSize K d (succ k) * e) : |(M k f) (T j x) - (M k f) x| <= e :=
+  (transport (z. z <= e) (eq_trans (eq_sym (fabs_neg ((M k f) x - (M k f) (T j x)))) (eq_map (z. |z|) (calc -((M k f) x - (M k f) (T j x)) = (M k f) (T j x) - (M k f) x by algebra)))
+    (transport (z. |z| <= e) (mean_after_map unit cc un uc pr keeps com d C0 lf fb j k x) (mean_abs_below l))) ;
+Schema one_map_steady (R : (Pi (x : X) -> X)) (o : IsOneOfMaps em K complete X L I w unit cc un uc pr T keeps com d C C0 f lf fb R) (e : Scalar) (e0 : 0 < e) : Eventually (k. (Forall (x : X) -> |(M k f) (R x) - (M k f) x| <= e)) :=
+  (exists_elim (j. a. (exists_elim (m. b. (eventually_map
+        (k. l. (fn (x : X) => (transport (y. |(M k f) y - (M k f) x| <= e) ((snd b) x) (mean_step_from_map unit cc un uc pr keeps com C0 lf fb (l x)))))
+        (((transport (n. IsNegligible K X T n (fn (x : X) => f x - f (T j x))) (fst b) (direction_forgotten em complete com fb j m)) e) e0))) a)) o) ;
+Schema birkhoff_for_maps (cn : CountableChoice Nat) (erg : IsErgodicFor em K complete X L I w (fn (R : (Pi (x : X) -> X)) => IsOneOfMaps em K complete X L I w unit cc un uc pr T keeps com d C C0 f lf fb R)) :
+    (Exists (c : Scalar) * IsNull K X L I (fn (x : X) => Not (TendsTo K (fn (k : Nat) => (M k f) x) c))) :=
+  (birkhoff unit cc un uc pr keeps com C0 lf fb cn (fn (R : (Pi (x : X) -> X)) (o : IsOneOfMaps em K complete X L I w unit cc un uc pr T keeps com d C C0 f lf fb R) => (one_map_keeps o))
+    (fn (R : (Pi (x : X) -> X)) (o : IsOneOfMaps em K complete X L I w unit cc un uc pr T keeps com d C C0 f lf fb R) (e : Scalar) (e0 : 0 < e) => (one_map_steady o e0)) erg) ;
+End ;

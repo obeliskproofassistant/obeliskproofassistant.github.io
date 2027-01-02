@@ -1,0 +1,179 @@
+# texts/functional_analysis/half_line_derivative.obt
+# Example 2.25: i d/dt on the smooth functions with compact support in ]0, ∞[ is symmetric and has no self-adjoint extension.
+# Source: E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020).
+#
+# How to read the names (IsFunctionModel: function_vectors.obt; IsTestSlope and the allowed left ends O: compact_slopes.obt; IsOpenAbove, StartsAtZero:
+# decay_weights.obt; IsSelfAdjointExtension: selfadjoint_extension.obt):
+#   halfLineOperator    the operator f -> i f' on the smooth functions with compact support
+# Proved:
+# - half_line_laws: O a = (0 < a) fulfils the three laws of left ends that are used;
+# - no_extension_from_one_side: if T* w = s w only for w = 0, and T* w = conj(s) w for some w ≠ 0, then the symmetric operator T has no self-adjoint extension;
+# - half_line_no_defect: T* w = i w only for w = 0, because e^t is not square integrable;
+# - half_line_defect: T* w = -i w for some w ≠ 0, namely for w = e^(-t);
+# - half_line_defects_multiples: the solutions of T* w = -i w are the multiples of one vector;
+# - half_line_no_extension: T is symmetric and has no self-adjoint extension.
+#
+# [WHY] The existence of w ≠ 0 is proved without integrals of w: the values of T - i would otherwise be dense, but the integral of e^(-t) h(t) is 0 for each
+# value h and bounded by the length of h.
+use "weighted_defects.obt" ;
+use "decay_weights.obt" ;
+use "selfadjoint_extension.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema half_line_laws : Both (IsOpenBelow K (fn (a : Scalar) => 0 < a))
+  (Both (IsOpenAbove K (fn (a : Scalar) => 0 < a)) (StartsAtZero K (fn (a : Scalar) => 0 < a))) :=
+  (both (fn (a : Scalar) (o : 0 < a) => exists_intro (half * a) (both (fhalf_of_pos o) (fhalf_less o)))
+    (both (fn (a b : Scalar) (o : 0 < a) (l : a <= b) => flt_le_trans o l) (fn (a : Scalar) (o : 0 < a) => fst o))) ;
+End ;
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+Schema middle_factor_last (m p q : F) : m * p * q = m * q * p := (calc m * p * q = m * q * p by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+Schema minus_as_conjugate (i : Complex) (im : IsImaginaryNumber E i) (x : Vec) : -(i \Scaling x) = conj i \Scaling x :=
+  (eq_sym (eq_trans (eq_map (r. r \Scaling x) (fst im)) (group_hom_neg (r. t. scale_sum_of_scalars r t x) i))) ;
+Schema no_extension_from_one_side (em : ExcludedMiddle) (hs : HilbertSpace E) (G : Relation E) (s : Complex) (n : imaginarySquare E s ≠_R 0_R)
+  (n' : imaginarySquare E (conj s) ≠_R 0_R)
+  (z : (Forall (w : Vec) (a : (AdjointGraph E G) w (s \Scaling w)) -> w = 0)) (w : Vec) (a : (AdjointGraph E G) w (conj s \Scaling w)) (w0 : w ≠ 0)
+    (S : Relation E) (x : IsSelfAdjointExtension E G S) : False :=
+  proof
+    let H := (defectTransform E G S s)
+    have d : IsDefectIsometry E G s H by isometry_from_extension em hs (fst x) (snd x) n n'
+    obtain (u : Vec) where h by (fst (fst (snd d))) w a
+    have u0 : u = 0 by z u (snd ((fst d) w u h))
+    have e : inner u u =_C inner w w by (snd (snd d)) w u w u h h
+    show False by w0 (ip_definite (eq_trans (eq_sym e) (eq_trans (eq_map (y. inner u y) u0) (group_hom_zero (vectors E) (r. t. ip_add_right u r t)))))
+  qed ;
+Schema multiple_from_proportional (w w' y : Vec) (q : conj (inner w' y) \Scaling w = conj (inner w y) \Scaling w') (n : inner w y ≠_C 0_C) :
+  (Exists (c : Complex) * w' = c \Scaling w) :=
+  proof
+    let p := (inner w y)
+    let p' := (inner w' y)
+    let m := (complex (finv Reals (sqabs p)))
+    have one : complex 1_R *_C p =_C p by eq_trans (eq_sym ip_scale_right) (eq_map (z. inner w z) (scale_one y))
+    have d : sqnorm y ≠_R 0_R by (fn (t : sqnorm y =_R 0_R) => n (eq_trans
+      (eq_map (z. inner w z) (ip_definite (eq_trans (eq_sym (square_real y)) (eq_trans (eq_map (z. complex z) t) (creal_zero E)))))
+      (group_hom_zero (vectors E) (r. t. ip_add_right w r t))))
+    have n' : sqabs p ≠_R 0_R by (fn (z : sqabs p =_R 0_R) => n (scalar_zero z one d))
+    have k : m *_C p *_C conj p =_C complex 1_R by eq_trans (middle_factor_last (cf_ring (field_of E)) m p (conj p)) (inverse_modulus n')
+    show (Exists (c : Complex) * w' = c \Scaling w) by exists_intro (m *_C p *_C conj p') (eq_sym (eq_trans (eq_sym scale_product)
+      (eq_trans (eq_map (z. (m *_C p) \Scaling z) q) (eq_trans (scale_product (m *_C p) (conj p) w') (eq_trans (eq_map (z. z \Scaling w') k) (scale_one w'))))))
+  qed ;
+Section (i : Complex) (im : IsImaginaryNumber E i) (G : Relation E) (w : Vec) ;
+let u1 := (i *_C complex 1_R) ;
+let u2 := (i *_C complex (-_R 1_R)) ;
+# T* w = i w, written with the number conj(-i).
+Schema defect_with_minus (a : (AdjointGraph E G) w (i \Scaling w)) : (AdjointGraph E G) w (conj u2 \Scaling w) :=
+  proof
+    take x z g
+    have e : u2 \Scaling x = conj i \Scaling x by eq_trans (eq_sym scale_product) (eq_trans (eq_map (y. i \Scaling y) (opposite_by_minus_one x))
+      (eq_trans (group_hom_neg (y. t. scale_sum_of_vectors i y t) x) (minus_as_conjugate im x)))
+    show inner w z =_C inner (conj u2 \Scaling w) x by eq_trans (a x z g) (eq_trans ip_scale_left (eq_trans (eq_sym (ip_scale_right (conj i) w x))
+      (eq_trans (eq_map (y. inner w y) (eq_sym e)) (eq_sym (conj_scale_moves u2 w x)))))
+  qed ;
+Schema defect_with_one (a : (AdjointGraph E G) w (conj u1 \Scaling w)) : (AdjointGraph E G) w (conj i \Scaling w) :=
+  proof
+    take x z g
+    have e : u1 \Scaling x = i \Scaling x by eq_trans (eq_sym scale_product) (eq_map (y. i \Scaling y) (scale_one x))
+    show inner w z =_C inner (conj i \Scaling w) x by eq_trans (a x z g)
+      (eq_trans conj_scale_moves (eq_trans (eq_map (y. inner w y) e) (eq_sym (conj_scale_moves i w x))))
+  qed ;
+Schema defect_back_to_one (a : (AdjointGraph E G) w (conj i \Scaling w)) : (AdjointGraph E G) w (conj u1 \Scaling w) :=
+  proof
+    take x z g
+    have e : u1 \Scaling x = i \Scaling x by eq_trans (eq_sym scale_product) (eq_map (y. i \Scaling y) (scale_one x))
+    show inner w z =_C inner (conj u1 \Scaling w) x by eq_trans (a x z g)
+      (eq_trans conj_scale_moves (eq_trans (eq_map (y. inner w y) (eq_sym e)) (eq_sym (conj_scale_moves u1 w x))))
+  qed ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (complete : SupremumLaw (cf_reals (field_of E)))
+  (O : (Pi (a : (rel (ring (cf_reals (field_of E))))) -> prop))
+  (cc : CountableChoice (Path (cf_reals (field_of E)) (fieldNormed (cf_reals (field_of E)))))
+    (us : UniqueChoice (rel (ring (cf_reals (field_of E)))) (el (vecs (fieldNormed (cf_reals (field_of E))))))
+  (I : (Pi (f : (Pi (t : rel (ring (cf_reals (field_of E)))) -> rel (ring (cf_reals (field_of E))))) -> rel (ring (cf_reals (field_of E)))))
+    (j : IsCompactIntegral (cf_reals (field_of E)) O I) (i : (el (additive (cf_ring (field_of E))))) (im : IsImaginaryNumber E i) ;
+open inner_signs E ;
+let RealFun := (Pi (t : Real) -> Real) ;
+let L := (fn (f : (Pi (t : (el (Rx E))) -> (el (Rx E)))) => (IsCompactCurve (cf_reals (field_of E)) O f)) ;
+let CS := (fn (f f' : RealFun) => IsCurveSlope Reals O f f') ;
+Section (r : rel (ring (cf_reals (field_of E)))) (e d : (Pi (t : rel (ring (cf_reals (field_of E)))) -> rel (ring (cf_reals (field_of E)))))
+  (w : IsWeightPair (cf_reals (field_of E)) r e d) ;
+let J := (fn (f : RealFun) => I (fn (t : Real) => e t *_R f t)) ;
+Schema weight_total_of_pair : IsWeightTotal E Real L I CS r J :=
+  (both (both (fn (f g : RealFun) (h : L f) (k : L g) (a : Real) => weighted_total_linear em complete cc us j w h k a)
+    (fn (f f' : RealFun) (b : CS f f') => weighted_total_zero em complete cc us j w b))
+      (fn (h : RealFun) (l : L h) (z : J h =_R 0_R) => weighted_solution em complete cc us j w l z)) ;
+End ;
+Section (o : rel (ring (cf_reals (field_of E)))) (oo : O o) (V : (Pi (f : (Pi (t : (el (Rx E))) -> (el (Rx E)))) -> (el (vectors E))))
+  (v : IsFunctionModel E Real L I i im V)
+  (F : (Pi (t : rel (ring (cf_reals (field_of E)))) -> rel (ring (cf_reals (field_of E))))) (h : IsHump (cf_reals (field_of E)) F)
+    (av : Averages (cf_reals (field_of E)) F F)
+  (dd : (Pi (t : rel (ring (cf_reals (field_of E)))) -> rel (ring (cf_reals (field_of E)))))
+    (dc : IsDecay (cf_reals (field_of E)) (rone (ring (cf_reals (field_of E)))) dd) ;
+let e t := (lineDecay Reals dd dc t) ;
+let cl := (compact_integral_is_simple em Reals complete O cc us I j o oo) ;
+let pr := (compact_products_simple em Reals complete O cc us I j) ;
+let csl := (curve_slopes_relation em E complete O cc us I j i im o oo) ;
+let G1 := (derivativeGraph E Real L I i im cl pr V v CS csl) ;
+let Slopes := (fn (f f' : RealFun) => IsTestSlope em Reals complete O cc us I j F h av f f') ;
+abbrevTerm halfLineOperator : Relation E := (derivativeGraph E Real L I i im cl pr V v Slopes
+  (test_slopes_relation em E complete O cc us I j i im o oo F h av)) ;
+let G0 := (halfLineOperator em E complete O cc us I j i im o oo V v F h av dd dc) ;
+let u1 := (i *_C complex 1_R) ;
+let u2 := (i *_C complex (-_R 1_R)) ;
+Schema curve_no_defect (up : IsOpenAbove Reals O) : HasNoDefect E G1 u2 :=
+  (no_defect_from_small_units
+    (weight_total_of_pair em complete cc us j im (growth_weight_pair em complete cc us j dc))
+    (fn (q : Real) (q0 : pos E q) => growth_small_units em complete cc us j dc up oo h av q0)) ;
+let HasTwoParts := (Forall (z : Complex) -> (Exists (a b : Real) * z =_C complex a +_C complex b *_C i)) ;
+Schema curve_defect (hs : HilbertSpace E) (sp : HasTwoParts) (st : StartsAtZero Reals O) :
+  (Exists (w : Vec) * Both ((AdjointGraph E G1) w (conj u1 \Scaling w)) (w ≠ 0)) :=
+  proof
+    let dp := (decay_weight_pair em complete cc us j dc)
+    obtain (k : RealFun) where q by weighted_unit_exists em complete cc us j dp oo h av
+    show (Exists (w : Vec) * Both ((AdjointGraph E G1) w (conj u1 \Scaling w)) (w ≠ 0)) by defect_from_bounded_total E Real L I i im cl pr V v CS csl 1_R
+      (fn (f : RealFun) => I (fn (t : Real) => e t *_R f t))
+      (weight_total_of_pair em complete cc us j im dp) em hs sp (1_R +_R 1_R) (fst (ftwo_pos Reals))
+      (fn (g : RealFun) (l : L g) => decay_total_bounded em complete cc us j dc st l) k (fst q) (snd q)
+  qed ;
+
+# ---- the smooth functions ----
+Schema half_line_smaller (x z : Vec) (g : G0 x z) : G1 x z := (test_graph_smaller g) ;
+Schema half_line_adjoint (op : IsOpenBelow Reals O) (w w1 : Vec) (a : (AdjointGraph E G0) w w1) : (AdjointGraph E G1) w w1 :=
+  (close_slopes_adjoint (test_slopes_close oo op) a) ;
+# See the head of the file.
+Schema half_line_symmetric : SymmetricGraph E G0 := slope_graph_symmetric ;
+Schema half_line_no_defect (op : IsOpenBelow Reals O) (up : IsOpenAbove Reals O) (w : Vec) (a : (AdjointGraph E G0) w (i \Scaling w)) : w = 0 :=
+  ((curve_no_defect em complete cc us j oo v h av dc up) w (defect_with_minus im (half_line_adjoint op a))) ;
+Schema half_line_defect (hs : HilbertSpace E) (sp : HasTwoParts) (st : StartsAtZero Reals O) :
+  (Exists (w : Vec) * Both ((AdjointGraph E G0) w (conj i \Scaling w)) (w ≠ 0)) :=
+  (exists_elim (w. q. exists_intro w (both (adjoint_reverses (fn (x z : Vec) (g : G0 x z) => half_line_smaller g)
+    (defect_with_one im (fst q))) (snd q))) (curve_defect em complete cc us j oo v h av dc hs sp st)) ;
+# See the head of the file.
+Schema half_line_no_extension (hs : HilbertSpace E) (sp : HasTwoParts) (op : IsOpenBelow Reals O) (up : IsOpenAbove Reals O) (st : StartsAtZero Reals O)
+  (S : Relation E) (x : IsSelfAdjointExtension E G0 S) : False :=
+  (exists_elim (w. q. no_extension_from_one_side em hs (imaginary_square_not_zero im) (imaginary_square_not_zero (conjugate_is_imaginary im))
+    (fn (w : Vec) (a : (AdjointGraph E G0) w (i \Scaling w)) => half_line_no_defect op up a) (fst q) (snd q) x)
+      (half_line_defect em complete cc us j oo v h av dc hs sp st)) ;
+let JE := (fn (f : RealFun) => I (fn (t : Real) => e t *_R f t)) ;
+Schema decay_total_law : IsWeightTotal E Real L I CS 1_R JE := (weight_total_of_pair em complete cc us j im (decay_weight_pair em complete cc us j dc)) ;
+Section (w w' : (el (vectors E))) (a : (AdjointGraph E G1) w (conj u1 \Scaling w)) (b : (AdjointGraph E G1) w' (conj u1 \Scaling w')) (w0 : w ≠ 0) ;
+let jl := (decay_total_law em E complete O cc us I j i im o oo V v F h av dd dc) ;
+Schema multiple_by_unit (k : RealFun) (hk : L k) (u : JE k =_R 1_R) : (Exists (c : Complex) * w' = c \Scaling w) :=
+  (multiple_from_proportional (defects_proportional jl hk u a b) (fn (z : inner w (V k) =_C 0_C) => w0 (defect_not_perpendicular jl hk u a z))) ;
+Schema curve_defects_multiples : (Exists (c : Complex) * w' = c \Scaling w) :=
+  (exists_elim (k. q. multiple_by_unit em E complete O cc us I j i im o oo V v F h av dd dc w w' a b w0 k (fst q) (snd q))
+    (weighted_unit_exists em complete cc us j (decay_weight_pair em complete cc us j dc) oo h av)) ;
+End ;
+Schema half_line_defects_multiples (op : IsOpenBelow Reals O) (w w' : Vec) (a : (AdjointGraph E G0) w (conj i \Scaling w))
+  (b : (AdjointGraph E G0) w' (conj i \Scaling w')) (w0 : w ≠ 0) : (Exists (c : Complex) * w' = c \Scaling w) :=
+  (curve_defects_multiples h av dc (defect_back_to_one im (half_line_adjoint op a))
+    (defect_back_to_one im (half_line_adjoint op b)) w0) ;
+End ;
+End ;

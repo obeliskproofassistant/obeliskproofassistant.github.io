@@ -1,0 +1,72 @@
+# texts/integration/means_everywhere.obt
+# If functions h(j) between 0 and C have integrals that come below each e > 0, then at almost every point x some h(j) has all its means over cubes below e, for each e > 0.
+# This gives the ergodic theorem of Birkhoff from the mean ergodic theorem (#19): h(j) = |f(j) - c| for the means f(j) of f over cubes of side j.
+#
+# - dominator_exists: h with a small integral has one function N above all its means, with 0 <= N and an integral of at most e;
+# - small_means_everywhere: the statement above.
+# [WHY] The dominators N(i) are chosen with integrals of at most 2^(-i-1). So the series of the N(i)(x) converges for almost every x (levi_null), and its terms tend to 0.
+use "largest_means.obt" ;
+use "supremum_integral.obt" ;
+use "null_sets.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+    (unit : (IntegralIs K X L I (fn (x : X) => (rone (ring K))) (rone (ring K)))) (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (pr : SimpleProducts K X L) ;
+open normed_signs K ;
+let Has := (fn (f : NumFun K X) (t : Scalar) => IntegralIs K X L I f t) ;
+Schema term_tends (p : (Pi (n : Nat) -> Scalar)) (p0 : (Forall (n : Nat) -> 0 <= p n)) (b : SumsBounded K p) (e : Scalar) (e0 : 0 < e) : (Exists (n : Nat) * p n <= e) :=
+  (exists_elim (N. o. (exists_intro N (fle_eq (calc 0 + p N = p N by algebra) refl ((o zero) (succ zero))))) (small_tail em complete p0 b e0)) ;
+Schema sup_function (M : (Pi (n : Nat) -> NumFun K X)) (g : (Forall (n : Nat) (x : X) -> (M n) x <= (M (succ n)) x)) (C : Scalar) (b : (Forall (n : Nat) (x : X) -> (M n) x <= C)) :
+    (Exists (N : NumFun K X) * (Forall (x : X) -> TendsTo K (fn (n : Nat) => (M n) x) (N x))) :=
+  ((uc (fn (x : X) (y : Scalar) => TendsTo K (fn (n : Nat) => (M n) x) y)) (fn (x : X) => (exists_elim (y. o. (exists_intro y (both (fst o) (fn (z : Scalar) (k : TendsTo K (fn (n : Nat) => (M n) x) z) => (tends_unique k (fst o))))))
+    (growing_limit em K complete (fn (n : Nat) => (M n) x) (fn (n : Nat) => (g n) x) C (fn (n : Nat) => (b n) x))))) ;
+Schema below_growing_limit (v : (Pi (n : Nat) -> Scalar)) (g : (Forall (n : Nat) -> v n <= v (succ n))) (s : Scalar) (t : TendsTo K v s) (n : Nat) : v n <= s :=
+  (tends_le (tends_constant (v n)) (tends_shift n t) (fn (j : Nat) => growing_steps K v g n j)) ;
+Section (T : (Pi (j : Nat) (x : X) -> X)) (d : Nat) (e : (rel (ring K))) (h N : NumFun K X) ;
+# N >= 0 is above all means of h over cubes for the maps T(0), ..., T(d - 1), and has an integral of at most e.
+# Example: h = 1/2 and N = 1/2 with e = 1/2. Counterexample: h = 1/2, N = 0.
+abbrevFm IsDominator := (Both (Exists (t : Scalar) * Both (Has N t) (t <= e)) (Both (Forall (x : X) -> 0 <= N x)
+  (Forall (k : Nat) (x : X) -> (cubeSum K X T d (succ k) h) x <= cubeSize K d (succ k) * N x))) ;
+End ;
+Section (T : (Pi (j : Nat) (x : X) -> X)) (keeps : (Forall (j : Nat) -> KeepsIntegral em K complete X L I w (T j))) (C : (rel (ring K))) (C0 : (fle K (rzero (ring K)) C)) (d : Nat) ;
+Schema cube_count_nonneg (k : Nat) : 0 <= cubeSize K d k :=
+  (cube_size_nonneg em complete w unit cc un uc pr T d (fn (x : X) => 0) (fst (fzero_lt_one K)) (fzero_lt_one K) (fn (n : Nat) (x : X) => 0) k d) ;
+Schema total_below_here (e : Scalar) (M : (Pi (n : Nat) -> NumFun K X)) (s : HaveSmallTotals em K complete X L I w unit cc un uc pr e M) (J : (Pi (n : Nat) -> Scalar)) (j : (Forall (n : Nat) -> Has (M n) (J n))) (n : Nat) : J n <= e :=
+  (exists_elim (t. o. (fle_trans (integral_is_monotone em complete w (j n) (fst o) (fn (x : X) => fle_refl ((M n) x))) (snd o))) (s n)) ;
+Schema dominator_from_means (e : Scalar) (h : NumFun K X) (M : (Pi (n : Nat) -> NumFun K X)) (s : HaveSmallTotals em K complete X L I w unit cc un uc pr e M) (a : AreAboveMeans em K complete X L I w unit cc un uc pr T d h C M) : (Exists (N : NumFun K X) * IsDominator em K complete X L I w unit cc un uc pr T d e h N) :=
+  (exists_elim (N. l. (exists_elim (J. j. (exists_elim (G. o. (exists_intro N (both (exists_intro G (both (snd o) (tends_le (fst o) (tends_constant e) (fn (n : Nat) => (total_below_here keeps C0 d s j)))))
+          (both (fn (x : X) => (fle_trans (fst (((fst a) zero) x)) (below_growing_limit em K complete X L I w unit cc un uc pr (fn (n : Nat) => (M n) x) (fn (n : Nat) => ((fst (snd a)) n) x) (N x) (l x) zero)))
+            (fn (k : Nat) (x : X) => (fle_trans ((((snd (snd a)) zero) k) x) (fmul_le (cube_count_nonneg unit cc un uc pr keeps C0) (below_growing_limit em K complete X L I w unit cc un uc pr (fn (n : Nat) => (M n) x) (fn (n : Nat) => ((fst (snd a)) n) x) (N x) (l x) (nadd zero (succ k))))))))))
+        (monotone_convergence em K complete X L I w cc M J j e (fn (n : Nat) => (total_below_here keeps C0 d s j)) (fn (x : X) => False) (null_empty w) (fn (x : X) (t : Not False) (n : Nat) => ((fst (snd a)) n) x) N (fn (x : X) (t : Not False) => l x))))
+      (integrals_exist em K complete X L I w un M (fn (n : Nat) => (exists_elim (t. o. (exists_intro t (fst o))) (s n))))))
+    (sup_function em complete w unit cc un uc pr (fst (snd a)) (fn (n : Nat) (x : X) => snd (((fst a) n) x)))) ;
+Schema dominator_exists (e : Scalar) (e0 : 0 < e) (h : (Pi (j : Nat) -> NumFun K X)) (h0 : (Forall (j : Nat) (x : X) -> 0 <= (h j) x)) (hC : (Forall (j : Nat) (x : X) -> (h j) x <= C)) (H : (Pi (j : Nat) -> Scalar)) (jh : (Forall (j : Nat) -> Has (h j) (H j)))
+    (small : (Forall (a : Scalar) (a0 : 0 < a) -> (Exists (j : Nat) * H j <= a))) : (Exists (j : Nat) * (Exists (N : NumFun K X) * IsDominator em K complete X L I w unit cc un uc pr T d e (h j) N)) :=
+  (exists_elim (a. o. (exists_elim (j. l. (exists_intro j (exists_elim (M. p. (dominator_from_means keeps C0 (fst p) (snd p)))
+      (((((((snd o) (h j)) (h0 j)) (hC j)) (H j)) (jh j)) l)))) ((small a) (fst o)))) (((large_means unit cc un uc pr keeps C0 d) e) e0)) ;
+Section (h : (Pi (j : Nat) -> NumFun K X)) ;
+# At the point x: for each e > 0 some h(j) has all its means over cubes below e.
+# Example: h(j) = 1/(j + 1), at each x. Counterexample: h(j) = 1.
+abbrevFm HasSmallMeans (x : X) := (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (j : Nat) * (Forall (k : Nat) -> (cubeSum K X T d (succ k) (h j)) x <= cubeSize K d (succ k) * e))) ;
+Section (u : (Pi (i n : Nat) -> NumFun K X)) (g : (Forall (i : Nat) -> (Exists (j : Nat) * IsDominator em K complete X L I w unit cc un uc pr T d (halves K 1 (succ i)) (h j) (u i zero)))) ;
+let F := (fn (i : Nat) => u i zero) ;
+Schema dominators_nonneg (i : Nat) (x : X) : 0 <= (F i) x := (exists_elim (j. o. ((fst (snd o)) x)) (g i)) ;
+Schema dominators_integrable (i : Nat) : IsIntegrable K X L I (F i) := (exists_elim (j. o. (exists_elim (t. q. (exists_intro t (fst q))) (fst o))) (g i)) ;
+Schema dominators_total (J : (Pi (n : Nat) -> Scalar)) (j : (Forall (n : Nat) -> Has (F n) (J n))) : SumsBounded K J :=
+  (bounded_below K J (fn (i : Nat) => halves K 1 (succ i)) (fn (i : Nat) => (exists_elim (m. o. (exists_elim (t. q. (fle_trans (integral_is_monotone em complete w (j i) (fst q) (fn (x : X) => fle_refl ((F i) x))) (snd q))) (fst o))) (g i)))
+    (exists_intro 1 (halves_sum fzero_lt_one))) ;
+Schema small_where_bounded (x : X) (b : SumsBounded K (fn (i : Nat) => |(F i) x|)) : HasSmallMeans em K complete X L I w unit cc un uc pr T keeps C C0 d h x :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (i. l. (exists_elim (j. o. (exists_intro j (fn (k : Nat) => (fle_trans (((snd (snd o)) k) x) (fmul_le (cube_count_nonneg unit cc un uc pr keeps C0) (fle_trans fle_abs l)))))) (g i)))
+    (term_tends em complete w unit cc un uc pr (fn (i : Nat) => fabs_nonneg) b e0))) ;
+Schema small_by_dominators : IsNull K X L I (fn (x : X) => Not (HasSmallMeans em K complete X L I w unit cc un uc pr T keeps C C0 d h x)) :=
+  (exists_elim (J. j. (null_subset
+      (levi_null em complete w cc j (fn (i : Nat) => (integral_is_same em complete w (j i) (fn (x : X) => (eq_sym (fabs_of_nonneg (dominators_nonneg keeps C0 g)))))) (dominators_total em K complete X L I w unit cc un uc pr T keeps C C0 d h u g J j)) (fn (x : X) (n : Not (HasSmallMeans em K complete X L I w unit cc un uc pr T keeps C C0 d h x)) (b : SumsBounded K (fn (i : Nat) => |(F i) x|)) => (n (small_where_bounded g b)))))
+    (integrals_exist em complete w un (fn (i : Nat) => (dominators_integrable keeps C0 g i)))) ;
+End ;
+Schema small_means_everywhere (h0 : (Forall (j : Nat) (x : X) -> 0 <= (h j) x)) (hC : (Forall (j : Nat) (x : X) -> (h j) x <= C)) (H : (Pi (j : Nat) -> Scalar)) (jh : (Forall (j : Nat) -> Has (h j) (H j)))
+    (small : (Forall (a : Scalar) (a0 : 0 < a) -> (Exists (j : Nat) * H j <= a))) : IsNull K X L I (fn (x : X) => Not (HasSmallMeans em K complete X L I w unit cc un uc pr T keeps C C0 d h x)) :=
+  (exists_elim (u. g. (small_by_dominators g))
+    ((cc (fn (i : Nat) (p : (Pi (n : Nat) -> NumFun K X)) => (Exists (j : Nat) * IsDominator em K complete X L I w unit cc un uc pr T d (halves K 1 (succ i)) (h j) (p zero))))
+      (fn (i : Nat) => (exists_elim (j. o. (exists_elim (N. q. (exists_intro (fn (n : Nat) => N) (exists_intro j q))) o)) (dominator_exists unit cc un uc pr keeps C0 d (halves_pos (fzero_lt_one K) (succ i)) h0 hC jh small))))) ;
+End ;
+End ;
+End ;

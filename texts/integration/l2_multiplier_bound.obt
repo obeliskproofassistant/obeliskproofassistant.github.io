@@ -1,0 +1,75 @@
+# texts/integration/l2_multiplier_bound.obt
+# The multiplication A : f -> V f on L^2 by a real function V with V >= -M, which need not be bounded above, fulfils <f, A f> >= -M |f|^2.
+# For Example 2.28 of E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020).
+#
+#   MultiplierGraph V     the graph of A (l2_unbounded_multiplier.obt)
+#   BoundedBelowGraph     A is symmetric with <x, A x> >= -M |x|^2 (bounded_below_semigroup.obt)
+# Letters and premises: as in l2_unbounded_multiplier.obt.
+use "l2_unbounded_multiplier.obt";
+use "../functional_analysis/bounded_below_semigroup.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema bound_moved_over (M s r : Scalar) (h : (-M) * s <= r) : 0 <= r + M * s := (calc 0 = (-M) * s + M * s by algebra <= r + M * s by fle_add h) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X))))
+  (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z)))))
+  (pr : (SimpleProducts (cf_reals Z) X L)) (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup)
+  (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z))))
+  (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop))
+  (s : (IsL2Space Z X L I rpart ipart G m B Q R)) (V : (NumFun (cf_reals Z) X)) (q : (SpaceLaws Z G m B Q))
+  (M : (rel (ring (cf_reals Z)))) (above : (Forall (x : X) -> (fle (cf_reals Z) (rneg (ring (cf_reals Z)) M) (V x)))) ;
+open l2_signs Z X L I rpart ipart ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+let Integral f J := (IntegralIs K X L I f J) ;
+let Mul := (mulReal Z X V) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let Graph := (MultiplierGraph em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V) ;
+Section (f : (ComplexFun Z X)) (a : (InL2 f)) (a' : (InL2 (Mul f))) (x z : (el G)) (i : ((R f) x)) (i' : ((R (Mul f)) z)) ;
+let c := ((B z) x) ;
+Schema product_as_integral : (((Inner (Mul f)) f) c) := ((fst (snd s)) (Mul f) f a' a z x i' i) ;
+Schema weighted_square_integral : (Integral (fn (t : X) => ((V t) * (sqabs (f t)))) (rpart c)) :=
+  (integral_is_same em complete w
+    (fst (product_as_integral em complete w p cc un uc pr l s q above a a' i i')) (fn (t : X) => (real_form_real_part p))) ;
+Schema product_is_real : (Id Number c (complex (rpart c))) :=
+  proof
+    have im : (Integral (fn (t : X) => (ipart ((conj ((Mul f) t)) *_Z (f t)))) (ipart (complex (rpart c)))) by
+      (transport (r. (Integral (fn (t : X) => (ipart ((conj ((Mul f) t)) *_Z (f t)))) r))
+         (eq_sym (real_imag_part p (rpart c)))
+        (integral_is_same em complete w (integral_of_zero_function em complete w)
+          (fn (t : X) => (eq_sym (real_form_imag_part p)))))
+    have re : (Integral (fn (t : X) => (rpart ((conj ((Mul f) t)) *_Z (f t)))) (rpart (complex (rpart c)))) by
+      (transport (r. (Integral (fn (t : X) => (rpart ((conj ((Mul f) t)) *_Z (f t)))) r))
+         (eq_sym (real_real_part p (rpart c)))
+        (fst (product_as_integral em complete w p cc un uc pr l s q above a a' i i')))
+    show (Id Number c (complex (rpart c))) by (l2_inner l s a' i' a i (both re im))
+  qed ;
+Schema weighted_square_above : (-M) * (Q x) <= rpart c :=
+  proof
+    have u : (((Inner f) f) (complex (Q x))) by (transport (r. (((Inner f) f) r)) (eq_sym (square_real Space x)) ((fst (snd s)) f f a a x x i i))
+    show (-M) * (Q x) <= rpart c by (integral_is_monotone em complete w
+        (integral_is_multiple em complete w (-M) (l2_square_integral em complete w p u))
+          (weighted_square_integral em complete w p cc un uc pr l s q above a a' i i')
+        (fn (t : X) => (fmul_le_right (square_nonneg_parts p) (above t))))
+  qed ;
+Schema product_swapped : (Id Number c ((B x) z)) :=
+  (multiplied_products em complete w p cc un uc pr l s a a a' a' i i' i i') ;
+Schema multiplier_value_above : (Exists (r : Real) * (Both (0 <= r + M * (Q x)) (Id Number (complex r) ((B x) z)))) :=
+  (exists_intro (rpart c) (both (bound_moved_over (weighted_square_above em complete w p cc un uc pr l s q above a a' i i'))
+    (eq_trans (eq_sym (product_is_real em complete w p cc un uc pr l s q above a a' i i'))
+      (product_swapped em complete w p cc un uc pr l s q above a a' i i')))) ;
+End ;
+# See the head of the file.
+Schema multiplier_graph_bounded_below : (BoundedBelowGraph Space Graph M) :=
+  (both multiplier_graph_symmetric
+    (fn (x z : (el G)) (g : ((Graph x) z)) => (exists_elim (f. h. (multiplier_value_above em complete w p cc un uc pr l s q above (fst (fst h)) (snd (fst h))
+      (fst (snd h)) (snd (snd h)))) g))) ;
+End ;

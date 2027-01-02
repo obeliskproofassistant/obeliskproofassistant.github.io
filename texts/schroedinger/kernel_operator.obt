@@ -14,10 +14,10 @@ use "../functional_analysis/hilbert_is_banach.obt";
 
 Section (K : OrderedField) ;
 open normed_signs K ;
-Schema step_positive (t : Scalar) (t0 : 0 < t) (n : Nat) : 0 < stepOf K t n := (fmul_pos K t (inv (fnat K (succ n))) t0 (finv_pos K (fnat K (succ n)) (steps_positive K n))) ;
-Schema step_below (t : Scalar) (t0 : 0 < t) (n : Nat) : stepOf K t n <= t :=
+Schema step_of_time_positive (t : Scalar) (t0 : 0 < t) (n : Nat) : 0 < stepOf K t n := (fmul_pos K t (inv (fnat K (succ n))) t0 (finv_pos K (fnat K (succ n)) (steps_positive K n))) ;
+Schema time_step_below (t : Scalar) (t0 : 0 < t) (n : Nat) : stepOf K t n <= t :=
   (fle_eq K (1 * stepOf K t n) (stepOf K t n) (fnat K (succ n) * stepOf K t n) t (rone_left (ring K) (stepOf K t n)) (all_steps K t n)
-    (fmul_le_right K 1 (fnat K (succ n)) (stepOf K t n) (fst (step_positive K t t0 n)) (one_below_next K n))) ;
+    (fmul_le_right K 1 (fnat K (succ n)) (stepOf K t n) (fst (step_of_time_positive K t t0 n)) (one_below_next K n))) ;
 Schema later_below (t s : Scalar) (s0 : 0 <= s) : t - s <= t := (fle_of_sub K (t - s) t (transport Scalar (z. 0 <= z) s (t - (t - s)) (calc s = t - (t - s) by algebra) s0)) ;
 Schema row_rate (C : Scalar) (E : NormedSpace K) (t : Scalar) (u : (Pi (s : Scalar) -> Vec E)) (v : Vec E) (C0 : 0 <= C) (r : (Forall (s : Scalar) (s0 : 0 < s) (l : s <= t) -> |u s -_E v|_E <= s * C)) (e : Scalar) (e0 : 0 < e)
     : (Exists (c : Scalar) * Both (0 < c) (Forall (s : Scalar) (s0 : 0 < s) (l : s <= t) (j : s <= c) -> IsNear K E e (u s) v)) :=
@@ -30,7 +30,7 @@ Schema row_rate_nonneg (E : NormedSpace K) (M : Scalar) (M0 : 0 <= M) (d : (Pi (
 Schema step_values_tend (em : ExcludedMiddle) (complete : SupremumLaw K) (E : NormedSpace K) (t : Scalar) (t0 : 0 < t) (u : (Pi (s : Scalar) -> Vec E)) (v : Vec E)
     (h : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (c : Scalar) * Both (0 < c) (Forall (s : Scalar) (s0 : 0 < s) (l : s <= t) (j : s <= c) -> IsNear K E e (u s) v)))) : HasLimit K E (fn (n : Nat) => u (stepOf K t n)) v :=
   (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (c. b. (exists_elim (N. a. (exists_intro (N. (Forall (k : Nat) -> IsNear K E e (u (stepOf K t (nadd N k))) v)) N
-      (fn (k : Nat) => ((snd b) (stepOf K t (nadd N k)) (step_positive K t t0 (nadd N k)) (step_below K t t0 (nadd N k)) (a k t (fle_refl K t))))))
+      (fn (k : Nat) => ((snd b) (stepOf K t (nadd N k)) (step_of_time_positive K t t0 (nadd N k)) (time_step_below K t t0 (nadd N k)) (a k t (fle_refl K t))))))
     (steps_get_small em K complete t c (fst b)))) (h e e0))) ;
 End ;
 
@@ -64,10 +64,10 @@ End ;
 Section (E : InnerProductSpace) (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E)))))) (join : (Pi (s t : (rel (ring (cf_reals (field_of E))))) -> (rel (cf_ring (field_of E))))) (p : (HasRealParts (field_of E) rpart ipart join)) ;
 open inner_signs E ;
 Section (z : (Pi (n : Nat) -> Complex)) (a : Sequence E) (b c : Vec) (e : (Forall (n : Nat) -> (Id Complex (z n) (inner (a n) b)))) (h : Converges E a c) ;
-Schema products_converge : ScalarsConverge E (fn (n : Nat) => inner (a n) b) (inner c b) := (limit_of_products E a (fn (n : Nat) => b) c b h (same_vector_converges E b)) ;
+Schema steps_products_converge : ScalarsConverge E (fn (n : Nat) => inner (a n) b) (inner c b) := (limit_of_products E a (fn (n : Nat) => b) c b h (same_vector_converges E b)) ;
 Schema value_gap (o : Real) (o0 : pos E o) : (Exists (N : Nat) * (Forall (k : Nat) -> sqabs (csub E (z (nadd N k)) (inner c b)) <=_R o)) :=
   (exists_elim (N. j. (exists_intro (N. (Forall (k : Nat) -> sqabs (csub E (z (nadd N k)) (inner c b)) <=_R o)) N (fn (k : Nat) => (transport Complex (y. sqabs (csub E y (inner c b)) <=_R o) (inner (a (nadd N k)) b) (z (nadd N k)) (eq_sym Complex (z (nadd N k)) (inner (a (nadd N k)) b) (e (nadd N k))) (j k)))))
-    ((products_converge E rpart ipart join p z a b c e h) o o0)) ;
+    ((steps_products_converge E rpart ipart join p z a b c e h) o o0)) ;
 Schema value_real_parts : TendsTo Reals (fn (n : Nat) => rpart (z n)) (rpart (inner c b)) :=
   (fn (o : Real) (o0 : pos E o) => (exists_elim (N. j. (exists_intro (N. (Forall (k : Nat) -> (fabs Reals (rpart (z (nadd N k)) -_R rpart (inner c b))) <=_R o)) N (fn (k : Nat) => (close_part (field_of E) rpart ipart join p (z (nadd N k)) (inner c b) o (fst o0) (j k)))))
     (value_gap E rpart ipart join p z a b c e h (o *_R o) (fmul_pos Reals o o o0 o0)))) ;
@@ -127,8 +127,8 @@ Schema row_steps (x : X) : (Converges Space (fn (j : Nat) => ((S (t - (step j)))
 Section (v : (el G)) (cn : (CountableChoice Nat)) ;
 let F := (fn (x : X) => (B (k x) v)) ;
 let f := (fn (j : Nat) (x : X) => (B (rho (step j)) (V x ((S (t - (step j))) v)))) ;
-let positive j := (step_positive K t t0 j) ;
-let below j := (step_below K t t0 j) ;
+let positive j := (step_of_time_positive K t t0 j) ;
+let below j := (time_step_below K t t0 j) ;
 Schema vector_steps : (Converges Space (fn (j : Nat) => ((P (step j)) ((S (t - (step j))) v))) ((S t) v)) :=
   (product_steps_tend em Space n nq complete P S hP M d i lS sS bS cS t t0 v) ;
 let g := (fn (j : Nat) => ((P (step j)) ((S (t - (step j))) v))) ;

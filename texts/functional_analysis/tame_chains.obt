@@ -1,0 +1,184 @@
+# texts/functional_analysis/tame_chains.obt
+# Functions of several variables with all partial derivatives that are 0 outside of a ball, and their products with functions of one more variable.
+# They are in the Schwartz space, and by tame_near_bumps.obt each bump is a uniform limit of them.
+#
+# How to read the names (the partial derivatives of a function g (nil Nat) are numbered by words a of directions, as in partial_function_space.obt):
+#   IsTameChain g r         g is a chain of partial derivatives, g a t = 0 for |t| >= r, and for each n the g a with words of at most n letters are bounded
+#   IsTameLine c r          the same for a chain c 0, c 1, c 2, ... of derivatives of a function of one variable
+#   outerWord a             the letters i + 1 of the word a, each as the letter i; innerCount a is the number of the letters 0
+#   spaceLineChain g c        the partial derivatives of g(y) c(t) as a function of (y, t)
+# Proved:
+# - tame_zero, sum_of_tame: the function 0 and sums; tame_admitted: such a chain belongs to an element of the Schwartz space;
+# - product_of_tame: spaceLineChain g c is such a chain, if g and c are.
+#
+# [WHY] In K^(n+1) = K^n × K the direction 0 is the last coordinate, and i + 1 is the direction i of K^n. So a word splits into a word and a number.
+use "self_similar_bump.obt" ;
+use "shift_slopes.obt" ;
+
+Section ;
+let Word := (List Nat) ;
+# Example: the word 1 0 3 gives the word 0 2.
+abbrevTerm outerWord (a : (List Nat)) : (List Nat) :=
+  (list_rec (b. (List Nat)) (nil Nat) (i. b. r. nat_rec (x. (List Nat)) r (j. h. cons Nat j r) i) a) ;
+# Example: the word 1 0 3 gives 1.
+abbrevTerm innerCount (a : (List Nat)) : Nat := (list_rec (b. Nat) 0 (i. b. r. nat_rec (x. Nat) (succ r) (j. h. r) i) a) ;
+Schema split_length (a : (List Nat)) : Id Nat (wordLength Nat a) (nadd (wordLength Nat (outerWord a)) (innerCount a)) :=
+  (list_rec (a. Id Nat (wordLength Nat a) (nadd (wordLength Nat (outerWord a)) (innerCount a))) refl
+    (i. a. g. (nat_rec (i. Id Nat (wordLength Nat (cons Nat i a)) (nadd (wordLength Nat (outerWord (cons Nat i a))) (innerCount (cons Nat i a))))
+      (eq_map (z. succ z) g) (j. h. eq_trans (eq_map (z. succ z) g) (eq_sym nadd_succ_left)) i)) a) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (u : (Pi (i : Nat) -> el (vecs E))) ;
+open normed_signs K ;
+let len a := (wordLength Nat a) ;
+# Example: E = K and g the derivatives of a smooth function that is 0 outside of [-1, 1], with r = 1.
+# Counterexample: the derivatives of e^(-t^2), for each r.
+abbrevFm IsTameChain (g : WordValues K (Vec E) Nat) (r : Scalar) := (Both (IsPartialChain K (Vec E) Nat (axisMove K E Nat u) g)
+  (Both (Forall (a : (List Nat)) (t : Vec E) (l : r <= |t|_E) -> (g a) t = 0)
+  (Forall (n : Nat) -> (Exists (C : Scalar) * Both (0 <= C) (Forall (a : (List Nat)) (j : Nat) (l : Id Nat n (nadd (len a) j)) (t : Vec E) -> |(g a) t| <= C))))) ;
+End ;
+Section (K : OrderedField) ;
+open normed_signs K ;
+# Example: the derivatives of a smooth function that is 0 outside of [-1, 1], with r = 1.
+# Counterexample: the derivatives of e^(-t^2), for each r.
+abbrevFm IsTameLine (c : Derivatives K) (r : Scalar) := (Both (IsDerivativeChain K c)
+  (Both (Forall (k : Nat) (t : Scalar) (l : r <= |t|) -> (c k) t = 0)
+  (Forall (n : Nat) -> (Exists (C : Scalar) * Both (0 <= C) (Forall (k j : Nat) (l : Id Nat n (nadd k j)) (t : Scalar) -> |(c k) t| <= C))))) ;
+Schema tame_size_sum (x y C D : Scalar) (h : |x| <= C) (k : |y| <= D) : |x + y| <= C + D := (fle_trans fabs_triangle (fle_add_both h k)) ;
+Schema tame_size_product (x y C D : Scalar) (h : |x| <= C) (k : |y| <= D) : |x * y| <= C * D :=
+  (fle_trans (fle_of_eq fabs_mul) (fmul_le_both fabs_nonneg h fabs_nonneg k)) ;
+Schema tame_size_zero (x : Scalar) (e : x = 0) : |x| <= 0 := (fle_of_eq (eq_trans (eq_map (z. |z|) e) fabs_zero)) ;
+Schema either_part_far (x y r r' : Scalar) (l : r + r' <= x + y) : Or (r <= x) (r' <= y) :=
+  (or_elim (o. or_left o) (o. or_right (order_from_gap (calc r + r' <= x + y by l <= r + y by fle_add_both o fle_refl) (calc r + y - (r + r') = y - r' by algebra))) (fle_total r x)) ;
+Schema one_step_added (t s : Scalar) : s + t = t + s * 1 := (calc s + t = t + s * 1 by algebra) ;
+Schema no_step_added (t s : Scalar) : t = t + s * 0 := (calc t = t + s * 0 by algebra) ;
+Schema vanishing_product (x w m n r r' : Scalar) (h : (Forall (l : r <= m) -> x = 0)) (h' : (Forall (l : r' <= n) -> w = 0)) (l : r + r' <= m + n) : x * w = 0 :=
+  (or_elim (o. (calc x * w = 0 * w by h o = 0 by algebra)) (o. (calc x * w = x * 0 by h' o = 0 by algebra)) (either_part_far l)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (u : (Pi (i : Nat) -> el (vecs E))) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let len a := (wordLength Nat a) ;
+let Tame g r := (IsTameChain K E u g r) ;
+let move := (axisMove K E Nat u) ;
+Schema tame_zero (r : Scalar) : Tame (fn (a : (List Nat)) (t : Vec E) => 0) r :=
+  (both (fn (a : (List Nat)) (i : Nat) (t : Vec E) (p q : Scalar) => exact_slope
+      (fn (p q r : Scalar) => (calc 0 - 0 = (q - p) * 0 by algebra)))
+    (both (fn (a : (List Nat)) (t : Vec E) (l : r <= |t|_E) => refl)
+      (fn (n : Nat) => exists_intro 0 (both fle_refl (fn (a : (List Nat)) (j : Nat) (l : Id Nat n (nadd (len a) j)) (t : Vec E) => fle_of_eq fabs_zero))))) ;
+Schema sum_of_tame (g g' : WordValues K (Vec E) Nat) (r : Scalar) (h : Tame g r) (h' : Tame g' r) :
+  Tame (fn (a : (List Nat)) (t : Vec E) => (g a) t + (g' a) t) r :=
+  (both (fn (a : (List Nat)) (i : Nat) (t : Vec E) (p q : Scalar) =>
+      primitive_sum ((fst h) a i t p q) ((fst h') a i t p q))
+    (both (fn (a : (List Nat)) (t : Vec E) (l : r <= |t|_E) =>
+        (calc (g a) t + (g' a) t = 0 + (g' a) t by (fst (snd h)) a t l
+          = 0 + 0 by (fst (snd h')) a t l = 0 by algebra))
+      (fn (n : Nat) => exists_elim (C. i. exists_elim (D. j. exists_intro (C + D) (both (fadd_nonneg (fst i) (fst j))
+        (fn (a : (List Nat)) (k : Nat) (l : Id Nat n (nadd (len a) k)) (t : Vec E) => tame_size_sum ((snd i) a k l t) ((snd j) a k l t))))
+        ((snd (snd h')) n)) ((snd (snd h)) n)))) ;
+Schema weight_in_ball (r : Scalar) (r0 : 0 <= r) (n : Nat) (t : Vec E) (l : |t|_E <= r) : ((spaceWeight K E) n) t <= powered K (1 + r) 1 n :=
+  (nat_rec (n. ((spaceWeight K E) n) t <= powered K (1 + r) 1 n) fle_refl
+    (n. h. fmul_le_both weight_base (fle_add_both fle_refl l) (space_weight_nonneg n t) h) n) ;
+Schema ball_weight_nonneg (r : Scalar) (r0 : 0 <= r) (n : Nat) : 0 <= powered K (1 + r) 1 n :=
+  (nat_rec (n. 0 <= powered K (1 + r) 1 n) (fst (fzero_lt_one K)) (n. h. fmul_nonneg (fadd_nonneg (fst (fzero_lt_one K)) r0) h) n) ;
+Schema tame_admitted (g : WordValues K (Vec E) Nat) (r : Scalar) (r0 : 0 <= r) (h : Tame g r) :
+  IsPartialAdmitted K (Vec E) Nat move (spaceWeight K E) (noVector K E) g :=
+  (both (fst h) (both (fn (k : (List Nat)) (t : Vec E) (o : (noVector K E) t) => false_elim o)
+    (fn (n : Nat) => exists_elim (C. i. exists_intro (powered K (1 + r) 1 n * C) (fn (k : (List Nat)) (j : Nat) (l : Id Nat n (nadd (len k) j)) (t : Vec E) =>
+      or_elim (o. fmul_le_both fabs_nonneg (fle_trans (fle_of_eq space_weight_size) (weight_in_ball em complete u r0 n o)) fabs_nonneg ((snd i) k j l t))
+        (o. (calc |((spaceWeight K E) n) t| * |(g k) t| = |((spaceWeight K E) n) t| * |0| by eq_map (z. |((spaceWeight K E) n) t| * |z|) ((fst (snd h)) k t o) at |((spaceWeight K E) n) t| * |(g k) t|
+          = |((spaceWeight K E) n) t| * 0 by fabs_zero = 0 by algebra
+          <= powered K (1 + r) 1 n * C by fmul_nonneg (ball_weight_nonneg em complete u r0) (fst i))) (fle_total (|t|_E) r))) ((snd (snd h)) n)))) ;
+End ;
+
+# ---- one more variable ----
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+# Example: E = K, f y = y^2 and b t = t: the function y^2 t of (y, t).
+abbrevTerm joinedValue (f : (Pi (y : Vec E) -> Scalar)) (b : (Pi (t : Scalar) -> Scalar)) (z : Vec (normedProduct K E (fieldNormed K))) : Scalar := (f (fst z) * b (snd z)) ;
+# Example: E = K: the word 0 1 1 gives the function g''(y) c'(t) of (y, t).
+abbrevTerm spaceLineChain (g : WordValues K (Vec E) Nat) (c : Derivatives K) : WordValues K (Vec (normedProduct K E (fieldNormed K))) Nat :=
+  (fn (a : (List Nat)) (z : Vec (normedProduct K E (fieldNormed K))) => joinedValue K E (g (outerWord a)) (c (innerCount a)) z) ;
+End ;
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let Longer := (normedProduct K E (fieldNormed K)) ;
+let Reading := (Pi (y : Vec E) -> Scalar) ;
+let Values := (Pi (t : Scalar) -> Scalar) ;
+Schema product_of_values (f : Reading) (b : Values) (y y' : Vec E) (t t' : Scalar) (e : y =_E y') (e' : t = t') : f y * b t = f y' * b t' :=
+  (eq_trans (eq_map (z. f z * b t) e) (eq_map (z. f y' * b z) e')) ;
+Schema moved_by_nothing (y : Vec E) (s : Scalar) : y =_E y +_E s \Scaling_E 0_E :=
+  (eq_trans (calc y =_E y +_E 0_E by algebra) (eq_map (z. y +_E z) (eq_sym (scaled_zero E s)))) ;
+Schema multiple_read_otherwise (c : Scalar) (k' k G' G : Values) (p q : Scalar) (e' : (Forall (s : Scalar) -> c * k' s = G' s)) (e : (Forall (s : Scalar) -> c * k s = G s))
+  (h : IsCurvePrimitive K Line k' k p q) : IsCurvePrimitive K Line G' G p q :=
+  (primitive_same_both e' e (constant_multiple_slope em complete c h)) ;
+Section (u : (Pi (i : Nat) -> el (vecs E))) ;
+let move := (axisMove K Longer Nat (nextFamily K E u)) ;
+let duo y t := (vpair K E Line y t) ;
+let valueAt f b z := (joinedValue K E f b z) ;
+Schema inner_last_form (y : Vec E) (t s : Scalar) : t + s * 1 = snd (move zero s (duo y t)) := refl ;
+Schema inner_first_form (y : Vec E) (t : Scalar) (i : Nat) (s : Scalar) : t + s * 0 = snd (move (succ i) s (duo y t)) := refl ;
+Schema outer_last_form (y : Vec E) (t s : Scalar) : y =_E fst (move zero s (duo y t)) := (moved_by_nothing em complete) ;
+Schema outer_first_form (y : Vec E) (t : Scalar) (i : Nat) (s : Scalar) : y +_E s \Scaling_E (u i) =_E fst (move (succ i) s (duo y t)) := refl ;
+Schema value_at_last (f : Reading) (b : Values) (y : Vec E) (t s : Scalar) : f y * b (s + t) = valueAt f b (move zero s (duo y t)) :=
+  (product_of_values em complete (outer_last_form em complete)
+    (eq_trans one_step_added (inner_last_form em complete u y t s))) ;
+Schema value_at_first (f : Reading) (b : Values) (y : Vec E) (t : Scalar) (i : Nat) (s : Scalar) : b t * f (y +_E s \Scaling_E (u i)) = valueAt f b (move (succ i) s (duo y t)) :=
+  (eq_trans (calc b t * f (y +_E s \Scaling_E (u i)) = f (y +_E s \Scaling_E (u i)) * b t by algebra)
+    (product_of_values em complete (outer_first_form em complete)
+    (eq_trans no_step_added (inner_first_form em complete u y t i s)))) ;
+Schema along_last_coordinate (f : Reading) (b b' : Values) (y : Vec E) (t p q : Scalar) (h : IsCurvePrimitive K Line b' b (p + t) (q + t)) :
+  IsCurvePrimitive K Line (fn (s : Scalar) => valueAt f b' (move zero s (duo y t))) (fn (s : Scalar) => valueAt f b (move zero s (duo y t))) p q :=
+  (multiple_read_otherwise em K complete E (f y) (fn (s : Scalar) => b' (s + t)) (fn (s : Scalar) => b (s + t))
+    (fn (s : Scalar) => valueAt f b' (move zero s (duo y t))) (fn (s : Scalar) => valueAt f b (move zero s (duo y t))) p q
+    (fn (s : Scalar) => value_at_last em complete) (fn (s : Scalar) => value_at_last em complete)
+      (primitive_shifted fle_refl fle_refl h)) ;
+Schema along_first_coordinates (f' f : Reading) (b : Values) (y : Vec E) (i : Nat) (t p q : Scalar)
+  (h : IsCurvePrimitive K Line (fn (s : Scalar) => f' (y +_E s \Scaling_E (u i))) (fn (s : Scalar) => f (y +_E s \Scaling_E (u i))) p q) :
+  IsCurvePrimitive K Line (fn (s : Scalar) => valueAt f' b (move (succ i) s (duo y t))) (fn (s : Scalar) => valueAt f b (move (succ i) s (duo y t))) p q :=
+  (multiple_read_otherwise em K complete E (b t) (fn (s : Scalar) => f' (y +_E s \Scaling_E (u i))) (fn (s : Scalar) => f (y +_E s \Scaling_E (u i)))
+    (fn (s : Scalar) => valueAt f' b (move (succ i) s (duo y t))) (fn (s : Scalar) => valueAt f b (move (succ i) s (duo y t))) p q
+    (fn (s : Scalar) => value_at_first em complete) (fn (s : Scalar) => value_at_first em complete) h) ;
+End ;
+End ;
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (u : (Pi (i : Nat) -> el (vecs E)))
+  (g : WordValues K (el (vecs E)) Nat) (c : Derivatives K) (r r' : rel (ring K)) (h : IsTameChain K E u g r) (h' : IsTameLine K c r') ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let Longer := (normedProduct K E (fieldNormed K)) ;
+let next := (nextFamily K E u) ;
+let move := (axisMove K Longer Nat next) ;
+let len a := (wordLength Nat a) ;
+let duo y t := (vpair K E (fieldNormed K) y t) ;
+let GC := (spaceLineChain K E g c) ;
+Schema product_slope_last (a : (List Nat)) (y : Vec E) (t : Scalar) (p q : Scalar) : IsCurvePrimitive K Line (fn (s : Scalar) => (GC (cons Nat zero a)) (move zero s (duo y t)))
+  (fn (s : Scalar) => (GC a) (move zero s (duo y t))) p q :=
+  (along_last_coordinate em complete ((fst h') (innerCount a) (p + t) (q + t))) ;
+Schema product_slope_first (a : (List Nat)) (i : Nat) (y : Vec E) (t : Scalar) (p q : Scalar) : IsCurvePrimitive K Line (fn (s : Scalar) => (GC (cons Nat (succ i) a)) (move (succ i) s (duo y t)))
+  (fn (s : Scalar) => (GC a) (move (succ i) s (duo y t))) p q :=
+  (along_first_coordinates em complete ((fst h) (outerWord a) i y p q)) ;
+Schema product_slope_any (a : (List Nat)) (i : Nat) (y : Vec E) (t : Scalar) : (Forall (p q : Scalar) -> IsCurvePrimitive K Line (fn (s : Scalar) => (GC (cons Nat i a)) (move i s (duo y t)))
+  (fn (s : Scalar) => (GC a) (move i s (duo y t))) p q) :=
+  (nat_rec (i. (Forall (p q : Scalar) -> IsCurvePrimitive K Line (fn (s : Scalar) => (GC (cons Nat i a)) (move i s (duo y t))) (fn (s : Scalar) => (GC a) (move i s (duo y t))) p q))
+    (fn (p q : Scalar) => product_slope_last em complete h h') (j. k. (fn (p q : Scalar) => product_slope_first em complete h h')) i) ;
+Schema longer_from_parts (z : Vec Longer) : duo (fst z) (snd z) =_Longer z := (sum_pair_eq refl refl) ;
+Schema product_is_chain : IsPartialChain K (Vec Longer) Nat move GC :=
+  (fn (a : (List Nat)) (i : Nat) (z : Vec Longer) (p q : Scalar) =>
+    ((transport (z. (Forall (p q : Scalar) -> IsCurvePrimitive K Line (fn (s : Scalar) => (GC (cons Nat i a)) (move i s z)) (fn (s : Scalar) => (GC a) (move i s z)) p q)) (longer_from_parts em complete h h' z) (product_slope_any em complete h h')) p) q) ;
+Schema product_far (a : (List Nat)) (z : Vec Longer) (l : r + r' <= |z|_Longer) : (GC a) z = 0 :=
+  (vanishing_product ((fst (snd h)) (outerWord a) (fst z)) ((fst (snd h')) (innerCount a) (snd z)) l) ;
+Schema outer_word_fits (n j : Nat) (a : (List Nat)) (l : Id Nat n (nadd (len a) j)) : Id Nat n (nadd (len (outerWord a)) (nadd (innerCount a) j)) :=
+  (eq_trans l (eq_trans (eq_map (z. nadd z j) (split_length a)) nadd_assoc)) ;
+Schema inner_count_fits (n j : Nat) (a : (List Nat)) (l : Id Nat n (nadd (len a) j)) : Id Nat n (nadd (innerCount a) (nadd (len (outerWord a)) j)) :=
+  (eq_trans l (eq_trans (eq_map (z. nadd z j) (eq_trans (split_length a) (nadd_comm (len (outerWord a)) (innerCount a)))) nadd_assoc)) ;
+# See the head of the file.
+Schema product_of_tame : IsTameChain K Longer next GC (r + r') :=
+  (both (product_is_chain em complete h h') (both (fn (a : (List Nat)) (z : Vec Longer) (l : r + r' <= |z|_Longer) => product_far em complete h h' l)
+    (fn (n : Nat) => exists_elim (C. i. exists_elim (D. k. exists_intro (C * D) (both (fmul_nonneg (fst i) (fst k))
+      (fn (a : (List Nat)) (j : Nat) (l : Id Nat n (nadd (len a) j)) (z : Vec Longer) => tame_size_product
+        ((snd i) (outerWord a) (nadd (innerCount a) j) (outer_word_fits em complete h h' l) (fst z))
+        ((snd k) (innerCount a) (nadd (len (outerWord a)) j) (inner_count_fits em complete h h' l) (snd z)))))
+      ((snd (snd h')) n)) ((snd (snd h)) n)))) ;
+End ;

@@ -1,0 +1,154 @@
+# texts/functional_analysis/simon_criterion.obt
+# Simon's criterion for kernels: an operator T on the integrable functions has a bounded kernel that is continuous in each variable if and only if it
+# extends to a bounded linear map from the signed measures to the bounded continuous functions that is continuous for the weak topologies.
+#
+# How to read the names (E is a normed space with a dense sequence, J an integral of bumps on E; an integrable f is the measure with the density f):
+#   IsKernelOf T k          (T f)(x) is the integral of k(x, y) f(y) in y, for all x outside of a null set
+#   IsExtendedBy T S        (S mu)(x) = (T f)(x) outside of a null set, if mu has the density f (density_measures.obt)
+#   IsOperatorBelow T C     |T f| <= C times the integral of |f| outside of a null set
+#   HasFullSupport J        J u > 0 for each bump u >= 0 that is not 0 (full_support.obt)
+# Main statements:
+#   extension_of_kernel, kernel_of_extension   the two directions of the criterion, with the same bound C
+#   operator_below_kernel                      |k| <= C implies |T| <= C
+#   kernel_below_operator                      with full support |T| <= c implies |k(x, y)| <= c for all x and y
+#   kernel_unique, extension_only_one            with full support there is one kernel only, and one extension only
+#
+# [WHY] T f is given as a function, and all statements about it are for x outside of a null set. So T may also be a choice of functions for classes.
+# This is for real functions; for complex ones see complex_simon_criterion.obt. The thesis (issue 19 on GitHub, chapter 1) has a locally compact metric space in place of E: see criterion_on_metric.obt.
+use "kernel_criterion.obt" ;
+use "density_measures.obt" ;
+use "full_support.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K))) (T : (Pi (f : NumFun K (el (vecs E))) -> NumFun K (el (vecs E)))) ;
+open normed_signs K ;
+let Has f R := (IntegralIs K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) J f R) ;
+let Null N := (IsNull K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) J N) ;
+# For each integrable f the value (T f)(x) is the integral of k(x, y) f(y) in y, for all x outside of a null set.
+# Example: (T f)(x) = the integral of f, and k(x, y) = 1.
+# Counterexample: T f = f with J the integral on R, for each bounded k: the integral of k(x, y) f(y) is bounded by a multiple of the integral of |f|.
+abbrevFm IsKernelOf (k : (Pi (x y : Vec E) -> Scalar)) := (Forall (f : NumFun K (Vec E)) (A : Scalar) (a : Has f A) -> (Exists (N : (Pi (x : Vec E) -> prop)) * Both (Null N)
+  (Forall (x : Vec E) (o : Not (N x)) -> Has (fn (y : Vec E) => (k x) y * f y) ((T f) x)))) ;
+# If the measure y has the integrable density f, then (S y)(x) = (T f)(x) for all x outside of a null set.
+# Example: (T f)(x) = the integral of f, and (S mu)(x) = mu(1).
+# Counterexample: the same T with S = 0.
+abbrevFm IsExtendedBy (V : AbelianGroup) (ev : (Pi (x : el V) -> NumFun K (el (vecs E)))) (V' : AbelianGroup) (mu : (Pi (y : el V') (f : NumFun K (el (vecs E))) -> rel (ring K))) (S : (Pi (y : el V') -> el V)) :=
+  (Forall (f : NumFun K (Vec E)) (A : Scalar) (a : Has f A) (y : el V') (d : HasDensity K E J (mu y) f) -> (Exists (N : (Pi (x : Vec E) -> prop)) * Both (Null N)
+    (Forall (x : Vec E) (o : Not (N x)) -> (ev (S y)) x = (T f) x))) ;
+# |(T f)(x)| <= C times the integral of |f| for all x outside of a null set: the norm of T from L^1 to L^infinity is at most C.
+# Example: (T f)(x) = the integral of f, with C = 1.
+# Counterexample: the same with C = 1/2, if J is the integral on R.
+abbrevFm IsOperatorBelow (C : Scalar) := (Forall (f : NumFun K (Vec E)) (A H : Scalar) (a : Has f A) (h : Has (fn (x : Vec E) => |f x|) H) -> (Exists (N : (Pi (x : Vec E) -> prop)) * Both (Null N)
+  (Forall (x : Vec E) (o : Not (N x)) -> |(T f) x| <= C * H))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K))) (cn : CountableChoice Nat) (cv : CountableChoice (el (vecs E)))
+  (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> NumFun K (el (vecs E))))
+  (V' : AbelianGroup) (m' : (Pi (c : rel (ring K)) (y : el V') -> el V')) (mu : (Pi (y : el V') (f : NumFun K (el (vecs E))) -> rel (ring K)))
+  (vl : VectorSpaceLaws K V (c. x. m c x)) (vl' : VectorSpaceLaws K V' (c. x. m' c x)) (sv : IsBoundedFunctionSpace K E V m ev) (sm : IsSignedMeasureSpace K E V' m' mu)
+  (B : (Pi (x : el V) (y : el V') -> rel (ring K))) (h : IsMeasurePairing K E V ev V' mu B)
+  (J : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K))) (w : BumpIntegral K E J) (T : (Pi (f : NumFun K (el (vecs E))) -> NumFun K (el (vecs E)))) ;
+open normed_signs K ;
+open groups_signs ;
+let Bump := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+Section (S : (Pi (y : el V') -> el V)) (k : (Pi (x y : el (vecs E)) -> rel (ring K))) (C : (rel (ring K))) (q : IsBoundedKernel K E E k C) (s : IsKernelMap K E V m ev V' m' mu B S k) ;
+# for a measure y with the density f the number (S y)(x) is the integral of k(x, .) f
+Schema density_row (f : NumFun K (Vec E)) (A : Scalar) (a : IntegralIs K (Vec E) Bump J f A) (y : el V') (d : HasDensity K E J (mu y) f) (x : Vec E) : IntegralIs K (Vec E) Bump J (fn (z : Vec E) => (k x) z * f z) ((ev (S y)) x) :=
+  (exists_elim (R. r. transport (z. IntegralIs K (Vec E) Bump J (fn (z : Vec E) => (k x) z * f z) z)
+      (measure_value_unique em complete cc un uc (second_test em complete cc un uc cn cv q) (density_value em complete cc un uc w a d (second_test em complete cc un uc cn cv q) r) (s y x)) r)
+    (product_integrable em complete cc un uc w a (second_test em complete cc un uc cn cv q x))) ;
+Schema extended_from_kernel (t : IsKernelOf K E J T k) : IsExtendedBy K E J T V ev V' mu S :=
+  (fn (f : NumFun K (Vec E)) (A : Scalar) (a : IntegralIs K (Vec E) Bump J f A) (y : el V') (d : HasDensity K E J (mu y) f) => exists_elim (N. n. exists_intro N (both (fst n) (fn (x : Vec E) (o : Not (N x)) =>
+    integral_determined em complete w (density_row em complete cc un uc cn cv vl vl' sv sm h w T q s a d) ((snd n) x o)))) (t f A a)) ;
+Schema density_element (uf : UniqueChoice (NumFun K (Vec E)) Scalar) (f : NumFun K (Vec E)) (A : Scalar) (a : IntegralIs K (Vec E) Bump J f A) : (Exists (y : el V') * HasDensity K E J (mu y) f) :=
+  (exists_elim (M. n. exists_elim (y. e. exists_intro y (fn (u : NumFun K (Vec E)) (b : IsBump K E u) => transport (z. IntegralIs K (Vec E) Bump J (fn (x : Vec E) => u x * f x) z) (eq_sym (e u b)) ((snd n) u b)))
+    ((snd (snd (fst sm))) M (fst n))) (signed_density_exists em complete cc un uc w uf a)) ;
+Schema kernel_from_extended (uf : UniqueChoice (NumFun K (Vec E)) Scalar) (t : IsExtendedBy K E J T V ev V' mu S) : IsKernelOf K E J T k :=
+  (fn (f : NumFun K (Vec E)) (A : Scalar) (a : IntegralIs K (Vec E) Bump J f A) => exists_elim (y. d. exists_elim (N. n. exists_intro N (both (fst n) (fn (x : Vec E) (o : Not (N x)) =>
+    transport (z. IntegralIs K (Vec E) Bump J (fn (z : Vec E) => (k x) z * f z) z) ((snd n) x o) (density_row em complete cc un uc cn cv vl vl' sv sm h w T q s a d)))) (t f A a y d))
+    (density_element em complete cc un uc cn cv vl vl' sv sm h w T q s uf a)) ;
+End ;
+# ---- the criterion ----
+# There is a kernel k of T that is continuous in each variable, with |k| <= C.
+# Example: (T f)(x) = the integral of f, with C = 1.
+# Counterexample: the same with C = 1/2, if J is the integral on R.
+let KernelWith C := (Exists (k : (Pi (x y : Vec E) -> Scalar)) * Both (IsBoundedKernel K E E k C) (IsKernelOf K E J T k)) ;
+let ExtensionWith C := (Exists (S : (Pi (y : el V') -> el V)) * Both (Both (IsLinearToFunctions K E V m ev V' m' mu B S) (IsMapBelow K E V m ev V' m' mu B S C)) (Both (IsWeaklyContinuousMap K E V m ev V' m' mu B S) (IsExtendedBy K E J T V ev V' mu S))) ;
+Section (C : (rel (ring K))) ;
+Schema extension_of_kernel (points : (Pi (j : Nat) -> Vec E)) (dense : IsDenseSequence K E points) (us : UniqueChoice (el V') (el V)) (t : KernelWith C) : ExtensionWith C :=
+  (exists_elim (k. a. exists_elim (S. b. exists_intro S (both (both (snd (fst b)) (fst (snd b))) (both (snd (snd b)) (extended_from_kernel em complete cc un uc cn cv vl vl' sv sm h w (fst a) (fst (fst b)) (snd a)))))
+    (map_of_kernel em complete cc un uc cn cv vl vl' sv sm h (fst a) dense us)) t) ;
+Schema kernel_of_extension (zorn : ZornLaw (GraphOn K (pairsOf K V' m'))) (up : UniqueChoice (SumPairs V' V') Scalar) (ud : UniqueChoice (Vec E) (el V')) (uf : UniqueChoice (NumFun K (Vec E)) Scalar) (t : ExtensionWith C) : KernelWith C :=
+  (exists_elim (delta. p. exists_elim (S. a. (fn (g : Both (IsBoundedKernel K E E (fn (x y : Vec E) => (ev (S (delta y))) x) C) (IsKernelMap K E V m ev V' m' mu B S (fn (x y : Vec E) => (ev (S (delta y))) x))) =>
+      exists_intro (fn (x y : Vec E) => (ev (S (delta y))) x) (both (fst g) (kernel_from_extended em complete cc un uc cn cv vl vl' sv sm h w (fst g) (snd g) uf (snd (snd a)))))
+      (kernel_of_map em complete cc un uc cn cv vl vl' sv sm h p zorn up (fst (fst a)) (fst (snd a)) (snd (fst a)))) t) (point_elements em complete cc un uc cn cv vl vl' sv sm h ud)) ;
+End ;
+End ;
+
+# ---- the norm, and the kernel is the only one ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K))) (cn : CountableChoice Nat) (cv : CountableChoice (el (vecs E)))
+  (J : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K))) (w : BumpIntegral K E J) (T : (Pi (f : NumFun K (el (vecs E))) -> NumFun K (el (vecs E)))) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+Schema operator_below_kernel (k : (Pi (x y : Vec E) -> Scalar)) (C : Scalar) (b : (Forall (x y : Vec E) -> |(k x) y| <= C)) (t : IsKernelOf K E J T k) : IsOperatorBelow K E J T C :=
+  (fn (f : NumFun K (Vec E)) (A H : Scalar) (a : IntegralIs K (Vec E) Bump J f A) (h : IntegralIs K (Vec E) Bump J (fn (x : Vec E) => |f x|) H) => exists_elim (N. n. exists_intro N (both (fst n) (fn (x : Vec E) (o : Not (N x)) =>
+    exists_elim (G. g. fle_trans (snd g) (integral_is_monotone em complete w (fst g) (integral_is_multiple em complete w C h)
+        (fn (y : Vec E) => (calc |(k x) y * f y| = |f y * (k x) y| by algebra <= C * |f y| by product_below_multiple E (b x y)))))
+      (integral_is_abs em complete w ((snd n) x o))))) (t f A a)) ;
+Section (full : HasFullSupport K E J) (uf : UniqueChoice (NumFun K (el (vecs E))) (rel (ring K))) ;
+Schema signed_kernel_below (s : Scalar) (s1 : |s| <= 1) (k : (Pi (x y : Vec E) -> Scalar)) (C : Scalar) (q : IsBoundedKernel K E E k C) (t : IsKernelOf K E J T k) (c : Scalar) (l : IsOperatorBelow K E J T c) (x y : Vec E) : s * (k x) y <= c :=
+  (kernel_at_most em K complete E J w full cc un uc cn cv uf (fn (x y : Vec E) => s * (k x) y) (|s| * C) (kernel_multiple em complete cc un uc cn cv q) c (fn (u : NumFun K (Vec E)) (b : IsBump K E u) (u0 : (Forall (x : Vec E) -> 0 <= u x)) =>
+      (fn (j : IntegralIs K (Vec E) Bump J u (J u)) => exists_elim (N. n. exists_elim (N'. n'. exists_intro (fn (x : Vec E) => Or (N x) (N' x)) (both (null_or w (fst n) (fst n'))
+          (fn (x : Vec E) (o : Not (Or (N x) (N' x))) (R : Scalar) (r : IntegralIs K (Vec E) Bump J (fn (y : Vec E) => s * (k x) y * u y) R) =>
+            (calc R = s * (T u) x by integral_determined em complete w r
+                (integral_is_same em complete w (integral_is_multiple em complete w s ((snd n) x (fn (p : N x) => o (or_left p)))) (fn (y : Vec E) => (calc s * ((k x) y * u y) = s * (k x) y * u y by algebra)))
+              <= |s * (T u) x| by fle_abs = |(T u) x| * |s| by eq_trans fabs_mul (rmul_comm (|s|) (|(T u) x|)) <= |(T u) x| * 1 by fmul_le fabs_nonneg s1 = |(T u) x| by algebra <= c * J u by (snd n') x (fn (p : N' x) => o (or_right p))))))
+          (l u (J u) (J u) j (integral_is_same em complete w j (fn (x : Vec E) => eq_sym (fabs_of_nonneg (u0 x)))))) (t u (J u) j))
+      (integral_is_simple em complete w b)) x y) ;
+# With full support the bound of the operator is a bound of the kernel, so that the norm of T is the supremum of |k|.
+Schema kernel_below_operator (k : (Pi (x y : Vec E) -> Scalar)) (C : Scalar) (q : IsBoundedKernel K E E k C) (t : IsKernelOf K E J T k) (c : Scalar) (l : IsOperatorBelow K E J T c) (x y : Vec E) : |(k x) y| <= c :=
+  (fabs_le (calc (k x) y = 1 * (k x) y by algebra <= c by signed_kernel_below em complete cc un uc cn cv w full uf (fle_of_eq (fabs_of_nonneg (fst (fzero_lt_one K)))) q t l x y)
+    (calc -((k x) y) = (-1) * (k x) y by algebra <= c by signed_kernel_below em complete cc un uc cn cv w full uf (fle_of_eq (eq_trans (fabs_neg 1) (fabs_of_nonneg (fst (fzero_lt_one K))))) q t l x y)) ;
+Schema below_without_gap (a b : Scalar) (h : a - b <= 0) : a <= b := (calc a = a - b + b by algebra <= 0 + b by fle_add_both h fle_refl = b by algebra) ;
+Schema kernels_ordered (k k' : (Pi (x y : Vec E) -> Scalar)) (C C' : Scalar) (q : IsBoundedKernel K E E k C) (q' : IsBoundedKernel K E E k' C') (t : IsKernelOf K E J T k) (t' : IsKernelOf K E J T k') (x y : Vec E) : (k x) y - (k' x) y <= 0 :=
+  (kernel_at_most em K complete E J w full cc un uc cn cv uf (fn (x y : Vec E) => (k x) y - (k' x) y) (C + C') (kernel_difference em complete cc un uc cn cv q q') 0 (fn (u : NumFun K (Vec E)) (b : IsBump K E u) (u0 : (Forall (x : Vec E) -> 0 <= u x)) =>
+      (fn (j : IntegralIs K (Vec E) Bump J u (J u)) => exists_elim (N. n. exists_elim (N'. n'. exists_intro (fn (x : Vec E) => Or (N x) (N' x)) (both (null_or w (fst n) (fst n'))
+          (fn (x : Vec E) (o : Not (Or (N x) (N' x))) (R : Scalar) (r : IntegralIs K (Vec E) Bump J (fn (y : Vec E) => ((k x) y - (k' x) y) * u y) R) =>
+            fle_of_eq (eq_trans (integral_determined em complete w r
+                (integral_is_same em complete w
+                  (integral_is_difference em complete w ((snd n) x (fn (p : N x) => o (or_left p))) ((snd n') x (fn (p : N' x) => o (or_right p)))) (fn (y : Vec E) => (calc (k x) y * u y - (k' x) y * u y = ((k x) y - (k' x) y) * u y by algebra))))
+              (calc (T u) x - (T u) x = 0 * J u by algebra)))))
+          (t' u (J u) j)) (t u (J u) j))
+      (integral_is_simple em complete w b)) x y) ;
+Schema kernel_unique (k k' : (Pi (x y : Vec E) -> Scalar)) (C C' : Scalar) (q : IsBoundedKernel K E E k C) (q' : IsBoundedKernel K E E k' C') (t : IsKernelOf K E J T k) (t' : IsKernelOf K E J T k') (x y : Vec E) : (k x) y = (k' x) y :=
+  (fle_antisym (below_without_gap em complete cc un uc cn cv w T full uf (kernels_ordered em complete cc un uc cn cv w full uf q q' t t' x y)) (below_without_gap em complete cc un uc cn cv w T full uf (kernels_ordered em complete cc un uc cn cv w full uf q' q t' t x y))) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K))) (cn : CountableChoice Nat) (cv : CountableChoice (el (vecs E)))
+  (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> NumFun K (el (vecs E))))
+  (V' : AbelianGroup) (m' : (Pi (c : rel (ring K)) (y : el V') -> el V')) (mu : (Pi (y : el V') (f : NumFun K (el (vecs E))) -> rel (ring K)))
+  (vl : VectorSpaceLaws K V (c. x. m c x)) (vl' : VectorSpaceLaws K V' (c. x. m' c x)) (sv : IsBoundedFunctionSpace K E V m ev) (sm : IsSignedMeasureSpace K E V' m' mu)
+  (B : (Pi (x : el V) (y : el V') -> rel (ring K))) (h : IsMeasurePairing K E V ev V' mu B)
+  (J : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K))) (w : BumpIntegral K E J) (T : (Pi (f : NumFun K (el (vecs E))) -> NumFun K (el (vecs E)))) ;
+open normed_signs K ;
+open groups_signs ;
+let Bump := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let kern S delta := (fn (x y : Vec E) => (ev (S (delta y))) x) ;
+Section (delta : (Pi (a : el (vecs E)) -> el V')) (at_points : (Forall (a : el (vecs E)) (f : NumFun K (el (vecs E))) (b : IsBump K E f) -> Id (rel (ring K)) ((mu (delta a)) f) (f a)))
+  (zorn : ZornLaw (GraphOn K (pairsOf K V' m'))) (up : UniqueChoice (SumPairs V' V') (rel (ring K))) (uf : UniqueChoice (NumFun K (el (vecs E))) (rel (ring K))) ;
+Schema extension_has_kernel (S : (Pi (y : el V') -> el V)) (C : Scalar) (l : IsLinearToFunctions K E V m ev V' m' mu B S) (b : IsMapBelow K E V m ev V' m' mu B S C) (c : IsWeaklyContinuousMap K E V m ev V' m' mu B S) (t : IsExtendedBy K E J T V ev V' mu S)
+  : Both (Both (IsBoundedKernel K E E (kern S delta) C) (IsKernelMap K E V m ev V' m' mu B S (kern S delta))) (IsKernelOf K E J T (kern S delta)) :=
+  ((fn (g : Both (IsBoundedKernel K E E (kern S delta) C) (IsKernelMap K E V m ev V' m' mu B S (kern S delta))) => both g (kernel_from_extended em complete cc un uc cn cv vl vl' sv sm h w (fst g) (snd g) uf t))
+    (kernel_of_map em complete cc un uc cn cv vl vl' sv sm h at_points zorn up l c b)) ;
+# With full support the extension of T is the only one.
+Schema extension_only_one (full : HasFullSupport K E J) (S S' : (Pi (y : el V') -> el V)) (C C' : Scalar)
+  (g : Both (Both (IsBoundedKernel K E E (kern S delta) C) (IsKernelMap K E V m ev V' m' mu B S (kern S delta))) (IsKernelOf K E J T (kern S delta)))
+  (g' : Both (Both (IsBoundedKernel K E E (kern S' delta) C') (IsKernelMap K E V m ev V' m' mu B S' (kern S' delta))) (IsKernelOf K E J T (kern S' delta))) (y : el V') : S y =_V S' y :=
+  (element_by_values em complete cc un uc cn cv sv sm h (fn (x : Vec E) =>
+    measure_value_unique em complete cc un uc (second_test em complete cc un uc cn cv (fst (fst g))) ((snd (fst g)) y x)
+      (value_same_function em complete cc un uc cn cv (fn (z : Vec E) => kernel_unique em complete cc un uc cn cv w full uf (fst (fst g)) (fst (fst g')) (snd g) (snd g')) ((snd (fst g')) y x)))) ;
+End ;
+End ;

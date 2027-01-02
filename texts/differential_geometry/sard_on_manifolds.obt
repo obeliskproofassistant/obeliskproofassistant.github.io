@@ -20,13 +20,13 @@ abbrevFm MissesValues (L : Fun K E F) := (Exists (l : Fun K F (fieldNormed K)) *
   (Forall (v : Vec E) -> l (L v) = 0)) ;
 Schema misses_values (L : Fun K E F) (l : Fun K F (fieldNormed K)) (i : IsLinear K F (fieldNormed K) l) (n : IsNonzeroFunctional K F l)
   (z : (Forall (v : Vec E) -> l (L v) = 0)) : MissesValues K E F L :=
-  (exists_intro (l. Both (Both (IsLinear K F (fieldNormed K) l) (IsNonzeroFunctional K F l)) (Forall (v : Vec E) -> l (L v) = 0)) l
-    (both (Both (IsLinear K F (fieldNormed K) l) (IsNonzeroFunctional K F l)) (Forall (v : Vec E) -> l (L v) = 0)
-    (both (IsLinear K F (fieldNormed K) l) (IsNonzeroFunctional K F l) i n) z)) ;
+  (exists_intro l
+    (both
+    (both i n) z)) ;
 Schema critical_from_missed (f : Fun K E F) (x : Vec E) (L L' : Fun K E F) (d : IsDerivative K E F f x L) (same : (Forall (v : Vec E) -> L v =_F L' v))
   (m : MissesValues K E F L') : IsCriticalFor K E F f x :=
-  (exists_elim (l. g. (critical_for K E F f x l (fst (fst g)) (snd (fst g)) L d
-    (fn (v : Vec E) => (eq_trans Scalar (l (L v)) (l (L' v)) 0 (eq_map (Vec F) Scalar (z. l z) (L v) (L' v) (same v)) ((snd g) v))))) m) ;
+  (exists_elim (l. g. (critical_for (fst (fst g)) (snd (fst g)) d
+    (fn (v : Vec E) => (eq_trans (eq_map (z. l z) (same v)) ((snd g) v))))) m) ;
 End ;
 
 Section (K : OrderedField) (H E F G : NormedSpace K) ;
@@ -36,11 +36,11 @@ open normed_signs K ;
 Schema misses_after (L : Fun K E F) (T : Fun K H E) (S : Fun K F G) (S' : Fun K G F) (lS : IsLinear K G F S') (inv' : (Forall (w : Vec F) -> S' (S w) =_F w))
   (X : Fun K H G) (e : (Forall (v : Vec H) -> X v =_G S (L (T v))))
   (m : MissesValues K E F L) : MissesValues K H G X :=
-  (exists_elim (l. g. (misses_values K H G X (fn (z : Vec G) => l (S' z)) (linear_compose K G F (fieldNormed K) l S' (fst (fst g)) lS)
-    (exists_elim (z. n. (exists_intro (z. l (S' z) ≠ 0) (S z) (fn (e : l (S' (S z)) = 0) =>
-      (n (eq_trans Scalar (l z) (l (S' (S z))) 0 (eq_map (Vec F) Scalar (z. l z) z (S' (S z)) (eq_sym (Vec F) (S' (S z)) z (inv' z))) e))))) (snd (fst g)))
-    (fn (v : Vec H) => (eq_trans Scalar (l (S' (X v))) (l (L (T v))) 0 (eq_map (Vec F) Scalar (z. l z) (S' (X v)) (L (T v))
-      (eq_trans (Vec F) (S' (X v)) (S' (S (L (T v)))) (L (T v)) (eq_map (Vec G) (Vec F) (z. S' z) (X v) (S (L (T v))) (e v)) (inv' (L (T v)))))
+  (exists_elim (l. g. (misses_values (linear_compose (fst (fst g)) lS)
+    (exists_elim (z. n. (exists_intro (S z) (fn (e : l (S' (S z)) = 0) =>
+      (n (eq_trans (eq_map (z. l z) (eq_sym (inv' z))) e))))) (snd (fst g)))
+    (fn (v : Vec H) => (eq_trans (eq_map (z. l z)
+      (eq_trans (eq_map (z. S' z) (e v)) (inv' (L (T v)))))
       ((snd g) (T v)))))) m) ;
 End ;
 
@@ -53,8 +53,8 @@ open normed_signs K ;
 abbrevFm IsCriticalIn := (Exists (L : Fun K E F) * Both (HasDerivativeAt K M E c N F d (m. phi m) s L) (MissesValues K E F L)) ;
 Schema critical_in (L : Fun K E F) (h : (HasDerivativeAt K M E c N F d (m. phi m) s L)) (m : MissesValues K E F L) : (IsCriticalIn K M E c N F d (p. phi p) s)
   :=
-  (exists_intro (L. Both (HasDerivativeAt K M E c N F d (m. phi m) s L) (MissesValues K E F L)) L
-    (both (HasDerivativeAt K M E c N F d (m. phi m) s L) (MissesValues K E F L) h m)) ;
+  (exists_intro L
+    (both h m)) ;
 End ;
 
 Section (irr : ProofIrrelevance) (K : OrderedField) (N : (LargeType 0)) (n : Nat) (d d' : (Chart N (normSpace K (normedPower K n)))) (q : N)
@@ -65,10 +65,9 @@ Schema changes_are_inverse (oV : IsNormOpen K (normedPower K n) (codomainOf d)) 
   (dS : (HasDerivativeAt K N (normedPower K n) d N (normedPower K n) d' (m. m) (part N (domainOf d) q k) S))
   (S' : Fun K (normedPower K n) (normedPower K n)) (dS' : (HasDerivativeAt K N (normedPower K n) d' N (normedPower K n) d (m. m)
     (part N (domainOf d') q k') S')) (w : Vec (normedPower K n)) : Id (Vec (normedPower K n)) (S' (S w)) w :=
-  (derivative_at_unique irr K N (normedPower K n) d oV N (normedPower K n) d (m. m) (part N (domainOf d) q k)
-    (mapAfter K (normedPower K n) (normedPower K n) (normedPower K n) S' S) (identityMap K (normedPower K n))
-    (derivative_at_after irr K N (normedPower K n) d N n d' N (normedPower K n) d (m. m) (m. m) (part N (domainOf d) q k) k' S S' dS dS')
-      (derivative_at_identity K N (normedPower K n) d (part N (domainOf d) q k)) w) ;
+  (derivative_at_unique irr oV
+    (derivative_at_after irr dS dS')
+      (derivative_at_identity (part N (domainOf d) q k)) w) ;
 End ;
 
 Section (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (m : Nat) (c c' : (Chart M (normSpace K (normedPower K m)))) (N : (LargeType 0))
@@ -82,9 +81,8 @@ Schema derivative_in_other_charts (L : Fun K (normedPower K m) (normedPower K n)
     (part N (domainOf d) (phi p) k) S))
   : (HasDerivativeAt K M (normedPower K m) c' N (normedPower K n) d' (m. phi m) (part M (domainOf c') p i')
     (mapAfter K (normedPower K m) (normedPower K n) (normedPower K n) S (mapAfter K (normedPower K m) (normedPower K m) (normedPower K n) L T))) :=
-  (derivative_at_after irr K M (normedPower K m) c' N n d N (normedPower K n) d' (m. phi m) (m. m) (part M (domainOf c') p i') k
-    (mapAfter K (normedPower K m) (normedPower K m) (normedPower K n) L T) S
-    (derivative_at_after irr K M (normedPower K m) c' M m c N (normedPower K n) d (m. m) (m. phi m) (part M (domainOf c') p i') i T L dT dL) dS) ;
+  (derivative_at_after irr
+    (derivative_at_after irr dT dL) dS) ;
 # Whether p is a critical point of phi does not depend on the charts, if the changes of the charts have derivatives.
 # Example: 0 is a critical point of t^2 on R, also after the change t = s + s^3.
 Schema critical_in_others (oV : IsNormOpen K (normedPower K n) (codomainOf d))
@@ -94,14 +92,13 @@ Schema critical_in_others (oV : IsNormOpen K (normedPower K n) (codomainOf d))
     (part N (domainOf d) (phi p) k) S)) (S' : Fun K (normedPower K n) (normedPower K n))
     (dS' : (HasDerivativeAt K N (normedPower K n) d' N (normedPower K n) d (m. m) (part N (domainOf d') (phi p) k') S'))
   : (IsCriticalIn K M (normedPower K m) c' N (normedPower K n) d' (p. phi p) (part M (domainOf c') p i')) :=
-  (exists_elim (L. h. (critical_in K M (normedPower K m) c' N (normedPower K n) d' (p. phi p) (part M (domainOf c') p i')
-    (mapAfter K (normedPower K m) (normedPower K n) (normedPower K n) S (mapAfter K (normedPower K m) (normedPower K m) (normedPower K n) L T))
-      (derivative_in_other_charts irr K M m c c' N n d d' (p. phi p) p i i' k k' L (fst h) T dT S dS)
+  (exists_elim (L. h. (critical_in
+      (derivative_in_other_charts irr k' (fst h) dT dS)
       (misses_after K (normedPower K m) (normedPower K m) (normedPower K n) (normedPower K n) L T S S'
-        (derivative_at_linear K N (normedPower K n) d' N (normedPower K n) d (m. m) (part N (domainOf d') (phi p) k') S' dS')
-        (fn (w : Vec (normedPower K n)) => (changes_are_inverse irr K N n d d' (phi p) k k' oV S dS S' dS' w))
+        (derivative_at_linear dS')
+        (fn (w : Vec (normedPower K n)) => (changes_are_inverse irr oV dS dS'))
           (mapAfter K (normedPower K m) (normedPower K n) (normedPower K n) S (mapAfter K (normedPower K m) (normedPower K m) (normedPower K n) L T))
-          (fn (v : Vec (normedPower K m)) => refl (S (L (T v)))) (snd h)))) g) ;
+          (fn (v : Vec (normedPower K m)) => refl) (snd h)))) g) ;
 End ;
 
 Section (K : OrderedField) (M : (LargeType 0)) (m : Nat) (A : (LargeType 0)) (c(a : A) : (Chart M (normSpace K (normedPower K m)))) (N : (LargeType 0))
@@ -121,12 +118,12 @@ open normed_signs K ;
 Schema critical_in_each_chart (p : M) (g : (IsCriticalOn K M m A (a. c a) N n B (b. d b) phi p)) (a' : A) (i' : (domainOf (c a')) p) (b' : B)
   (k' : (domainOf (d b')) (phi p)) : (IsCriticalIn K M (normedPower K m) (c a') N (normedPower K n) (d b') (p. phi p) (part M (domainOf (c a')) p i')) :=
   (exists_elim (a. t. (exists_elim (i. t. (exists_elim (b. h. (exists_elim (T. dT. (exists_elim (S. dS. (exists_elim (S'. dS'.
-    (critical_in_others irr K M m (c a) (c a') N n (d b) (d b') (p. phi p) p i i' (fst h) k' ((fst atl') b) (snd h) T dT S dS S' dS'))
-    (derivative_at_exists K N (normedPower K n) (d b') N (normedPower K n) (d b) (m. m) (part N (domainOf (d b')) (phi p) k')
+    (critical_in_others irr ((fst atl') b) (snd h) dT dS dS'))
+    (derivative_at_exists
       ((((snd (snd atl')) b' b) (part N (domainOf (d b')) (phi p) k')) (fst h)))))
-    (derivative_at_exists K N (normedPower K n) (d b) N (normedPower K n) (d b') (m. m) (part N (domainOf (d b)) (phi p) (fst h))
+    (derivative_at_exists
       ((((snd (snd atl')) b b') (part N (domainOf (d b)) (phi p) (fst h))) k'))))
-    (derivative_at_exists K M (normedPower K m) (c a') M (normedPower K m) (c a) (m. m) (part M (domainOf (c a')) p i')
+    (derivative_at_exists
       ((((snd (snd atl)) a' a) (part M (domainOf (c a')) p i')) i)))) t)) t)) g) ;
 Schema critical_for_derivative (a : A) (b : B) (s : Part M (domainOf (c a))) (W : Sets (Vec (normedPower K m))) (h : Fun K (normedPower K m) (normedPower K n))
   (f : IsLocalForm K M (normedPower K m) (domainOf (c a)) (reading K M (normedPower K m) (c a)) N (normedPower K n) (domainOf (d b))
@@ -134,21 +131,21 @@ Schema critical_for_derivative (a : A) (b : B) (s : Part M (domainOf (c a))) (W 
   (D : Fun K (normedPower K m) (normedPower K n))
   (dD : Both (IsDerivative K (normedPower K m) (normedPower K n) h ((reading K M (normedPower K m) (c a)) s) D)
     (Bounded K (normedPower K m) (normedPower K n) D)) : IsCriticalFor K (normedPower K m) (normedPower K n) h ((reading K M (normedPower K m) (c a)) s) :=
-  (exists_elim (L. l. (critical_from_missed K (normedPower K m) (normedPower K n) h ((reading K M (normedPower K m) (c a)) s) D L (fst dD)
-    (fn (v : Vec (normedPower K m)) => (derivative_at_unique irr K M (normedPower K m) (c a) ((fst atl) a) N (normedPower K n) (d b) (m. phi m) s D L
-      (has_derivative_at K M (normedPower K m) (c a) N (normedPower K n) (d b) (m. phi m) s W h D f dD) (fst l) v)) (snd l))) g) ;
+  (exists_elim (L. l. (critical_from_missed (fst dD)
+    (fn (v : Vec (normedPower K m)) => (derivative_at_unique irr ((fst atl) a)
+      (has_derivative_at f dD) (fst l))) (snd l))) g) ;
 Schema critical_in_form (a : A) (b : B) (s : Part M (domainOf (c a))) (W : Sets (Vec (normedPower K m))) (h : Fun K (normedPower K m) (normedPower K n))
   (f : IsLocalForm K M (normedPower K m) (domainOf (c a)) (reading K M (normedPower K m) (c a)) N (normedPower K n) (domainOf (d b))
   (reading K N (normedPower K n) (d b)) (m. phi m) s W h) (g : (IsCriticalIn K M (normedPower K m) (c a) N (normedPower K n) (d b) (p. phi p) s))
   : IsCriticalFor K (normedPower K m) (normedPower K n) h ((reading K M (normedPower K m) (c a)) s) :=
-  (exists_elim (D. e. (critical_for_derivative irr K M m A (a. c a) N n B (b. d b) phi atl atl' a b s W h f g (D ((reading K M (normedPower K m) (c a)) s))
+  (exists_elim (D. e. (critical_for_derivative irr atl atl' a b f g
     (((fst e) ((reading K M (normedPower K m) (c a)) s)) (snd (fst f))))) ((fst (snd f)) (succ zero))) ;
 Schema critical_in_each_form (b : B) (a : A) (s : Part M (domainOf (c a))) (W : Sets (Vec (normedPower K m))) (h : Fun K (normedPower K m) (normedPower K n))
   (f : IsLocalForm K M (normedPower K m) (domainOf (c a)) (reading K M (normedPower K m) (c a)) N (normedPower K n) (domainOf (d b))
   (reading K N (normedPower K n) (d b)) (m. phi m) s W h) (g : (IsCriticalOn K M m A (a. c a) N n B (b. d b) phi (fst s))) : IsCriticalFor K (normedPower K m)
   (normedPower K n) h ((reading K M (normedPower K m) (c a)) s) :=
-  (exists_elim (k. e. (critical_in_form irr K M m A (a. c a) N n B (b. d b) phi atl atl' a b s W h f
-    (critical_in_each_chart irr K M m A (a. c a) N n B (b. d b) phi atl atl' (fst s) g a (snd s) b k))) (((snd (snd f)) s) (snd (fst f)))) ;
+  (exists_elim (k. e. (critical_in_form irr atl atl' a b f
+    (critical_in_each_chart irr atl atl' g a (snd s) b k))) (((snd (snd f)) s) (snd (fst f)))) ;
 End ;
 
 Section (em : ExcludedMiddle) (irr : ProofIrrelevance) (K : OrderedField) (complete : SupremumLaw K) (uc : AllUniqueChoice K)
@@ -171,6 +168,6 @@ Schema sard_on_manifolds : IsNullInCharts K I N n B (b. domainOf (d b)) (b. (rea
     (fn (b : B) (a : A) (s : Part M (domainOf (c a))) (W : Sets (Vec (normedPower K m))) (h : Fun K (normedPower K m) (normedPower K n))
       (f : IsLocalForm K M (normedPower K m) (domainOf (c a)) (reading K M (normedPower K m) (c a)) N (normedPower K n) (domainOf (d b))
       (reading K N (normedPower K n) (d b)) (m. phi m) s W h) (g : (IsCriticalOn K M m A (a. c a) N n B (b. d b) phi (fst s))) =>
-      (critical_in_each_form irr K M m A (a. c a) N n B (b. d b) phi atl atl' b a s W h f g))
-    ((sard_on_powers em K complete uc un ccs I v basis n) m)) ;
+      (critical_in_each_form irr atl atl' b a f g))
+    ((sard_on_powers em complete uc un ccs v basis n) m)) ;
 End ;

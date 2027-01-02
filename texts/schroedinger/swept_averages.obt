@@ -1,0 +1,154 @@
+# texts/schroedinger/swept_averages.obt
+# Averages v(x) = the integral of w(z) f(x + z) over z for an even weight w >= 0 with the integral 1, and the spread of a function chi: the average m of (chi(x + z) - chi(x))^2.
+# For the averaged cut-offs in chapter 5 of the author's thesis on Schroedinger operators (#19), lemma dynamic_spectral_localization.
+#
+#   average_keeps_total    the average of f has the same integral as f
+#   average_turned         the integral of k times the average of f is that of f times the average of k
+#   spread_value           m = chi^2 - 2 chi P chi + P chi^2, where P f is the average of f
+#   spread_turned          the integral of the average of (chi(x + z) - chi(x))^2 u(x + z) is that of m u
+#   cut_spread_total           the integral of m is at most G M N, if |chi(. + z) - chi|^2 <= G s(z) N for all z, N = |chi|^2, and M is the integral of s w
+#   swept_total            the integral over a of the integral of u(y) m(y + a) is the product of the integrals of u and m
+# Premises: as in averaged_translates.obt; even and mirrored say that w and the integral do not change under z -> -z.
+use "derived_averages.obt" ;
+use "gauss_convolution.obt" ;
+use "heat_moment.obt" ;
+use "../integration/averaged_translates.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema spread_opened (s t b : Scalar) : (b * (t * t) - (s * (b * t) + s * (b * t))) + (s * s) * b = b * ((t - s) * (t - s)) := (calc (b * (t * t) - (s * (b * t) + s * (b * t))) + (s * s) * b = b * ((t - s) * (t - s)) by algebra) ;
+Schema spread_order (p q r : Scalar) : (r - (q + q)) + p * 1 = p - (q + q) + r := (calc (r - (q + q)) + p * 1 = p - (q + q) + r by algebra) ;
+Schema weighted_spread_opened (s t b v : Scalar) : (b * ((t * t) * v) - (s * (b * (t * v)) + s * (b * (t * v)))) + (s * s) * (b * v) = b * (((t - s) * (t - s)) * v) := (calc (b * ((t * t) * v) - (s * (b * (t * v)) + s * (b * (t * v)))) + (s * s) * (b * v) = b * (((t - s) * (t - s)) * v) by algebra) ;
+Schema ones_dropped (p q r : Scalar) : (p - (1 * q + 1 * q)) + 1 * r = (p - (q + q)) + r := (calc (p - (1 * q + 1 * q)) + 1 * r = (p - (q + q)) + r by algebra) ;
+Schema factor_collected (s v p q : Scalar) : ((s * s) * v - (1 * ((s * v) * p) + 1 * ((s * v) * p))) + 1 * (v * q) = v * ((s * s - (s * p + s * p)) + q) := (calc ((s * s) * v - (1 * ((s * v) * p) + 1 * ((s * v) * p))) + 1 * (v * q) = v * ((s * s - (s * p + s * p)) + q) by algebra) ;
+Schema shifted_square_opened (s t : Scalar) : (s * s - (1 * (s * t) + 1 * (s * t))) + 1 * (t * t) = (s - t) * (s - t) := (calc (s * s - (1 * (s * t) + 1 * (s * t))) + 1 * (t * t) = (s - t) * (s - t) by algebra) ;
+Schema weight_taken_out (b n v : Scalar) : b * ((n - (1 * v + 1 * v)) + 1 * n) = (b * n - (1 * (b * v) + 1 * (b * v))) + 1 * (b * n) := (calc b * ((n - (1 * v + 1 * v)) + 1 * n) = (b * n - (1 * (b * v) + 1 * (b * v))) + 1 * (b * n) by algebra) ;
+Schema weight_moved_in (b g t : Scalar) : b * (g * t) = g * (b * t) := (calc b * (g * t) = g * (b * t) by algebra) ;
+Schema factors_joined (i a b t : Scalar) : i * (a * t + b * t) = (i * (a + b)) * t := (calc i * (a * t + b * t) = (i * (a + b)) * t by algebra) ;
+Schema last_total_out (a b : Scalar) : (a + 1) * b - b = a * b := (calc (a + 1) * b - b = a * b by algebra) ;
+Schema inverse_cancelled (a p q : Scalar) (n : Not (a = 0)) : a * (inv a * (p + q)) - q = p :=
+  (eq_trans (calc a * (inv a * (p + q)) - q = (inv a * a) * (p + q) - q by algebra) (eq_trans (eq_map (r. r * (p + q) - q) (finv_left n)) (calc 1 * (p + q) - q = p by algebra))) ;
+Schema zero_square_opened (b t : Scalar) (b0 : 0 <= b) : 0 * b <= b * (t * t) := (fle_eq (calc 0 = 0 * b by algebra) refl (fmul_nonneg b0 (fsquare_nonneg t))) ;
+Schema below_from_zero_times (r : Scalar) (h : 0 * 1 <= r) : 0 <= r := (fle_eq (calc 0 * 1 = 0 by algebra) refl h) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E J)
+    (moves : (Forall (f : NumFun K (el (vecs E))) (R : (rel (ring K))) (j : (IntegralIs K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J f R)) (c : (el (vecs E))) -> (IntegralIs K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J (fn (x : (el (vecs E))) => f (gadd (vecs E) x c)) R)))
+    (orders : (Forall (f : NumFun K (XYPairs (el (vecs E)) (el (vecs E)))) (R : (rel (ring K))) (j : (IntegralIs K (XYPairs (el (vecs E)) (el (vecs E))) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs E)))) => (IsBump K (normedProduct K E E) f)) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs E)))) => (iterated K (el (vecs E)) (el (vecs E)) J J f)) f R)) ->
+        (HasIteratedIntegral K (el (vecs E)) (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J (swapped K (el (vecs E)) (el (vecs E)) f) R)))
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs E)) (el (vecs E))))) (ce : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (ux : UniqueChoice (el (vecs E)) (rel (ring K))) (uq : UniqueChoice (XYPairs (el (vecs E)) (el (vecs E))) (rel (ring K)))
+    (w : NumFun K (el (vecs E))) (w0 : (Forall (x : (el (vecs E))) -> (fle K (rzero (ring K)) (w x)))) (Cw : (rel (ring K))) (wb : (Forall (x : (el (vecs E))) -> (fle K (fabs K (w x)) Cw))) (wc : IsContinuousMap K E (fieldNormed K) w)
+    (w1 : (IntegralIs K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J w (rone (ring K)))) ;
+open normed_signs K ;
+let X := (Vec E) ;
+let Has := (fn (f : NumFun K X) (R : Scalar) => IntegralIs K X (fn (f : NumFun K X) => IsBump K E f) J f R) ;
+let Average f v := (IsMovingAverage em K complete E J S moves w f v) ;
+let Cont f := (IsContinuousMap K E (fieldNormed K) f) ;
+Schema shifted_product_integrable (f k : NumFun K X) (C D : Scalar) (fb : (Forall (x : X) -> |f x| <= C)) (kb : (Forall (x : X) -> |k x| <= D)) (fc : Cont f) (kc : Cont k) (A : Scalar) (jA : Has (fn (x : X) => |f x|) A) (z : X) :
+    (Exists (R : Scalar) * Has (fn (x : X) => f (x +_E z) * k x) R) :=
+  (times_bounded_integrable em K complete X (fn (f : NumFun K X) => IsBump K E f) J S ce un ux bump_products E (fn (x : X) => f (x +_E z)) (continuous_measurable em K complete E (fn (x : X) => f (x +_E z)) C (fn (x : X) => fb (x +_E z)) J S ce un ux (translate_continuous fc)) A (moves (fn (x : X) => |f x|) A jA z) k (continuous_measurable em complete kb S ce un ux kc) D kb) ;
+Schema three_combined (f1 f2 f3 g : NumFun K X) (p q r s t : Scalar) (j1 : Has f1 p) (j2 : Has f2 q) (j3 : Has f3 r) (e : (Forall (z : X) -> (f1 z - (s * f2 z + s * f2 z)) + t * f3 z = g z)) : Has g ((p - (s * q + s * q)) + t * r) :=
+  (integral_is_same em complete S (integral_is_sum em complete S (integral_is_difference em complete S j1 (integral_is_sum em complete S (integral_is_multiple em complete S s j2) (integral_is_multiple em complete S s j2))) (integral_is_multiple em complete S t j3)) e) ;
+Schema weight_total_times (T : Scalar) : Has (fn (z : X) => w z * T) T :=
+  (transport (r. Has (fn (z : X) => w z * T) r) (calc T * 1 = T by algebra) (integral_is_same em complete S (integral_is_multiple em complete S T w1) (fn (z : X) => rmul_comm T (w z)))) ;
+Schema bounded_part_integrable (u k : NumFun K X) (C D : Scalar) (ub : (Forall (x : X) -> |u x| <= C)) (kb : (Forall (x : X) -> |k x| <= D)) (uc9 : Cont u) (kc : Cont k) (A : Scalar) (jU : Has (fn (x : X) => |u x|) A) : (Exists (R : Scalar) * Has (fn (x : X) => k x * u x) R) :=
+  (exists_elim (R. j. (exists_intro R (integral_is_same em complete S j (fn (x : X) => rmul_comm (u x) (k x)))))
+    (times_bounded_integrable em complete S ce un ux bump_products E (continuous_measurable em complete ub S ce un ux uc9) jU (continuous_measurable em complete kb S ce un ux kc) kb)) ;
+Schema size_integrable (g : NumFun K X) (h : (Exists (R : Scalar) * Has g R)) : (Exists (R : Scalar) * Has (fn (x : X) => |g x|) R) :=
+  (exists_elim (R. j. (integral_has_abs em complete S j)) h) ;
+Schema shifted_products_chosen (f k : NumFun K X) (C D : Scalar) (fb : (Forall (x : X) -> |f x| <= C)) (kb : (Forall (x : X) -> |k x| <= D)) (fc : Cont f) (kc : Cont k) (A : Scalar) (jA : Has (fn (x : X) => |f x|) A) :
+    (Exists (V : NumFun K X) * (Forall (z : X) -> Has (fn (x : X) => f (x +_E z) * k x) (V z))) :=
+  (ux (fn (z : X) (R : Scalar) => Has (fn (x : X) => f (x +_E z) * k x) R) (fn (z : X) => (exists_elim (R. j. (exists_intro R (both j (fn (T : Scalar) (i : Has (fn (x : X) => f (x +_E z) * k x) T) => integral_determined em complete S i j)))) (shifted_product_integrable em complete S moves orders cc ce un ux uq w0 wb wc w1 fb kb fc kc jA z)))) ;
+Section (f : NumFun K (el (vecs E))) (C : (rel (ring K))) (fb : (Forall (x : (el (vecs E))) -> (fle K (fabs K (f x)) C))) (fc : IsContinuousMap K E (fieldNormed K) f) (A : (rel (ring K))) (jA : Has (fn (x : X) => |f x|) A)
+  (phi : NumFun K (el (vecs E))) (jp : Average f phi) ;
+Schema average_keeps_total (T : Scalar) (j : Has f T) : Has phi T :=
+  (exists_elim (R. h. (transport (r. Has phi r) (integral_determined em complete S (snd h) (transport (r. Has (fn (z : X) => w z * T) r) (calc T * 1 = T by algebra) (integral_is_same em complete S (integral_is_multiple em complete S T w1) (fn (z : X) => rmul_comm T (w z)))))
+      (integral_is_same em complete S (fst h) (fn (x : X) => rone_left (phi x)))))
+    (translates_swapped em K complete E J S moves orders cc ce un ux uq w w0 Cw wb wc w1 f C fb fc A jA phi jp (fn (x : X) => 1) 1 (fn (x : X) => one_bounded) constant_continuous (fn (z : X) => T) (fn (z : X) => (integral_is_same em complete S (moves f T j z) (fn (x : X) => eq_sym (calc f (x +_E z) * 1 = f (x +_E z) by algebra)))))) ;
+Section (even : (Forall (z : (el (vecs E))) -> w (-_E z) = w z)) (mirrored : (Forall (g : NumFun K (el (vecs E))) (R : (rel (ring K))) (j : Has g R) -> Has (fn (z : X) => g (-_E z)) R))
+  (k : NumFun K (el (vecs E))) (D : (rel (ring K))) (kb : (Forall (x : (el (vecs E))) -> (fle K (fabs K (k x)) D))) (kc : IsContinuousMap K E (fieldNormed K) k) (B : (rel (ring K))) (jB : Has (fn (x : X) => |k x|) B) (kappa : NumFun K (el (vecs E))) (jk : Average k kappa) ;
+Schema turned_slice (V : NumFun K X) (h : (Forall (z : X) -> Has (fn (x : X) => f (x +_E z) * k x) (V z))) (z : X) : Has (fn (x : X) => k (x +_E z) * f x) (V (-_E z)) :=
+  (integral_is_same em complete S (moves (fn (x : X) => f (x +_E (-_E z)) * k x) (V (-_E z)) (h (-_E z)) z)
+    (fn (x : X) => (eq_trans (eq_map (y. f y * k (x +_E z)) (calc (x +_E z) +_E (-_E z) =_E x by algebra)) (rmul_comm (f x) (k (x +_E z)))))) ;
+Schema average_turned : (Exists (R : Scalar) * Both (Has (fn (x : X) => k x * phi x) R) (Has (fn (x : X) => f x * kappa x) R)) :=
+  (exists_elim (V. h. (exists_elim (R. a. (exists_elim (T. b. (exists_intro R (both (fst a) (transport (r. Has (fn (x : X) => f x * kappa x) r)
+      (integral_determined em complete S (snd b) (integral_is_same em K complete X (fn (f : NumFun K X) => IsBump K E f) J S (fn (z : X) => w (-_E z) * V (-_E z)) R (mirrored (fn (z : X) => w z * V z) R (snd a)) (fn (z : X) => w z * V (-_E z)) (fn (z : X) => eq_map (r. r * V (-_E z)) (even z)))) (fst b)))))
+    (translates_swapped em K complete E J S moves orders cc ce un ux uq w w0 Cw wb wc w1 k D kb kc B jB kappa jk f C fb fc (fn (z : X) => V (-_E z)) (fn (z : X) => turned_slice orders cc ce un ux uq w0 wb wc w1 fb fc jA jp even mirrored kb kc jB jk h z)))) (translates_swapped em complete S moves orders cc ce un ux uq w0 wb wc w1 fb fc jA jp kb kc h))) (shifted_products_chosen em complete S moves orders cc ce un ux uq w0 wb wc w1 fb kb fc kc jA)) ;
+End ;
+End ;
+Section (even : (Forall (z : (el (vecs E))) -> w (-_E z) = w z)) (mirrored : (Forall (g : NumFun K (el (vecs E))) (R : (rel (ring K))) (j : Has g R) -> Has (fn (z : X) => g (-_E z)) R))
+  (chi : NumFun K (el (vecs E))) (c : (rel (ring K))) (cb : (Forall (x : (el (vecs E))) -> (fle K (fabs K (chi x)) c))) (cc9 : IsContinuousMap K E (fieldNormed K) chi) (B : (rel (ring K))) (jB : Has (fn (x : X) => |chi x|) B)
+  (a1 a2 : NumFun K (el (vecs E))) (h1 : Average chi a1) (h2 : Average (fn (x : X) => chi x * chi x) a2) ;
+let sq x := (chi x * chi x) ;
+let m x := (sq x - (chi x * a1 x + chi x * a1 x) + a2 x) ;
+Schema spread_value (x : X) : Has (fn (z : X) => w z * ((chi (x +_E z) - chi x) * (chi (x +_E z) - chi x))) (m x) :=
+  (transport (r. Has (fn (z : X) => w z * ((chi (x +_E z) - chi x) * (chi (x +_E z) - chi x))) r) (spread_order (sq x) (chi x * a1 x) (a2 x))
+    (integral_is_same em complete S (integral_is_sum em complete S (integral_is_difference em complete S (h2 x) (integral_is_sum em complete S (integral_is_multiple em complete S (chi x) (h1 x)) (integral_is_multiple em complete S (chi x) (h1 x)))) (integral_is_multiple em complete S (sq x) w1))
+      (fn (z : X) => spread_opened))) ;
+Schema spread_nonneg (x : X) : 0 <= m x := (below_from_zero_times (integral_is_monotone em complete S (integral_is_multiple em complete S 0 w1) (spread_value orders cc ce un ux uq w0 wb wc w1 even mirrored cb cc9 jB h1 h2 x) (fn (z : X) => zero_square_opened (chi (x +_E z) - chi x) (w0 z)))) ;
+Section (u : NumFun K (el (vecs E))) (Cu : (rel (ring K))) (ub : (Forall (x : (el (vecs E))) -> (fle K (fabs K (u x)) Cu))) (uc9 : IsContinuousMap K E (fieldNormed K) u) (Au : (rel (ring K))) (jU : Has (fn (x : X) => |u x|) Au)
+  (b1 b2 b3 : NumFun K (el (vecs E))) (k1 : Average (fn (x : X) => sq x * u x) b1) (k2 : Average (fn (x : X) => chi x * u x) b2) (k3 : Average u b3) ;
+let psi x := (b1 x - (chi x * b2 x + chi x * b2 x) + sq x * b3 x) ;
+Schema spread_of_function (x : X) : Has (fn (z : X) => w z * (((chi (x +_E z) - chi x) * (chi (x +_E z) - chi x)) * u (x +_E z))) (psi x) :=
+  (three_combined em complete S moves orders cc ce un ux uq w0 wb wc w1 (k1 x) (k2 x) (k3 x)
+      (fn (z : X) => weighted_spread_opened)) ;
+Schema cut_square_bounded (x : X) : |sq x| <= c * c := (product_abs_below (cb x) (cb x)) ;
+Schema cut_square_continuous : Cont (fn (x : X) => sq x) := (fn (p : X) => times_continuous (cc9 p) (cc9 p)) ;
+Schema pieces_ready : (Exists (T : Scalar) * Both (Has (fn (x : X) => sq x * u x) T) (Both (Exists (A : Scalar) * Has (fn (x : X) => |sq x * u x|) A) (Both (Exists (A : Scalar) * Has (fn (x : X) => |chi x * u x|) A) (Exists (A : Scalar) * Has (fn (x : X) => |sq x|) A)))) :=
+  (exists_elim (T. j. (exists_intro T (both j (both (size_integrable em K complete E J S moves orders cc ce un ux uq w w0 Cw wb wc w1 (fn (x : X) => sq x * u x) (exists_intro T j)) (both (size_integrable em complete S moves orders cc ce un ux uq w0 wb wc w1 (bounded_part_integrable em complete S moves orders cc ce un ux uq w0 wb wc w1 ub cb uc9 cc9 jU))
+      (size_integrable em complete S moves orders cc ce un ux uq w0 wb wc w1 (bounded_part_integrable em complete S moves orders cc ce un ux uq w0 wb wc w1 cb cb cc9 cc9 jB)))))))
+    (bounded_part_integrable em K complete E J S moves orders cc ce un ux uq w w0 Cw wb wc w1 u (fn (x : X) => sq x) Cu (c * c) ub (fn (x : X) => cut_square_bounded orders cc ce un ux uq w0 wb wc w1 even mirrored cb cc9 jB h1 h2 ub uc9 jU k1 k2 k3 x) uc9 (cut_square_continuous orders cc ce un ux uq w0 wb wc w1 even mirrored cb cc9 jB h1 h2 ub uc9 jU k1 k2 k3) Au jU)) ;
+Schema spread_turned : (Exists (R : Scalar) * Both (Has (fn (x : X) => psi x) R) (Has (fn (x : X) => u x * m x) R)) :=
+  (exists_elim (T. h. (exists_elim (A1. i1. (exists_elim (A2. i2. (exists_elim (A3. i3. (exists_elim (R2. j2. (exists_elim (R3. j3.
+      (exists_intro ((T - (1 * R2 + 1 * R2)) + 1 * R3) (both
+        (three_combined em complete S moves orders cc ce un ux uq w0 wb wc w1 (average_keeps_total em K complete E J S moves orders cc ce un ux uq w w0 Cw wb wc w1 (fn (x : X) => sq x * u x) ((c * c) * Cu) (fn (x : X) => product_abs_below (cut_square_bounded orders cc ce un ux uq w0 wb wc w1 even mirrored cb cc9 jB h1 h2 ub uc9 jU k1 k2 k3 x) (ub x)) (fn (p : X) => times_continuous ((cut_square_continuous orders cc ce un ux uq w0 wb wc w1 even mirrored cb cc9 jB h1 h2 ub uc9 jU k1 k2 k3) p) (uc9 p)) A1 i1 b1 k1 T (fst h)) (fst j2) (fst j3)
+          (fn (x : X) => ones_dropped))
+        (three_combined em complete S moves orders cc ce un ux uq w0 wb wc w1 (fst h) (snd j2) (snd j3)
+          (fn (x : X) => factor_collected)))))
+      (average_turned em K complete E J S moves orders cc ce un ux uq w w0 Cw wb wc w1 u Cu ub uc9 Au jU b3 k3 even mirrored (fn (x : X) => sq x) (c * c) (fn (x : X) => cut_square_bounded orders cc ce un ux uq w0 wb wc w1 even mirrored cb cc9 jB h1 h2 ub uc9 jU k1 k2 k3 x) (cut_square_continuous orders cc ce un ux uq w0 wb wc w1 even mirrored cb cc9 jB h1 h2 ub uc9 jU k1 k2 k3) A3 i3 a2 h2)))
+      (average_turned em K complete E J S moves orders cc ce un ux uq w w0 Cw wb wc w1 (fn (x : X) => chi x * u x) (c * Cu) (fn (x : X) => product_abs_below (cb x) (ub x)) (fn (p : X) => times_continuous (cc9 p) (uc9 p)) A2 i2 b2 k2 even mirrored chi c cb cc9 B jB a1 h1)))
+      (snd (snd (snd h))))) (fst (snd (snd h))))) (fst (snd h)))) (pieces_ready orders cc ce un ux uq w0 wb wc w1 even mirrored cb cc9 jB h1 h2 ub uc9 jU k1 k2 k3)) ;
+End ;
+Section (s9 e9 : NumFun K (el (vecs E))) (G N M : (rel (ring K))) (jN : Has (fn (x : X) => sq x) N) (jM : Has (fn (z : X) => w z * s9 z) M)
+  (je : (Forall (z : (el (vecs E))) -> Has (fn (x : X) => (chi (x +_E z) - chi x) * (chi (x +_E z) - chi x)) (e9 z))) (le9 : (Forall (z : (el (vecs E))) -> e9 z <= (G * N) * s9 z)) ;
+Schema shifted_square_value (z : X) (v : Scalar) (j : Has (fn (x : X) => chi (x +_E z) * chi x) v) : (N - (1 * v + 1 * v)) + 1 * N = e9 z :=
+  (integral_determined em complete S (three_combined em K complete E J S moves orders cc ce un ux uq w w0 Cw wb wc w1 (fn (x : X) => sq (x +_E z)) (fn (x : X) => chi (x +_E z) * chi x) (fn (x : X) => sq x) (fn (x : X) => (chi (x +_E z) - chi x) * (chi (x +_E z) - chi x)) N v N 1 1 (moves (fn (x : X) => sq x) N jN z) j jN
+    (fn (x : X) => shifted_square_opened)) (je z)) ;
+Schema shifted_part_below (z : X) (v : Scalar) (j : Has (fn (x : X) => chi (x +_E z) * chi x) v) : (w z * N - (1 * (w z * v) + 1 * (w z * v))) + 1 * (w z * N) <= (G * N) * (w z * s9 z) :=
+  (fle_eq weight_taken_out weight_moved_in (fmul_le (w0 z) (fle_trans (fle_of_eq (shifted_square_value orders cc ce un ux uq w0 wb wc w1 even mirrored cb cc9 jB h1 h2 jN jM je le9 j)) (le9 z)))) ;
+Section (V : NumFun K (el (vecs E))) (h : (Forall (z : (el (vecs E))) -> Has (fn (x : X) => chi (x +_E z) * chi x) (V z))) (R : (rel (ring K))) ;
+Schema cut_spread_below (r : Has (fn (z : X) => w z * V z) R) : (N - (1 * R + 1 * R)) + 1 * N <= (G * N) * M :=
+  (integral_is_monotone em complete S
+    (three_combined em K complete E J S moves orders cc ce un ux uq w w0 Cw wb wc w1 (fn (z : X) => w z * N) (fn (z : X) => w z * V z) (fn (z : X) => w z * N) (fn (z : X) => (w z * N - (1 * (w z * V z) + 1 * (w z * V z))) + 1 * (w z * N)) N R N 1 1 (weight_total_times em complete S moves orders cc ce un ux uq w0 wb wc w1) r (weight_total_times em complete S moves orders cc ce un ux uq w0 wb wc w1) (fn (z : X) => refl)) (integral_is_multiple em complete S (G * N) jM) (fn (z : X) => shifted_part_below orders cc ce un ux uq w0 wb wc w1 even mirrored cb cc9 jB h1 h2 jN jM je le9 (h z))) ;
+Schema spread_as_sum (r : Has (fn (x : X) => chi x * a1 x) R) (A : Scalar) (a : Has (fn (x : X) => |sq x|) A) : Has (fn (x : X) => m x) ((N - (1 * R + 1 * R)) + 1 * N) :=
+  (three_combined em complete S moves orders cc ce un ux uq w0 wb wc w1 jN r (average_keeps_total em K complete E J S moves orders cc ce un ux uq w w0 Cw wb wc w1 (fn (x : X) => sq x) (c * c) (fn (x : X) => product_abs_below (cb x) (cb x)) (fn (p : X) => times_continuous (cc9 p) (cc9 p)) A a a2 h2 N jN)
+    (fn (x : X) => ones_dropped)) ;
+End ;
+Schema cut_spread_total : (Exists (T : Scalar) * Both (Has (fn (x : X) => m x) T) (T <= (G * N) * M)) :=
+  (exists_elim (A. a. (exists_elim (V. h. (exists_elim (R. r. (exists_intro ((N - (1 * R + 1 * R)) + 1 * N) (both (spread_as_sum orders cc ce un ux uq w0 wb wc w1 even mirrored cb cc9 jB h1 h2 jN jM je le9 h (fst r) a) (cut_spread_below orders cc ce un ux uq w0 wb wc w1 even mirrored cb cc9 jB h1 h2 jN jM je le9 h (snd r)))))
+      (translates_swapped em complete S moves orders cc ce un ux uq w0 wb wc w1 cb cc9 jB h1 cb cc9 h)))
+      (shifted_products_chosen em complete S moves orders cc ce un ux uq w0 wb wc w1 cb cb cc9 cc9 jB))) (size_integrable em K complete E J S moves orders cc ce un ux uq w w0 Cw wb wc w1 (fn (x : X) => sq x) (exists_intro N jN))) ;
+End ;
+End ;
+Section (u : NumFun K (el (vecs E))) (u0 : (Forall (x : (el (vecs E))) -> (fle K (rzero (ring K)) (u x)))) (Cu : (rel (ring K))) (ub : (Forall (x : (el (vecs E))) -> (fle K (fabs K (u x)) Cu))) (uc9 : IsContinuousMap K E (fieldNormed K) u) (U : (rel (ring K))) (jU : Has u U) ;
+Schema swept_weight_positive : 0 < U + 1 := (fadd_pos_right (below_from_zero_times (integral_is_monotone em complete S (integral_is_multiple em complete S 0 w1) jU (fn (z : X) => fle_eq (calc 0 = 0 * w z by algebra) refl (u0 z)))) fzero_lt_one) ;
+Schema joined_nonneg (x : X) : 0 <= inv (U + 1) * (u x + w x) := (fmul_nonneg (fst (finv_pos (swept_weight_positive em complete S moves orders cc ce un ux uq w0 wb wc w1 u0 ub uc9 jU))) (fadd_nonneg (u0 x) (w0 x))) ;
+Schema joined_bounded (x : X) : |inv (U + 1) * (u x + w x)| <= inv (U + 1) * (Cu + Cw) :=
+  (fle_trans (fle_of_eq (fabs_of_nonneg (joined_nonneg em complete S moves orders cc ce un ux uq w0 wb wc w1 u0 ub uc9 jU x))) (fmul_le (fst (finv_pos (swept_weight_positive em complete S moves orders cc ce un ux uq w0 wb wc w1 u0 ub uc9 jU))) (fle_add_both (fle_trans fle_abs (ub x)) (fle_trans fle_abs (wb x))))) ;
+Schema joined_continuous : Cont (fn (x : X) => inv (U + 1) * (u x + w x)) := (fn (p : X) => times_continuous ((constant_continuous K E (fieldNormed K) (inv (U + 1))) p) ((parts_sum_continuous uc9 wc) p)) ;
+Schema joined_total : Has (fn (x : X) => inv (U + 1) * (u x + w x)) 1 :=
+  (transport (r. Has (fn (x : X) => inv (U + 1) * (u x + w x)) r) (finv_left (fpos_ne_zero (swept_weight_positive em complete S moves orders cc ce un ux uq w0 wb wc w1 u0 ub uc9 jU))) (integral_is_multiple em complete S (inv (U + 1)) (integral_is_sum em complete S jU w1))) ;
+Section (f : NumFun K (el (vecs E))) (C : (rel (ring K))) (fb : (Forall (x : (el (vecs E))) -> (fle K (fabs K (f x)) C))) (fc : IsContinuousMap K E (fieldNormed K) f) (A : (rel (ring K))) (jA : Has (fn (x : X) => |f x|) A) (M : (rel (ring K))) (jM : Has f M)
+  (phi : NumFun K (el (vecs E))) (jp : (IsMovingAverage em K complete E J S moves u f phi)) ;
+Schema joined_average (alpha : NumFun K X) (ja : Average f alpha) (x : X) : Has (fn (z : X) => (inv (U + 1) * (u z + w z)) * f (x +_E z)) (inv (U + 1) * (phi x + alpha x)) :=
+  (integral_is_same em complete S (integral_is_multiple em complete S (inv (U + 1)) (integral_is_sum em complete S (jp x) (ja x))) (fn (z : X) => factors_joined)) ;
+Schema swept_total : Has phi (U * M) :=
+  (exists_elim (alpha. ja. (transport (r. Has phi r) (last_total_out U M)
+      (integral_is_same em complete S (integral_is_difference em complete S (integral_is_multiple em complete S (U + 1)
+          (average_keeps_total em K complete E J S moves orders cc ce un ux uq (fn (z : X) => inv (U + 1) * (u z + w z)) (fn (x : X) => joined_nonneg em complete S moves orders cc ce un ux uq w0 wb wc w1 u0 ub uc9 jU) (inv (U + 1) * (Cu + Cw)) (fn (x : X) => joined_bounded em complete S moves orders cc ce un ux uq w0 wb wc w1 u0 ub uc9 jU) (joined_continuous em complete S moves orders cc ce un ux uq w0 wb wc w1 u0 ub uc9 jU) (joined_total em complete S moves orders cc ce un ux uq w0 wb wc w1 u0 ub uc9 jU) f C fb fc A jA (fn (x : X) => inv (U + 1) * (phi x + alpha x)) (fn (x : X) => joined_average orders cc ce un ux uq w0 wb wc w1 u0 ub uc9 jU fb fc jA jM jp ja) M jM))
+          (average_keeps_total orders cc ce un ux uq w0 wb wc w1 fb fc jA ja jM))
+        (fn (x : X) => inverse_cancelled (fpos_ne_zero (swept_weight_positive em complete S moves orders cc ce un ux uq w0 wb wc w1 u0 ub uc9 jU))))))
+    (average_of_kernel em complete S moves w0 w1 ce un ux (fn (z : X) => (fle_of_eq (eq_trans (fabs_of_nonneg (w0 z)) (eq_sym (rone_left (w z)))))) wc wb fb fc)) ;
+End ;
+End ;
+End ;

@@ -1,0 +1,43 @@
+# texts/schroedinger/two_times.obt
+# Two contraction semigroups T and V that commute, and the product T(s) V(r) for two times: its derivative in both times together, on vectors with two slopes.
+# For the complex times of a sector (#19), where T and V are the semigroups of the two edges. Compare complex_times.obt, where V is a group.
+#
+# How to read the names: y and w are the slopes of T and V at x, z and w' the slopes of T at y and w, q the slope of V at w; R is a bound of |a| and |b|, Z one of |z|, |w'|, |q|.
+# Proved: two_times_near, |T(s + a) V(r + b) x - (T(s) V(r) x - a T(s) V(r) y - b T(s) V(r) w)| <= 5 R^2 Z.
+use "complex_times.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema five_squares (w : Scalar) : 1 * (w + w) + 1 * ((w + w) + w) = (1 + 1 + (1 + 1) + 1) * w := (calc 1 * (w + w) + 1 * ((w + w) + w) = (1 + 1 + (1 + 1) + 1) * w by algebra) ;
+Schema through_difference (L : Fun K E E) (o : IsLinear K E E L) (d : Scalar) (u v : Vec E) : L (u -_E d \Scaling_E v) =_E L u -_E d \Scaling_E (L v) :=
+  (eq_trans (linear_sub o) (eq_map (p. L u -_E p) ((snd o) d v))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (R Z : (rel (ring K))) ;
+open normed_signs K ;
+Section (T : TimeFamily K E) (l : FamilyLinear K E T) (g : IsSemigroup K E T) (c : IsContraction K E T) (V : TimeFamily K E) (l' : FamilyLinear K E V) (g' : IsSemigroup K E V) (c' : IsContraction K E V)
+  (com : (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) -> (T s) ((V t) x) =_E (V t) ((T s) x)))
+  (x y z w w' q : Vec E) (h : HasSlope0 K E T x y) (k : HasSlope0 K E T y z) (h' : HasSlope0 K E V x w) (k' : HasSlope0 K E V w q) (j : HasSlope0 K E T w w') (zZ : |z|_E <= Z) (wZ : |w'|_E <= Z) (qZ : |q|_E <= Z)
+  (s r a b : Scalar) (s0 : 0 <= s) (r0 : 0 <= r) (sa : 0 <= s + a) (rb : 0 <= r + b) (aR : |a| <= R) (bR : |b| <= R) ;
+let Q := (R * (R * Z)) ;
+# first V(r + b) near V(r) - b V(r) w
+Schema second_time_near : IsNear K E (1 * (Q + Q)) ((T (s + a)) ((V (r + b)) x)) ((V r) ((T (s + a)) x -_E b \Scaling_E ((T (s + a)) w))) :=
+  (transport (p. IsNear K E (1 * (Q + Q)) ((T (s + a)) ((V (r + b)) x)) p)
+    (eq_trans (eq_map (p. (T (s + a)) p) (eq_sym (through_difference (l' r) b x w))) (eq_trans (com (s + a) r sa r0 (x -_E b \Scaling_E w)) (eq_map (p. (V r) p) (through_difference (l (s + a)) b x w))))
+    (near_through (l (s + a)) (fst (fzero_lt_one K)) (c (s + a) sa) (moved_time_near em complete l' g' c' h' k' qZ r0 rb bR))) ;
+Schema moved_slope_near : IsNear K E Q (b \Scaling_E ((T (s + a)) w)) (b \Scaling_E ((T s) w)) :=
+  (near_less (fmul_le_right (fmul_nonneg (fle_trans fabs_nonneg bR) (fle_trans norm_nonneg wZ)) bR)
+    (near_scaled b (moved_time_first em complete l g c j wZ s0 sa aR))) ;
+Schema first_time_near : IsNear K E ((Q + Q) + Q) ((T (s + a)) x -_E b \Scaling_E ((T (s + a)) w)) ((T s) x -_E a \Scaling_E ((T s) y) -_E b \Scaling_E ((T s) w)) :=
+  (near_difference (moved_time_near em complete l g c h k zZ s0 sa aR) (moved_slope_near em complete l g c l' g' c' com h k h' k' j zZ wZ qZ s0 r0 sa rb aR bR)) ;
+Schema joined_values : (V r) ((T s) x -_E a \Scaling_E ((T s) y) -_E b \Scaling_E ((T s) w)) =_E (T s) ((V r) x) -_E a \Scaling_E ((T s) ((V r) y)) -_E b \Scaling_E ((T s) ((V r) w)) :=
+  (eq_trans (through_difference (l' r)) (eq_trans (eq_map (p. p -_E b \Scaling_E ((V r) ((T s) w))) (through_difference (l' r) a ((T s) x) ((T s) y)))
+    (eq_trans (eq_map (p. p -_E a \Scaling_E ((V r) ((T s) y)) -_E b \Scaling_E ((V r) ((T s) w))) (eq_sym (com s r s0 r0 x)))
+      (eq_map2 (p. p'. (T s) ((V r) x) -_E a \Scaling_E p -_E b \Scaling_E p') (eq_sym (com s r s0 r0 y)) (eq_sym (com s r s0 r0 w)))))) ;
+Schema two_times_near : IsNear K E ((1 + 1 + (1 + 1) + 1) * Q) ((T (s + a)) ((V (r + b)) x)) ((T s) ((V r) x) -_E a \Scaling_E ((T s) ((V r) y)) -_E b \Scaling_E ((T s) ((V r) w))) :=
+  (transport (p. IsNear K E p ((T (s + a)) ((V (r + b)) x)) ((T s) ((V r) x) -_E a \Scaling_E ((T s) ((V r) y)) -_E b \Scaling_E ((T s) ((V r) w)))) (five_squares E Q)
+    (near_trans (second_time_near em complete l g c l' g' c' com h k h' k' j zZ wZ qZ s0 r0 sa rb aR bR)
+      (transport (p. IsNear K E (1 * ((Q + Q) + Q)) ((V r) ((T (s + a)) x -_E b \Scaling_E ((T (s + a)) w))) p) (joined_values em complete l g c l' g' c' com h k h' k' j zZ wZ qZ s0 r0 sa rb aR bR)
+        (near_through (l' r) (fst (fzero_lt_one K)) (c' r r0) (first_time_near em complete l g c l' g' c' com h k h' k' j zZ wZ qZ s0 r0 sa rb aR bR))))) ;
+End ;
+End ;

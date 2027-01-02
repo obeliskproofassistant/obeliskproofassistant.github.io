@@ -1,0 +1,77 @@
+# texts/integration/ergodic_mean_limit.obt
+# The mean ergodic theorem for averages F(k) of a bounded function, over an ergodic family of maps: the integrals of |F(k) - c| tend to 0 for one number c. For the thesis on Schroedinger operators (#19).
+#
+# How to read the names:
+#   IsErgodicFor P     each bounded integrable function that almost everywhere equals its shift by each map S with P(S) is almost everywhere a constant
+#   F k                a sequence of functions with |F k| <= C, a Cauchy sequence in the mean square (averages_cauchy.obt)
+#   (steady)           for each map S with P(S), F k (S x) - F k x tends to 0 for large k, uniformly in x
+# Proved:
+# - null_moved: if S keeps the integral, then the points that S moves into a null set form a null set;
+# - ergodic_mean_limit: there is c with |c| <= C such that for each e > 0 the integral of |F k - c| is at most e for some k.
+# [WHY] A limit in the mean square is the limit at almost every point for a subsequence. So it is bounded by C and does not change under S, almost everywhere.
+use "limited_functions.obt" ;
+use "l2_complete.obt" ;
+use "subsequences.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I) ;
+open normed_signs K ;
+let Has := (fn (f : NumFun K X) (t : Scalar) => IntegralIs K X L I f t) ;
+let Lim := (fn (f : NumFun K X) => IsLimitedFunction em K complete X L I w f) ;
+let Null := (fn (R : (Pi (x : X) -> prop)) => IsNull K X L I R) ;
+# Example: X the circle, P(S) for the rotation S by one angle that is no rational part of the full turn. Counterexample: the rotation by the half turn.
+abbrevFm IsErgodicFor (P : (Pi (S : (Pi (x : X) -> X)) -> prop)) := (Forall (f : NumFun K X) (l : Lim f) (h : (Forall (S : (Pi (x : X) -> X)) (p : P S) -> Null (fn (x : X) => Not (f (S x) = f x)))) -> (Exists (c : Scalar) * Null (fn (x : X) => Not (f x = c)))) ;
+Section (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) ;
+Schema null_moved (S : (Pi (x : X) -> X)) (keeps : KeepsIntegral em K complete X L I w S) (T : (Pi (x : X) -> prop)) (null : Null T) : Null (fn (x : X) => T (S x)) :=
+  (exists_elim (s. a. (null_subset
+      (levi_null em K complete X L I w cc (fn (i : Nat) (x : X) => (s i) (S x)) (fn (i : Nat) => I (s i)) (fn (i : Nat) => ((keeps (s i)) (I (s i))) (integral_is_simple em complete w ((fst (fst a)) i)))
+        (fn (i : Nat) => I (fn (x : X) => |(s i) x|)) (fn (i : Nat) => ((keeps (fn (x : X) => |(s i) x|)) (I (fn (x : X) => |(s i) x|))) (integral_is_simple em complete w (simple_abs w ((fst (fst a)) i)))) (snd (fst a))) (fn (x : X) (t : T (S x)) => ((snd a) (S x)) t))) null) ;
+End ;
+Section (unit : (IntegralIs K X L I (fn (x : X) => (rone (ring K))) (rone (ring K)))) (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (P : (Pi (S : (Pi (x : X) -> X)) -> prop)) (keeps : (Forall (S : (Pi (x : X) -> X)) (p : P S) -> KeepsIntegral em K complete X L I w S))
+    (F : (Pi (n : Nat) -> NumFun K X)) (C : (rel (ring K))) (C0 : (fle K (rzero (ring K)) C)) (bound : (Forall (n : Nat) (x : X) -> (fle K (fabs K ((F n) x)) C))) ;
+Section (steady : (Forall (S : (Pi (x : X) -> X)) (p : P S) (e : Scalar) (e0 : 0 < e) -> Eventually (k. (Forall (x : X) -> |(F k) (S x) - (F k) x| <= e)))) ;
+Section (p : (Pi (n : Nat) -> Nat)) (sub : IsSubsequence p) (f : NumFun K X) (T : (Pi (x : X) -> prop)) (null : Null T) (lim : (Forall (x : X) (t : Not (T x)) -> TendsTo K (fn (n : Nat) => (F (p n)) x) (f x))) ;
+Schema limit_not_moved (S : (Pi (x : X) -> X)) (s : P S) (x : X) (a : Not (T x)) (b : Not (T (S x))) : f (S x) = f x :=
+  (eq_trans (calc f (S x) = f (S x) - f x + f x by algebra) (eq_trans (eq_map (z. z + f x) (tends_unique
+      (tends_difference ((lim (S x)) b) ((lim x) a))
+      (tends_along K (fn (n : Nat) => (F n) (S x) - (F n) x) 0 (fn (e : Scalar) (e0 : 0 < e) => (eventually_map
+        (k. o. (transport (z. |z| <= e) (calc (F k) (S x) - (F k) x = (F k) (S x) - (F k) x - 0 by algebra) (o x))) ((((steady S) s) e) e0))) p sub)))
+    (calc 0 + f x = f x by algebra))) ;
+Schema mean_limit_bounded (x : X) (a : Not (T x)) : |f x| <= C := (tends_le (tends_abs ((lim x) a)) (tends_constant C) (fn (n : Nat) => ((bound (p n)) x))) ;
+let g := (fn (x : X) => clip K C (f x)) ;
+Schema clipped_limit_same (x : X) (a : Not (T x)) : g x = f x := (clip_inside (mean_limit_bounded unit cc keeps C0 bound steady sub null lim a)) ;
+Schema moved_same (S : (Pi (x : X) -> X)) (s : P S) (x : X) (a : Not (T x)) (b : Not (T (S x))) : g (S x) = g x := (eq_map (z. clip K C z) (limit_not_moved unit cc keeps C0 bound steady sub null lim s a b)) ;
+Schema clipped_limit_not_moved (S : (Pi (x : X) -> X)) (s : P S) : Null (fn (x : X) => Not (g (S x) = g x)) :=
+  (null_subset (null_or w null (null_moved cc ((keeps S) s) null))
+    (fn (x : X) (n : Not (g (S x) = g x)) => (by_contradiction em (o. (n (moved_same unit cc keeps C0 bound steady sub null lim s (fn (t : T x) => (o (or_left t))) (fn (t : T (S x)) => (o (or_right t))))))))) ;
+Schema limit_is_constant (erg : IsErgodicFor em K complete X L I w P) (m : IsMeasurable K X L I f) : (Exists (c : Scalar) * Null (fn (x : X) => Not (f x = c))) :=
+  (exists_elim (c. o. (exists_intro c (null_subset (null_or w null o)
+      (fn (x : X) (n : Not (f x = c)) => (or_elim (t. (or_left t)) (t. (or_right (fn (e : g x = c) => (n (eq_trans (eq_sym (clipped_limit_same unit cc keeps C0 bound steady sub null lim t)) e))))) (em (T x)))))))
+    (((erg g) (both ((m (fn (x : X) => C)) (exists_intro C (total_of_constant em complete w unit C)) (fn (x : X) => C0)) (exists_intro C (both C0 (fn (x : X) => (clip_bounded C0))))))
+      (fn (S : (Pi (x : X) -> X)) (s : P S) => (clipped_limit_not_moved unit cc keeps C0 bound steady sub null lim s)))) ;
+End ;
+Section (cn : CountableChoice Nat) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (pr : SimpleProducts K X L) ;
+Schema limited_square_integrable (h : NumFun K X) (l : Lim h) : IsSquareIntegrable K X L I h := (both (integrable_is_measurable em complete w (fst l)) (fst (limited_product cc un uc pr l l))) ;
+# From a small integral of h^2 follows a small integral of |h|.
+Schema small_abs_total (h : NumFun K X) (l : Lim h) (e : Scalar) (e0 : 0 < e) (D : Scalar) (jd : Has (fn (x : X) => h x * h x) D) (d : inv (half * e) * D <= half * e) : (Exists (H : Scalar) * Both (Has (fn (x : X) => |h x|) H) (H <= e)) :=
+  (exists_elim (t. i. (exists_elim (H. jh. (exists_intro H (both jh (fle_trans (integral_is_monotone em complete w jh (integral_is_sum em complete w (total_of_constant em complete w unit (half * e)) (integral_is_multiple em complete w (inv (half * e)) jd))
+        (fn (x : X) => (abs_by_weighted_square (fst (finv_pos (fhalf_of_pos e0))) (inverse_of_positive (fhalf_of_pos e0)))))
+      (fle_eq (refl (half * e + inv (half * e) * D)) (fhalf_sum e) (fle_add_both (fle_refl (half * e)) d)))))) (integral_has_abs em complete w i))) (fst l)) ;
+# The integrals of |F n - c| come below each e > 0.
+# Example: F n = 1/(n + 1) and c = 0. Counterexample: the same F and c = 1.
+abbrevFm TendsInMean (c : Scalar) := (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (n : Nat) * (Exists (H : Scalar) * Both (Has (fn (x : X) => |(F n) x - c|) H) (H <= e)))) ;
+Section (lims : (Forall (n : Nat) -> IsLimitedFunction em K complete X L I w (F n))) ;
+Schema mean_limit_from_square (f : NumFun K X) (t : SquareTends K X L I F f) (c : Scalar) (z : Null (fn (x : X) => Not (f x = c))) : TendsInMean em K complete X L I w unit cc P keeps F C C0 bound steady cn un uc pr c :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (N. i. (exists_intro (nadd N zero) (exists_elim (D. o. (small_abs_total unit cc keeps C0 bound steady cn un uc pr
+          (limited_difference em K complete X L I w (F (nadd N zero)) (fn (x : X) => c) (lims (nadd N zero)) (limited_constant unit)) e0
+          (integral_is_same_outside em complete w z (fst o) (fn (x : X) (n : Not (Not (f x = c))) => (eq_map (y. ((F (nadd N zero)) x - y) * ((F (nadd N zero)) x - y)) (by_contradiction em (f x = c) (a. (n a))))))
+          (fle_trans (fmul_le (fst (finv_pos (fhalf_of_pos e0))) (snd o)) (fle_of_eq (calc inv (half * e) * (half * e * (half * e)) = inv (half * e) * (half * e) * (half * e) by algebra = 1 * (half * e) by finv_left (fpos_ne_zero (fhalf_of_pos e0)) = half * e by algebra))))) (i zero))))
+    ((t (half * e * (half * e))) (fmul_pos (fhalf_of_pos e0) (fhalf_of_pos e0))))) ;
+Schema ergodic_mean_limit (erg : IsErgodicFor em K complete X L I w P) (cauchy : SquareCauchy K X L I F) : (Exists (c : Scalar) * TendsInMean em K complete X L I w unit cc P keeps F C C0 bound steady cn un uc pr c) :=
+  (exists_elim (f. a. (exists_elim (p. b. (exists_elim (T. d. (exists_elim (c. z. (exists_intro c (mean_limit_from_square lims (snd (fst a)) z)))
+        (limit_is_constant unit cc keeps C0 bound steady (fst b) (fst d) (snd d) erg (fst (fst (fst a)))))) (snd b))) (snd a)))
+    (square_mean_complete em complete w cc cn un uc (fn (n : Nat) => (limited_square_integrable unit cc keeps C0 bound steady cn un uc pr (lims n))) cauchy)) ;
+End ;
+End ;
+End ;
+End ;
+End ;

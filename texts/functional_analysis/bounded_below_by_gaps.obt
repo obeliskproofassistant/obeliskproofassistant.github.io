@@ -1,0 +1,200 @@
+# texts/functional_analysis/bounded_below_by_gaps.obt
+# A self-adjoint operator A on a Hilbert space, bounded or not, is bounded from below by -M, if A + r has a lower bound m |x| <= |(A + r) x|, m > 0, for each real r > M;
+# that is, if no number below -M is in the spectrum. No spectral theorem is needed, and no dense domain.
+#
+# How to read the names (G is the graph of A):
+#   RaisedBy G r               the graph of A + r (bounded_below_semigroup.obt)
+#   HasGapsAbove G M           A + r has a lower bound for each r > M
+#   BoundedBelowGraph G M      <x, A x> >= -M |x|^2 (bounded_below_semigroup.obt)
+# Proved:
+# - nonneg_by_gaps: <x, A x> >= 0, if A + r has a lower bound for each r >= 0;
+# - bounded_below_by_gaps: the statement.
+#
+# The proof: let T be the inverse of A, and |T x|^2 <= C^2 |x|^2. Let N be the norm of X = C - T. Then N or -N is in the spectrum of X (selfadjoint_spectrum_exists.obt). If N > C,
+# then N is not: N - X = (N - C) + T has a lower bound, as A + 1/(N - C) has one; and -N is not, as |T| <= C. So N <= C, that is |C x - T x| <= C |x| and <x, T x> >= 0.
+use "selfadjoint_inverse.obt" ;
+use "bounded_sum.obt" ;
+use "selfadjoint_spectrum_exists.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# With t = |T w|^2, n = |w|^2 and p = <w, T w>: the square of |T w + c w|.
+let sq t n p c := (t + c * c * n + (c * p + c * p)) ;
+Schema nonneg_of_double (p : Scalar) (h : 0 <= p + p) : 0 <= p :=
+  (or_elim (l. l) (l. (fle_trans h (fle_trans (fle_add_both l (fle_refl p)) (fle_of_eq (calc 0 + p = p by algebra))))) (fle_total 0 p)) ;
+Schema nonneg_from_square (t n p c : Scalar) (c0 : 0 < c) (t0 : 0 <= t) (h : sq t n p (-c) <= c * c * n) : 0 <= p :=
+  (nonneg_of_double (fle_trans (fmul_nonneg (fst (finv_pos c0)) (fle_trans t0 (fle_of_sub (transport (z. 0 <= z) (calc c * c * n - sq t n p (-c) = c * (p + p) - t by algebra) (fsub_nonneg h)))))
+    (fle_of_eq (eq_trans (calc inv c * (c * (p + p)) = (inv c * c) * (p + p) by algebra) (eq_trans (eq_map (z. z * (p + p)) (finv_left (fpos_ne_zero c0))) (calc 1 * (p + p) = p + p by algebra)))))) ;
+# n + q^2 t + 2 q p = |w + q T w|^2 is q^2 |T w + s w|^2 for q s = 1
+Schema squares_exchanged (t n p s q : Scalar) (e : q * s = 1) : n + q * q * t + (q * p + q * p) = q * q * sq t n p s :=
+  (eq_sym (eq_trans (calc q * q * sq t n p s = q * q * t + (q * s) * (q * s) * n + ((q * s) * (q * p) + (q * s) * (q * p)) by algebra)
+    (eq_trans (eq_map (z. q * q * t + z * z * n + (z * (q * p) + z * (q * p))) e) (calc q * q * t + 1 * 1 * n + (1 * (q * p) + 1 * (q * p)) = n + q * q * t + (q * p + q * p) by algebra)))) ;
+let factor q m := (1 + 1 + (1 + 1) * (q * q * inv m)) ;
+Schema factor_positive_for_gap (q m : Scalar) (m0 : 0 < m) : 0 < factor q m := (flt_le_trans ftwo_pos (fle_add_nonneg (1 + 1) (fmul_nonneg (fst (ftwo_pos K)) (fmul_nonneg (fsquare_nonneg q) (fst (finv_pos m0)))))) ;
+Schema length_from_values (n t u q m : Scalar) (m0 : 0 < m) (h : n <= u + u + (q * q * t + q * q * t)) (k : t <= inv m * u) : n <= factor q m * u :=
+  (fle_trans h (fle_trans (fle_add_both (fle_refl (u + u)) (fle_add_both (fmul_le (fsquare_nonneg q) k) (fmul_le (fsquare_nonneg q) k))) (fle_of_eq (calc u + u + (q * q * (inv m * u) + q * q * (inv m * u)) = factor q m * u by algebra)))) ;
+Schema gap_for_sum (n t u v q m : Scalar) (m0 : 0 < m) (e : u = q * q * v) (h : n <= u + u + (q * q * t + q * q * t)) (k : t <= inv m * u) : n <= factor q m * (q * q) * v :=
+  (fle_trans (length_from_values m0 h k) (fle_of_eq (eq_trans (eq_map (z. factor q m * z) e) (calc factor q m * (q * q * v) = factor q m * (q * q) * v by algebra)))) ;
+Schema length_below_twice (t n p q : Scalar) (h : 0 <= n + (q + q) * (q + q) * t + ((q + q) * p + (q + q) * p)) : n <= (n + q * q * t + (q * p + q * p)) + (n + q * q * t + (q * p + q * p)) + (q * q * t + q * q * t) :=
+  (fle_of_sub (transport (z. 0 <= z) (calc n + (q + q) * (q + q) * t + ((q + q) * p + (q + q) * p) = (n + q * q * t + (q * p + q * p)) + (n + q * q * t + (q * p + q * p)) + (q * q * t + q * q * t) - n by algebra) h)) ;
+# |T w - (N + C) w| >= (N/2^(1/2)) |w|, if |T w| <= C |w| and C <= N
+Schema square_at_opposite (t n p c : Scalar) : sq t n p (-c) = t + c * c * n - (c * p + c * p) := (calc sq t n p (-c) = t + c * c * n - (c * p + c * p) by algebra) ;
+Schema four_products_for_gap (c n : Scalar) : (c + c) * (c + c) * n = (1 + 1 + (1 + 1)) * (c * c * n) := (calc (c + c) * (c + c) * n = (1 + 1 + (1 + 1)) * (c * c * n) by algebra) ;
+Schema four_crosses (c p : Scalar) : (c + c) * p + (c + c) * p = (1 + 1) * (c * p + c * p) := (calc (c + c) * p + (c + c) * p = (1 + 1) * (c * p + c * p) by algebra) ;
+Schema far_terms (t a b : Scalar) : (1 + 1) * (t + (1 + 1 + (1 + 1)) * a - (1 + 1) * b) = (1 + 1 + (1 + 1)) * (t + a - b) + ((1 + 1 + (1 + 1)) * a - (t + t)) := (calc (1 + 1) * (t + (1 + 1 + (1 + 1)) * a - (1 + 1) * b) = (1 + 1 + (1 + 1)) * (t + a - b) + ((1 + 1 + (1 + 1)) * a - (t + t)) by algebra) ;
+Schema twice_far_square (t n p c : Scalar) : (1 + 1) * (t + (c + c) * (c + c) * n - ((c + c) * p + (c + c) * p)) = (1 + 1 + (1 + 1)) * (t + c * c * n - (c * p + c * p)) + ((c + c) * (c + c) * n - (t + t)) :=
+  (eq_trans (eq_map2 (u. v. (1 + 1) * (t + u - v)) (four_products_for_gap c n) (four_crosses c p)) (eq_trans (far_terms t (c * c * n) (c * p + c * p)) (eq_map (z. (1 + 1 + (1 + 1)) * (t + c * c * n - (c * p + c * p)) + (z - (t + t))) (eq_sym (four_products_for_gap c n))))) ;
+Schema far_rest (t n C N : Scalar) : (N + C) * (N + C) * n - (t + t) - N * N * n = (1 + 1) * (C * C * n - t) + (C * (N - C) + C * N) * n := (calc (N + C) * (N + C) * n - (t + t) - N * N * n = (1 + 1) * (C * C * n - t) + (C * (N - C) + C * N) * n by algebra) ;
+Schema far_rest_large (t n C N : Scalar) (n0 : 0 <= n) (C0 : 0 <= C) (CN : C <= N) (h : t <= C * C * n) : N * N * n <= (N + C) * (N + C) * n - (t + t) :=
+  (fle_of_sub (transport (z. 0 <= z) (eq_sym (far_rest t n C N)) (fadd_nonneg (fmul_nonneg (fst (ftwo_pos K)) (fsub_nonneg h)) (fmul_nonneg (fadd_nonneg (fmul_nonneg C0 (fsub_nonneg CN)) (fmul_nonneg C0 (fle_trans C0 CN))) n0)))) ;
+Schema sum_turned_for_gap (x y : Scalar) : x + y = y + x := (calc x + y = y + x by algebra) ;
+Schema far_shift_double (t n p c : Scalar) (l : 0 <= sq t n p (-c)) : (c + c) * (c + c) * n - (t + t) <= (1 + 1) * sq t n p (-(c + c)) :=
+  (fle_trans (fle_add_nonneg ((c + c) * (c + c) * n - (t + t)) (fmul_nonneg (fadd_nonneg (fst (ftwo_pos K)) (fst (ftwo_pos K))) (transport (z. 0 <= z) (square_at_opposite t n p c) l)))
+    (fle_of_eq (eq_trans (sum_turned_for_gap ((c + c) * (c + c) * n - (t + t)) ((1 + 1 + (1 + 1)) * (t + c * c * n - (c * p + c * p)))) (eq_trans (eq_sym (twice_far_square t n p c)) (eq_map (z. (1 + 1) * z) (eq_sym (square_at_opposite t n p (c + c)))))))) ;
+Schema far_shift_large (t n p C N c : Scalar) (e : c + c = N + C) (n0 : 0 <= n) (C0 : 0 <= C) (CN : C <= N) (h : t <= C * C * n) (l : 0 <= sq t n p (-c)) : N * N * n <= (1 + 1) * sq t n p (-(N + C)) :=
+  (fle_trans (far_rest_large n0 C0 CN h) (transport (z. z * z * n - (t + t) <= (1 + 1) * sq t n p (-z)) e (far_shift_double l))) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let sq t n p c := (t +_R c *_R c *_R n +_R (c *_R p +_R c *_R p)) ;
+let opposite c := (-_R c) ;
+
+Section (T : Operator E) (top : Real) ;
+let X := (shiftOf E T (complex top)) ;
+Schema shift_as_sum (w : Vec) : X w = -(T w + complex (-_R top) \Scaling w) :=
+  (eq_trans (calc complex top \Scaling w - T w = -(T w + (-(complex top \Scaling w))) by algebra) (eq_map (z. -(T w + z)) (eq_sym (negative_scalar top w)))) ;
+Schema shift_of_shift (s : Real) (w : Vec) : (shiftOf E X (complex s)) w = T w + complex (s -_R top) \Scaling w :=
+  (eq_trans (eq_map (z. complex s \Scaling w - z) (shift_as_sum T top w)) (eq_trans (calc complex s \Scaling w - (-(T w + complex (-_R top) \Scaling w)) = T w + (complex s \Scaling w + complex (-_R top) \Scaling w) by algebra)
+    (eq_map (z. T w + z) (eq_trans (eq_sym (scale_sum_of_scalars (complex s) (complex (-_R top)) w)) (eq_map (z. z \Scaling w) (eq_sym (creal_add s (-_R top)))))))) ;
+Section (w : Vec) (p : Real) (e : inner (T w) w =_C complex p) ;
+Schema shift_square : sqnorm (X w) =_R sq (sqnorm (T w)) (sqnorm w) p (-_R top) :=
+  (eq_trans (eq_map (z. sqnorm z) (shift_as_sum T top w)) (eq_trans square_neg (square_plus_multiple (-_R top) e))) ;
+Schema shift_of_shift_square (s : Real) : sqnorm ((shiftOf E X (complex s)) w) =_R sq (sqnorm (T w)) (sqnorm w) p (s -_R top) :=
+  (eq_trans (eq_map (z. sqnorm z) (shift_of_shift T top s w)) (square_plus_multiple e)) ;
+End ;
+End ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema square_above_for_gap (c : Scalar) (c0 : 0 <= c) : c <= (c + 1) * (c + 1) :=
+  (fle_trans (fle_add_nonneg c (fadd_nonneg (fadd_nonneg (fsquare_nonneg c) c0) (fst (fzero_lt_one K)))) (fle_of_eq (calc c + (c * c + c + 1) = (c + 1) * (c + 1) by algebra))) ;
+Schema opposite_sum_for_gap (a b : Scalar) : -a - b = -(a + b) := (calc -a - b = -(a + b) by algebra) ;
+Schema half_square_bound (d a n v : Scalar) (d0 : 0 < d) (h : a * a * n <= d * v) : inv d * (a * a) * n <= v := (fle_trans (fle_of_eq (calc inv d * (a * a) * n = inv d * (a * a * n) by algebra)) (divide_bound_left d0 h)) ;
+Schema bound_moved_for_gap (c b n t : Scalar) (l : c <= b) (n0 : 0 <= n) (h : t <= c * n) : t <= b * n := (fle_trans h (fmul_le_right n0 l)) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+Schema pairing_with_zero (x : Vec) : inner x 0 =_C 0_C := (group_hom_zero (vectors E) (t. u. ip_add_right x t u)) ;
+Schema vanishing_multiple_for_gap (x : Vec) : 0_C \Scaling x = 0 := (group_hom_zero C (s. t. scale_sum_of_scalars s t x)) ;
+Schema zero_multiple_for_gap (x z : Vec) : z + complex 0_R \Scaling x = z := (eq_trans (eq_map (v. z + v) (eq_trans (eq_map (s. s \Scaling x) (creal_zero E)) (vanishing_multiple_for_gap x))) (calc z + 0 = z by algebra)) ;
+Schema raises_added (r s : Real) (x z : Vec) : vsub E z (complex (r +_R s) \Scaling x) = vsub E (vsub E z (complex s \Scaling x)) (complex r \Scaling x) :=
+  (eq_trans (eq_map (v. z - v) (eq_trans (eq_map (c. c \Scaling x) (creal_add r s)) (scale_sum_of_scalars (complex r) (complex s) x))) (calc z - (complex r \Scaling x + complex s \Scaling x) = z - complex s \Scaling x - complex r \Scaling x by algebra)) ;
+Section (G : Relation E) ;
+Schema values_unraised (m : Real) (k : ValuesLarge E (RaisedBy E G 0_R) m) : ValuesLarge E G m :=
+  (both (fst k) (fn (x z : Vec) (g : G x z) => (transport (v. m *_R sqnorm x <=_R sqnorm v) (zero_multiple_for_gap x z) ((snd k) x (z + complex 0_R \Scaling x) (raised_pair g))))) ;
+Schema values_raised_twice (r s m : Real) (k : ValuesLarge E (RaisedBy E G (r +_R s)) m) : ValuesLarge E (RaisedBy E (RaisedBy E G r) s) m :=
+  (both (fst k) (fn (x z : Vec) (g : (RaisedBy E (RaisedBy E G r) s) x z) => (snd k) x z (relation_same_value E G x (vsub E (vsub E z (complex s \Scaling x)) (complex r \Scaling x)) (vsub E z (complex (r +_R s) \Scaling x)) (eq_sym raises_added) g))) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) (uc : UniqueChoice (Vector E) (Vector E)) (H : Relation E) (th : SelfAdjointGraph E H)
+  (gaps : (Forall (r : (rel (ring (RealField E)))) (r0 : (fle (RealField E) (rzero (ring (RealField E))) r)) -> (Exists (m : (rel (ring (RealField E)))) * ValuesLarge E (RaisedBy E H r) m))) ;
+open inner_signs E ;
+Section (T : Operator E) (c : Real) (i : IsGraphInverse E H c T) ;
+let sq t n p c := (t +_R c *_R c *_R n +_R (c *_R p +_R c *_R p)) ;
+let top := (c +_R 1_R) ;
+let X := (shiftOf E T (complex top)) ;
+let law := (fst h) ;
+let bd := (snd (snd i)) ;
+Schema inverse_selfadjoint_for_gap : SelfAdjoint E T := (fn (x y : Vec) => ((fst th) (T x) x ((fst (fst i)) x) (T y) y ((fst (fst i)) y))) ;
+Schema inverse_real (w : Vec) : (Exists (p : Real) * inner (T w) w =_C complex p) :=
+  (exists_elim (p. e. (exists_intro p (eq_sym e))) (product_real em E law (T w) w (eq_trans (eq_sym (ip_hermitian w (T w))) (eq_sym ((inverse_selfadjoint_for_gap em h uc th gaps i) w w))))) ;
+Schema bound_nonneg_for_gap : 0_R <=_R c := (fst bd) ;
+Schema top_positive : pos E top := (fadd_pos_right Reals c 1_R (bound_nonneg_for_gap em h uc th gaps i) fzero_lt_one) ;
+Schema bound_below_top : c <=_R top *_R top := (square_above_for_gap Reals c (bound_nonneg_for_gap em h uc th gaps i)) ;
+Schema image_below_top (w : Vec) : sqnorm (T w) <=_R top *_R top *_R sqnorm w := (bound_moved_for_gap (bound_below_top em h uc th gaps i) (square_nonneg w) ((snd bd) w)) ;
+Schema shift_selfadjoint : SelfAdjoint E X := (transport (z. IsAdjoint E X (shiftOf E T z)) (cbar_real top) (shift_adjoint (inverse_selfadjoint_for_gap em h uc th gaps i))) ;
+Section (N : Real) (far : (flt (RealField E) top N)) ;
+let s := (N -_R top) ;
+let q := (finv Reals s) ;
+Schema beyond_positive : pos E s := (fsub_pos far) ;
+Schema norm_positive_here : pos E N := (flt_le_trans (top_positive em h uc th gaps i) (fst far)) ;
+Section (w : Vec) (p : Real) (e : inner (T w) w =_C complex p) ;
+Schema pair_turned_for_gap : inner w (T w) =_C complex p := (eq_trans (eq_sym ((inverse_selfadjoint_for_gap em h uc th gaps i) w w)) e) ;
+Schema sum_square_for_gap (a : Real) : sqnorm (w + complex a \Scaling T w) =_R sqnorm w +_R a *_R a *_R sqnorm (T w) +_R (a *_R p +_R a *_R p) := (square_plus_multiple (pair_turned_for_gap em h uc th gaps i far e)) ;
+Schema near_shift_large (m : Real) (k : ValuesLarge E (RaisedBy E H q) m) : sqnorm w <=_R (1_R +_R 1_R +_R (1_R +_R 1_R) *_R (q *_R q *_R finv Reals m)) *_R (q *_R q) *_R sqnorm ((shiftOf E X (complex N)) w) :=
+  (transport (z. sqnorm w <=_R (1_R +_R 1_R +_R (1_R +_R 1_R) *_R (q *_R q *_R finv Reals m)) *_R (q *_R q) *_R z) (eq_sym (shift_of_shift_square top e N))
+    (gap_for_sum (fst k) (squares_exchanged (sqnorm (T w)) (sqnorm w) p (finv_left (fpos_ne_zero (beyond_positive em h uc th gaps i far))))
+      (length_below_twice Reals (sqnorm (T w)) (sqnorm w) p q (transport (z. 0_R <=_R z) (sum_square_for_gap em h uc th gaps i far e (q +_R q)) square_nonneg))
+      (transport (z. sqnorm (T w) <=_R finv Reals m *_R z) (sum_square_for_gap em h uc th gaps i far e q) (divide_bound (fst k) ((snd k) (T w) (w + complex q \Scaling T w) (raised_pair ((fst (fst i)) w))))))) ;
+End ;
+let two := (1_R +_R 1_R) ;
+Schema near_gap_for_gap : (Exists (m : Real) * HasLowerBound E (shiftOf E X (complex N)) m) :=
+  (exists_elim (m. k. (exists_intro (finv Reals ((1_R +_R 1_R +_R (1_R +_R 1_R) *_R (q *_R q *_R finv Reals m)) *_R (q *_R q)))
+      (both (finv_pos (fmul_pos (factor_positive_for_gap q (fst k)) (fmul_pos (finv_pos (beyond_positive em h uc th gaps i far)) (finv_pos (beyond_positive em h uc th gaps i far)))))
+        (fn (w : Vec) => exists_elim (p. e. (divide_bound_left
+            (fmul_pos (factor_positive_for_gap q (fst k)) (fmul_pos (finv_pos (beyond_positive em h uc th gaps i far)) (finv_pos (beyond_positive em h uc th gaps i far)))) (near_shift_large em h uc th gaps i far e k))) (inverse_real em h uc th gaps i w)))))
+    (gaps q (fst (finv_pos (beyond_positive em h uc th gaps i far))))) ;
+Schema far_values (w : Vec) : N *_R N *_R sqnorm w <=_R two *_R sqnorm ((shiftOf E X (complex (-_R N))) w) :=
+  (exists_elim (p. e. (transport (z. N *_R N *_R sqnorm w <=_R two *_R z) (eq_sym (eq_trans (shift_of_shift_square top e (-_R N)) (eq_map (z. sq (sqnorm (T w)) (sqnorm w) p z) (opposite_sum_for_gap Reals N top))))
+      (far_shift_large Reals (sqnorm (T w)) (sqnorm w) p top N (fhalf Reals *_R (N +_R top)) (fhalf_sum (N +_R top)) (square_nonneg w) (fst (top_positive em h uc th gaps i)) (fst far) (image_below_top em h uc th gaps i w)
+        (transport (z. 0_R <=_R z) (square_plus_multiple (-_R (fhalf Reals *_R (N +_R top))) e) square_nonneg)))) (inverse_real em h uc th gaps i w)) ;
+Schema far_gap : (Exists (m : Real) * HasLowerBound E (shiftOf E X (complex (-_R N))) m) :=
+  (exists_intro (finv Reals two *_R (N *_R N))
+    (both (fmul_pos (finv_pos (ftwo_pos Reals)) (fmul_pos (norm_positive_here em h uc th gaps i far) (norm_positive_here em h uc th gaps i far)))
+      (fn (w : Vec) => half_square_bound (ftwo_pos Reals) (far_values em h uc th gaps i far w)))) ;
+Schema resolvent_by_gap (v : Real) (g : (Exists (m : Real) * HasLowerBound E (shiftOf E X (complex v)) m)) : InResolventOf E X (complex v) :=
+  ((snd (selfadjoint_resolvent_by_bound em uc h (shift_linear (fst (snd i))) (shift_bounded bd (complex top)) (shift_selfadjoint em h uc th gaps i) (complex v))) g) ;
+Schema norm_not_beyond (b : NormInSpectrum E X N) : False :=
+  (or_elim (j. j (resolvent_by_gap em h uc th gaps i far (near_gap_for_gap em h uc th gaps i far))) (j. j (resolvent_by_gap em h uc th gaps i far (far_gap em h uc th gaps i far))) b) ;
+End ;
+Schema norm_below (N : Real) (b : NormInSpectrum E X N) : N <=_R top := (or_elim (l. l) (l. (false_elim (norm_not_beyond em h uc th gaps i l b))) (fle_or_lt Reals N top)) ;
+Schema shift_square_below_for_gap (w : Vec) (nz : w ≠ 0) : sqnorm (X w) <=_R top *_R top *_R sqnorm w :=
+  (exists_elim (N. o. (fle_trans ((snd (fst (snd (fst o)))) w) (fmul_le_right (square_nonneg w) (fsquare_le (fst (fst o)) (norm_below em h uc th gaps i (snd o))))))
+    (norm_exists_in_spectrum em uc h (shift_linear (fst (snd i))) (shift_bounded bd (complex top)) (shift_selfadjoint em h uc th gaps i) nz)) ;
+Schema inverse_nonneg_for_gap (w : Vec) (p : Real) (e : inner (T w) w =_C complex p) (nz : w ≠ 0) : 0_R <=_R p :=
+  (nonneg_from_square Reals (sqnorm (T w)) (sqnorm w) p top (top_positive em h uc th gaps i) (square_nonneg E (T w)) (transport (z. z <=_R top *_R top *_R sqnorm w) (shift_square top e) (shift_square_below_for_gap em h uc th gaps i nz))) ;
+Schema inverse_product (w : Vec) : (Exists (a : Real) * Both (0_R <=_R a) (complex a =_C inner (T w) w)) :=
+  (or_elim (z. (exists_intro 0_R (both (fle_refl 0_R) (eq_trans creal_zero (eq_sym (eq_trans (eq_map (v. inner (T w) v) z) (pairing_with_zero E (T w))))))))
+    (nz. (exists_elim (p. e. (exists_intro p (both (inverse_nonneg_for_gap em h uc th gaps i e nz) (eq_sym e)))) (inverse_real em h uc th gaps i w))) (em (w = 0))) ;
+End ;
+# <x, H x> >= 0
+Schema nonneg_by_gaps (x z : Vec) (g : H x z) : (Exists (a : Real) * Both (0_R <=_R a) (complex a =_C inner x z)) :=
+  (exists_elim (m. k. (exists_elim (T. i. (transport (v. (Exists (a : Real) * Both (0_R <=_R a) (complex a =_C inner v z))) ((snd (fst i)) x z g) (inverse_product em h uc th gaps i)))
+      (selfadjoint_large_inverse em h th uc (values_unraised k)))) (gaps 0_R (fle_refl 0_R))) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema beyond_by (x d : Scalar) (d0 : 0 < d) : x < x + d := (transport (z. z < x + d) (calc x + 0 = x by algebra) (flt_add_left x d0)) ;
+Schema bound_in_limit (p n M : Scalar) (n0 : 0 <= n) (h : (Forall (r : Scalar) (l : M < r) -> 0 <= p + r * n)) : 0 <= p + M * n :=
+  (fle_with_room (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (d. s. (fle_trans (h (M + d) (beyond_by (fst s))) (fle_trans (fle_of_eq (calc p + (M + d) * n = p + M * n + d * n by algebra)) (fle_add_both (fle_refl (p + M * n)) (snd (snd s)))))) (small_factor K n e n0 e0)))) ;
+End ;
+
+Section (E : InnerProductSpace) (G : Relation E) ;
+open inner_signs E ;
+# For each r > M there is m > 0 with m |x|^2 <= |(A + r) x|^2.
+# Example: A x = -2 x on R and M = 2: m = (r - 2)^2.
+# Counterexample: A x = -2 x on R and M = 1, as A + 2 = 0.
+abbrevFm HasGapsAbove (M : Real) := (Forall (r : Real) (l : (flt (RealField E) M r)) -> (Exists (m : Real) * ValuesLarge E (RaisedBy E G r) m)) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) (uc : UniqueChoice (Vector E) (Vector E)) (G : Relation E) (t : SelfAdjointGraph E G) ;
+open inner_signs E ;
+Section (M : Real) (gaps : HasGapsAbove E G M) ;
+Schema gap_when_raised (r : Real) (l : (flt (RealField E) M r)) (s : Real) (s0 : (fle (RealField E) 0_R s)) : (Exists (m : Real) * ValuesLarge E (RaisedBy E (RaisedBy E G r) s) m) :=
+  (exists_elim (m. k. (exists_intro m (values_raised_twice k))) (gaps (r +_R s) (flt_le_trans l (fle_add_nonneg Reals r s s0)))) ;
+Section (x z : Vec) (g : G x z) ;
+Schema real_product_here : (Exists (b : Real) * complex b =_C inner x z) := (product_real em (fst h) (eq_trans (eq_sym ip_hermitian) (eq_sym ((fst t) x z g x z g)))) ;
+Schema value_above_each (p : Real) (e : complex p =_C inner x z) (r : Real) (l : (flt (RealField E) M r)) : 0_R <=_R p +_R r *_R sqnorm x :=
+  (exists_elim (a. w. (transport (v. 0_R <=_R v) (creal_injective (eq_trans (snd w) (eq_sym (raised_value_real E r p x (z + complex r \Scaling x) (eq_trans e (eq_map (v. inner x v) (calc z = z + complex r \Scaling x - complex r \Scaling x by algebra))))))) (fst w)))
+    (nonneg_by_gaps em h uc (raised_selfadjoint t) (fn (s : Real) (s0 : (fle (RealField E) 0_R s)) => gap_when_raised em h uc t gaps l s0) (raised_pair r g))) ;
+Schema value_bounded_below : (Exists (a : Real) * Both (0_R <=_R a +_R M *_R sqnorm x) (complex a =_C inner x z)) :=
+  (exists_elim (p. e. (exists_intro p (both (bound_in_limit Reals p (sqnorm x) M (square_nonneg x) (fn (r : Real) (l : (flt (RealField E) M r)) => value_above_each em h uc t gaps g e l)) e))) (real_product_here em h uc t gaps g)) ;
+End ;
+Schema bounded_below_by_gaps : BoundedBelowGraph E G M := (both (fst t) (fn (x z : Vec) (g : G x z) => value_bounded_below em h uc t gaps g)) ;
+End ;
+End ;

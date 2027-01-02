@@ -4,6 +4,8 @@
 #
 #   MultiplierGraph V            the graph of A: x is the class of some f and z that of V f, where both are in L^2
 #   multiplier_graph_symmetric   <A x, y> = <x, A y>
+#   IsAdjointOnCuts              <w, A x> = <v, x> for those x in the domain that are max(0, N - |V|) g
+#   adjoint_from_cuts            this is enough: then w is in the domain and A w = v
 #   multiplier_graph_adjoint     if <w, A x> = <v, x> for all x in the domain, then w is in the domain and A w = v
 #   multiplier_graph_selfadjoint so A is self-adjoint
 # That its domain is dense is multiplier_domain_dense in l2_multiplier_spectrum.obt.
@@ -61,6 +63,16 @@ Schema products_determine (a b : Vec) (h : (Forall (u : Vec) -> inner a u =_C in
         =_C inner a (vsub E a b) -_C inner b (vsub E a b)  by inner_sub_left E a b (vsub E a b)
         =_C inner b (vsub E a b) -_C inner b (vsub E a b)  by h (vsub E a b) at inner a (vsub E a b)
         =_C 0_C                                            by group_neg_right C (inner b (vsub E a b))))) ;
+End ;
+
+# ---- products with the functions max(0, N - |V|) g ----
+Section (Z : ComplexField) (X : (LargeType 0)) (L : (Pi (f : NumFun (cf_reals Z) X) -> prop)) (I : (Pi (f : NumFun (cf_reals Z) X) -> (rel (ring (cf_reals Z)))))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (G : AbelianGroup) (B : (Form G (additive (cf_ring Z)))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (V : (NumFun (cf_reals Z) X)) ;
+open scalar_signs (cf_reals Z) ;
+# <w, V u> = <v, u> for each u that is max(0, N - |V|) g with a g of L^2 and N >= 0.
+# Example: v = V w, if V w is in L^2. Counterexample: w a vector other than 0, V = 1 and v = 0.
+abbrevFm IsAdjointOnCuts (w' v : (el G)) := (Forall (N : Scalar) (N0 : 0 <= N) (g : (ComplexFun Z X)) (a : ((IsL2 Z X L I rpart ipart) g)) (y z : (el G)) (i : ((R ((mulReal Z X (fn (x : X) => (cut (cf_reals Z) N (V x)))) g)) y))
+  (j : ((R ((mulReal Z X (fn (x : X) => ((cut (cf_reals Z) N (V x)) * (V x)))) g)) z)) -> (Id (rel (cf_ring Z)) ((B w') z) ((B v) y))) ;
 End ;
 
 Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
@@ -193,9 +205,9 @@ Schema cut_pair (g : Fun) (a : (InL2 g)) (y z : Vec) (i : ((R ((Mul Cut) g)) y))
         (ring_mul_left_comm (cf_ring Z) (complex (Cut x)) (complex (V x)) (g x)))))
     y z i j) ;
 
-# In the next three lemmas w' is the class of f and v that of h, and v is the value of the adjoint at w'; c is the class of P f and d that of Cut h.
+# In the next three lemmas w' is the class of f and v that of h, and v behaves like the value of the adjoint at w' (IsAdjointOnCuts); c is the class of P f and d that of Cut h.
 Section (w' v : (el G))
-  (a : (Forall (x z : (el G)) (g : ((Graph x) z)) -> (Id (rel (cf_ring Z)) ((B w') z) ((B v) x))))
+  (a : (IsAdjointOnCuts Z X L I rpart ipart G B R V w' v))
   (f h : (ComplexFun Z X)) (f2 : ((IsL2 Z X L I rpart ipart) f)) (h2 : ((IsL2 Z X L I rpart ipart) h))
   (i : ((R f) w')) (j : ((R h) v)) ;
 
@@ -209,7 +221,7 @@ Schema cut_products_at (u : Vec) (g : Fun) (g2 : (InL2 g)) (r : ((R g) u)) (y z 
        (cut_product_in em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV N N0 g g2) w' c u z
        i c1 r z1)
     (eq_trans Number ((B w') z) ((B v) y) ((B d) u)
-      (a y z (cut_pair em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV N N0 g g2 y z y1 z1))
+      (a N N0 g g2 y z y1 z1)
       (eq_sym Number ((B d) u) ((B v) y)
         (multiplied_products em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s Cut h g h2 g2
            (cut_in em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV N N0 h h2)
@@ -271,7 +283,8 @@ Schema cut_cancels (n : Nat) (x : X) (k : |V x| < (fnat K n)) (f h : Fun)
           (real_factors_split em Z complete X L I w rpart ipart join p (cut K (fnat K n) (V x)) (V x) (f x)))
         e))) ;
 
-Schema multiplier_graph_adjoint (w' v : Vec) (a : ((AdjointGraph Space Graph) w' v)) : ((Graph w') v) :=
+# The values on the functions max(0, N - |V|) g determine the operator.
+Schema adjoint_from_cuts (w' v : Vec) (a : (IsAdjointOnCuts Z X L I rpart ipart G B R V w' v)) : ((Graph w') v) :=
   (exists_elim (f. i. (exists_elim (h. j.
       (multiplier_pair em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V f h (fst i) (fst j)
         (null_subset K X L I
@@ -305,6 +318,12 @@ Schema multiplier_graph_adjoint (w' v : Vec) (a : ((AdjointGraph Space Graph) w'
               (archimedean em (mkCompleteOrderedField K complete) (|V x|)))))
         w' v (snd i) (snd j)))
     (class_has_function em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s v))) (class_has_function em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s w')) ;
+
+Schema multiplier_graph_adjoint (w' v : Vec) (a : ((AdjointGraph Space Graph) w' v)) : ((Graph w') v) :=
+  (adjoint_from_cuts em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV q w' v
+    (fn (N : (rel (ring (cf_reals Z)))) (N0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) N)) (g : (ComplexFun Z X)) (b : ((IsL2 Z X L I rpart ipart) g)) (y z : (el G))
+       (i : ((R ((mulReal Z X (fn (x : X) => (cut K N (V x)))) g)) y)) (j : ((R ((mulReal Z X (fn (x : X) => ((cut K N (V x)) * (V x)))) g)) z)) =>
+      (a y z (cut_pair em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V co mV N N0 g b y z i j)))) ;
 
 # The multiplication by V is self-adjoint on the domain of all f with V f in L^2.
 Schema multiplier_graph_selfadjoint : (SelfAdjointGraph Space Graph) :=

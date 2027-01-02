@@ -1,0 +1,132 @@
+# texts/integration/cube_means.obt
+# Sums over cubes for d commuting maps T(0), ..., T(d - 1), at one point: they are linear, commute with the maps, and the means over large cubes do not see a shift. No integral is used.
+#
+# How to read the names (cubeSum T d k h and cubeSize d k as in largest_means.obt; f and g are functions on X):
+#   IsNegligible d g       the means of g over the cubes with sides k tend to 0 for large k, uniformly in x
+#   IsForgotten d S        for each bounded f the function f - f S is negligible: large means do not see the map S
+# Proved:
+# - cube_sum_of_sum, cube_sum_of_multiple, cube_sum_bounded, cube_sum_commutes;
+# - direction_forgotten: T(j) is forgotten by the means for d maps if j < d;
+# - cube_sum_forgotten: for bounded f and each N, the function cubeSum T d N f - N^d f is negligible. So the mean of the mean over a small cube is near the mean itself.
+use "largest_means.obt" ;
+use "../common/nat_addition.obt" ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (T : (Pi (x : X) -> X)) ;
+open normed_signs K ;
+let S := (fn (f : NumFun K X) (k : Nat) => orbitSum K X T f k) ;
+Schema orbit_sum_of_sum (f g : NumFun K X) (k : Nat) : (Forall (x : X) -> (S (fn (x : X) => f x + g x) k) x = (S f k) x + (S g k) x) :=
+  (nat_rec (k. (Forall (x : X) -> (S (fn (x : X) => f x + g x) k) x = (S f k) x + (S g k) x)) (fn (x : X) => (calc 0 = 0 + 0 by algebra))
+    (k. o. (fn (x : X) => (eq_trans (eq_map (z. f x + g x + z) (o (T x))) (calc f x + g x + ((S f k) (T x) + (S g k) (T x)) = f x + (S f k) (T x) + (g x + (S g k) (T x)) by algebra)))) k) ;
+Schema orbit_sum_of_multiple (c : Scalar) (f : NumFun K X) (k : Nat) : (Forall (x : X) -> (S (fn (x : X) => c * f x) k) x = c * (S f k) x) :=
+  (nat_rec (k. (Forall (x : X) -> (S (fn (x : X) => c * f x) k) x = c * (S f k) x)) (fn (x : X) => (calc 0 = c * 0 by algebra))
+    (k. o. (fn (x : X) => (eq_trans (eq_map (z. c * f x + z) (o (T x))) (calc c * f x + c * (S f k) (T x) = c * (f x + (S f k) (T x)) by algebra)))) k) ;
+Schema orbit_sum_same (f g : NumFun K X) (e : (Forall (x : X) -> f x = g x)) (k : Nat) : (Forall (x : X) -> (S f k) x = (S g k) x) :=
+  (nat_rec (k. (Forall (x : X) -> (S f k) x = (S g k) x)) (fn (x : X) => refl)
+    (k. o. (fn (x : X) => (eq_trans (eq_map (z. z + (S f k) (T x)) (e x)) (eq_map (z. g x + z) (o (T x)))))) k) ;
+Schema orbit_sum_abs (f : NumFun K X) (c : Scalar) (l : (Forall (x : X) -> |f x| <= c)) (k : Nat) : (Forall (x : X) -> |(S f k) x| <= fnat K k * c) :=
+  (nat_rec (k. (Forall (x : X) -> |(S f k) x| <= fnat K k * c)) (fn (x : X) => (fle_eq (eq_sym fabs_zero) (calc 0 = 0 * c by algebra) (fle_refl 0)))
+    (k. o. (fn (x : X) => (fle_trans fabs_triangle (fle_eq (refl (|f x| + |(S f k) (T x)|)) (calc c + fnat K k * c = (fnat K k + 1) * c by algebra) (fle_add_both (l x) (o (T x))))))) k) ;
+Schema orbit_sum_commutes (R : (Pi (x : X) -> X)) (e : (Forall (x : X) -> (Id X (T (R x)) (R (T x))))) (f : NumFun K X) (k : Nat) : (Forall (x : X) -> (S (fn (x : X) => f (R x)) k) x = (S f k) (R x)) :=
+  (nat_rec (k. (Forall (x : X) -> (S (fn (x : X) => f (R x)) k) x = (S f k) (R x))) (fn (x : X) => refl)
+    (k. o. (fn (x : X) => (eq_map (z. f (R x) + z) (eq_trans (o (T x)) (eq_map (y. (S f k) y) (eq_sym (e x))))))) k) ;
+# The sum of f - f T over k steps is f(x) - f(y), where y is the point after k steps.
+Schema orbit_sum_telescopes (f : NumFun K X) (k : Nat) : (Forall (x : X) -> (Exists (y : X) * (S (fn (x : X) => f x - f (T x)) k) x = f x - f y)) :=
+  (nat_rec (k. (Forall (x : X) -> (Exists (y : X) * (S (fn (x : X) => f x - f (T x)) k) x = f x - f y))) (fn (x : X) => (exists_intro x (calc 0 = f x - f x by algebra)))
+    (k. o. (fn (x : X) => (exists_elim (y. q. (exists_intro y (eq_trans (eq_map (z. f x - f (T x) + z) q) (calc f x - f (T x) + (f (T x) - f y) = f x - f y by algebra)))) (o (T x))))) k) ;
+Schema difference_twice_bounded (a b c : Scalar) (l : |a| <= c) (m : |b| <= c) : |a - b| <= c + c :=
+  (fle_trans fabs_triangle (fle_add_both l (transport (z. z <= c) (eq_sym (fabs_neg b)) m))) ;
+Schema orbit_difference_bounded (f : NumFun K X) (c : Scalar) (l : (Forall (x : X) -> |f x| <= c)) (k : Nat) (x : X) : |(S (fn (x : X) => f x - f (T x)) k) x| <= c + c :=
+  (exists_elim (y. q. (transport (z. |z| <= c + c) (eq_sym q) (difference_twice_bounded T (l x) (l y)))) ((orbit_sum_telescopes T f k) x)) ;
+End ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (T : (Pi (j : Nat) (x : X) -> X)) (k : Nat) ;
+open normed_signs K ;
+let S := (fn (d : Nat) (f : NumFun K X) => cubeSum K X T d k f) ;
+Schema cube_sum_of_sum (f g : NumFun K X) (d : Nat) : (Forall (x : X) -> (S d (fn (x : X) => f x + g x)) x = (S d f) x + (S d g) x) :=
+  (nat_rec (d. (Forall (x : X) -> (S d (fn (x : X) => f x + g x)) x = (S d f) x + (S d g) x)) (fn (x : X) => refl)
+    (d. o. (fn (x : X) => (eq_trans ((orbit_sum_same K X (T d) (S d (fn (x : X) => f x + g x)) (fn (x : X) => (S d f) x + (S d g) x) o k) x) ((orbit_sum_of_sum (T d) (S d f) (S d g) k) x)))) d) ;
+Schema cube_sum_of_multiple (c : Scalar) (f : NumFun K X) (d : Nat) : (Forall (x : X) -> (S d (fn (x : X) => c * f x)) x = c * (S d f) x) :=
+  (nat_rec (d. (Forall (x : X) -> (S d (fn (x : X) => c * f x)) x = c * (S d f) x)) (fn (x : X) => refl)
+    (d. o. (fn (x : X) => (eq_trans ((orbit_sum_same K X (T d) (S d (fn (x : X) => c * f x)) (fn (x : X) => c * (S d f) x) o k) x) ((orbit_sum_of_multiple (T d) c (S d f) k) x)))) d) ;
+Schema cube_sum_same (f g : NumFun K X) (e : (Forall (x : X) -> f x = g x)) (d : Nat) : (Forall (x : X) -> (S d f) x = (S d g) x) :=
+  (nat_rec (d. (Forall (x : X) -> (S d f) x = (S d g) x)) e (d. o. (orbit_sum_same (T d) o k)) d) ;
+Schema cube_sum_bounded (f : NumFun K X) (c : Scalar) (l : (Forall (x : X) -> |f x| <= c)) (d : Nat) : (Forall (x : X) -> |(S d f) x| <= cubeSize K d k * c) :=
+  (nat_rec (d. (Forall (x : X) -> |(S d f) x| <= cubeSize K d k * c)) (fn (x : X) => (fle_eq refl (calc c = 1 * c by algebra) (l x)))
+    (d. o. (fn (x : X) => (fle_eq refl (calc fnat K k * (cubeSize K d k * c) = fnat K k * cubeSize K d k * c by algebra) ((orbit_sum_abs (T d) o k) x)))) d) ;
+Schema cube_sum_commutes (R : (Pi (x : X) -> X)) (e : (Forall (j : Nat) (x : X) -> (Id X (T j (R x)) (R (T j x))))) (f : NumFun K X) (d : Nat) : (Forall (x : X) -> (S d (fn (x : X) => f (R x))) x = (S d f) (R x)) :=
+  (nat_rec (d. (Forall (x : X) -> (S d (fn (x : X) => f (R x))) x = (S d f) (R x))) (fn (x : X) => refl)
+    (d. o. (fn (x : X) => (eq_trans ((orbit_sum_same K X (T d) (S d (fn (x : X) => f (R x))) (fn (x : X) => (S d f) (R x)) o k) x) ((orbit_sum_commutes (e d) (S d f) k) x)))) d) ;
+End ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (T : (Pi (j : Nat) (x : X) -> X)) ;
+open normed_signs K ;
+let S := (fn (d k : Nat) (f : NumFun K X) => cubeSum K X T d k f) ;
+Schema cube_sum_of_difference (k : Nat) (f g : NumFun K X) (d : Nat) (x : X) : (S d k (fn (x : X) => f x - g x)) x = (S d k f) x - (S d k g) x :=
+  (eq_trans ((cube_sum_same K X T k (fn (x : X) => f x - g x) (fn (x : X) => f x + (-1) * g x) (fn (x : X) => (calc f x - g x = f x + (-1) * g x by algebra)) d) x)
+    (eq_trans ((cube_sum_of_sum T k f (fn (x : X) => (-1) * g x) d) x) (eq_trans (eq_map (z. (S d k f) x + z) ((cube_sum_of_multiple T k (-1) g d) x)) (calc (S d k f) x + (-1) * (S d k g) x = (S d k f) x - (S d k g) x by algebra)))) ;
+Schema number_nonneg (n : Nat) : 0 <= fnat K n := (nat_rec (k. 0 <= fnat K k) fle_refl (k. o. (fadd_nonneg o (fst (fzero_lt_one K)))) n) ;
+Schema number_grows (n k : Nat) : fnat K n <= fnat K (nadd n k) := (nat_rec (k. fnat K n <= fnat K (nadd n k)) (fle_refl (fnat K n)) (k. o. (fle_trans o (fle_add_nonneg (fst (fzero_lt_one K))))) k) ;
+Schema cube_size_not_negative (d k : Nat) : 0 <= cubeSize K d k := (nat_rec (d. 0 <= cubeSize K d k) (fst (fzero_lt_one K)) (d. o. (fmul_nonneg (number_nonneg T) o)) d) ;
+Section (d : Nat) ;
+# The means of g over the cubes with sides k + 1 are at most e for all large k, the same k for all x.
+# Example: g(x) = f(x) - f(T(0) x) for a bounded f and d = 1 (direction_forgotten). Counterexample: g = 1.
+abbrevFm IsNegligible (g : NumFun K X) := (Forall (e : Scalar) (e0 : 0 < e) -> Eventually (k. (Forall (x : X) -> |(cubeSum K X T d (succ k) g) x| <= cubeSize K d (succ k) * e))) ;
+Schema negligible_same (f g : NumFun K X) (n : IsNegligible K X T d f) (q : (Forall (x : X) -> f x = g x)) : IsNegligible K X T d g :=
+  (fn (e : Scalar) (e0 : 0 < e) => (eventually_map
+    (k. o. (fn (x : X) => (transport (z. |z| <= cubeSize K d (succ k) * e) ((cube_sum_same T (succ k) q d) x) (o x)))) ((n e) e0))) ;
+Schema negligible_sum (f g : NumFun K X) (n : IsNegligible K X T d f) (m : IsNegligible K X T d g) : IsNegligible K X T d (fn (x : X) => f x + g x) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (eventually_map
+    (k. o. (fn (x : X) => (transport (z. |z| <= cubeSize K d (succ k) * e) (eq_sym ((cube_sum_of_sum T (succ k) f g d) x))
+      (fle_trans fabs_triangle (fle_eq (refl (|(cubeSum K X T d (succ k) f) x| + |(cubeSum K X T d (succ k) g) x|))
+        (eq_trans (calc cubeSize K d (succ k) * (half * e) + cubeSize K d (succ k) * (half * e) = cubeSize K d (succ k) * (half * e + half * e) by algebra) (eq_map (z. cubeSize K d (succ k) * z) (fhalf_sum e))) (fle_add_both ((fst o) x) ((snd o) x)))))))
+    (eventually_both
+      ((n (half * e)) (fhalf_of_pos e0)) ((m (half * e)) (fhalf_of_pos e0))))) ;
+Schema negligible_zero : IsNegligible K X T d (fn (x : X) => 0) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_intro zero (fn (k : Nat) (x : X) => (fle_trans ((cube_sum_bounded K X T (succ (nadd zero k)) (fn (x : X) => 0) 0 (fn (x : X) => (fle_of_eq fabs_zero)) d) x) (fmul_le (cube_size_not_negative T) (fst e0)))))) ;
+# A multiple by a natural number, as a repeated sum.
+Schema negligible_times (g : NumFun K X) (m : IsNegligible K X T d g) (n : Nat) : IsNegligible K X T d (fn (x : X) => fnat K n * g x) :=
+  (nat_rec (n. IsNegligible K X T d (fn (x : X) => fnat K n * g x)) (negligible_same (negligible_zero K T d) (fn (x : X) => (calc 0 = 0 * g x by algebra)))
+    (n. o. (negligible_same (negligible_sum o m) (fn (x : X) => (calc fnat K n * g x + g x = (fnat K n + 1) * g x by algebra)))) n) ;
+End ;
+Schema negligible_next (d : Nat) (g : NumFun K X) (n : IsNegligible K X T d g) : IsNegligible K X T (succ d) g :=
+  (fn (e : Scalar) (e0 : 0 < e) => (eventually_map
+    (k. o. (fn (x : X) => (fle_eq refl (calc fnat K (succ k) * (cubeSize K d (succ k) * e) = fnat K (succ k) * cubeSize K d (succ k) * e by algebra)
+      ((orbit_sum_abs (T d) o (succ k)) x)))) ((n e) e0))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (T : (Pi (j : Nat) (x : X) -> X)) (com : (Forall (i j : Nat) (x : X) -> (Id X (T i (T j x)) (T j (T i x))))) ;
+open normed_signs K ;
+let Neg := (fn (d : Nat) (g : NumFun K X) => IsNegligible K X T d g) ;
+Schema counting_number_above (x : Scalar) : (Exists (n : Nat) * x < fnat K n) := (archimedean em (mkCompleteOrderedField K complete) x) ;
+Schema multiple_above (c e : Scalar) (e0 : 0 < e) : (Exists (n : Nat) * c <= fnat K n * e) :=
+  (exists_elim (n. l. (exists_intro n (fle_eq (eq_trans (calc e * (c * inv e) = c * (inv e * e) by algebra) (eq_trans (eq_map (z. c * z) (finv_left (fpos_ne_zero e0))) (calc c * 1 = c by algebra))) (calc e * fnat K n = fnat K n * e by algebra) (fmul_le (fst e0) (fst l)))))
+    (counting_number_above em complete com (c * inv e))) ;
+Schema shift_sum_bounded (f : NumFun K X) (c : Scalar) (l : (Forall (x : X) -> |f x| <= c)) (d k : Nat) (x : X) : |(cubeSum K X T (succ d) k (fn (x : X) => f x - f (T d x))) x| <= cubeSize K d k * c + cubeSize K d k * c :=
+  (transport (z. |z| <= cubeSize K d k * c + cubeSize K d k * c) (eq_sym ((orbit_sum_same K X (T d) (cubeSum K X T d k (fn (x : X) => f x - f (T d x))) (fn (x : X) => (cubeSum K X T d k f) x - (cubeSum K X T d k f) (T d x))
+      (fn (x : X) => (eq_trans (cube_sum_of_difference T k f (fn (x : X) => f (T d x)) d x) (eq_map (z. (cubeSum K X T d k f) x - z) ((cube_sum_commutes k (fn (j : Nat) (x : X) => (com j d x)) f d) x)))) k) x))
+    (orbit_difference_bounded (cube_sum_bounded T k l d))) ;
+Schema last_direction_forgotten (f : NumFun K X) (c : Scalar) (l : (Forall (x : X) -> |f x| <= c)) (d : Nat) : Neg (succ d) (fn (x : X) => f x - f (T d x)) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (n. m. (exists_intro n (fn (k : Nat) (x : X) => (fle_trans (shift_sum_bounded em complete com l)
+      (fle_eq (calc cubeSize K d (succ (nadd n k)) * (c + c) = cubeSize K d (succ (nadd n k)) * c + cubeSize K d (succ (nadd n k)) * c by algebra)
+        (calc cubeSize K d (succ (nadd n k)) * (e * fnat K (succ (nadd n k))) = fnat K (succ (nadd n k)) * cubeSize K d (succ (nadd n k)) * e by algebra)
+        (fmul_le (cube_size_not_negative T) (fle_trans m (fle_eq (calc e * fnat K n = fnat K n * e by algebra) refl (fmul_le (fst e0) (number_grows K T n (succ k)))))))))))
+    (multiple_above em complete com (c + c) e0))) ;
+Schema direction_forgotten (f : NumFun K X) (c : Scalar) (l : (Forall (x : X) -> |f x| <= c)) (j m : Nat) : Neg (succ (nadd j m)) (fn (x : X) => f x - f (T j x)) :=
+  (nat_rec (m. Neg (succ (nadd j m)) (fn (x : X) => f x - f (T j x))) (last_direction_forgotten em complete com l) (m. o. (negligible_next o)) m) ;
+Schema orbit_sum_forgotten (s : NumFun K X) (c : Scalar) (l : (Forall (x : X) -> |s x| <= c)) (j m N : Nat) : Neg (succ (nadd j m)) (fn (x : X) => fnat K N * s x - (orbitSum K X (T j) s N) x) :=
+  (nat_rec (N. Neg (succ (nadd j m)) (fn (x : X) => fnat K N * s x - (orbitSum K X (T j) s N) x))
+    (negligible_same (negligible_zero K T (succ (nadd j m))) (fn (x : X) => (calc 0 = 0 * s x - 0 by algebra)))
+    (N. o. (negligible_same
+      (negligible_sum o
+        (direction_forgotten em complete com (orbit_sum_abs (T j) l N) j m))
+      (fn (x : X) => (calc fnat K N * s x - (orbitSum K X (T j) s N) x + ((orbitSum K X (T j) s N) x - (orbitSum K X (T j) s N) (T j x)) = (fnat K N + 1) * s x - (s x + (orbitSum K X (T j) s N) (T j x)) by algebra)))) N) ;
+Schema cube_sum_forgotten (f : NumFun K X) (c : Scalar) (l : (Forall (x : X) -> |f x| <= c)) (N d : Nat) : (Forall (m : Nat) -> Neg (nadd d m) (fn (x : X) => cubeSize K d N * f x - (cubeSum K X T d N f) x)) :=
+  (nat_rec (d. (Forall (m : Nat) -> Neg (nadd d m) (fn (x : X) => cubeSize K d N * f x - (cubeSum K X T d N f) x)))
+    (fn (m : Nat) => (negligible_same (negligible_zero K T (nadd zero m)) (fn (x : X) => (calc 0 = 1 * f x - f x by algebra))))
+    (d. o. (fn (m : Nat) => (transport (D. Neg D (fn (x : X) => cubeSize K (succ d) N * f x - (cubeSum K X T (succ d) N f) x)) (eq_sym (nadd_succ_left d m))
+      (negligible_same
+        (negligible_sum
+          (negligible_times (o (succ m)) N)
+          (orbit_sum_forgotten em complete com (cube_sum_bounded T N l d) d m N))
+        (fn (x : X) => (calc fnat K N * (cubeSize K d N * f x - (cubeSum K X T d N f) x) + (fnat K N * (cubeSum K X T d N f) x - (cubeSum K X T (succ d) N f) x) = fnat K N * cubeSize K d N * f x - (cubeSum K X T (succ d) N f) x by algebra)))))) d) ;
+End ;

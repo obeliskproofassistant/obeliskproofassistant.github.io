@@ -32,8 +32,6 @@ abbrevFm MetricAbove (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Ve
         Both (W x) (Forall (v : Vec E) -> ((g x) v) v <= C * (|v|_E * |v|_E))))) ;
 abbrevTerm tripleOf (E : NormedSpace K) (x v w : Vec E) : Vec (normedProduct K (normedProduct K E E) E) :=
   vpair K (normedProduct K E E) E (vpair K E E x v) w ;
-Schema minus_zero_norm (E : NormedSpace K) (v : Vec E) : |v -_E 0_E|_E = |v|_E :=
-  calc |v -_E 0_E|_E = |v|_E by algebra ;
 Schema three_small (d a b c : Scalar) (l : a < half * (half * d)) (m : b < half * (half * d)) (n : c < half * d)
     : a + b + c < d :=
   (flt_eq K (a + b + c) (a + b + c)
@@ -79,8 +77,8 @@ Schema triple_near (E : NormedSpace K) (p : Vec E) (d : Scalar) (x v w : Vec E)
             by (eq_map2 Scalar Scalar Scalar (y. z. |x -_E p|_E + y + z) (|v -_E 0_E|_E) (|v|_E)
               (|w -_E 0_E|_E)
               (|w|_E)
-              (minus_zero_norm K E v)
-              (minus_zero_norm K E w))))
+              (sub_zero_norm K E v)
+              (sub_zero_norm K E w))))
     (refl d)
     (three_small K d (|x -_E p|_E) (|v|_E) (|w|_E) l m n)) ;
 Schema total_form_at (E : NormedSpace K) (g : (Pi (x v w : Vec E) -> Scalar)) (x v w : Vec E)
@@ -224,7 +222,7 @@ open normed_signs K ;
 Schema zero_or_positive (E : NormedSpace K) (v : Vec E) : Or (v =_E 0_E) (0 < |v|_E) :=
   (or_elim (v =_E 0_E) (v ≠_E 0_E) (Or (v =_E 0_E) (0 < |v|_E)) (e. or_left (v =_E 0_E) (0 < |v|_E) e)
     (n. (or_right (v =_E 0_E) (0 < |v|_E)
-        (flt_eq K 0 0 (|v -_E 0_E|_E) (|v|_E) (refl 0) (minus_zero_norm K E v)
+        (flt_eq K 0 0 (|v -_E 0_E|_E) (|v|_E) (refl 0) (sub_zero_norm K E v)
           (different_apart K E 0_E v (fn (e : 0_E =_E v) => n (eq_sym (Vec E) 0_E v e))))))
     (em (v =_E 0_E))) ;
 Schema square_from_small_all (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar))
@@ -388,7 +386,7 @@ Schema line_smooth (E : NormedSpace K) (p w : Vec E) (T : Sets Scalar)
     : IsSmooth K (fieldNormed K) E T (lineFrom K E p w) :=
   (smooth_sum K (fieldNormed K) E T (constantMap K (fieldNormed K) E p) (multiples K E w)
     (smooth_constant K (fieldNormed K) E T p)
-    (smooth_linear K (fieldNormed K) E T (multiples K E w) (multiples_bounded_map K E w))) ;
+    (smooth_linear K (fieldNormed K) E T (multiples K E w) (line_bounded_linear K E w))) ;
 Schema line_times_open (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (p w : Vec E)
     : IsNormOpen K (fieldNormed K) (fn (t : Scalar) => W ((lineFrom K E p w) t)) :=
   (preimage_is_open K (fieldNormed K) E (lineFrom K E p w)
@@ -787,8 +785,6 @@ open normed_signs K ;
 abbrevFm ComparedNear (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (p : Vec E) :=
   (Exists (D r : Scalar) *
     Both (Both (0 < D) (0 < r)) (Both (NearlyJoined K E W g p D r) (DominatesNorm K E W g p D (r + r)))) ;
-Schema larger_factor (a b n : Scalar) (n0 : 0 <= n) (h : a <= b) : a * n <= b * n :=
-  fle_eq K (n * a) (a * n) (n * b) (b * n) (rmul_comm Ring n a) (rmul_comm Ring n b) (fmul_le K a b n n0 h) ;
 Schema larger_constant (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (p : Vec E)
     (D r D2 : Scalar) (h : D <= D2) (n : NearlyJoined K E W g p D r) : NearlyJoined K E W g p D2 r :=
   (fn (x y : Vec E) (l : |x -_E p|_E < r) (m : |y -_E p|_E < r) =>
@@ -798,7 +794,7 @@ Schema larger_constant (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : 
           L
           (both (JoinedByCurve K E W g x y L) (L <= D2 * |y -_E x|_E) (fst q)
             (fle_trans K L (D * |y -_E x|_E) (D2 * |y -_E x|_E) (snd q)
-              (larger_factor K D D2 (|y -_E x|_E) (norm_nonneg K E (y -_E x)) h)))))
+              (fmul_le_right K D D2 (|y -_E x|_E) (norm_nonneg K E (y -_E x)) h)))))
       ((((n x) y) l) m))) ;
 Schema larger_domination (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (p : Vec E)
     (D d D2 d2 : Scalar) (h : D <= D2) (i : d2 <= d) (n : DominatesNorm K E W g p D d)
@@ -806,7 +802,7 @@ Schema larger_domination (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w 
   (fn (x : Vec E) (l : |x -_E p|_E < d2) (v : Vec E) (r : Scalar) (r0 : 0 <= r) (e : r * r = ((g x) v) v) =>
     (fle_trans K (|v|_E) (D * r) (D2 * r)
       ((((((n x) (flt_le_trans K (|x -_E p|_E) d2 d l i)) v) r) r0) e)
-      (larger_factor K D D2 r r0 h))) ;
+      (fmul_le_right K D D2 r r0 h))) ;
 
 End ;
 

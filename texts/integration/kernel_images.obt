@@ -1,0 +1,77 @@
+# texts/integration/kernel_images.obt
+# A bounded measurable function k(x, y) on a product E x F gives for each integrable f on F the integral of k(x, y) f(y) over y, for almost every x, and it is a measurable function of x.
+#
+#   limit_rows_almost          for almost every x there is such a number (HasRowAt in bump_rows.obt)
+#   limit_image_measurable     each image B of f (IsRowImageOf in bump_rows.obt) is measurable
+#   rows_gap                   the numbers for f and g differ by at most C times the integral of |f - g|
+#
+# Idea: bump_rows.obt has the theorem for bumps f. An integrable f is a limit in the mean of bumps u(i): at almost every x all of them have a number,
+# these numbers form a Cauchy sequence, and the limit is the number for f.
+use "bump_rows.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (C : (rel (ring K))) (C0 : fle K (rzero (ring K)) C) ;
+open normed_signs K ;
+Schema share_vanishes (e : Scalar) (e0 : 0 < e) : Eventually (n. C * freciprocal K n <= e) :=
+  (eventually_map (n. freciprocal K n <= e * inv (C + 1)) (n. C * freciprocal K n <= e) (n. h. fle_trans (fmul_le C0 h) (fle_trans (fle_of_eq (calc C * (e * inv (C + 1)) = e * inv (C + 1) * C by algebra)) (snd (share_of_size K (fieldNormed K) (fn (n : Nat) => 0) (fn (n : Nat) => 0) C e C0 e0))))
+    (freciprocals_vanish em complete (fst (share_of_size K (fieldNormed K) (fn (n : Nat) => 0) (fn (n : Nat) => 0) C e C0 e0)))) ;
+Schema close_values_converge (t : (Pi (n : Nat) -> Scalar)) (h : (Forall (i j : Nat) -> |t i - t j| <= C * freciprocal K i + C * freciprocal K j)) : (Exists (s : Scalar) * TendsTo K t s) :=
+  ((field_banach complete) t (fn (e : Scalar) (e0 : 0 < e) => exists_elim (N. o. exists_intro N (fn (k l : Nat) => fle_trans (h (nadd N k) (nadd N l)) (fle_trans (fle_add_both (o k) (o l)) (fle_of_eq fhalf_sum)))) (share_vanishes em complete C0 (fhalf_of_pos e0)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (pr : SimpleProducts K X L) ;
+open normed_signs K ;
+Schema simple_times_bounded (k : NumFun K X) (mk : IsMeasurable K X L I k) (C : Scalar) (kb : (Forall (x : X) -> |k x| <= C)) (u : NumFun K X) (lu : L u) : IsIntegrable K X L I (fn (x : X) => k x * u x) :=
+  (measurable_is_integrable em K complete X L I w (fn (x : X) => False) (null_empty w) (fn (x : X) => k x * u x) (measurable_product em complete w cc un uc pr mk (simple_measurable em complete w cc un uc pr lu))
+    (fn (x : X) => C * |u x|) (exists_intro (C * I (fn (x : X) => |u x|)) (integral_is_multiple em complete w C (integral_is_simple em complete w (simple_abs w lu))))
+    (fn (x : X) (z : Not False) => product_abs_below (kb x) fle_refl)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E I) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (ccF : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs F)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K))) (ucF : UniqueChoice (el (vecs F)) (rel (ring K)))
+  (cp : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) (up : UniqueChoice (XYPairs (el (vecs E)) (el (vecs F))) (rel (ring K)))
+  (k : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) (mk : IsMeasurable K (XYPairs (el (vecs E)) (el (vecs F))) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) => IsBump K (normedProduct K E F) f) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) => iterated K (el (vecs E)) (el (vecs F)) I J f) k)
+  (C : (rel (ring K))) (C0 : fle K (rzero (ring K)) C) (kb : (Forall (p : XYPairs (el (vecs E)) (el (vecs F))) -> fle K (fabs K (k p)) C)) ;
+open normed_signs K ;
+let Pt := (XYPairs (Vec E) (Vec F)) ;
+let BumpE := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let BumpF := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
+let BumpP := (fn (f : NumFun K Pt) => IsBump K (normedProduct K E F) f) ;
+let Double := (fn (f : NumFun K Pt) => iterated K (Vec E) (Vec F) I J f) ;
+Schema rows_gap (f g : NumFun K (Vec F)) (x : Vec E) (s t : Scalar) (hs : HasRowAt K E F J k f x s) (ht : HasRowAt K E F J k g x t) (d : Scalar) (n : MeanNear K (Vec F) BumpF J f g d) : |s - t| <= C * d :=
+  (exists_elim (H. h. exists_elim (r. o. fle_trans (snd h) (fle_trans (integral_is_monotone em complete T (fst h) (integral_is_multiple em complete T C (fst o))
+      (fn (y : Vec F) => factor_gap em K complete (Vec F) BumpF J T ccF un ucF (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y)) C C0 (fn (y : Vec F) => kb (xyPair (Vec E) (Vec F) x y)) f g y)) (fmul_le C0 (snd o)))) n)
+    (integral_is_abs em complete T (integral_is_difference em complete T hs ht))) ;
+Schema mean_near_through (f g h : NumFun K (Vec F)) (d e : Scalar) (n : MeanNear K (Vec F) BumpF J f g d) (l : MeanNear K (Vec F) BumpF J f h e) (i : IsIntegrable K (Vec F) BumpF J (fn (y : Vec F) => g y - h y)) : MeanNear K (Vec F) BumpF J g h (d + e) :=
+  (exists_elim (r. a. exists_elim (s. b. exists_elim (t. j. exists_elim (H. c. exists_intro H (both (fst c) (fle_trans (integral_is_monotone em complete T (fst c)
+        (integral_is_sum em complete T (fst a) (fst b)) (fn (y : Vec F) => fle_trans (gap_by_steps (g y) (f y) (h y)) (fle_add_both (fle_of_eq abs_swap) fle_refl))) (fle_add_both (snd a) (snd b)))))
+      (integral_is_abs em complete T j)) i) l) n) ;
+Schema kernel_times_bump (u : NumFun K Pt) (bu : BumpP u) : IsIntegrable K Pt BumpP Double (fn (p : Pt) => k p * u p) :=
+  (simple_times_bounded em complete (bump_product S T) cp un up (bump_products (normedProduct K E F)) mk kb bu) ;
+# ---- limits in the mean ----
+Section (f : NumFun K (el (vecs F))) (u : (Pi (n : Nat) -> NumFun K (el (vecs F)))) (n : (Forall (i : Nat) -> Both (IsBump K F (u i)) (MeanNear K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J f (u i) (freciprocal K i)))) ;
+Schema near_terms_close (i j : Nat) : MeanNear K (Vec F) BumpF J (u i) (u j) (freciprocal K i + freciprocal K j) :=
+  (mean_near_through em complete S T cc ccF un uc ucF cp up mk C0 kb (snd (n i)) (snd (n j)) (exists_intro (J (u i) - J (u j)) (integral_is_difference em complete T (integral_is_simple em complete T (fst (n i))) (integral_is_simple em complete T (fst (n j)))))) ;
+Schema row_of_limit (x : Vec E) (t : (Pi (i : Nat) -> Scalar)) (h : (Forall (i : Nat) -> HasRowAt K E F J k (u i) x (t i))) (s : Scalar) (l : TendsTo K t s) : HasRowAt K E F J k f x s :=
+  (bounded_factor_limit em K complete (Vec F) BumpF J T ccF un ucF (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y)) (C + 1) (fadd_nonneg C0 (fst (fzero_lt_one K))) (fn (y : Vec F) => fle_trans (kb (xyPair (Vec E) (Vec F) x y)) (fle_add_nonneg (fst (fzero_lt_one K)))) f s
+    (fn (d : Scalar) (d0 : 0 < d) => exists_elim (N. o. (fn (q : Both (freciprocal K (nadd N zero) <= d) (|t (nadd N zero) - s| <= (C + 1) * d)) => exists_intro (u (nadd N zero)) (exists_intro (t (nadd N zero)) (both (exists_elim (r. p. exists_intro r (both (fst p) (fle_trans (snd p) (fst q)))) (snd (n (nadd N zero)))) (both (h (nadd N zero)) (snd q))))) (o zero))
+      (eventually_both (i. freciprocal K i <= d) (i. |t i - s| <= (C + 1) * d) (freciprocals_vanish em complete d0) (l ((C + 1) * d) (fmul_pos (fadd_pos_right C0 fzero_lt_one) d0))))) ;
+Schema row_values_converge (x : Vec E) (t : (Pi (i : Nat) -> Scalar)) (h : (Forall (i : Nat) -> HasRowAt K E F J k (u i) x (t i))) : (Exists (s : Scalar) * TendsTo K t s) :=
+  (close_values_converge em complete C0 (fn (i j : Nat) => fle_trans (rows_gap em complete S T cc ccF un uc ucF cp up mk C0 kb (h i) (h j) (near_terms_close em complete S T cc ccF un uc ucF cp up mk C0 kb n)) (fle_of_eq (calc C * (freciprocal K i + freciprocal K j) = C * freciprocal K i + C * freciprocal K j by algebra)))) ;
+Schema row_from_terms (x : Vec E) (h : (Forall (i : Nat) -> (Exists (t : Scalar) * HasRowAt K E F J k (u i) x t))) : (Exists (t : Scalar) * HasRowAt K E F J k f x t) :=
+  (exists_elim (t. o. exists_elim (s. l. exists_intro s (row_of_limit em complete S T cc ccF un uc ucF cp up mk C0 kb n o l)) (row_values_converge em complete S T cc ccF un uc ucF cp up mk C0 kb n o))
+    (un (fn (i : Nat) (t : Scalar) => HasRowAt K E F J k (u i) x t) (fn (i : Nat) => exists_elim (t. j. exists_intro t (both j (fn (z : Scalar) (p : HasRowAt K E F J k (u i) x z) => integral_determined em complete T p j))) (h i)))) ;
+Schema limit_rows_almost : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => (Exists (t : Scalar) * HasRowAt K E F J k f x t)) :=
+  (null_subset
+    (almost_each em K complete (Vec E) BumpE I S cc (fn (i : Nat) (x : Vec E) => (Exists (t : Scalar) * HasRowAt K E F J k (u i) x t)) (fn (i : Nat) => bump_rows_almost em complete S T cc un uc (fn (w : NumFun K Pt) (bw : BumpP w) => kernel_times_bump em complete S T cc ccF un uc ucF cp up mk C0 kb bw) (fst (n i)))) (fn (x : Vec E) (z : Not (Exists (t : Scalar) * HasRowAt K E F J k f x t)) (h : (Forall (i : Nat) -> (Exists (t : Scalar) * HasRowAt K E F J k (u i) x t))) => z (row_from_terms em complete S T cc ccF un uc ucF cp up mk C0 kb n h))) ;
+Schema row_image_exists (g : NumFun K (Vec F)) (h : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => (Exists (t : Scalar) * HasRowAt K E F J k g x t))) : (Exists (B : NumFun K (Vec E)) * IsRowImageOf K E F I J k g B) :=
+  (exists_elim (B. b. exists_intro B (null_subset h (fn (x : Vec E) (z : Not (HasRowAt K E F J k g x (B x))) (a : (Exists (t : Scalar) * HasRowAt K E F J k g x t)) => z (b x a))))
+    (choice_on_set em (Vec E) Scalar uc (x. (Exists (t : Scalar) * HasRowAt K E F J k g x t)) (x. t. HasRowAt K E F J k g x t) 0 (x. a. exists_elim (t. j. exists_intro t (both j (fn (z : Scalar) (q : HasRowAt K E F J k g x z) => integral_determined em complete T q j))) a))) ;
+Schema limit_image_measurable (B : NumFun K (Vec E)) (i : IsRowImageOf K E F I J k f B) : IsMeasurable K (Vec E) BumpE I B :=
+  (exists_elim (D. d. measurable_limit em complete S cc un uc (fn (j : Nat) => bump_image_measurable em complete S T cc un uc (fn (w : NumFun K Pt) (bw : BumpP w) => kernel_times_bump em complete S T cc ccF un uc ucF cp up mk C0 kb bw) (fst (n j)) (d j))
+      (almost_both em complete S cc i (almost_each em K complete (Vec E) BumpE I S cc (fn (j : Nat) (x : Vec E) => HasRowAt K E F J k (u j) x (D j x)) d))
+      (fn (x : Vec E) (z : Not (Not (Both (HasRowAt K E F J k f x (B x)) (Forall (j : Nat) -> HasRowAt K E F J k (u j) x (D j x))))) => (fn (q : Both (HasRowAt K E F J k f x (B x)) (Forall (j : Nat) -> HasRowAt K E F J k (u j) x (D j x))) (e : Scalar) (e0 : 0 < e) =>
+          eventually_map (j. l. fle_trans (fle_of_eq abs_swap) (fle_trans (rows_gap em complete S T cc ccF un uc ucF cp up mk C0 kb (fst q) ((snd q) j) (snd (n j))) l)) (share_vanishes em complete C0 e0)) (by_contradiction em (m. z m))))
+    (function_choice K (Vec E) cc (fn (j : Nat) (D : NumFun K (Vec E)) => IsRowImageOf K E F I J k (u j) D) (fn (j : Nat) => row_image_exists em complete S T cc ccF un uc ucF cp up mk C0 kb n (bump_rows_almost em complete S T cc un uc (fn (w : NumFun K Pt) (bw : BumpP w) => kernel_times_bump em complete S T cc ccF un uc ucF cp up mk C0 kb bw) (fst (n j)))))) ;
+End ;
+End ;

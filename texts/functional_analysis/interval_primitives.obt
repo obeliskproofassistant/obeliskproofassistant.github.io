@@ -1,0 +1,208 @@
+# texts/functional_analysis/interval_primitives.obt
+# Continuous functions on [0, 1] near functions with a continuous derivative, and functions with such a derivative that fall from 1 to nearly 0.
+#
+# Proved (I f is the integral of f over [0, 1], IsUnitIntegral; IsCurvePrimitive q' q: q is a primitive of q'):
+# - near_primitive: for a continuous f and e > 0 there is a q with a continuous derivative and |q(t) - f(t)| <= e on [0, 1];
+# - falling_layer: for e > 0 there is a q with a continuous derivative, q(0) = 1, 0 <= q(1) <= e, and the integral of q^2 is at most e.
+#
+# [WHY] q(t) in near_primitive is the mean of f over [t, t + h], where f is continued by its value at 1. falling_layer is a weight of interval_integral.obt divided by its value at 0.
+use "interval_integral.obt" ;
+use "../analysis/linear_transport.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema mean_from_moved (h g p q c : Scalar) (gh : g * h = 1) (t : Scalar) : g * (q - p) - c = g * (q - (t + h) * c - (p - t * c)) :=
+  (calc g * (q - p) - c = g * (q - p) - 1 * c by algebra = g * (q - p) - g * h * c by sym gh = g * (q - (t + h) * c - (p - t * c)) by algebra) ;
+Schema mean_bound (g h e x t : Scalar) (gh : g * h = 1) (g0 : 0 <= g) (l : |x| <= (t + h - t) * e) : |g * x| <= e :=
+  (calc |g * x| = |g| * |x| by fabs_mul = g * |x| by fabs_of_nonneg g0 <= g *
+    ((t + h - t) * e) by fmul_le g0 l = g * h * e by algebra = 1 * e by gh = e by algebra) ;
+Schema gap_within_step (r t h d : Scalar) (l : t <= r) (m : r <= t + h) (k : h < d) : |r - t| < d :=
+  (fle_lt_trans (calc |r - t| = r - t by fabs_of_nonneg (fsub_nonneg l) <= t + h - t by fle_add_both m fle_refl = h by algebra) k) ;
+Schema minus_one_square : (-1) * (-1) = 1 := (calc (-1) * (-1) = 1 by algebra) ;
+Schema falling_side (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) : Both (1 <= t * (-1) + t * 0 + (1 + 1)) (t * (-1) + t * 0 + (1 + 1) <= 1 + 1) :=
+  proof
+    have a : 1 <= t * (-1) + t * 0 + (1 + 1) by (calc 1 = 1 + 0 by algebra <= 1 + (1 - t) by fle_add_both fle_refl (fsub_nonneg t1) = t * (-1) + t * 0 +
+      (1 + 1) by algebra)
+    show Both (1 <= t * (-1) + t * 0 + (1 + 1)) (t * (-1) + t * 0 + (1 + 1) <= 1 + 1) by both a
+      (calc t * (-1) + t * 0 + (1 + 1) = 1 + 1 + (- t) by algebra <= 1 + 1 + 0 by fle_add_both fle_refl (fneg_nonpos t0) = 1 + 1 by algebra)
+  qed ;
+# from r' <= 0 on [0, 1]
+Schema end_below_point (t r r' : Scalar) (t0 : 0 <= t) (n : r' <= 0) : 1 * r + t * r' <= r :=
+  (calc 1 * r + t * r' = r + t * r' by algebra <= r + t * 0 by fle_add_both fle_refl (fmul_le t0 n) = r by algebra) ;
+Schema falling_slope (h r r' : Scalar) (h0 : 0 <= h) (r0 : 0 <= r) (l : (h + h) * r <= (-1) * r') : Both (r' <= 0) (h * r <= (-1) * r') :=
+  proof
+    have a : 0 <= h * r by fmul_nonneg h0 r0
+    have b : h * r <= (-1) * r' by (calc h * r = h * r + 0 by algebra <= h * r + h * r by fle_add_both fle_refl a = (h + h) * r by algebra <= (-1) * r' by l)
+    show Both (r' <= 0) (h * r <= (-1) * r') by both (calc r' = - ((-1) * r') by algebra <= 0 by fneg_nonpos (fle_trans a b)) b
+  qed ;
+Schema square_falling_slope (h r r' : Scalar) (r0 : 0 <= r) (l : (h + h) * r <= (-1) * r') : (h + h) * (r * r) <= (-1) * (r' * r) :=
+  (calc (h + h) * (r * r) = (h + h) * r * r by algebra <= (-1) * r' * r by fmul_le_right r0 l = (-1) * (r' * r) by algebra) ;
+Schema falling_square (h r r' : Scalar) (l : (h + h) * (r * r) <= (-1) * (r' * r)) (h0 : 0 <= h) : h * (r * r) <= (-1) * (r' * r + r * r') :=
+  proof
+    have a : 0 <= h * (r * r) by fmul_nonneg h0 fsquare_nonneg
+    have b : h * (r * r) <= (-1) * (r' * r) by (calc h * (r * r) = h * (r * r) + 0 by algebra <= h * (r * r) + h * (r * r) by fle_add_both fle_refl a =
+      (h + h) * (r * r) by algebra <= (-1) * (r' * r) by l)
+    show h * (r * r) <= (-1) * (r' * r + r * r') by (calc h * (r * r) = h * (r * r) + 0 by algebra <= (-1) * (r' * r) + (-1) * (r' * r) by fle_add_both b
+      (fle_trans a b) = (-1) * (r' * r + r * r') by algebra)
+  qed ;
+Schema below_start (e h x a b : Scalar) (e0 : 0 <= e) (eh : e * h = 1) (b0 : 0 <= b) (l : h * x <= (-1) * (b - a)) : x <= e * a :=
+  (calc x = 1 * x by algebra = e * h * x by sym eh = e * (h * x) by algebra <= e * ((-1) * (b - a)) by fmul_le e0 l = e * (a + (- b)) by algebra
+    <= e * (a + 0) by fmul_le e0 (fle_add_both fle_refl (fneg_nonpos b0)) = e * a by algebra) ;
+Schema divided_by_start (c a x e : Scalar) (ca : c * a = 1) (c0 : 0 <= c) (l : x <= e * a) : c * x <= e :=
+  (calc c * x <= c * (e * a) by fmul_le c0 l = c * a * e by algebra = 1 * e by ca = e by algebra) ;
+Schema unit_squared_out (u e : Scalar) (h : u = 1) : u * u * e = e := (eq_trans (eq_map (z. z * z * e) h) (calc 1 * 1 * e = e by algebra)) ;
+Schema divided_by_square (c a x e : Scalar) (ca : c * a = 1) (c0 : 0 <= c) (l : x <= e * (a * a)) : c * c * x <= e :=
+  (calc c * c * x <= c * c * (e * (a * a)) by fmul_le (fmul_nonneg c0 c0) l = c * a * (c * a) * e by algebra = e by unit_squared_out ca) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
+  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Cont f := (CurveContinuous K Line f 0 1) ;
+let Prim f F := (IsCurvePrimitive K Line f F 0 1) ;
+let L01 := (over_unit_length em K complete) ;
+let cl t := (clampTime K 0 1 t) ;
+Schema primitive_of_one : Prim (fn (t : Scalar) => 1) (fn (t : Scalar) => t) :=
+  (primitive_same_growth (fn (p q : Scalar) (ap : 0 <= p) (pq : p <= q) (qb : q <= 1) => (calc q * 1 - p * 1 = q - p by algebra))
+    (primitive_constant K Line 1 0 1)) ;
+Schema identity_curve : Cont (fn (t : Scalar) => t) := (primitive_curve em complete (constant_curve em complete) (primitive_of_one em complete cc us)) ;
+Schema continued_evenly (f : RealMap) (c : Cont f) (e : Scalar) (e0 : 0 < e) :
+  (Exists (d : Scalar) * Both (0 < d) (Forall (p q : Scalar) (l : |q - p| < d) -> |f (cl q) - f (cl p)| <= e)) :=
+  (exists_elim (d. i. exists_intro d (both (fst i) (fn (p q : Scalar) (l : |q - p| < d) => (snd i) (cl p) (cl q) clamp_above (clamp_below L01) clamp_above
+    (clamp_below L01)
+    (fle_lt_trans clamp_shortens l)))) (evenly_continuous em complete L01 c e0)) ;
+Schema continued_curve (f : RealMap) (c : Cont f) (a b : Scalar) : CurveContinuous K Line (fn (t : Scalar) => f (cl t)) a b :=
+  (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) => exists_elim
+    (d. i. exists_intro d (both (fst i) (fn (s : Scalar) (as : a <= s) (sb : s <= b) (l : |s - r| < d) => (snd i) r s l)))
+    (continued_evenly em complete cc us c e0)) ;
+Schema moved_mean_near (g P : RealMap) (p : (Forall (a b : Scalar) -> IsCurvePrimitive K Line g P a b)) (e d h : Scalar) (h0 : 0 < h) (hd : h < d)
+  (near : (Forall (p q : Scalar) (l : |q - p| < d) -> |g q - g p| <= e)) (t : Scalar) :
+  |inv h * (P (t + h) - P t) - g t| <= e :=
+  proof
+    let Q := (fn (s : Scalar) => P s - s * g t)
+    have q : IsCurvePrimitive K Line (fn (s : Scalar) => g s - g t) Q t (t + h) by curve_primitive_difference em (p t (t + h))
+      (primitive_constant K Line (g t) t (t + h))
+    have b : |Q (t + h) - Q t| <= (t + h - t) * e by flat_bound em K Line complete (fn (s : Scalar) => g s - g t) Q e t (t + h) (fle_add_nonneg (fst h0)) q
+      (fn (r : Scalar) (l : t <= r) (m : r <= t + h) => near t r (gap_within_step l m hd))
+    have gh : inv h * h = 1 by finv_left (fpos_ne_zero h0)
+    show |inv h * (P (t + h) - P t) - g t| <= e by transport (x. |x| <= e) (eq_sym (mean_from_moved (P t) (P (t + h)) (g t) gh t))
+      (mean_bound gh (fst (finv_pos h0)) b)
+  qed ;
+Schema moved_curve (g : RealMap) (h : Scalar) (c : (Forall (a b : Scalar) -> CurveContinuous K Line g a b)) : Cont (fn (t : Scalar) => g (t + h)) :=
+  (fn (r : Scalar) (ar : 0 <= r) (rb : r <= 1) (e : Scalar) (e0 : 0 < e) => exists_elim
+    (d. i. exists_intro d (both (fst i) (fn (s : Scalar) (as : 0 <= s) (sb : s <= 1) (l : |s - r| < d) =>
+    (snd i) (s + h) (fle_add_both as fle_refl) (fle_add_both sb fle_refl) (transport (x. |x| < d) (calc s - r = s + h - (r + h) by algebra) l))))
+    (c (0 + h) (1 + h) (r + h) (fle_add_both ar fle_refl) (fle_add_both rb fle_refl) e e0)) ;
+# See the head of the file.
+# Example: f(t) = |t - 1/2| and each e > 0.
+# Counterexample: f(t) = 0 for t < 1/2 and f(t) = 1 for the other t, with e = 1/4.
+abbrevFm HasNearPrimitive (f : RealMap) (e : Scalar) := (Exists (q q' : RealMap) * Both (Both (Cont q') (Prim q' q))
+  (Forall (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) -> |q t - f t| <= e)) ;
+Schema mean_has_slope (g P : RealMap) (gc : (Forall (a b : Scalar) -> CurveContinuous K Line g a b))
+  (p : (Forall (a b : Scalar) -> IsCurvePrimitive K Line g P a b)) (h : Scalar) :
+  Both (Cont (fn (t : Scalar) => inv h * (g (t + h) + (-1) * g t))) (Prim (fn (t : Scalar) => inv h * (g (t + h) + (-1) * g t))
+    (fn (t : Scalar) => inv h * (P (t + h) + (-1) * P t))) :=
+  proof
+    have mc : Cont (fn (t : Scalar) => g (t + h)) by moved_curve em complete cc us gc
+    have mp : Prim (fn (t : Scalar) => g (t + h)) (fn (t : Scalar) => P (t + h)) by primitive_shifted fle_refl fle_refl (p (0 + h) (1 + h))
+    have dc : Cont (fn (t : Scalar) => g (t + h) + (-1) * g t) by sum_curve em complete mc (multiple_curve em complete (-1) (gc 0 1))
+    have dp : Prim (fn (t : Scalar) => g (t + h) + (-1) * g t) (fn (t : Scalar) => P (t + h) + (-1) * P t) by primitive_sum mp
+      (curve_primitive_multiple em complete (-1) (p 0 1))
+    show Both (Cont (fn (t : Scalar) => inv h * (g (t + h) + (-1) * g t)))
+      (Prim (fn (t : Scalar) => inv h * (g (t + h) + (-1) * g t)) (fn (t : Scalar) => inv h * (P (t + h) + (-1) * P t))) by
+      both (multiple_curve em complete (inv h) dc) (curve_primitive_multiple em complete (inv h) dp)
+  qed ;
+Schema mean_value_near (f P : RealMap) (p : (Forall (a b : Scalar) -> IsCurvePrimitive K Line (fn (t : Scalar) => f (cl t)) P a b)) (e d h : Scalar)
+  (h0 : 0 < h) (hd : h < d)
+  (near : (Forall (p q : Scalar) (l : |q - p| < d) -> |f (cl q) - f (cl p)| <= e)) (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) : |inv h *
+    (P (t + h) + (-1) * P t) - f t| <= e :=
+  (transport (x. |inv h * (P (t + h) + (-1) * P t) - f x| <= e) (clamp_inside t0 t1)
+    (transport (x. |inv h * x - f (cl t)| <= e) (calc P (t + h) - P t = P (t + h) + (-1) * P t by algebra)
+    (moved_mean_near em K complete cc us (fn (t : Scalar) => f (cl t)) P p e d h h0 hd near t))) ;
+# See the head of the file.
+Schema near_primitive (f : RealMap) (c : Cont f) (e : Scalar) (e0 : 0 < e) : (HasNearPrimitive em K complete cc us f e) :=
+  proof
+    obtain (d : Scalar) where i by continued_evenly em complete cc us c e0
+    let g := (fn (t : Scalar) => f (cl t))
+    have gc : (Forall (a b : Scalar) -> CurveContinuous K Line g a b) by (fn (a b : Scalar) => continued_curve em complete cc us c)
+    obtain (P : RealMap) where p by line_primitive_exists em complete cc us gc
+    let h := (half * d)
+    show (HasNearPrimitive em K complete cc us f e) by exists_intro (fn (t : Scalar) => inv h * (P (t + h) + (-1) * P t))
+      (exists_intro (fn (t : Scalar) => inv h * (g (t + h) + (-1) * g t)) (both (mean_has_slope em complete cc us gc (fst p))
+      (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => mean_value_near em complete cc us (fst p) (fhalf_of_pos (fst i)) (fhalf_less (fst i)) (snd i) t0 t1)))
+  qed ;
+Section (I : (Pi (f : RealMap) -> Scalar)) (j : IsUnitIntegral em K (fieldNormed K) I) ;
+# See the head of the file.
+# Example: q(t) = 1/(1 + n t) for a large n.
+# Counterexample: q(t) = 1 - t for a small e: the integral of q^2 is 1/3.
+abbrevFm HasFallingLayer (e : Scalar) := (Exists (q q' : RealMap) * Both (Both (Cont q') (Prim q' q))
+  (Both (q 0 = 1) (Both (Both (0 <= q 1) (q 1 <= e)) (I (fn (t : Scalar) => q t * q t) <= e)))) ;
+let Falling h r r' B := (IsWeight em K complete cc us I j (-1) (minus_one_square K) h r r' B) ;
+Section (e h : (rel (ring K))) (e0 : flt K (rzero (ring K)) e) (eh : Id (rel (ring K)) (rmul (ring K) e h) (rone (ring K))) (h0 : fle K (rzero (ring K)) h)
+  (r r' : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (B : (rel (ring K))) (u : Falling h r r' B) ;
+let rp := (snd (fst u)) ;
+let rc' := (fst (fst u)) ;
+let rc := (primitive_curve em K complete r' r rc' rp) ;
+let r0 t t0 t1 := (fle_trans L01 (fst (fst ((snd u) t t0 t1)))) ;
+Schema weight_end_small : r 1 <= e * r 0 :=
+  proof
+    have pc : Cont (fn (t : Scalar) => 1 * r t + t * r' t) by sum_curve em complete (multiple_curve em complete 1 rc)
+      (product_curve em complete (identity_curve em complete cc us) rc')
+    have pp : Prim (fn (t : Scalar) => 1 * r t + t * r' t) (fn (t : Scalar) => t * r t) by primitive_product (primitive_of_one em complete cc us) rp
+      (identity_curve em complete cc us) rc
+    have a : r 1 <= I r by fle_eq (eq_trans (value_from_primitive complete cc us j pp) (calc 1 * r 1 - 0 * r 0 = r 1 by algebra)) refl
+      (over_unit_mono complete cc us j pc rc (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => end_below_point t0
+        (fst (falling_slope h0 (r0 t t0 t1) (snd ((snd u) t t0 t1))))))
+    have b : h * I r <= (-1) * (r 1 - r 0) by fle_eq (over_unit_multiple complete cc us j rc)
+      (eq_trans (over_unit_multiple complete cc us j rc') (eq_map (x. (-1) * x) (value_from_primitive complete cc us j rp)))
+      (over_unit_mono complete cc us j (multiple_curve em complete h rc) (multiple_curve em complete (-1) rc')
+        (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => snd (falling_slope h0 (r0 t t0 t1) (snd ((snd u) t t0 t1)))))
+    show r 1 <= e * r 0 by fle_trans a (below_start (fst e0) eh (r0 1 L01 fle_refl) b)
+  qed ;
+Schema weight_square_small : I (fn (t : Scalar) => r t * r t) <= e * (r 0 * r 0) :=
+  proof
+    let q := (fn (t : Scalar) => r t * r t)
+    let q' := (fn (t : Scalar) => r' t * r t + r t * r' t)
+    have qc : Cont q by product_curve em complete rc rc
+    have qc' : Cont q' by sum_curve em complete (product_curve em complete rc' rc) (product_curve em complete rc rc')
+    have qp : Prim q' q by primitive_product rp rp rc rc
+    have b : h * I q <= (-1) * (q 1 - q 0) by fle_eq (over_unit_multiple complete cc us j qc)
+      (eq_trans (over_unit_multiple complete cc us j qc') (eq_map (x. (-1) * x) (value_from_primitive complete cc us j qp)))
+      (over_unit_mono complete cc us j (multiple_curve em complete h qc) (multiple_curve em complete (-1) qc')
+        (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => falling_square (square_falling_slope (r0 t t0 t1) (snd ((snd u) t t0 t1))) h0))
+    show I q <= e * (r 0 * r 0) by below_start (fst e0) eh fsquare_nonneg b
+  qed ;
+Schema square_of_scaled_weight (c : Scalar) : I (fn (t : Scalar) => c * r t * (c * r t)) = c * c * I (fn (t : Scalar) => r t * r t) :=
+  proof
+    have a : Cont (fn (t : Scalar) => r t * r t) by product_curve em complete rc rc
+    have b : Cont (fn (t : Scalar) => c * r t) by multiple_curve em complete rc
+    show I (fn (t : Scalar) => c * r t * (c * r t)) = c * c * I (fn (t : Scalar) => r t * r t) by eq_trans (over_unit_same complete cc us j
+      (product_curve em complete b b) (multiple_curve em complete a)
+      (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => (calc c * r t * (c * r t) = c * c * (r t * r t) by algebra)))
+        (over_unit_multiple complete cc us j (c * c) a)
+  qed ;
+Schema layer_from_weight : HasFallingLayer em K complete cc us I j e :=
+  proof
+    let c := (inv (r 0))
+    have a0 : 0 < r 0 by flt_le_trans fzero_lt_one (fst (fst ((snd u) 0 fle_refl L01)))
+    have ca : c * r 0 = 1 by finv_left (fpos_ne_zero a0)
+    have c0 : 0 <= c by fst (finv_pos a0)
+    have small : I (fn (t : Scalar) => c * r t * (c * r t)) <= e by transport (x. x <= e) (eq_sym (square_of_scaled_weight e0 eh h0 u c))
+      (divided_by_square ca c0 (weight_square_small e0 eh h0 u))
+    have last : Both (0 <= c * r 1) (c * r 1 <= e) by both (fmul_nonneg c0 (r0 1 L01 fle_refl)) (divided_by_start ca c0 (weight_end_small e0 eh h0 u))
+    show HasFallingLayer em K complete cc us I j e by exists_intro (fn (t : Scalar) => c * r t) (exists_intro (fn (t : Scalar) => c * r' t)
+      (both (both (multiple_curve em complete rc') (curve_primitive_multiple em complete rp)) (both ca (both last small))))
+  qed ;
+End ;
+# See the head of the file.
+Schema falling_layer (e : Scalar) (e0 : 0 < e) : HasFallingLayer em K complete cc us I j e :=
+  proof
+    have eh : e * inv e = 1 by eq_trans rmul_comm (finv_left (fpos_ne_zero e0))
+    show HasFallingLayer em K complete cc us I j e by
+      exists_elim (r. a1. exists_elim (r'. a2. exists_elim (B. u. layer_from_weight e0 eh (fst (finv_pos e0)) u) a2) a1)
+        (weight_exists em K complete cc us I j (-1) minus_one_square (1 + 1) (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => falling_side t0 t1) (inv e))
+  qed ;
+End ;
+End ;

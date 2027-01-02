@@ -1,0 +1,63 @@
+# texts/schroedinger/degree_of_coefficients.obt
+# The coefficients c(w)(m) of the power series e -> p(H + e V(w))(t, x, y) (bundled_series.obt) for a perturbation V(w) that is linear in w: w -> c(w)(m) has a degree below m + 1
+# (difference_degree.obt), and c(w')(m) = r^m c(w)(m) if V(w') = r V(w). So c(w)(m) is a form of degree m in w. From the Theorem on the analytic dependence of the kernel on the
+# potential, section 6.5 of the author's thesis on Schroedinger operators (#19).
+#
+#   degree_of_limit         a limit of maps of a degree below n has a degree below n
+#   coefficient_degree      the degree, for limits of numbers from the terms of the Dyson series (AreCutLimits)
+#   coefficient_of_multiple the coefficients for r V
+#   expansion_degree, expansion_of_multiple   the same for the coefficients of any power series of the same numbers
+use "degree_of_terms.obt" ;
+use "bundled_series.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema swapped_factors (a b c : Scalar) : a * (b * c) = b * (a * c) := (calc a * (b * c) = b * (a * c) by algebra) ;
+Schema tends_replaced (u v : (Pi (n : Nat) -> Scalar)) (p : Scalar) (e : (Forall (n : Nat) -> u n = v n)) (h : TendsTo K v p) : TendsTo K u p :=
+  (fn (q : Scalar) (q0 : 0 < q) => eventually_map (n. l. transport (z. |z - p| <= q) (eq_sym (e n)) l) (h q q0)) ;
+End ;
+
+Section (K : OrderedField) (complete : SupremumLaw K) (W : AbelianGroup) (D : (Pi (w : el W) -> prop)) (s : (Forall (w h : el W) (d : D w) (e : D h) -> D (gadd W w h))) ;
+open normed_signs K ;
+let Numbers := (additive (ring K)) ;
+Schema degree_of_limit (n : Nat) : (Forall (q : (Pi (k : Nat) (w : el W) -> Scalar)) (c : (Pi (w : el W) -> Scalar)) (h : (Forall (k : Nat) -> HasDegreeBelow W Numbers D n (q k))) (l : (Forall (w : el W) (d : D w) -> TendsTo K (fn (k : Nat) => (q k) w) (c w))) -> HasDegreeBelow W Numbers D n c) :=
+  (nat_rec (n. (Forall (q : (Pi (k : Nat) (w : el W) -> Scalar)) (c : (Pi (w : el W) -> Scalar)) (h : (Forall (k : Nat) -> HasDegreeBelow W Numbers D n (q k))) (l : (Forall (w : el W) (d : D w) -> TendsTo K (fn (k : Nat) => (q k) w) (c w))) -> HasDegreeBelow W Numbers D n c))
+    (fn (q : (Pi (k : Nat) (w : el W) -> Scalar)) (c : (Pi (w : el W) -> Scalar)) (h : (Forall (k : Nat) -> HasDegreeBelow W Numbers D zero (q k))) (l : (Forall (w : el W) (d : D w) -> TendsTo K (fn (k : Nat) => (q k) w) (c w))) (w : el W) (d : D w) =>
+      tends_unique (l w d) (tends_replaced K (fn (k : Nat) => (q k) w) (fn (k : Nat) => 0) 0 (fn (k : Nat) => (h k) w d) (tends_constant 0)))
+    (n. i. (fn (q : (Pi (k : Nat) (w : el W) -> Scalar)) (c : (Pi (w : el W) -> Scalar)) (h : (Forall (k : Nat) -> HasDegreeBelow W Numbers D (succ n) (q k))) (l : (Forall (w : el W) (d : D w) -> TendsTo K (fn (k : Nat) => (q k) w) (c w))) (a : el W) (d : D a) =>
+      i (fn (k : Nat) (w : el W) => (q k) (gadd W w a) - (q k) w) (fn (w : el W) => c (gadd W w a) - c w) (fn (k : Nat) => (h k) a d) (fn (w : el W) (e : D w) => tends_difference (l (gadd W w a) (s w a e d)) (l w e)))) n) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (I : (Pi (u : Path K E) -> el (vecs E))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (S : TimeFamily K E) (lS : FamilyLinear K E S)
+  (u v : Path K E) (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) ;
+open normed_signs K ;
+let Sd := (timesNumbers K E d S) ;
+let cuts k := (powered K half (half * t) k) ;
+let cutNumber V k m := (cutCoefficient K E (x. y. g x y) I d S V u v t (cuts k) m) ;
+Schema cut_time_start (k : Nat) : 0 <= t - (cuts k + cuts k) := (fsub_nonneg (twice_below (halved_below (half_time_positive t0)))) ;
+Schema cut_time_end (k : Nat) : t - (cuts k + cuts k) <= t := (time_removed_below (fst (both_positive (halved_positive (half_time_positive t0) k)))) ;
+Schema paired_additive (q : Scalar) (y : Vec E) : IsAdditiveMap (vecs E) (additive (ring K)) (fn (x : Vec E) => q * g x y) :=
+  (fn (x x' : Vec E) => eq_trans (eq_map (z. q * z) ((fst (snd ig)) x x' y)) (calc q * (g x y + g x' y) = q * g x y + q * g x' y by algebra)) ;
+Schema series_limits_given (V : Fun K E E) (h q v0 : Scalar) (f : (Pi (e : Scalar) -> Scalar)) (x : IsTermSeries K E (x. y. g x y) I d S V u v h t q v0 f) (r0 : (Forall (n : Nat) -> 0 <= expTerm K (h * t) n * (q * v0))) (c : (Pi (m : Nat) -> Scalar)) (y : IsExpansion K (fn (n : Nat) => expTerm K (h * t) n * (q * v0)) c f) : AreCutLimits K E (x. y. g x y) I d S V u v t c :=
+  (exists_elim (c'. l. (fn (m : Nat) => transport (z. TendsTo K (fn (k : Nat) => cutNumber V k m) z) (expansion_unique complete r0 (snd (snd l)) y m) ((fst l) m))) x) ;
+Section (W : AbelianGroup) (D : (Pi (w : el W) -> prop)) (s : HasSums W (vecs E) D) (V : (Pi (w : el W) -> Fun K E E)) (lV : (Forall (w : el W) (d : D w) -> IsAdditiveMap (vecs E) (vecs E) (V w)))
+  (aV : (Forall (w h : el W) (d : D w) (e : D h) (x : el (vecs E)) -> Id (el (vecs E)) ((V (gadd W w h)) x) (gadd (vecs E) ((V w) x) ((V h) x))))
+  (a : (Forall (w : el W) (o : D w) -> IsTermSequence K E (timesNumbers K E d S) (V w) t (fn (n : Nat) => iteratedTerm K E I (timesNumbers K E d S) (V w) n))) ;
+Schema cut_degree (m k : Nat) : HasDegreeBelow W (additive (ring K)) D (succ m) (fn (w : el W) => cutNumber (V w) k m) :=
+  ((degree_of_image s (paired_additive em complete ig I d lS u v t0 (inv (d (t - (cuts k + cuts k)))) (v (cuts k))) (succ m)) (fn (w : el W) => ((iteratedTerm K E I Sd (V w) m) (t - (cuts k + cuts k))) (u (cuts k)))
+    ((degree_of_terms em K complete E W D s Sd (times_numbers_linear lS) V lV aV t (fn (w : el W) (n : Nat) => iteratedTerm K E I Sd (V w) n) a (u (cuts k)) m) (t - (cuts k + cuts k)) (cut_time_start em complete ig I d lS u v t0) (cut_time_end em complete ig I d lS u v t0))) ;
+Schema coefficient_degree (c : (Pi (w : el W) (m : Nat) -> Scalar)) (l : (Forall (w : el W) (d1 : D w) -> AreCutLimits K E (x. y. g x y) I d S (V w) u v t (c w))) (m : Nat) : HasDegreeBelow W (additive (ring K)) D (succ m) (fn (w : el W) => (c w) m) :=
+  ((degree_of_limit complete s (succ m)) (fn (k : Nat) (w : el W) => cutNumber (V w) k m) (fn (w : el W) => (c w) m) (fn (k : Nat) => cut_degree em complete ig lS t0 s lV aV a) (fn (w : el W) (e : D w) => (l w e) m)) ;
+Schema expansion_degree (h q v0 : (Pi (w : el W) -> Scalar)) (f : (Pi (w : el W) (e : Scalar) -> Scalar)) (x : (Forall (w : el W) (e : D w) -> IsTermSeries K E (x. y. g x y) I d S (V w) u v (h w) t (q w) (v0 w) (f w)))
+    (r0 : (Forall (w : el W) (e : D w) (n : Nat) -> 0 <= expTerm K (h w * t) n * (q w * v0 w))) (c : (Pi (w : el W) (m : Nat) -> Scalar)) (y : (Forall (w : el W) (e : D w) -> IsExpansion K (fn (n : Nat) => expTerm K (h w * t) n * (q w * v0 w)) (c w) (f w))) (m : Nat) : HasDegreeBelow W (additive (ring K)) D (succ m) (fn (w : el W) => (c w) m) :=
+  (coefficient_degree em complete ig lS t0 s lV aV a (fn (w : el W) (e : D w) => series_limits_given em complete ig lS t0 (x w e) (r0 w e) (y w e))) ;
+End ;
+Section (V V' : Fun K E E) (lV : IsLinear K E E V) (r : (rel (ring K))) (e : (Forall (x : el (vecs E)) -> Id (el (vecs E)) (V' x) (scaled E r (V x)))) (a : IsTermSequence K E (timesNumbers K E d S) V t (fn (n : Nat) => iteratedTerm K E I (timesNumbers K E d S) V n)) (a' : IsTermSequence K E (timesNumbers K E d S) V' t (fn (n : Nat) => iteratedTerm K E I (timesNumbers K E d S) V' n)) ;
+Schema cut_of_multiple (k m : Nat) : cutNumber V' k m = powered K r 1 m * cutNumber V k m :=
+  (eq_trans (eq_map (z. inv (d (t - (cuts k + cuts k))) * g z (v (cuts k))) ((terms_of_multiple em complete (times_numbers_linear lS) lV e a a' (u (cuts k)) m) (t - (cuts k + cuts k)) (cut_time_start em complete ig I d lS u v t0) (cut_time_end em complete ig I d lS u v t0)))
+    (eq_trans (eq_map (z. inv (d (t - (cuts k + cuts k))) * z) (form_left_multiple ig (powered K r 1 m) (((iteratedTerm K E I Sd V m) (t - (cuts k + cuts k))) (u (cuts k))) (v (cuts k))))
+      swapped_factors)) ;
+Schema coefficient_of_multiple (c c' : (Pi (m : Nat) -> Scalar)) (l : AreCutLimits K E (x. y. g x y) I d S V u v t c) (l' : AreCutLimits K E (x. y. g x y) I d S V' u v t c') (m : Nat) : c' m = powered K r 1 m * c m :=
+  (tends_unique (l' m) (tends_replaced (fn (k : Nat) => cut_of_multiple em complete ig lS t0 lV e a a') (tends_multiple (powered K r 1 m) (l m)))) ;
+End ;
+End ;

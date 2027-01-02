@@ -1,0 +1,92 @@
+# texts/functional_analysis/family_norm.obt
+# The theorem of Dunford and Pettis, last part: for a family a(x) of bounded functionals with measurable x -> a(x) f, the norm x -> |a(x)| is measurable,
+# and its essential supremum is the norm of the operator (A f)(x) = a(x) f.
+# From chapter 1 of the author's thesis on Schroedinger operators (#19): lemma "Uniqueness of weak-* measurable representatives" and the last statement of Theorem A.1.1.
+#
+# How to read the names (HoldsAlmost, IsFamilyOf: dunford_pettis.obt; IsOperatorNorm: operator_norm.obt; LeastBound, runMax: supremum_integral.obt):
+#   ratioAt l b i        |l b(i)| / |b(i)|, and 0 if b(i) = 0
+# Proved, for a normed space with a dense sequence b:
+# - ratios_give_norm: the norm of a bounded functional l is the supremum of the numbers ratioAt l b i;
+# - family_norm_measurable: there is a measurable function N with N(x) = |a(x)| for all x;
+# - family_norm_essential: |A f| <= D |f| almost everywhere for each f, if and only if N(x) <= D for almost every x.
+#
+# [WHY] The supremum is taken over the sequence b and not over the unit ball, so it is a supremum of countably many measurable functions.
+use "dunford_pettis.obt" ;
+use "operator_norm.obt" ;
+use "../integration/supremum_integral.obt" ;
+
+Section (K : OrderedField) (em : ExcludedMiddle) ;
+open normed_signs K ;
+Schema nothing_or_more (n : Scalar) (n0 : 0 <= n) : Or (n = 0) (0 < n) := (or_elim (o. or_left o) (o. or_right (fpos_of_nonneg n0 o)) (em (n = 0))) ;
+Schema below_zero_multiple (t n C : Scalar) (t0 : 0 <= t) (e : n = 0) (h : t <= C * n) : t = 0 :=
+  (fle_antisym (fle_trans h (fle_of_eq (eq_trans (eq_map (z. C * z) e) (calc C * 0 = 0 by algebra)))) t0) ;
+Schema quotient_at_most (n t D : Scalar) (n0 : 0 <= n) (t0 : 0 <= t) (D0 : 0 <= D) (h : t <= D * n) : inv n * t <= D :=
+  (or_elim (o. fle_trans (fle_of_eq (eq_trans (eq_map (z. inv n * z) (below_zero_multiple em t0 o h)) (calc inv n * 0 = 0 by algebra))) D0)
+    (o. fle_trans (fmul_le (fst (finv_pos o)) h) (fle_of_eq (eq_trans (calc inv n * (D * n) = D * (n * inv n) by algebra) (eq_trans (eq_map (z. D * z) (finv_right (fpos_ne_zero o))) (calc D * 1 = D by algebra)))))
+    (nothing_or_more em n0)) ;
+Schema quotient_read_back (n t C s : Scalar) (n0 : 0 <= n) (t0 : 0 <= t) (h : t <= C * n) (k : inv n * t <= s) : t <= s * n :=
+  (or_elim (o. fle_of_eq (eq_trans (below_zero_multiple em t0 o h) (eq_sym (eq_trans (eq_map (z. s * z) o) (calc s * 0 = 0 by algebra)))))
+    (o. fle_trans (fle_of_eq (eq_sym (eq_trans (calc inv n * t * n = t * (n * inv n) by algebra) (eq_trans (eq_map (z. t * z) (finv_right (fpos_ne_zero o))) (calc t * 1 = t by algebra))))) (fmul_le_right n0 k))
+    (nothing_or_more em n0)) ;
+Schema quotient_nonneg (n t : Scalar) (n0 : 0 <= n) (t0 : 0 <= t) (C : Scalar) (h : t <= C * n) : 0 <= inv n * t :=
+  (or_elim (o. fle_of_eq (eq_sym (eq_trans (eq_map (z. inv n * z) (below_zero_multiple em t0 o h)) (calc inv n * 0 = 0 by algebra))))
+    (o. fmul_nonneg (fst (finv_pos o)) t0) (nothing_or_more em n0)) ;
+End ;
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+# Example: l (x1, x2) = x1 on R^2 with |x| = |x1| + |x2| and b(i) = (1, 1): 1/2.
+abbrevTerm ratioAt (l : Functional K E) (b : (Pi (i : Nat) -> Vec E)) (i : Nat) : Scalar := (inv (|b i|_E) * |l (b i)|) ;
+End ;
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (b : (Pi (i : Nat) -> el (vecs E))) (dense : IsDenseSequence K E b) ;
+open normed_signs K ;
+let ratios l := (fn (i : Nat) => ratioAt K E l b i) ;
+Section (l : Functional K E) (C : Scalar) (h : BoundedFunctional K E l C) ;
+Schema ratios_below (D : Scalar) (D0 : 0 <= D) (k : BoundedFunctional K E l D) (i : Nat) : ratios l i <= D :=
+  (quotient_at_most em norm_nonneg fabs_nonneg D0 ((snd k) (b i))) ;
+Schema least_ratio_nonneg (s : Scalar) (m : LeastBound K (ratios l) s) : 0 <= s :=
+  (fle_trans (quotient_nonneg em norm_nonneg fabs_nonneg ((snd h) (b zero))) ((fst m) zero)) ;
+Schema bound_from_ratios (C0 : 0 <= C) (s : Scalar) (s0 : 0 <= s) (m : (Forall (i : Nat) -> ratios l i <= s)) : BoundedFunctional K E l s :=
+  (bound_from_samples em complete dense h C0 s0 (fn (i : Nat) => quotient_read_back em norm_nonneg fabs_nonneg ((snd h) (b i)) (m i))) ;
+Schema roomy_bound (s e : Scalar) (e0 : 0 <= e) (k : BoundedFunctional K E l s) (x : Vec E) : |l x| <= (s + e) * |x|_E :=
+  (fle_trans ((snd k) x) (fmul_le_right norm_nonneg (fle_add_nonneg s e0))) ;
+# See the head of the file.
+Schema ratios_give_norm (C0 : 0 <= C) (s : Scalar) (m : LeastBound K (ratios l) s) : IsOperatorNorm K E (fieldNormed K) l s :=
+  (both (fn (c : Scalar) (k : PositiveBound K E (fieldNormed K) l c) => (snd m) c (fn (i : Nat) => ratios_below em complete dense h (fst (fst k)) (both (fst h) (snd k))))
+    (fn (c : Scalar) (k : BelowBounds K E (fieldNormed K) l c) => fle_with_room (fn (e : Scalar) (e0 : 0 < e) =>
+      k (s + e) (both (fadd_pos_right (least_ratio_nonneg em complete dense h m) e0) (fn (x : Vec E) => roomy_bound em complete dense h (fst e0) (bound_from_ratios em complete dense h C0 (least_ratio_nonneg em complete dense h m) (fst m))))))) ;
+End ;
+Section (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K)))
+  (a : (Pi (x : X) -> Functional K E)) (bounded : (Forall (x : X) -> (Exists (C : Scalar) * BoundedFunctional K E (a x) C))) ;
+let Norms N := (Forall (x : X) -> IsOperatorNorm K E (fieldNormed K) (a x) (N x)) ;
+Schema bounded_from_zero (x : X) : (Exists (C : Scalar) * Both (0 <= C) (BoundedFunctional K E (a x) C)) :=
+  (exists_elim (C. j. exists_intro (|C|) (both fabs_nonneg (bounded_functional_constant em complete dense j))) (bounded x)) ;
+Schema least_ratio_exists (x : X) : (Exists (s : Scalar) * Both (LeastBound K (ratios (a x)) s) (Forall (t : Scalar) (k : LeastBound K (ratios (a x)) t) -> t = s)) :=
+  (exists_elim (C. j. exists_elim (s. k. exists_intro s (both (fst k) (fn (t : Scalar) (m : LeastBound K (ratios (a x)) t) => least_bound_unique m (fst k))))
+    (least_bound_exists em complete (fn (i : Nat) => ratios_below em complete dense (snd j) (fst j) (snd j) i))) (bounded_from_zero em complete dense w cc un uc bounded x)) ;
+Schema running_ratio_measurable (ma : (Forall (f : Vec E) -> IsMeasurable K X L I (fn (x : X) => a x f))) (n : Nat) : IsMeasurable K X L I (fn (x : X) => runMax K (ratios (a x)) n) :=
+  (nat_rec (n. IsMeasurable K X L I (fn (x : X) => runMax K (ratios (a x)) n))
+    (measurable_multiple em complete w cc un uc (inv (|b zero|_E)) (measurable_abs em complete w cc un uc (ma (b zero))))
+    (n. r. measurable_max em complete w cc un uc r
+      (measurable_multiple em complete w cc un uc (inv (|b (succ n)|_E)) (measurable_abs em complete w cc un uc (ma (b (succ n))))))
+    n) ;
+# See the head of the file.
+Schema family_norm_measurable (ma : (Forall (f : Vec E) -> IsMeasurable K X L I (fn (x : X) => a x f))) : (Exists (N : NumFun K X) * Both (IsMeasurable K X L I N) (Norms N)) :=
+  (exists_elim (N. m. exists_intro N (both
+      (measurable_limit em K complete X L I w cc un uc (fn (n : Nat) (x : X) => runMax K (ratios (a x)) n) (fn (n : Nat) => running_ratio_measurable em complete dense w cc un uc bounded ma) (fn (x : X) => False) (null_empty w) N
+        (fn (x : X) (t : Not False) => runmax_tends em complete (m x)))
+      (fn (x : X) => exists_elim (C. j. ratios_give_norm em complete dense (snd j) (fst j) (m x)) (bounded_from_zero em complete dense w cc un uc bounded x))))
+    ((uc (fn (x : X) (s : Scalar) => LeastBound K (ratios (a x)) s)) (fn (x : X) => least_ratio_exists em complete dense w cc un uc bounded))) ;
+Schema norm_at_most (N : NumFun K X) (m : Norms N) (D : Scalar) (D0 : 0 <= D) (x : X) (h : BoundedFunctional K E (a x) D) : N x <= D :=
+  (fle_with_room (fn (e : Scalar) (e0 : 0 < e) => (fst (m x)) (D + e) (both (fadd_pos_right D0 e0) (fn (f : Vec E) => roomy_bound em complete dense h (fst e0) h)))) ;
+Schema bound_from_norm (N : NumFun K X) (m : Norms N) (D : Scalar) (x : X) (h : N x <= D) : BoundedFunctional K E (a x) D :=
+  (exists_elim (C. j. both (fst j) (fn (f : Vec E) => fle_trans ((operator_norm_bound (fst j) (m x)) f) (fmul_le_right norm_nonneg h))) (bounded x)) ;
+# See the head of the file.
+Schema family_norm_essential (A : (Pi (f : el (vecs E)) -> NumFun K X)) (g : IsFamilyOf K E X L I A a) (N : NumFun K X) (m : Norms N) (D : Scalar) (D0 : 0 <= D) :
+  Both (Forall (h : (Forall (f : Vec E) -> HoldsAlmost K X L I (fn (x : X) => |A f x| <= D * |f|_E))) -> HoldsAlmost K X L I (fn (x : X) => N x <= D))
+    (Forall (h : HoldsAlmost K X L I (fn (x : X) => N x <= D)) -> (Forall (f : Vec E) -> HoldsAlmost K X L I (fn (x : X) => |A f x| <= D * |f|_E))) :=
+  (both (fn (h : (Forall (f : Vec E) -> HoldsAlmost K X L I (fn (x : X) => |A f x| <= D * |f|_E))) => almost_two em complete w cc (family_essential_bound em complete dense w cc g D0 bounded h) (family_essential_bound em complete dense w cc g D0 bounded h)
+      (fn (x : X) (k k' : BoundedFunctional K E (a x) D) => norm_at_most em complete dense w cc un uc bounded m D0 k))
+    (fn (h : HoldsAlmost K X L I (fn (x : X) => N x <= D)) (f : Vec E) => operator_from_family_bound em complete dense w cc g (almost_two em complete w cc h h (fn (x : X) (k k' : N x <= D) => bound_from_norm em complete dense w cc un uc bounded m k)))) ;
+End ;
+End ;

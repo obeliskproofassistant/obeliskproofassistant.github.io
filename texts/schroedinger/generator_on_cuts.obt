@@ -1,0 +1,74 @@
+# texts/schroedinger/generator_on_cuts.obt
+# A semigroup of symmetric contractions on L^2 is determined by the slopes at the functions max(0, N - |V|) g: if its slope there is -V max(0, N - |V|) g, then its
+# operator is the multiplication by V, with the domain of all f with V f in L^2. So two such semigroups are equal. Used in chapter 2 of the author's thesis on
+# Schroedinger operators (#19) for the Fourier transform of the heat semigroup, with V(v) = |v|^2.
+#
+# How to read the names:
+#   IsSlopeOnCuts T     T(t) u = u - t V u + o(t) for u = max(0, N - |V|) g, each N >= 0 and g of L^2
+# Proved:
+#   generator_from_cuts   T(t) x = x - t z + o(t) exactly if z = V x, for a heat semigroup T with IsSlopeOnCuts
+#   cuts_determine        two such semigroups are equal
+use "commuting_semigroups.obt" ;
+use "../integration/l2_unbounded_multiplier.obt" ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
+Section (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (T : (Pi (t : Real) -> Operator E)) ;
+let H := (normedFrom E n nq) ;
+Schema slopes_generate (M A : Relation E) (g : IsGeneratedBy Reals H (x. z. M x z) T) (a : (Forall (x z : Vec) (g : A x z) -> HasSlope0 Reals H T x z)) (b : (Forall (x z : Vec) (g : HasSlope0 Reals H T x z) -> A x z)) : IsGeneratedBy Reals H (x. z. A x z) T :=
+  (generated_parts (fst g) (fst (snd g)) (fst (snd (snd g))) (fst (snd (snd (snd g)))) a b) ;
+Schema equal_by_generator (hs : HilbertSpace E) (ug : UniqueChoice (Sigma (t : Real) * Vec) Vec) (S : (Pi (t : Real) -> Operator E)) (A : Relation E) (h : IsSymmetricSemigroup E n nq A S) (s : Both (SelfAdjointGraph E A) (Both (PositiveGraph E A) (DenseDomain E A)))
+  (k : IsGeneratedBy Reals H (x. z. A x z) T) (t : Real) (t0 : 0_R <=_R t) (x : Vec) : (S t) x = (T t) x := (selfadjoint_semigroup_unique em hs ug (fst s) (snd (snd s)) (fst (snd s)) (fst h) k t0) ;
+End ;
+Section (hs : HilbertSpace E) (ug : UniqueChoice (Sigma (t : Real) * Vec) Vec) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (S T : (Pi (t : Real) -> Operator E)) (h : IsHeatSemigroup E n nq S) (k : IsHeatSemigroup E n nq T) ;
+Schema equal_by_slopes (a : (Forall (x z : Vec) (g : (slopeGraph E n nq S) x z) -> (slopeGraph E n nq T) x z)) (b : (Forall (x z : Vec) (g : (slopeGraph E n nq T) x z) -> (slopeGraph E n nq S) x z)) (t : Real) (t0 : 0_R <=_R t) (x : Vec) : (S t) x = (T t) x :=
+  (equal_by_generator em hs ug (fst h) (snd h) (slopes_generate em (fst (fst k)) a b) t0) ;
+End ;
+End ;
+
+Section (Z : ComplexField) (X : (LargeType 0)) (L : (Pi (f : NumFun (cf_reals Z) X) -> prop)) (I : (Pi (f : NumFun (cf_reals Z) X) -> (rel (ring (cf_reals Z))))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (q : (SpaceLaws Z G m B Q)) (V : (NumFun (cf_reals Z) X))
+  (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) ;
+open scalar_signs (cf_reals Z) ;
+# Example: T(t) is the multiplication by e^(-t V), for V >= 0. Counterexample: T(t) = 1 with V = 1 on a space that is not 0.
+abbrevFm IsSlopeOnCuts (T : (Pi (t : (rel (ring (cf_reals Z)))) -> (Map G G))) := (Forall (N : Scalar) (N0 : 0 <= N) (g : (ComplexFun Z X)) (a : ((IsL2 Z X L I rpart ipart) g)) (y z : (el G)) (i : ((R ((mulReal Z X (fn (x : X) => (cut (cf_reals Z) N (V x)))) g)) y))
+  (j : ((R ((mulReal Z X (fn (x : X) => ((cut (cf_reals Z) N (V x)) * (V x)))) g)) z)) -> ((slopeGraph (mkInnerProductSpace Z G m B Q q) n nq T) y z)) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
+  (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R))
+  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X)))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z))))) (pr : (SimpleProducts (cf_reals Z) X L)) (q : (SpaceLaws Z G m B Q)) ;
+open l2_signs Z X L I rpart ipart ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+let Gr := (fst (snd l)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let real c v := ((m ((cf_real Z) c)) v) ;
+Section (co : (Forall (c : (rel (ring (cf_reals Z)))) -> (IsMeasurable (cf_reals Z) X L I (fn (x : X) => c)))) (V : (NumFun (cf_reals Z) X)) (mV : (IsMeasurable (cf_reals Z) X L I V)) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) ;
+let Multiple := (MultiplierGraph em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V) ;
+let Motion := (Pi (t : Scalar) -> Operator Space) ;
+Section (T : Motion) (h : IsHeatSemigroup Space n nq T) (c : IsSlopeOnCuts Z X L I rpart ipart G m B Q R q V n nq T) ;
+let A := (slopeGraph Space n nq T) ;
+Schema slope_gives_multiple (x z : (el G)) (g : A x z) : Multiple x z :=
+  (adjoint_from_cuts em complete w p cc un uc pr l s co mV q (fn (N : Scalar) (N0 : 0 <= N) (g' : Fun) (a : (InL2 g')) (u v : (el G)) (i : (R ((mulReal Z X (fn (x : X) => cut K N (V x))) g') u)) (j : (R ((mulReal Z X (fn (x : X) => cut K N (V x) * V x)) g') v)) =>
+    (((fst (fst (snd h))) x z g) u v (c N N0 g' a u v i j)))) ;
+Schema multiple_gives_slope (x z : (el G)) (g : Multiple x z) : A x z :=
+  ((snd (fst (snd h))) x z (fn (u v : (el G)) (b : A u v) => ((multiplier_graph_symmetric em complete w p cc un uc pr l s V q) x z g) u v (slope_gives_multiple co mV h c b))) ;
+# See the head of the file.
+Schema generator_from_cuts (x z : (el G)) : Both (Forall (g : A x z) -> Multiple x z) (Forall (g : Multiple x z) -> A x z) :=
+  (both (fn (g : A x z) => slope_gives_multiple co mV h c g) (fn (g : Multiple x z) => multiple_gives_slope co mV h c g)) ;
+End ;
+Section (S T : Motion) (h : IsHeatSemigroup Space n nq S) (k : IsHeatSemigroup Space n nq T) (c : (IsSlopeOnCuts Z X L I rpart ipart G m B Q R q V n nq S)) (d : (IsSlopeOnCuts Z X L I rpart ipart G m B Q R q V n nq T)) ;
+Schema cuts_same_slopes (x z : (el G)) (g : (slopeGraph Space n nq S) x z) : (slopeGraph Space n nq T) x z := (multiple_gives_slope co mV k d (slope_gives_multiple em complete w p l s cc un uc pr co mV h c g)) ;
+End ;
+Section (S T : Motion) (h : IsHeatSemigroup Space n nq S) (k : IsHeatSemigroup Space n nq T) (c : (IsSlopeOnCuts Z X L I rpart ipart G m B Q R q V n nq S)) (d : (IsSlopeOnCuts Z X L I rpart ipart G m B Q R q V n nq T)) ;
+# See the head of the file.
+Schema cuts_determine (hs : HilbertSpace Space) (ug : UniqueChoice (Sigma (t : Scalar) * (el G)) (el G)) (t : Scalar) (t0 : 0 <= t) (x : (el G)) : Id (el G) ((S t) x) ((T t) x) :=
+  (equal_by_slopes em Space hs ug n nq S T h k (fn (x z : (el G)) (g : (slopeGraph Space n nq S) x z) => cuts_same_slopes em complete w p l s cc un uc pr co mV h k c d g)
+    (fn (x z : (el G)) (g : (slopeGraph Space n nq T) x z) => cuts_same_slopes em complete w p l s cc un uc pr co mV k h d c g) t t0 x) ;
+End ;
+End ;
+End ;

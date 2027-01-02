@@ -1,0 +1,110 @@
+# texts/functional_analysis/gap_of_maps.obt
+# Let F be an absolutely monotone function on W (mixed_differences.obt), and A and B two linear maps from a normed space V into W. If top step from A v to B v changes F by at most |v| N,
+# then v -> F(A v) - F(B v) has bounded differences of each order, with constants that are multiples of N. For the Hoelder bound of the kernels along the orbits, in chapter 6 of the
+# author's thesis on Schroedinger operators (#19): there A v and B v are the potentials v at the points T(u, z) and T(u, w).
+#
+#   HasConstantSteps    the premises about F and the constant functions: F(w + s top) = g(s) F(w), and g grows at most linearly near 0
+#   HasSmallSteps       a step of the size s e changes F by at most s N
+#   step_of_mixed       G(w + h) - G(w) is mixed with the constant c q |h|
+#   moved_gap_flat      v -> G(B v + a) - G(B v + b) has bounded differences
+#   gap_of_maps_flat    so has v -> G(A v) - G(B v)
+#
+# [WHY] The difference of the order n + 1 of F(A v) - F(B v) is that of the order n of H(A v) - H(B v) + (G(B v + A h) - G(B v + B h)) with H(w) = G(w + A h) - G(w). So two inductions
+# are enough, and every function in them is mixed.
+use "mixed_differences.obt" ;
+
+Section (K : OrderedField) (W : NormedSpace K) (D : (Pi (w : (el (vecs W))) -> prop)) (F : (Pi (w : (el (vecs W))) -> (rel (ring K)))) ;
+open normed_signs K ;
+# F(w + s top) = g(s) F(w), the constants s top are larger than each step of the size s, and g is near 1 for small s.
+# Example: F(w) = e^w on the line, top = 1, g(s) = e^s. Counterexample: F(w) = 1 + w^2.
+abbrevFm HasConstantSteps (top : Vec W) (g : (Pi (s : Scalar) -> Scalar)) (R q : Scalar) := (Forall (s : Scalar) (s0 : 0 <= s) (sR : s <= R) -> Both (Both (Forall (h : Vec W) (l : |h|_W <= s) -> D (h +_W s \Scaling_W top)) (Forall (w : Vec W) -> F (w +_W s \Scaling_W top) = g s * F w)) ((g s * g s - 1) + (g s * g s - 1) <= q * s)) ;
+# The steps s e are in D, and change F by at most s N.
+# Example: F(w) = e^w on the line for |w| <= S, e = 1 and N = 2 e^(S + 2 R). Counterexample: the same with N = 0.
+abbrevFm HasSmallSteps (e : Vec W) (R S N : Scalar) := (Forall (s : Scalar) (s0 : 0 <= s) (sR : s <= R) -> Both (D (s \Scaling_W e)) (Forall (u : Vec W) (l : |u|_W <= S) -> F (u +_W (s \Scaling_W e +_W s \Scaling_W e)) - F u <= s * N)) ;
+End ;
+
+Section (K : OrderedField) (W : NormedSpace K) (D : (Pi (w : (el (vecs W))) -> prop)) (s : (Forall (w h : (el (vecs W))) (d : D w) (e : D h) -> D (gadd (vecs W) w h))) (z : D (gzero (vecs W))) (F : (Pi (w : (el (vecs W))) -> (rel (ring K)))) (aF : IsAbsolutelyMonotone K W D F)
+  (top : (el (vecs W))) (g : (Pi (s : (rel (ring K))) -> (rel (ring K)))) (R q : (rel (ring K))) (R0 : (fle K (rzero (ring K)) R)) (q1 : (fle K (rone (ring K)) q)) (cs : HasConstantSteps K W D F top g R q) ;
+open normed_signs K ;
+let Fn := (Pi (w : Vec W) -> Scalar) ;
+Schema mixed_larger (c c' : Scalar) (l : c <= c') (G : Fn) (a : IsMixed K W D F c G) : IsMixed K W D F c' G :=
+  (exists_elim (G1. i. (exists_elim (G2. j. (exists_intro G1 (exists_intro G2 (both (both (below_larger s z aF l (fst (fst j))) (below_larger s z aF l (snd (fst j)))) (snd j))))) i)) a) ;
+Schema step_of_mixed (c : Scalar) (c0 : 0 <= c) (G : Fn) (a : IsMixed K W D F c G) (h : Vec W) (l : |h|_W <= R) : IsMixed K W D F (c * (q * |h|_W)) (fn (w : Vec W) => G (w +_W h) - G w) :=
+  (mixed_larger s z aF R0 q1 cs (fle_trans (fle_of_eq (calc c * (g (|h|_W) * g (|h|_W) - 1) + c * (g (|h|_W) * g (|h|_W) - 1) = c * ((g (|h|_W) * g (|h|_W) - 1) + (g (|h|_W) * g (|h|_W) - 1)) by algebra)) (fmul_le c0 (snd (cs (|h|_W) (norm_nonneg h) l))))
+    (mixed_step s z aF c0 a
+      (transport (y. D y) (calc 0_W +_W |h|_W \Scaling_W top =_W |h|_W \Scaling_W top by algebra) ((fst (fst (cs (|h|_W) (norm_nonneg h) l))) 0_W (fle_trans (fle_of_eq (norm_zero W)) (norm_nonneg h))))
+      ((fst (fst (cs (|h|_W) (norm_nonneg h) l))) h (fle_refl (|h|_W)))
+      (transport (y. D y) (calc -_W h +_W |h|_W \Scaling_W top =_W |h|_W \Scaling_W top -_W h by algebra) ((fst (fst (cs (|h|_W) (norm_nonneg h) l))) (-_W h) (fle_of_eq (norm_neg h))))
+      (snd (fst (cs (|h|_W) (norm_nonneg h) l))))) ;
+Section (e : (el (vecs W))) (S N : (rel (ring K))) (N0 : (fle K (rzero (ring K)) N)) (ss : HasSmallSteps K W D F e R S N) ;
+Schema small_step_gap (c : Scalar) (c0 : 0 <= c) (G : Fn) (a : IsMixed K W D F c G) (u b : Vec W) (r : Scalar) (r0 : 0 <= r) (rR : r <= R) (up : D (r \Scaling_W e +_W b)) (do_ : D (r \Scaling_W e -_W b)) (l : |u -_W r \Scaling_W e|_W <= S) : |G (u +_W b) - G u| <= c * (r * (N + N)) :=
+  (fle_trans (mixed_gap_below s z aF a (fst (ss r r0 rR)) up do_ (fmul_le c0 ((snd (ss r r0 rR)) (u -_W r \Scaling_W e) l))) (fle_of_eq (calc c * (r * N) + c * (r * N) = c * (r * (N + N)) by algebra))) ;
+Section (V : NormedSpace K) ;
+Schema step_constant (k : Scalar) (n : Nat) (N1 : Scalar) (c r : Scalar) : c * (q * k) * (r * powered K q N1 n) = c * (r * powered K q N1 (succ n)) * k := (calc c * (q * k) * (r * powered K q N1 n) = c * (r * (q * powered K q N1 n)) * k by algebra) ;
+Schema powers_above (n : Nat) : Both (N + N <= powered K q (N + N) n) (0 <= powered K q (N + N) n) :=
+  (nat_rec (n. Both (N + N <= powered K q (N + N) n) (0 <= powered K q (N + N) n)) (both (fle_refl (N + N)) (fadd_nonneg N0 N0))
+    (n. i. (both (fle_trans (fst i) (fle_trans (fle_of_eq (calc powered K q (N + N) n = 1 * powered K q (N + N) n by algebra)) (fmul_le_right (snd i) q1))) (fmul_nonneg (fle_trans (fst (fzero_lt_one K)) q1) (snd i)))) n) ;
+Schema one_power_more (n : Nat) : powered K q (N + N) n <= powered K q (N + N) (succ n) := (fle_trans (fle_of_eq (calc powered K q (N + N) n = 1 * powered K q (N + N) n by algebra)) (fmul_le_right (snd (powers_above s z aF R0 q1 cs N0 ss V n)) q1)) ;
+Section (B : Fun K V W) (aB : (Forall (x y : (el (vecs V))) -> (Id (el (vecs W)) (B (gadd (vecs V) x y)) (gadd (vecs W) (B x) (B y))))) (bB : (Forall (x : (el (vecs V))) -> (fle K (norm W (B x)) (norm V x)))) (big : (fle K (radd (ring K) (radd (ring K) R R) (rmul (ring K) R (norm W e))) S)) ;
+let Flat n C f := (HasFlatDifferences K V (fieldNormed K) R n C f) ;
+Schema point_in_range (v : Vec V) (lv : |v|_V <= R) (a : Vec W) (la : |a|_W <= R) (r : Scalar) (r0 : 0 <= r) (rR : r <= R) : |(B v +_W a) -_W r \Scaling_W e|_W <= S :=
+  (fle_trans (norm_sub_le (B v +_W a) (r \Scaling_W e)) (fle_trans (fle_add_both (fle_trans (norm_triangle (B v) a) (fle_add_both (fle_trans (bB v) lv) la))
+    (fle_trans (fle_of_eq (eq_trans (norm_scaled r e) (eq_map (x. x * |e|_W) (fabs_of_nonneg r0)))) (fmul_le_right (norm_nonneg e) rR))) big)) ;
+let MovedFlat n := (Forall (c : Scalar) (c0 : 0 <= c) (G : Fn) (i : IsMixed K W D F c G) (a b : Vec W) (r : Scalar) (r0 : 0 <= r) (rR : r <= R) (la : |a|_W <= R) (up : D (r \Scaling_W e +_W (b -_W a))) (do_ : D (r \Scaling_W e -_W (b -_W a))) -> Flat n (c * (r * powered K q (N + N) n)) (fn (v : Vec V) => G (B v +_W b) - G (B v +_W a))) ;
+Schema moved_gap_value (c : Scalar) (c0 : 0 <= c) (G : Fn) (i : IsMixed K W D F c G) (a b : Vec W) (r : Scalar) (r0 : 0 <= r) (rR : r <= R) (la : |a|_W <= R) (up : D (r \Scaling_W e +_W (b -_W a))) (do_ : D (r \Scaling_W e -_W (b -_W a))) (n : Nat) (v : Vec V) (lv : |v|_V <= R) : |G (B v +_W b) - G (B v +_W a)| <= c * (r * powered K q (N + N) n) :=
+  (fle_trans (fle_of_eq (eq_map (x. |G x - G (B v +_W a)|) (calc B v +_W b =_W (B v +_W a) +_W (b -_W a) by algebra)))
+    (fle_trans (small_step_gap s z aF R0 q1 cs N0 ss c0 i r0 rR up do_ (point_in_range s z aF R0 q1 cs N0 ss aB bB big lv la r0 rR)) (fmul_le c0 (fmul_le r0 (fst (powers_above s z aF R0 q1 cs N0 ss V n)))))) ;
+Schema moved_regrouped (G : Fn) (a b : Vec W) (v k : Vec V) : (G ((B v +_W b) +_W B k) - G (B v +_W b)) - (G ((B v +_W a) +_W B k) - G (B v +_W a)) = (G (B (v +_V k) +_W b) - G (B (v +_V k) +_W a)) - (G (B v +_W b) - G (B v +_W a)) :=
+  (eq_trans (eq_map2 (x. y. (G x - G (B v +_W b)) - (G y - G (B v +_W a))) (eq_trans (calc (B v +_W b) +_W B k =_W (B v +_W B k) +_W b by algebra) (eq_map (x. x +_W b) (eq_sym (aB v k)))) (eq_trans (calc (B v +_W a) +_W B k =_W (B v +_W B k) +_W a by algebra) (eq_map (x. x +_W a) (eq_sym (aB v k)))))
+    (calc (G (B (v +_V k) +_W b) - G (B v +_W b)) - (G (B (v +_V k) +_W a) - G (B v +_W a)) = (G (B (v +_V k) +_W b) - G (B (v +_V k) +_W a)) - (G (B v +_W b) - G (B v +_W a)) by algebra)) ;
+Schema moved_gap_step (n : Nat) (h : MovedFlat n) : MovedFlat (succ n) :=
+  (fn (c : Scalar) (c0 : 0 <= c) (G : Fn) (i : IsMixed K W D F c G) (a b : Vec W) (r : Scalar) (r0 : 0 <= r) (rR : r <= R) (la : |a|_W <= R) (up : D (r \Scaling_W e +_W (b -_W a))) (do_ : D (r \Scaling_W e -_W (b -_W a))) => (both (fn (v : Vec V) (lv : |v|_V <= R) => (moved_gap_value s z aF R0 q1 cs N0 ss aB bB big c0 i r0 rR la up do_ lv))
+    (fn (k : Vec V) (lk : |k|_V <= R) => ((flat_same V (fieldNormed K) R n) (c * (r * powered K q (N + N) (succ n)) * |k|_V) (fn (v : Vec V) => (G ((B v +_W b) +_W B k) - G (B v +_W b)) - (G ((B v +_W a) +_W B k) - G (B v +_W a))) (fn (v : Vec V) => (G (B (v +_V k) +_W b) - G (B (v +_V k) +_W a)) - (G (B v +_W b) - G (B v +_W a)))
+      (fn (v : Vec V) => (moved_regrouped s z aF R0 q1 cs N0 ss aB bB big G a b v k))
+      ((flat_larger V (fieldNormed K) R n) (c * (q * |B k|_W) * (r * powered K q (N + N) n)) (c * (r * powered K q (N + N) (succ n)) * |k|_V) (fn (v : Vec V) => (G ((B v +_W b) +_W B k) - G (B v +_W b)) - (G ((B v +_W a) +_W B k) - G (B v +_W a)))
+        (fle_trans (fle_of_eq (step_constant s z aF R0 q1 cs N0 ss V)) (fmul_le (fmul_nonneg c0 (fmul_nonneg r0 (snd (powers_above s z aF R0 q1 cs N0 ss V (succ n))))) (bB k)))
+        (h (c * (q * |B k|_W)) (fmul_nonneg c0 (fmul_nonneg (fle_trans (fst (fzero_lt_one K)) q1) (norm_nonneg (B k)))) (fn (w : Vec W) => G (w +_W B k) - G w) (step_of_mixed s z aF R0 q1 cs c0 i (fle_trans (bB k) lk)) a b r r0 rR la up do_)))))) ;
+Schema moved_gap_flat (n : Nat) : MovedFlat n :=
+  (nat_rec (n. MovedFlat n) (fn (c : Scalar) (c0 : 0 <= c) (G : Fn) (i : IsMixed K W D F c G) (a b : Vec W) (r : Scalar) (r0 : 0 <= r) (rR : r <= R) (la : |a|_W <= R) (up : D (r \Scaling_W e +_W (b -_W a))) (do_ : D (r \Scaling_W e -_W (b -_W a))) => (fn (v : Vec V) (lv : |v|_V <= R) => (moved_gap_value s z aF R0 q1 cs N0 ss aB bB big c0 i r0 rR la up do_ lv)))
+    (n. h. (moved_gap_step s z aF R0 q1 cs N0 ss aB bB big h)) n) ;
+Section (A : Fun K V W) (aA : (Forall (x y : (el (vecs V))) -> (Id (el (vecs W)) (A (gadd (vecs V) x y)) (gadd (vecs W) (A x) (A y))))) (bA : (Forall (x : (el (vecs V))) -> (fle K (norm W (A x)) (norm V x))))
+  (near : (Forall (x : (el (vecs V))) -> D (gadd (vecs W) (scaled W (norm V x) e) (gadd (vecs W) (A x) (gneg (vecs W) (B x)))))) ;
+Schema maps_near_below (x : Vec V) : D (|x|_V \Scaling_W e -_W (A x -_W B x)) :=
+  (transport (y. D y) (eq_trans (eq_map2 (t. y. t \Scaling_W e +_W y) (norm_neg x) (eq_map2 (y. u. y -_W u) (group_hom_neg (x. y. aA x y) x) (group_hom_neg (x. y. aB x y) x))) (calc |x|_V \Scaling_W e +_W (-_W (A x) -_W (-_W (B x))) =_W |x|_V \Scaling_W e -_W (A x -_W B x) by algebra)) (near (-_V x))) ;
+let MapsFlat n := (Forall (c : Scalar) (c0 : 0 <= c) (G : Fn) (i : IsMixed K W D F c G) -> Flat n (c * (powered K q (N + N) n * (R + fnat K n))) (fn (v : Vec V) => G (A v) - G (B v))) ;
+Schema step_of_maps (G : Fn) (v h : Vec V) : ((G (A v +_W A h) - G (A v)) - (G (B v +_W A h) - G (B v))) + (G (B v +_W A h) - G (B v +_W B h)) = (G (A (v +_V h)) - G (B (v +_V h))) - (G (A v) - G (B v)) :=
+  (eq_trans (calc ((G (A v +_W A h) - G (A v)) - (G (B v +_W A h) - G (B v))) + (G (B v +_W A h) - G (B v +_W B h)) = (G (A v +_W A h) - G (B v +_W B h)) - (G (A v) - G (B v)) by algebra)
+    (eq_map2 (x. y. (G x - G y) - (G (A v) - G (B v))) (eq_sym (aA v h)) (eq_sym (aB v h)))) ;
+Schema maps_value (c : Scalar) (c0 : 0 <= c) (G : Fn) (i : IsMixed K W D F c G) (n : Nat) (v : Vec V) (lv : |v|_V <= R) : |G (A v) - G (B v)| <= c * (powered K q (N + N) n * (R + fnat K n)) :=
+  (fle_trans (fle_of_eq (eq_map2 (x. y. |G x - G y|) (calc A v =_W B v +_W (A v -_W B v) by algebra) (calc B v =_W B v +_W 0_W by algebra)))
+    (fle_trans (moved_gap_value s z aF R0 q1 cs N0 ss aB bB big c0 i (norm_nonneg v) lv (fle_trans (fle_of_eq (norm_zero W)) R0) (transport (y. D (|v|_V \Scaling_W e +_W y)) (calc A v -_W B v =_W (A v -_W B v) -_W 0_W by algebra) (near v))
+        (transport (y. D (|v|_V \Scaling_W e -_W y)) (calc A v -_W B v =_W (A v -_W B v) -_W 0_W by algebra) (maps_near_below s z aF R0 q1 cs N0 ss aB bB big aA bA near v)) lv)
+      (fmul_le c0 (fle_trans (fmul_le_right (snd (powers_above s z aF R0 q1 cs N0 ss V n)) (fle_trans lv (fle_add_nonneg R (fnat_nonneg K n)))) (fle_of_eq (calc (R + fnat K n) * powered K q (N + N) n = powered K q (N + N) n * (R + fnat K n) by algebra)))))) ;
+Schema maps_constant_identity (c k m m' r : Scalar) : c * (q * k) * (m * r) + c * (k * m') = c * ((q * m) * r + m') * k := (calc c * (q * k) * (m * r) + c * (k * m') = c * ((q * m) * r + m') * k by algebra) ;
+Schema one_factor_added (m r : Scalar) : m * r + m = m * (r + 1) := (calc m * r + m = m * (r + 1) by algebra) ;
+Schema first_maps_constant (c : Scalar) (c0 : 0 <= c) (m r k k' : Scalar) (m0 : 0 <= m) (r0 : 0 <= r) (l : k <= k') : c * (q * k) * (m * r) <= c * (q * k') * (m * r) :=
+  (fmul_le_right (fmul_nonneg m0 r0) (fmul_le c0 (fmul_le (fle_trans (fst (fzero_lt_one K)) q1) l))) ;
+Schema second_maps_constant (c m m' r k : Scalar) (c0 : 0 <= c) (k0 : 0 <= k) (l : m' <= q * m) : c * ((q * m) * r + m') * k <= c * ((q * m) * (r + 1)) * k :=
+  (fmul_le_right k0 (fmul_le c0 (fle_trans (fle_add_both (fle_refl ((q * m) * r)) l) (fle_of_eq (one_factor_added s z aF R0 q1 cs N0 ss aB bB big aA bA near (q * m) r))))) ;
+Schema maps_constant_step (c m r k k' : Scalar) (c0 : 0 <= c) (m0 : 0 <= m) (r0 : 0 <= r) (k0 : 0 <= k) (l : k' <= k) (j : m <= q * m) : c * (q * k') * (m * r) + c * (k * m) <= c * ((q * m) * (r + 1)) * k :=
+  (fle_trans (fle_add_both (first_maps_constant s z aF R0 q1 cs N0 ss aB bB big aA bA near c0 m0 r0 l) (fle_refl (c * (k * m)))) (fle_trans (fle_of_eq (maps_constant_identity s z aF R0 q1 cs N0 ss aB bB big aA bA near c k m m r)) (second_maps_constant s z aF R0 q1 cs N0 ss aB bB big aA bA near r c0 k0 j))) ;
+Schema maps_constant (c : Scalar) (c0 : 0 <= c) (n : Nat) (h : Vec V) : c * (q * |A h|_W) * (powered K q (N + N) n * (R + fnat K n)) + c * (|h|_V * powered K q (N + N) n) <= c * (powered K q (N + N) (succ n) * (R + fnat K (succ n))) * |h|_V :=
+  (fle_trans (maps_constant_step s z aF R0 q1 cs N0 ss aB bB big aA bA near c0 (snd (powers_above s z aF R0 q1 cs N0 ss V n)) (fadd_nonneg R0 fnat_nonneg) (norm_nonneg h) (bA h) (one_power_more s z aF R0 q1 cs N0 ss V n))
+    (fle_of_eq (calc c * ((q * powered K q (N + N) n) * ((R + fnat K n) + 1)) * |h|_V = c * ((q * powered K q (N + N) n) * (R + (fnat K n + 1))) * |h|_V by algebra))) ;
+Schema maps_step (n : Nat) (f : MapsFlat n) : MapsFlat (succ n) :=
+  (fn (c : Scalar) (c0 : 0 <= c) (G : Fn) (i : IsMixed K W D F c G) => (both (fn (v : Vec V) (lv : |v|_V <= R) => (maps_value s z aF R0 q1 cs N0 ss aB bB big aA bA near c0 i lv))
+    (fn (h : Vec V) (lh : |h|_V <= R) => ((flat_same V (fieldNormed K) R n) (c * (powered K q (N + N) (succ n) * (R + fnat K (succ n))) * |h|_V) (fn (v : Vec V) => ((G (A v +_W A h) - G (A v)) - (G (B v +_W A h) - G (B v))) + (G (B v +_W A h) - G (B v +_W B h))) (fn (v : Vec V) => (G (A (v +_V h)) - G (B (v +_V h))) - (G (A v) - G (B v)))
+      (fn (v : Vec V) => (step_of_maps s z aF R0 q1 cs N0 ss aB bB big aA bA near G v h))
+      ((flat_larger V (fieldNormed K) R n) (c * (q * |A h|_W) * (powered K q (N + N) n * (R + fnat K n)) + c * (|h|_V * powered K q (N + N) n)) (c * (powered K q (N + N) (succ n) * (R + fnat K (succ n))) * |h|_V) (fn (v : Vec V) => ((G (A v +_W A h) - G (A v)) - (G (B v +_W A h) - G (B v))) + (G (B v +_W A h) - G (B v +_W B h)))
+        (maps_constant s z aF R0 q1 cs N0 ss aB bB big aA bA near c0)
+        ((flat_sum V (fieldNormed K) R n) (c * (q * |A h|_W) * (powered K q (N + N) n * (R + fnat K n))) (c * (|h|_V * powered K q (N + N) n)) (fn (v : Vec V) => (G (A v +_W A h) - G (A v)) - (G (B v +_W A h) - G (B v))) (fn (v : Vec V) => G (B v +_W A h) - G (B v +_W B h))
+          (f (c * (q * |A h|_W)) (fmul_nonneg c0 (fmul_nonneg (fle_trans (fst (fzero_lt_one K)) q1) (norm_nonneg (A h)))) (fn (w : Vec W) => G (w +_W A h) - G w) (step_of_mixed s z aF R0 q1 cs c0 i (fle_trans (bA h) lh)))
+          ((moved_gap_flat s z aF R0 q1 cs N0 ss aB bB big n) c c0 G i (B h) (A h) (|h|_V) (norm_nonneg h) lh (fle_trans (bB h) lh) (near h) (maps_near_below s z aF R0 q1 cs N0 ss aB bB big aA bA near)))))))) ;
+Schema gap_of_maps_flat (n : Nat) : MapsFlat n :=
+  (nat_rec (n. MapsFlat n) (fn (c : Scalar) (c0 : 0 <= c) (G : Fn) (i : IsMixed K W D F c G) => (fn (v : Vec V) (lv : |v|_V <= R) => (maps_value s z aF R0 q1 cs N0 ss aB bB big aA bA near c0 i lv)))
+    (n. f. (maps_step s z aF R0 q1 cs N0 ss aB bB big aA bA near f)) n) ;
+End ;
+End ;
+End ;
+End ;
+End ;

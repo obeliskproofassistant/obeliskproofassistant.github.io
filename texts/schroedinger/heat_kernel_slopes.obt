@@ -1,0 +1,106 @@
+# texts/schroedinger/heat_kernel_slopes.obt
+# The heat kernels g(t) on K^n, t > 0, have the slopes that flow_derivatives.obt needs: in the directions of the axes, for these slopes again, and in t. For the theorem
+# on bounded continuous start values of the heat equation in chapter 2 of the author's thesis on Schroedinger operators (#19).
+#
+#   axis_kernel_continuous   the product with p(x_j) in place of q(x_j) is continuous
+#   sum_kernel_read          sumKernel is the sum of these products over j < n
+#   heat_line_is_stepped     the slopes on the line with the bound C q_s for a later or earlier time s (HasLineSteps, power_kernel_steps.obt)
+#   (The slopes on K^n with the bound D g(s) are gauss_has_slopes in heat_on_bounded.obt.)
+# [WHY] The bound e^(-m y^2) of gauss_time_steps.obt is a multiple of a heat kernel at another time, so its properties need no second proof.
+use "flow_derivatives.obt" ;
+use "gauss_time_steps.obt" ;
+use "schroedinger_uniform.obt" ;
+
+Section (K : OrderedField) (q p : NumFun K (rel (ring K))) ;
+open normed_signs K ;
+Schema axis_kernel_start (n : Nat) (x : XYPairs (Vec (normedPower K n)) Scalar) : (powerWeight K q n) (fst x) * p (snd x) = ((axisKernel K q p (succ n)) zero) x := refl ;
+Schema axis_kernel_next (n j : Nat) (x : XYPairs (Vec (normedPower K n)) Scalar) : ((axisKernel K q p n) j) (fst x) * q (snd x) = ((axisKernel K q p (succ n)) (succ j)) x := refl ;
+Section (qc : IsContinuousMap K (fieldNormed K) (fieldNormed K) q) (pc : IsContinuousMap K (fieldNormed K) (fieldNormed K) p) ;
+Schema axis_kernel_continuous (n : Nat) : (Forall (j : Nat) -> IsContinuousMap K (normedPower K n) (fieldNormed K) ((axisKernel K q p n) j)) :=
+  (nat_rec (n. (Forall (j : Nat) -> IsContinuousMap K (normedPower K n) (fieldNormed K) ((axisKernel K q p n) j))) (fn (j : Nat) => constant_continuous)
+    (n. h. (fn (j : Nat) => nat_rec (j. IsContinuousMap K (normedPower K (succ n)) (fieldNormed K) ((axisKernel K q p (succ n)) j))
+      (weight_product_continuous (power_weight_continuous qc n) pc)
+      (j. e. (weight_product_continuous (h j) qc)) j)) n) ;
+End ;
+End ;
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema sum_opened (n : Nat) (c : (Pi (j : Nat) -> Scalar)) : sumOver (vecs (fieldNormed K)) n (fn (j : Nat) => c (succ j)) + c zero = sumOver (vecs (fieldNormed K)) (succ n) c := refl ;
+Schema sum_times (b : Scalar) (n : Nat) : (Forall (c : (Pi (j : Nat) -> Scalar)) -> sumOver (vecs (fieldNormed K)) n c * b = sumOver (vecs (fieldNormed K)) n (fn (j : Nat) => c j * b)) :=
+  (nat_rec (n. (Forall (c : (Pi (j : Nat) -> Scalar)) -> sumOver (vecs (fieldNormed K)) n c * b = sumOver (vecs (fieldNormed K)) n (fn (j : Nat) => c j * b))) (fn (c : (Pi (j : Nat) -> Scalar)) => (calc 0 * b = 0 by algebra))
+    (n. h. (fn (c : (Pi (j : Nat) -> Scalar)) => (eq_trans (calc (sumOver (vecs (fieldNormed K)) n (fn (j : Nat) => c (succ j)) + c zero) * b = sumOver (vecs (fieldNormed K)) n (fn (j : Nat) => c (succ j)) * b + c zero * b by algebra)
+      (eq_map (z. z + c zero * b) (h (fn (j : Nat) => c (succ j))))))) n) ;
+Schema total_next (n : Nat) (c A : (Pi (j : Nat) -> Scalar)) (T b w R : Scalar) (e : T = sumOver (vecs (fieldNormed K)) n A) (r : T * b + w = R) (eA : (Forall (j : Nat) -> A j * b = c (succ j))) (e0 : w = c zero) : R = sumOver (vecs (fieldNormed K)) (succ n) c :=
+  (eq_trans (eq_sym r) (eq_trans (eq_map2 (x. y. x + y) (eq_trans (eq_map (y. y * b) e) (eq_trans ((sum_times b n) A) ((sums_of_same K n) (fn (j : Nat) => A j * b) (fn (j : Nat) => c (succ j)) eA))) e0) sum_opened)) ;
+End ;
+Section (K : OrderedField) (q p : NumFun K (rel (ring K))) (F : NormedSpace K) ;
+open normed_signs K ;
+Schema sum_over_pairs (W T : NumFun K (Vec F)) (S : (Pi (j : Nat) -> NumFun K (Vec F))) (n : Nat) (h : (Forall (x : Vec F) -> T x = sumOver (vecs (fieldNormed K)) n (fn (j : Nat) => (S j) x))) (z : XYPairs (Vec F) Scalar) :
+    T (fst z) * q (snd z) + W (fst z) * p (snd z) = sumOver (vecs (fieldNormed K)) (succ n) (fn (j : Nat) => nat_rec (j. Scalar) (W (fst z) * p (snd z)) (i. g. (S i) (fst z) * q (snd z)) j) :=
+  (total_next
+    (h (fst z)) (refl (T (fst z) * q (snd z) + W (fst z) * p (snd z))) (fn (j : Nat) => refl) refl) ;
+End ;
+Section (K : OrderedField) (q p : NumFun K (rel (ring K))) ;
+open normed_signs K ;
+Schema sum_kernel_read (n : Nat) : (Forall (z : Vec (normedPower K n)) -> (sumKernel K q p n) z = sumOver (vecs (fieldNormed K)) n (fn (j : Nat) => ((axisKernel K q p n) j) z)) :=
+  (nat_rec (n. (Forall (z : Vec (normedPower K n)) -> (sumKernel K q p n) z = sumOver (vecs (fieldNormed K)) n (fn (j : Nat) => ((axisKernel K q p n) j) z))) (fn (z : Vec (normedPower K zero)) => refl)
+    (n. h. (fn (z : XYPairs (Vec (normedPower K n)) Scalar) => sum_over_pairs K q p (normedPower K n) (powerWeight K q n) (sumKernel K q p n) (axisKernel K q p n) n h z)) n) ;
+End ;
+Section (K : OrderedField) (F : NormedSpace K) ;
+open normed_signs K ;
+Schema negated_map_continuous (f : NumFun K (Vec F)) (c : IsContinuousMap K F (fieldNormed K) f) : IsContinuousMap K F (fieldNormed K) (fn (x : Vec F) => -(f x)) :=
+  (fn (a : Vec F) (e : Scalar) (e0 : 0 < e) => (exists_elim (d. hd. (norm_within_intro (fst hd) (fn (y : Vec F) (l : |y -_F a|_F < d) =>
+      (flt_eq (eq_trans (eq_sym (fabs_neg (f y - f a))) (eq_map (z. |z|) (calc -(f y - f a) = -(f y) - (-(f a)) by algebra))) refl ((snd hd) y l))))) (c a e e0))) ;
+Schema multiple_continuous (b : Scalar) (f : NumFun K (Vec F)) (c : IsContinuousMap K F (fieldNormed K) f) : IsContinuousMap K F (fieldNormed K) (fn (x : Vec F) => b * f x) :=
+  (fn (a : Vec F) => (times_continuous ((constant_continuous K F (fieldNormed K) b) a) (c a))) ;
+End ;
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema point_times_continuous (f : NumFun K Scalar) (c : IsContinuousMap K (fieldNormed K) (fieldNormed K) f) : IsContinuousMap K (fieldNormed K) (fieldNormed K) (fn (y : Scalar) => y * f y) :=
+  (fn (a : Scalar) => (times_continuous (same_point_continuous K (fieldNormed K) a) (c a))) ;
+Schema rate_undone_twice (m : Scalar) (m0 : 0 < m) : heatRate K (heatRate K m) = m :=
+  ((fn (u0 : 0 < heatRate K m) => (eq_trans (eq_map (z. inv (heatRate K m) * z) (eq_sym (eq_trans (calc m * (inv m * (half * half)) = (inv m * m) * (half * half) by algebra) (eq_trans (eq_map (z. z * (half * half)) (finv_left (fpos_ne_zero m0))) (calc 1 * (half * half) = half * half by algebra)))))
+    (eq_trans (calc inv (heatRate K m) * (m * heatRate K m) = (inv (heatRate K m) * heatRate K m) * m by algebra) (eq_trans (eq_map (z. z * m) (finv_left (fpos_ne_zero u0))) (calc 1 * m = m by algebra)))))
+    (heat_rate_positive m0)) ;
+Schema one_bound_for_three (A B C x : Scalar) (A0 : 0 <= A) (B0 : 0 <= B) (C0 : 0 <= C) (x0 : 0 <= x) : Both (A * x <= (A + B + C) * x) (Both (B * x <= (A + B + C) * x) (C * x <= (A + B + C) * x)) :=
+  (both (fmul_le_right x0 (fle_trans (fle_add_nonneg B0) (fle_add_nonneg (A + B) C0)))
+    (both (fmul_le_right x0 (fle_trans (fle_trans (fle_add_nonneg B (fadd_nonneg A0 C0)) (fle_of_eq (calc B + (A + C) = A + B + C by algebra))) fle_refl))
+      (fmul_le_right x0 (fle_trans (fle_add_nonneg (fadd_nonneg A0 B0)) (fle_of_eq (calc C + (A + B) = A + B + C by algebra)))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (rel (ring K)) (rel (ring K)))
+  (cn : (Forall (n : Nat) -> CountableChoice (Pi (i : Nat) -> NumFun K (el (vecs (normedPower K n)))))) (ux : (Forall (n : Nat) -> UniqueChoice (el (vecs (normedPower K n))) (rel (ring K))))
+  (a : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ja : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) -> (IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d (heatRate K t)) (a t)))) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let q t := (gaussWeight K d (a t) (heatRate K t)) ;
+let q1 t := (heatSlope em K complete d i I v cc un uc cn ux a ja t) ;
+let q2 t := (heatSecond em K complete d i I v cc un uc cn ux a ja t) ;
+Schema bell_at_rate_continuous (t : Scalar) (t0 : 0 < t) : IsContinuousMap K Line Line (bell K d (heatRate K t)) := (heat_bell_continuous em complete i v cc un uc (heat_rate_positive t0) (ja t t0)) ;
+Schema heat_slope_continuous (t : Scalar) (t0 : 0 < t) : IsContinuousMap K Line Line (q1 t) :=
+  (multiple_continuous (inv (a t)) (multiple_continuous (heatRate K t + heatRate K t)
+    (point_times_continuous (bell_at_rate_continuous em complete i v cc un uc cn ux ja t0)))) ;
+Schema heat_second_continuous (t : Scalar) (t0 : 0 < t) : IsContinuousMap K Line Line (q2 t) :=
+  (multiple_continuous (inv (a t))
+    (multiple_continuous (heatRate K t + heatRate K t)
+      (parts_sum_continuous
+        (multiple_continuous (heatRate K t + heatRate K t) (point_times_continuous (point_times_continuous (bell_at_rate_continuous em complete i v cc un uc cn ux ja t0))))
+        (negated_map_continuous (bell_at_rate_continuous em complete i v cc un uc cn ux ja t0))))) ;
+Schema bell_as_kernel (m : Scalar) (m0 : 0 < m) (y : Scalar) : (bell K d m) y = a (heatRate K m) * (q (heatRate K m)) y :=
+  (eq_trans (eq_map (z. (bell K d z) y) (eq_sym (rate_undone_twice m0)))
+    (eq_trans (calc (bell K d (heatRate K (heatRate K m))) y = 1 * (bell K d (heatRate K (heatRate K m))) y by algebra)
+      (eq_trans (eq_map (z. z * (bell K d (heatRate K (heatRate K m))) y) (eq_sym (finv_left (fpos_ne_zero (mass_is_positive em complete i v cc un uc cn ux ja (heat_rate_positive m0))))))
+        (calc (inv (a (heatRate K m)) * a (heatRate K m)) * (bell K d (heatRate K (heatRate K m))) y = a (heatRate K m) * (inv (a (heatRate K m)) * (bell K d (heatRate K (heatRate K m))) y) by algebra)))) ;
+Schema heat_line_is_stepped (t m r : Scalar) (m0 : 0 < m) (h : HasHeatSteps em K complete d i I v cc un uc cn ux a ja t m r) : (Exists (C : Scalar) * Both (0 <= C) (HasLineSteps K (q t) (fn (h : Scalar) => q (t + h)) (q1 t) (q2 t) (q (heatRate K m)) C r)) :=
+  (exists_elim (X. hx. (exists_elim (Y. hy. (exists_elim (Z. hz. ((fn (A0 : 0 < a (heatRate K m)) (w : (Forall (y : Scalar) -> Both (X * (bell K d m) y <= ((X + Y + Z) * a (heatRate K m)) * (q (heatRate K m)) y) (Both (Y * (bell K d m) y <= ((X + Y + Z) * a (heatRate K m)) * (q (heatRate K m)) y) (Z * (bell K d m) y <= ((X + Y + Z) * a (heatRate K m)) * (q (heatRate K m)) y)))) =>
+      (exists_intro (C. Both (0 <= C) (HasLineSteps K (q t) (fn (h : Scalar) => q (t + h)) (q1 t) (q2 t) (q (heatRate K m)) C r)) ((X + Y + Z) * a (heatRate K m)) (both (fmul_nonneg (fadd_nonneg (fadd_nonneg (fst hx) (fst hy)) (fst hz)) (fst A0))
+        (both (fn (h : Scalar) (l : |h| <= 1) (y : Scalar) => step_with_larger_bound ((snd hx) h l y) (fst (w y)))
+          (both (fn (h : Scalar) (l : |h| <= 1) (y : Scalar) => step_with_larger_bound ((snd hy) h l y) (fst (snd (w y))))
+            (fn (h : Scalar) (l : |h| <= r) (y : Scalar) => step_with_larger_bound ((snd hz) h l y) (snd (snd (w y)))))))))
+      (mass_is_positive em complete i v cc un uc cn ux ja (heat_rate_positive m0))
+      (fn (y : Scalar) => ((fn (e : (X + Y + Z) * (bell K d m) y = ((X + Y + Z) * a (heatRate K m)) * (q (heatRate K m)) y) => (transport (z. Both (X * (bell K d m) y <= z) (Both (Y * (bell K d m) y <= z) (Z * (bell K d m) y <= z))) e
+          (one_bound_for_three (fst hx) (fst hy) (fst hz) (bell_nonneg i (fst m0)))))
+        (eq_trans (eq_map (z. (X + Y + Z) * z) (bell_as_kernel em complete i v cc un uc cn ux ja m0 y)) (calc (X + Y + Z) * (a (heatRate K m) * (q (heatRate K m)) y) = ((X + Y + Z) * a (heatRate K m)) * (q (heatRate K m)) y by algebra))))))
+    (snd (snd h)))) (fst (snd h)))) (fst h)) ;
+End ;

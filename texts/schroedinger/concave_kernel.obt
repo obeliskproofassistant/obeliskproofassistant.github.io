@@ -5,6 +5,7 @@
 #   root_below_tangent       q' <= q + (q'^2 - q^2)/(2 q): the tangent line of the square root, the case a = 1/2
 #   concave_kernel_bound     |p'(t, x, y) - p(t, x, y)| <= t e^(Mt) F(1 + m + r (h/2 + t/(4h))) g_t(x - y), if |x| <= m and |y| <= m, for each h > 0
 #   reduced_kernel_modulus   |k_t(w, y) - k_t(z, y)| <= t e^(Mt) G(C dist(w, z) (1 + |y| + r (h/2 + t/(4h)))) g_t(0 - y), if |v(z) - v(w)| <= G(dist(z, w)); k_t, v and C as in dynamical_kernel.obt
+#   concave_kernel_sharp, reduced_modulus_sharp   the same two with the constant of the thesis: the mean is 1 + |y|/2 + r (pi sqrt(2)/8) t^(1/2)
 #
 # [WHY] The thesis uses Jensen's inequality for the measure of the Gaussian bridge. Jensen's inequality is the bound by the line that touches F at the mean, so here F is replaced by this
 # line from the start, and dynamic_kernel.obt gives the rest. No powers with real exponents are needed.
@@ -16,25 +17,34 @@ open normed_signs K ;
 # Example: F(u) = the square root of u at s = 1, with the line 1 + (u - 1)/2. Counterexample: F(u) = u^2 at s = 1.
 abbrevFm HasLineAbove (F : (Pi (u : Scalar) -> Scalar)) (s : Scalar) := (Exists (b : Scalar) * Both (0 < b) (Forall (u : Scalar) (u0 : 0 <= u) -> F u <= F s + b * (u - s))) ;
 Schema line_regrouped (b i f v s : Scalar) (e : b * i = 1) : f + b * (1 + v - s) = b * (f * i + (1 - s) + v) :=
-  (eq_sym Scalar (b * (f * i + (1 - s) + v)) (f + b * (1 + v - s)) (eq_trans Scalar (b * (f * i + (1 - s) + v)) (f * (b * i) + b * (1 + v - s)) (f + b * (1 + v - s)) (calc b * (f * i + (1 - s) + v) = f * (b * i) + b * (1 + v - s) by algebra)
-    (eq_trans Scalar (f * (b * i) + b * (1 + v - s)) (f * 1 + b * (1 + v - s)) (f + b * (1 + v - s)) (eq_map Scalar Scalar (z. f * z + b * (1 + v - s)) (b * i) 1 e) (calc f * 1 + b * (1 + v - s) = f + b * (1 + v - s) by algebra)))) ;
+  (eq_sym (eq_trans (calc b * (f * i + (1 - s) + v) = f * (b * i) + b * (1 + v - s) by algebra)
+    (eq_trans (eq_map (z. f * z + b * (1 + v - s)) e) (calc f * 1 + b * (1 + v - s) = f + b * (1 + v - s) by algebra)))) ;
 Schema line_at_mean (t v b i f w g : Scalar) (e : b * i = 1) : t * v * b * (f * i + (1 - (1 + w)) + w) * g = t * v * f * g :=
-  (eq_trans Scalar (t * v * b * (f * i + (1 - (1 + w)) + w) * g) (t * v * (f * (b * i)) * g) (t * v * f * g) (calc t * v * b * (f * i + (1 - (1 + w)) + w) * g = t * v * (f * (b * i)) * g by algebra)
-    (eq_trans Scalar (t * v * (f * (b * i)) * g) (t * v * (f * 1) * g) (t * v * f * g) (eq_map Scalar Scalar (z. t * v * (f * z) * g) (b * i) 1 e) (calc t * v * (f * 1) * g = t * v * f * g by algebra))) ;
+  (eq_trans (calc t * v * b * (f * i + (1 - (1 + w)) + w) * g = t * v * (f * (b * i)) * g by algebra)
+    (eq_trans (eq_map (z. t * v * (f * z) * g) e) (calc t * v * (f * 1) * g = t * v * f * g by algebra))) ;
+# the same where the mean is taken over the time too: t8 is the time, w8 the part of the mean from the Gaussian bridge
+Schema line_at_total_mean (t8 v b i f w8 k g rT : Scalar) (e : b * i = 1) (eT : rT = t8 * w8) : v * ((b * (t8 * ((f * i + (1 - (1 + (k + w8)))) + k) + rT)) * g) = t8 * v * f * g :=
+  (eq_trans (eq_map (z. v * ((b * (t8 * ((f * i + (1 - (1 + (k + w8)))) + k) + z)) * g)) eT) (eq_trans (calc v * ((b * (t8 * ((f * i + (1 - (1 + (k + w8)))) + k) + t8 * w8)) * g) = t8 * v * (f * (b * i)) * g by algebra)
+    (eq_trans (eq_map (z. t8 * v * (f * z) * g) e) (calc t8 * v * (f * 1) * g = t8 * v * f * g by algebra)))) ;
+Schema bridge_part (r8 h8 t8 w8 : Scalar) : r8 * (h8 * (t8 * w8)) = t8 * (r8 * (h8 * w8)) := (calc r8 * (h8 * (t8 * w8)) = t8 * (r8 * (h8 * w8)) by algebra) ;
+# a line that is above F >= 0 at 0 has a value >= 1 at 1 after the division by its slope
+Schema line_start_nonneg (b i f s8 f8 : Scalar) (i0 : 0 <= i) (e : b * i = 1) (f0 : 0 <= f8) (l : f8 <= f + b * (0 - s8)) : 0 <= f * i + (1 - s8) :=
+  (fle_trans (fle_trans (fadd_nonneg (fmul_nonneg (fle_trans f0 l) i0) (fst (fzero_lt_one K))) (fle_of_eq (calc (f + b * (0 - s8)) * i + 1 = f * i + (1 - (b * i) * s8) by algebra)))
+    (fle_of_eq (eq_trans (eq_map (z. f * i + (1 - z * s8)) e) (calc f * i + (1 - 1 * s8) = f * i + (1 - s8) by algebra)))) ;
 Schema line_moved (F : (Pi (u : Scalar) -> Scalar)) (c s : Scalar) (c0 : 0 < c) (h : HasLineAbove K (fn (u : Scalar) => F u) (c * s)) : HasLineAbove K (fn (u : Scalar) => F (c * u)) s :=
-  (exists_elim (b. j. (exists_intro (b. Both (0 < b) (Forall (u : Scalar) (u0 : 0 <= u) -> F (c * u) <= F (c * s) + b * (u - s))) (b * c)
-    (both (0 < b * c) (Forall (u : Scalar) (u0 : 0 <= u) -> F (c * u) <= F (c * s) + (b * c) * (u - s)) (fmul_pos K b c (fst j) c0)
-      (fn (u : Scalar) (u0 : 0 <= u) => (transport Scalar (z. F (c * u) <= z) (F (c * s) + b * (c * u - c * s)) (F (c * s) + (b * c) * (u - s)) (calc F (c * s) + b * (c * u - c * s) = F (c * s) + (b * c) * (u - s) by algebra) ((snd j) (c * u) (fmul_nonneg K c u (fst c0) u0))))))) h) ;
+  (exists_elim (b. j. (exists_intro (b * c)
+    (both (fmul_pos (fst j) c0)
+      (fn (u : Scalar) (u0 : 0 <= u) => (transport (z. F (c * u) <= z) (calc F (c * s) + b * (c * u - c * s) = F (c * s) + (b * c) * (u - s) by algebra) ((snd j) (c * u) (fmul_nonneg (fst c0) u0))))))) h) ;
 Schema root_below_tangent (q p : Scalar) (q0 : 0 < q) : p <= q + half * inv q * (p * p - q * q) :=
-  (fle_eq K (p + 0) p (p + half * inv q * ((p - q) * (p - q))) (q + half * inv q * (p * p - q * q)) (calc p + 0 = p by algebra)
-    (eq_trans Scalar (p + half * inv q * ((p - q) * (p - q))) (p + half * inv q * (p * p - q * q) + (half * (inv q * q) * (q - p) + half * (inv q * q) * (q - p))) (q + half * inv q * (p * p - q * q))
+  (fle_eq (calc p + 0 = p by algebra)
+    (eq_trans
       (calc p + half * inv q * ((p - q) * (p - q)) = p + half * inv q * (p * p - q * q) + (half * (inv q * q) * (q - p) + half * (inv q * q) * (q - p)) by algebra)
-      (eq_trans Scalar (p + half * inv q * (p * p - q * q) + (half * (inv q * q) * (q - p) + half * (inv q * q) * (q - p))) (p + half * inv q * (p * p - q * q) + (half * 1 * (q - p) + half * 1 * (q - p))) (q + half * inv q * (p * p - q * q))
-        (eq_map Scalar Scalar (z. p + half * inv q * (p * p - q * q) + (half * z * (q - p) + half * z * (q - p))) (inv q * q) 1 (finv_left K q (fpos_ne_zero K q q0)))
-        (eq_trans Scalar (p + half * inv q * (p * p - q * q) + (half * 1 * (q - p) + half * 1 * (q - p))) (p + half * inv q * (p * p - q * q) + (half * (q - p) + half * (q - p))) (q + half * inv q * (p * p - q * q))
+      (eq_trans
+        (eq_map (z. p + half * inv q * (p * p - q * q) + (half * z * (q - p) + half * z * (q - p))) (finv_left (fpos_ne_zero q0)))
+        (eq_trans
           (calc p + half * inv q * (p * p - q * q) + (half * 1 * (q - p) + half * 1 * (q - p)) = p + half * inv q * (p * p - q * q) + (half * (q - p) + half * (q - p)) by algebra)
-          (eq_trans Scalar (p + half * inv q * (p * p - q * q) + (half * (q - p) + half * (q - p))) (p + half * inv q * (p * p - q * q) + (q - p)) (q + half * inv q * (p * p - q * q)) (eq_map Scalar Scalar (z. p + half * inv q * (p * p - q * q) + z) (half * (q - p) + half * (q - p)) (q - p) (fhalf_sum K (q - p))) (calc p + half * inv q * (p * p - q * q) + (q - p) = q + half * inv q * (p * p - q * q) by algebra)))))
-    (fle_add_both K p p 0 (half * inv q * ((p - q) * (p - q))) (fle_refl K p) (fmul_nonneg K (half * inv q) ((p - q) * (p - q)) (fst (fmul_pos K half (inv q) (fhalf_pos K) (finv_pos K q q0))) (fsquare_nonneg K (p - q))))) ;
+          (eq_trans (eq_map (z. p + half * inv q * (p * p - q * q) + z) (fhalf_sum (q - p))) (calc p + half * inv q * (p * p - q * q) + (q - p) = q + half * inv q * (p * p - q * q) by algebra)))))
+    (fle_add_both (fle_refl p) (fmul_nonneg (fst (fmul_pos (fhalf_pos K) (finv_pos q0))) (fsquare_nonneg (p - q))))) ;
 End ;
 
 Section (em : ExcludedMiddle) (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
@@ -80,13 +90,26 @@ let mean t hh k1 := (1 + (k1 + (half * hh + half * (inv hh * (half * t))) * fnat
 Schema concave_kernel_bound (ps : (Pi (u : Scalar) -> Scalar)) (To : (Pi (x : X) -> prop)) (nullo : (IsNull K X (fn (f : (NumFun (cf_reals Z) (el (vecs F)))) => (IsBump (cf_reals Z) F f)) Whole To)) (below : (Forall (z : X) (o : (Not (To z))) -> |pot' z - pot z| <= ps (1 + |z|_F)))
     (hh : Scalar) (hh0 : 0 < hh) (t : Scalar) (t0 : 0 < t) (x y : (Vec F)) (k1 : Scalar) (lx : |x|_F <= k1) (ly : |y|_F <= k1) (li : HasLineAbove K (fn (u : Scalar) => ps u) (mean t hh k1)) :
     |rpart (kernelOf Z X G B kk' t x y) - rpart (kernelOf Z X G B kk t x y)| <= t * inv (dm t) * ps (mean t hh k1) * (gauss t) (less x y) :=
-  (exists_elim (c. j. (transport Scalar (z. |rpart (kernelOf Z X G B kk' t x y) - rpart (kernelOf Z X G B kk t x y)| <= z)
-      (t * inv (dm t) * c * (ps (mean t hh k1) * inv c + (1 - mean t hh k1) + (k1 + (half * hh + half * (inv hh * (half * t))) * fnat K r)) * (gauss t) (less x y)) (t * inv (dm t) * ps (mean t hh k1) * (gauss t) (less x y))
-      (line_at_mean K t (inv (dm t)) c (inv c) (ps (mean t hh k1)) (k1 + (half * hh + half * (inv hh * (half * t))) * fnat K r) ((gauss t) (less x y)) (finv_right K c (fpos_ne_zero K c (fst j))))
-      (dynamic_kernel_lipschitz em Z rpart ipart join p r J v complete cp un uc G m B Q R s q hE n nq d i cc cl ux uq up V jV D h cns uxs pot T null mV M b W jW M0 dm im cq ut uv S gS pot' T' null' mV' b' W' jW' S' gS' ur a ja rho rows kk kk' fam fam' (ps (mean t hh k1) * inv c + (1 - mean t hh k1)) c (fst (fst j)) To nullo
-        (fn (z : X) (o : (Not (To z))) => (transport Scalar (w. |pot' z - pot z| <= w) (ps (mean t hh k1) + c * (1 + |z|_F - mean t hh k1)) (c * (ps (mean t hh k1) * inv c + (1 - mean t hh k1) + |z|_F)) (line_regrouped K c (inv c) (ps (mean t hh k1)) (|z|_F) (mean t hh k1) (finv_right K c (fpos_ne_zero K c (fst j))))
-          (fle_trans K (|pot' z - pot z|) (ps (1 + |z|_F)) (ps (mean t hh k1) + c * (1 + |z|_F - mean t hh k1)) (below z o) ((snd j) (1 + |z|_F) (fadd_nonneg K 1 (|z|_F) (fst (fzero_lt_one K)) (norm_nonneg K F z))))))
-        hh hh0 t t0 x y k1 lx ly))) li) ;
+  (exists_elim (c. j. (transport (z. |rpart (kernelOf Z X G B kk' t x y) - rpart (kernelOf Z X G B kk t x y)| <= z)
+      (line_at_mean t (inv (dm t)) (ps (mean t hh k1)) (k1 + (half * hh + half * (inv hh * (half * t))) * fnat K r) ((gauss t) (less x y)) (finv_right (fpos_ne_zero (fst j))))
+      (dynamic_kernel_lipschitz em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ja rows fam fam' (fst (fst j)) nullo
+        (fn (z : X) (o : (Not (To z))) => (transport (w. |pot' z - pot z| <= w) (line_regrouped (ps (mean t hh k1)) (|z|_F) (mean t hh k1) (finv_right (fpos_ne_zero (fst j))))
+          (fle_trans (below z o) ((snd j) (1 + |z|_F) (fadd_nonneg (fst (fzero_lt_one K)) norm_nonneg))))) hh0 t0 lx ly))) li) ;
+# The same with the constant of the thesis: c8 is the root of t/2 and h8 is pi/2, so half c8 h8 = (pi sqrt(2)/8) t^(1/2).
+let sharp_mean kk1 c8 h8 := (1 + (kk1 + fnat K r * (half * (c8 * h8)))) ;
+Schema concave_kernel_sharp (ps : (Pi (u : Scalar) -> Scalar)) (ps0 : 0 <= ps 0) (To : (Pi (x : X) -> prop)) (nullo : (IsNull K X (fn (f : (NumFun (cf_reals Z) (el (vecs F)))) => (IsBump (cf_reals Z) F f)) Whole To)) (below : (Forall (z : X) (o : (Not (To z))) -> |pot' z - pot z| <= ps (1 + |z|_F)))
+    (Co Si : (Pi (x : Scalar) -> Scalar)) (h8 : Scalar) (ip : IsPiFor K Co Si h8) (t : Scalar) (t0 : 0 < t) (c8 : Scalar) (r0 : 0 <= c8) (rr : c8 * c8 = half * t)
+    (x y : (Vec F)) (li : HasLineAbove K (fn (u : Scalar) => ps u) (sharp_mean (half * (|x|_F + |y|_F)) c8 h8)) :
+    |rpart (kernelOf Z X G B kk' t x y) - rpart (kernelOf Z X G B kk t x y)| <= t * inv (dm t) * ps (sharp_mean (half * (|x|_F + |y|_F)) c8 h8) * (gauss t) (less x y) :=
+  (exists_elim (c. j. exists_elim (qq. a8. exists_elim (T9. j8. (transport (z. |rpart (kernelOf Z X G B kk' t x y) - rpart (kernelOf Z X G B kk t x y)| <= z)
+      (line_at_total_mean K t (inv (dm t)) c (inv c) (ps (sharp_mean (half * (|x|_F + |y|_F)) c8 h8)) (fnat K r * (half * (c8 * h8))) (half * (|x|_F + |y|_F)) ((gauss t) (less x y)) (fnat K r * T9) (finv_right (fpos_ne_zero (fst j)))
+        (eq_trans (eq_map (z. fnat K r * z) (half_circle_integral em complete ip t0 r0 rr (fst j8) (snd (snd j8)))) bridge_part))
+      (dynamic_kernel_sharp em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ja rows fam fam' (fst (fst j)) nullo
+        (fn (z : X) (o : (Not (To z))) => (transport (w. |pot' z - pot z| <= w) (line_regrouped (ps (sharp_mean (half * (|x|_F + |y|_F)) c8 h8)) (|z|_F) (sharp_mean (half * (|x|_F + |y|_F)) c8 h8) (finv_right (fpos_ne_zero (fst j))))
+          (fle_trans (below z o) ((snd j) (1 + |z|_F) (fadd_nonneg (fst (fzero_lt_one K)) norm_nonneg)))))
+        (line_start_nonneg (fst (finv_pos (fst j))) (finv_right (fpos_ne_zero (fst j))) ps0 ((snd j) 0 (fle_refl 0)))
+        t0 (fst (snd j8)) (snd (snd j8)) (fn (s8 : Scalar) (s0 : 0 <= s8) (l : s8 <= t) => fst ((fst j8) s8 s0 l)) (fn (s8 : Scalar) (s0 : 0 < s8) (l : s8 < t) => fle_of_eq (eq_sym (snd ((fst j8) s8 (fst s0) (fst l)))))))) a8)
+    (half_circle_with_integral em complete t0 ux (choice_of_first_terms cl))) li) ;
 End ;
 End ;
 
@@ -136,13 +159,23 @@ let gauss t := (powerWeight K (gaussWeight K d (a t) (heatRate K t)) r) ;
 let less x y := (gadd (vecs F) x (gneg (vecs F) y)) ;
 let mean t hh k1 := (1 + (k1 + (half * hh + half * (inv hh * (half * t))) * fnat K r)) ;
 Schema orbit_potentials_within (u : (Vec F)) : |pot' u - pot u| <= om ((C1 * dist z2 z1) * (1 + |u|_F)) :=
-  (fle_eq K (|v1 ((act u) z2) - v1 ((act u) z1)|) (|pot' u - pot u|) (om ((C1 * (1 + |u|_F)) * dist z2 z1)) (om ((C1 * dist z2 z1) * (1 + |u|_F)))
-    (eq_map2 Scalar Scalar Scalar (a. b. |a - b|) (v1 ((act u) z2)) (pot' u) (v1 ((act u) z1)) (pot u) (eq_sym Scalar (pot' u) (v1 ((act u) z2)) (pw u)) (eq_sym Scalar (pot u) (v1 ((act u) z1)) (pz u)))
-    (eq_map Scalar Scalar (z. om z) ((C1 * (1 + |u|_F)) * dist z2 z1) ((C1 * dist z2 z1) * (1 + |u|_F)) (calc (C1 * (1 + |u|_F)) * dist z2 z1 = (C1 * dist z2 z1) * (1 + |u|_F) by algebra))
-    (fle_trans K (|v1 ((act u) z2) - v1 ((act u) z1)|) (om (dist ((act u) z2) ((act u) z1))) (om ((C1 * (1 + |u|_F)) * dist z2 z1)) (lv ((act u) z2) ((act u) z1)) (mo (dist ((act u) z2) ((act u) z1)) ((C1 * (1 + |u|_F)) * dist z2 z1) (la u z2 z1)))) ;
+  (fle_eq
+    (eq_map2 (a. b. |a - b|) (eq_sym (pw u)) (eq_sym (pz u)))
+    (eq_map (z. om z) (calc (C1 * (1 + |u|_F)) * dist z2 z1 = (C1 * dist z2 z1) * (1 + |u|_F) by algebra))
+    (fle_trans (lv ((act u) z2) ((act u) z1)) (mo (dist ((act u) z2) ((act u) z1)) ((C1 * (1 + |u|_F)) * dist z2 z1) (la u z2 z1)))) ;
 Schema reduced_kernel_modulus (c0 : 0 < C1 * dist z2 z1) (hh : Scalar) (hh0 : 0 < hh) (t : Scalar) (t0 : 0 < t) (y : (Vec F)) (li : HasLineAbove K (fn (u : Scalar) => om u) ((C1 * dist z2 z1) * mean t hh (|y|_F))) :
     |rpart (kernelOf Z X G B kk' t (gzero (vecs F)) y) - rpart (kernelOf Z X G B kk t (gzero (vecs F)) y)| <= t * inv (dm t) * om ((C1 * dist z2 z1) * mean t hh (|y|_F)) * (gauss t) (less (gzero (vecs F)) y) :=
-  (concave_kernel_bound em Z rpart ipart join p r J v complete cp un uc G m B Q R s q hE n nq d i cc cl ux uq up V jV D h cns uxs pot T null mV M b W jW M0 dm im cq ut uv S gS pot' T' null' mV' b' W' jW' S' gS' ur a ja rho rows kk kk' fam fam' (fn (u : Scalar) => om ((C1 * dist z2 z1) * u)) (fn (x : X) => False) (null_empty K X (fn (f : (NumFun (cf_reals Z) (el (vecs F)))) => (IsBump (cf_reals Z) F f)) Whole simple) (fn (x : X) (o : (Not False)) => (orbit_potentials_within em Z rpart ipart join p r J v complete cp un uc G m B Q R s q hE n nq d i cc cl ux uq up V jV D h cns uxs pot T null mV M b W jW M0 dm im cq ut uv S gS pot' T' null' mV' b' W' jW' S' gS' ur a ja rho rows kk kk' fam fam' Om dist act v1 z1 z2 pz pw om C1 mo lv la x)) hh hh0 t t0 (gzero (vecs F)) y (|y|_F)
-    (transport Scalar (z. z <= |y|_F) 0 (|(gzero (vecs F))|_F) (eq_sym Scalar (|(gzero (vecs F))|_F) 0 (norm_zero K F)) (norm_nonneg K F y)) (fle_refl K (|y|_F)) (line_moved K (fn (u : Scalar) => om u) (C1 * dist z2 z1) (mean t hh (|y|_F)) c0 li)) ;
+  (concave_kernel_bound em Z rpart ipart join p r J v complete cp un uc G m B Q R s q hE n nq d i cc cl ux uq up V jV D h cns uxs pot T null mV M b W jW M0 dm im cq ut uv S gS pot' T' null' mV' b' W' jW' S' gS' ur a ja rho rows kk kk' fam fam' (fn (u : Scalar) => om ((C1 * dist z2 z1) * u)) (fn (x : X) => False) (null_empty simple) (fn (x : X) (o : (Not False)) => (orbit_potentials_within em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ja rows fam fam' pz pw mo lv la)) hh hh0 t t0 (gzero (vecs F)) y (|y|_F)
+    (transport (z. z <= |y|_F) (eq_sym (norm_zero F)) norm_nonneg) fle_refl (line_moved c0 li)) ;
+let sharp_mean kk1 c8 h8 := (1 + (kk1 + fnat K r * (half * (c8 * h8)))) ;
+Schema half_from_origin (y : Vec F) : half * (|(gzero (vecs F))|_F + |y|_F) = half * |y|_F :=
+  (eq_trans (eq_map (z. half * (z + |y|_F)) (norm_zero F)) (calc half * (0 + |y|_F) = half * |y|_F by algebra)) ;
+Schema reduced_modulus_sharp (c0 : 0 < C1 * dist z2 z1) (o0 : 0 <= om 0) (Co Si : (Pi (x : Scalar) -> Scalar)) (h8 : Scalar) (ip : IsPiFor K Co Si h8) (t : Scalar) (t0 : 0 < t) (c8 : Scalar) (r0 : 0 <= c8) (rr : c8 * c8 = half * t) (y : (Vec F))
+    (li : HasLineAbove K (fn (u : Scalar) => om u) ((C1 * dist z2 z1) * sharp_mean (half * |y|_F) c8 h8)) :
+    |rpart (kernelOf Z X G B kk' t (gzero (vecs F)) y) - rpart (kernelOf Z X G B kk t (gzero (vecs F)) y)| <= t * inv (dm t) * om ((C1 * dist z2 z1) * sharp_mean (half * |y|_F) c8 h8) * (gauss t) (less (gzero (vecs F)) y) :=
+  (transport (z. |rpart (kernelOf Z X G B kk' t (gzero (vecs F)) y) - rpart (kernelOf Z X G B kk t (gzero (vecs F)) y)| <= t * inv (dm t) * om ((C1 * dist z2 z1) * sharp_mean z c8 h8) * (gauss t) (less (gzero (vecs F)) y)) (half_from_origin em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ja rows fam fam' pz pw mo lv la y)
+    (concave_kernel_sharp em Z rpart ipart join p r J v complete cp un uc G m B Q R s q hE n nq d i cc cl ux uq up V jV D h cns uxs pot T null mV M b W jW M0 dm im cq ut uv S gS pot' T' null' mV' b' W' jW' S' gS' ur a ja rho rows kk kk' fam fam' (fn (u : Scalar) => om ((C1 * dist z2 z1) * u)) (transport (z. 0 <= om z) (calc 0 = (C1 * dist z2 z1) * 0 by algebra) o0) (fn (x : X) => False) (null_empty simple) (fn (x : X) (o : (Not False)) => (orbit_potentials_within em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ja rows fam fam' pz pw mo lv la))
+      Co Si h8 ip t t0 c8 r0 rr (gzero (vecs F)) y (transport (z. HasLineAbove K (fn (u : Scalar) => om ((C1 * dist z2 z1) * u)) (sharp_mean z c8 h8)) (eq_sym (half_from_origin em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ja rows fam fam' pz pw mo lv la y))
+        (line_moved c0 li)))) ;
 End ;
 End ;

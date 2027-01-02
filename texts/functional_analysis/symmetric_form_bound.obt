@@ -1,0 +1,70 @@
+# texts/functional_analysis/symmetric_form_bound.obt
+# An additive map S of a normed space with a real inner product g of its norm: if S is symmetric and |g(S x, x)| <= C |x|^2 for all x, with C > 0, then |S x| <= C |x|.
+# For the bound of H e^(-tH) in chapter 3 of the author's thesis on Schroedinger operators (#19).
+#
+#   symmetric_map_bound     the theorem
+#
+# [WHY] symmetric_norm.obt has this for an operator of an InnerProductSpace. Here S is a map of a NormedSpace with an inner product, as the semigroups use it
+# (real_form.obt). Proof: 4 g(S x, y) = g(S(x + y), x + y) - g(S(x - y), x - y) <= 2 C (|x|^2 + |y|^2), for y = S x / C.
+use "real_form.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema nonneg_from_double (z : Scalar) (h : 0 <= z + z) : 0 <= z :=
+  (transport (z. 0 <= z) (eq_trans (calc half * (z + z) = half * z + half * z by algebra) (fhalf_sum z)) (fmul_nonneg (fst (fhalf_pos K)) h)) ;
+Schema polar_bound_solved (w b C : Scalar) (C0 : 0 <= C) (h : w + w + (w + w) <= C * (b + b) + (w + w)) : C * w <= C * (C * b) :=
+  (fmul_le C0 (fle_of_sub (nonneg_from_double (transport (z. 0 <= z) (calc C * (b + b) + (w + w) - (w + w + (w + w)) = C * b - w + (C * b - w) by algebra) (fsub_nonneg h))))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (S : (Pi (x : (el (vecs E))) -> (el (vecs E)))) ;
+open normed_signs K ;
+# Example: S x = 2 x. Counterexample: S x = |x| e for a vector e that is not 0.
+abbrevFm AddsAndSubtracts := (Forall (x y : Vec E) -> Both (S (x +_E y) =_E S x +_E S y) (S (x -_E y) =_E S x -_E S y)) ;
+# Example: S x = 2 x. Counterexample: a rotation of the plane by 90 degrees.
+abbrevFm IsSymmetricMap := (Forall (x y : Vec E) -> g (S x) y = g (S y) x) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (S : (Pi (x : (el (vecs E))) -> (el (vecs E)))) (ad : AddsAndSubtracts K E (x. y. g x y) ig S) (sy : IsSymmetricMap K E (x. y. g x y) ig S) ;
+open normed_signs K ;
+Schema map_form_sum (x y : Vec E) : g (S (x +_E y)) (x +_E y) = g (S x) x + g (S x) y + (g (S x) y + g (S y) y) :=
+  (eq_trans (eq_map (z. g z (x +_E y)) (fst (ad x y))) (eq_trans (form_left_sum ig (S x) (S y) (x +_E y))
+    (eq_trans (eq_map (z. z + g (S y) (x +_E y)) (form_right_sum ig (S x) x y)) (eq_map (z. g (S x) x + g (S x) y + z)
+      (eq_trans (form_right_sum ig (S y) x y) (eq_map (z. z + g (S y) y) (eq_sym (sy x y)))))))) ;
+Schema map_form_gap (x y : Vec E) : g (S (x -_E y)) (x -_E y) = g (S x) x - g (S x) y - (g (S x) y - g (S y) y) :=
+  (eq_trans (eq_map (z. g z (x -_E y)) (snd (ad x y))) (eq_trans (form_left_gap ig (S x) (S y) (x -_E y))
+    (eq_trans (eq_map (z. z - g (S y) (x -_E y)) (form_right_gap ig (S x) x y)) (eq_map (z. g (S x) x - g (S x) y - z)
+      (eq_trans (form_right_gap ig (S y) x y) (eq_map (z. z - g (S y) y) (eq_sym (sy x y)))))))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) ;
+open normed_signs K ;
+Schema form_sum_self (x y : Vec E) : g (x +_E y) (x +_E y) = g x x + g x y + (g x y + g y y) :=
+  (map_form_sum K E (x. y. g x y) ig (fn (z : Vec E) => z) (fn (u v : Vec E) => (both refl refl)) (fn (u v : Vec E) => ((fst ig) u v)) x y) ;
+Schema form_gap_expanded (x y : Vec E) : g (x -_E y) (x -_E y) = g x x - g x y - (g x y - g y y) :=
+  (map_form_gap K E (x. y. g x y) ig (fn (z : Vec E) => z) (fn (u v : Vec E) => (both refl refl)) (fn (u v : Vec E) => ((fst ig) u v)) x y) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (S : (Pi (x : (el (vecs E))) -> (el (vecs E)))) (ad : AddsAndSubtracts K E (x. y. g x y) ig S) (sy : IsSymmetricMap K E (x. y. g x y) ig S)
+  (C : (rel (ring K))) (C0 : (flt K (rzero (ring K)) C)) (up : (Forall (x : (el (vecs E))) -> (fle K (g (S x) x) (rmul (ring K) C (g x x))))) (lo : (Forall (x : (el (vecs E))) -> (fle K (gneg (additive (ring K)) (g (S x) x)) (rmul (ring K) C (g x x))))) ;
+open normed_signs K ;
+Schema map_form_polar (x y : Vec E) : g (S x) y + g (S x) y + (g (S x) y + g (S x) y) <= C * (g x x + g x x) + C * (g y y + g y y) :=
+  (fle_trans (fle_of_eq (eq_sym (eq_trans (eq_trans (eq_map (z. z + (-(g (S (x -_E y)) (x -_E y)))) (map_form_sum ad sy x y)) (eq_map (z. g (S x) x + g (S x) y + (g (S x) y + g (S y) y) + (-z)) (map_form_gap ad sy x y)))
+      (calc g (S x) x + g (S x) y + (g (S x) y + g (S y) y) + (-(g (S x) x - g (S x) y - (g (S x) y - g (S y) y))) = g (S x) y + g (S x) y + (g (S x) y + g (S x) y) by algebra))))
+    (fle_trans (fle_add_both (up (x +_E y)) (lo (x -_E y)))
+      (fle_of_eq (eq_trans (eq_trans (eq_map (z. C * z + C * g (x -_E y) (x -_E y)) (form_sum_self ig x y)) (eq_map (z. C * (g x x + g x y + (g x y + g y y)) + C * z) (form_gap_expanded ig x y)))
+        (calc C * (g x x + g x y + (g x y + g y y)) + C * (g x x - g x y - (g x y - g y y)) = C * (g x x + g x x) + C * (g y y + g y y) by algebra))))) ;
+Schema map_square_bound (x : Vec E) : g (S x) (S x) <= C * (C * g x x) :=
+  (fle_trans (fle_of_eq (eq_sym (calc C * (inv C * g (S x) (S x)) = C * inv C * g (S x) (S x) by algebra = 1 * g (S x) (S x) by finv_right (fpos_ne_zero C0) = g (S x) (S x) by algebra)))
+    (polar_bound_solved (fst C0)
+      (transport (z. z + z + (z + z) <= C * (g x x + g x x) + (inv C * g (S x) (S x) + inv C * g (S x) (S x)))
+        (eq_trans ((fst ig) (S x) (inv C \Scaling_E S x)) (form_left_multiple ig (inv C) (S x) (S x)))
+        (transport (z. g (S x) (inv C \Scaling_E S x) + g (S x) (inv C \Scaling_E S x) + (g (S x) (inv C \Scaling_E S x) + g (S x) (inv C \Scaling_E S x)) <= C * (g x x + g x x) + z)
+          (eq_trans (eq_map (z. C * (z + z)) (form_multiples ig (inv C) (inv C) (S x) (S x)))
+            (calc C * (inv C * inv C * g (S x) (S x) + inv C * inv C * g (S x) (S x)) = C * inv C * (inv C * g (S x) (S x) + inv C * g (S x) (S x)) by algebra
+              = 1 * (inv C * g (S x) (S x) + inv C * g (S x) (S x)) by finv_right (fpos_ne_zero C0) = inv C * g (S x) (S x) + inv C * g (S x) (S x) by algebra))
+          (map_form_polar ad sy C0 up lo x (inv C \Scaling_E S x)))))) ;
+Schema symmetric_map_bound (x : Vec E) : |S x|_E <= C * |x|_E :=
+  (fle_of_square_le (fmul_nonneg (fst C0) norm_nonneg)
+    (fle_trans (fle_of_eq (eq_sym (form_self ig (S x)))) (fle_trans (map_square_bound ad sy C0 up lo x)
+      (fle_of_eq (eq_trans (eq_map (z. C * (C * z)) (form_self ig x)) (calc C * (C * (|x|_E * |x|_E)) = C * |x|_E * (C * |x|_E) by algebra)))))) ;
+End ;

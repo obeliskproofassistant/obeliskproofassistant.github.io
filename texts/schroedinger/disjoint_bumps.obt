@@ -1,0 +1,86 @@
+# texts/schroedinger/disjoint_bumps.obt
+# Translates of one function of K^r that do not meet, and the integrals of their products. For the infinite orthonormal sequence in L^2(K^r) (#19).
+#
+# How to read the names (P is the plateau: 1 for |t| <= 2 and 0 for |t| >= 3, bump_laws.obt; I is the usual integral on the line):
+#   overlap u     the integral of P(z - u) P(z) over z
+# Proved:
+# - overlap_correlation: the integral of P(z - x) P(z - y) over z is overlap (x - y);
+# - overlap_far, overlap_positive: overlap u = 0 for |u| >= 6, and overlap 0 > 0;
+# - overlaps_in_space: the same for the function P(x_1) ... P(x_n) of K^n: the integral is the product of the overlaps of the coordinates;
+# - overlaps_apart, overlaps_positive: this product is 0 if the last coordinate is at least 6 in size, and it is positive at 0.
+# [WHY] The plateau of radius 2 and not of radius 1, as its square is above the plateau of radius 1, whose integral is at least 1 (wide_integral).
+use "gauss_kernel.obt";
+use "../integration/product_tents.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let two := (1 + 1) ;
+let three := (1 + 1 + 1) ;
+# See the head of the file.
+# Example: 1 at 2 and at -1, 1/2 at 5/2, and 0 at 3.
+abbrevTerm wideStep (t : Scalar) : Scalar := (plateau K (fieldNormed K) two t) ;
+Schema one_above_zero : 0 <= 1 := (fst (fzero_lt_one K)) ;
+Schema two_above_zero : 0 <= two := (fadd_nonneg one_above_zero one_above_zero) ;
+Schema wide_step_nonneg (t : Scalar) : 0 <= wideStep K t := plateau_nonneg ;
+Schema wide_step_bounded (t : Scalar) : |wideStep K t| <= 1 := (fle_eq (eq_sym (fabs_of_nonneg wide_step_nonneg)) refl (plateau_le_one K (fieldNormed K) two t)) ;
+Schema step_is_bump : IsBump K (fieldNormed K) (fn (t : Scalar) => wideStep K t) := (plateau_is_bump (fieldNormed K) (two_above_zero K)) ;
+Schema step_vanishes (t : Scalar) (h : three <= |t|) : wideStep K t = 0 := ((plateau_vanishes (fieldNormed K) two) t h) ;
+Schema one_factor_zero (a b : Scalar) (h : Or (a = 0) (b = 0)) : a * b = 0 :=
+  (or_elim (e. (calc a * b = 0 * b by e = 0 by algebra)) (e. (calc a * b = a * 0 by e = 0 by algebra)) h) ;
+Schema far_from_one (z u : Scalar) (h : three + three <= |u|) : Or (three <= |z + (-u)|) (three <= |z|) :=
+  (or_elim (l. (or_left (fle_add_cancel (fle_trans h (calc |u| = | -(z + (-u)) + z| by algebra <= | -(z + (-u))| + |z| by fabs_triangle = |z + (-u)| + |z| by fabs_neg at | -(z + (-u))| <= |z + (-u)| + three by fle_add_both fle_refl l)))))
+    (l. (or_right l)) (fle_total (|z|) three)) ;
+Schema wide_steps_apart (z u : Scalar) (h : three + three <= |u|) : wideStep K (z + (-u)) * wideStep K z = 0 :=
+  (one_factor_zero (or_elim (l. (or_left (step_vanishes l))) (l. (or_right (step_vanishes l))) (far_from_one z h))) ;
+Schema square_above_plateau (z : Scalar) : plateau K (fieldNormed K) 1 z <= wideStep K z * wideStep K z :=
+  (or_elim (l. (fle_eq refl (eq_sym (eq_trans (eq_map (r. r * r) (plateau_one K (fieldNormed K) two z l)) (calc 1 * 1 = 1 by algebra))) (plateau_le_one K (fieldNormed K) 1 z)))
+    (l. (fle_eq (eq_sym ((plateau_vanishes (fieldNormed K) 1) z l)) refl (fsquare_nonneg (wideStep K z)))) (fle_total (|z|) two)) ;
+Schema moved_both_back (z x y : Scalar) : z + (-y) + (-(x + (-y))) = z + (-x) := (calc z + (-y) + (-(x + (-y))) = z + (-x) by algebra) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d)
+    (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (cl : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (ux : UniqueChoice (rel (ring K)) (rel (ring K))) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
+let Line := (fieldNormed K) ;
+let line := (line_integral_laws em K complete I v) ;
+let step := (fn (t : Scalar) => wideStep K t) ;
+let three := (1 + 1 + 1) ;
+let beside u := (fn (z : Scalar) => step (z + (-u)) * step z) ;
+# See the head of the file.
+# Example: overlap 0 is 14/3 for the usual integral on R. Counterexample: it is not 0 at 5, as P(z - 5) P(z) > 0 at z = 5/2.
+abbrevTerm overlap (u : Scalar) : Scalar := I (fn (z : Scalar) => wideStep K (z + (-u)) * wideStep K z) ;
+Schema beside_bump (u : Scalar) : Bump (beside u) := (bump_product_is_bump (bump_translated (step_is_bump K) (-u)) (step_is_bump K)) ;
+Schema overlap_correlation (x y : Scalar) : IntegralIs K Scalar Bump I (fn (z : Scalar) => step (z + (-x)) * step (z + (-y))) (overlap em K complete d i I v cl un ux (x + (-y))) :=
+  (transport (r. IntegralIs K Scalar Bump I (fn (z : Scalar) => step (z + (-x)) * step (z + (-y))) r) (line_translated em complete v (beside_bump em complete i v cl un ux (x + (-y))) (-y))
+    (integral_is_same em complete line
+      (integral_is_simple em K complete Scalar Bump I line (fn (z : Scalar) => (beside (x + (-y))) (z + (-y))) (bump_translated (beside_bump em complete i v cl un ux (x + (-y))) (-y))) (fn (z : Scalar) => (eq_map (r. step r * step (z + (-y))) (moved_both_back z x y))))) ;
+Schema overlap_far (u : Scalar) (h : three + three <= |u|) : overlap em K complete d i I v cl un ux u = 0 :=
+  (one_integral_value em complete line (integral_is_simple em complete line (beside_bump em complete i v cl un ux u))
+    (integral_is_same em complete line (integral_of_zero_function em complete line) (fn (z : Scalar) => (eq_sym (wide_steps_apart h))))) ;
+Schema step_undone (z : Scalar) : step z * step z = (beside 0) z := (eq_map (r. step r * step z) (calc z = z + (-0) by algebra)) ;
+Schema positive_from_below (f g : NumFun K Scalar) (bf : Bump f) (bg : Bump g) (h : (Forall (z : Scalar) -> f z <= g z)) (o : 1 <= I f) : 0 < I g :=
+  (flt_le_trans fzero_lt_one (fle_trans o (integral_is_monotone em complete line (integral_is_simple em complete line bf) (integral_is_simple em complete line bg) h))) ;
+Schema plateau_below_square (z : Scalar) : plateau K Line 1 z <= (beside 0) z :=
+  (fle_eq refl (step_undone em complete i v cl un ux z) (square_above_plateau z)) ;
+Schema overlap_positive : 0 < overlap em K complete d i I v cl un ux 0 :=
+  (positive_from_below em complete i v cl un ux (plateau_is_bump Line (one_above_zero K)) (beside_bump em complete i v cl un ux 0)
+    (fn (z : Scalar) => (plateau_below_square em complete i v cl un ux z)) (wide_integral em complete i v cl un ux)) ;
+Section (cns : (Forall (n : Nat) -> (CountableChoice (Pi (i : Nat) -> (NumFun K (el (vecs (normedPower K n)))))))) (uxs : (Forall (n : Nat) -> (UniqueChoice (el (vecs (normedPower K n))) (rel (ring K))))) ;
+let lap := (fn (u : Scalar) => overlap em K complete d i I v cl un ux u) ;
+Schema overlaps_in_space (n : Nat) : HasCorrelation K (normedPower K n) (powerIntegral K I n) (powerWeight K step n) (powerWeight K lap n) :=
+  (power_correlation em K complete I line step (fn (t : Scalar) => wide_step_nonneg) 1 (fn (t : Scalar) => wide_step_bounded) (bump_continuous_map step_is_bump) cns un uxs lap (fn (x y : Scalar) => overlap_correlation) n) ;
+Schema overlaps_apart (n : Nat) (p : (XYPairs (Vec (normedPower K n)) Scalar)) (h : three + three <= |snd p|) : (powerWeight K lap (succ n)) p = 0 :=
+  (one_factor_zero (or_right (overlap_far h))) ;
+Schema overlaps_positive (n : Nat) : 0 < (powerWeight K lap n) (gzero (vecs (normedPower K n))) :=
+  (nat_rec (n. 0 < (powerWeight K lap n) (gzero (vecs (normedPower K n)))) fzero_lt_one
+    (n. h. (fmul_pos h (overlap_positive em complete i v cl un ux))) n) ;
+End ;
+End ;
+
+Section (K : OrderedField) (q : NumFun K (rel (ring K))) (b : IsBump K (fieldNormed K) q) ;
+open normed_signs K ;
+Schema power_weight_bump (n : Nat) : IsBump K (normedPower K n) (powerWeight K q n) :=
+  (nat_rec (n. IsBump K (normedPower K n) (powerWeight K q n)) point_bump
+    (n. h. (times_bump h b)) n) ;
+End ;

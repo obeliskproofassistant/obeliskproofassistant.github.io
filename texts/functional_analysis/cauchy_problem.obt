@@ -1,0 +1,129 @@
+# texts/functional_analysis/cauchy_problem.obt
+# The equation v' = -A v with a given start x has exactly one solution: v(t) = T(t) x, for the semigroup T = e^(-tA) and x in the domain of A.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Proposition 2.56, for real scalars. The operator A here is minus
+# the generator of the notes.
+#
+# How to read the names (HasSlope0 T x y, time_family.obt, says y = A x):
+#   SolvesCauchy T x a v w     for 0 <= t <= a: w(t) = A v(t), w is continuous and v'(t) = -w(t); and v(0) = x
+# Proved:
+# - semigroup_solves: v(t) = T(t) x and w(t) = T(t) A x are a solution;
+# - solution_is_semigroup: each solution has v(a) = T(a) x;
+# - solution_depends_on_start: two solutions with the starts x and x' have |v(a) - v'(a)| <= M / d(a) |x - x'|, so v(a) depends continuously on x.
+#
+# [WHY] The curve T(a - t) v(t) has the slope 0, so it is constant. The notes show this with the product rule and functionals (theorem of Hahn and Banach). Here the
+# difference T(a - q) (v(q) - T(q - p) v(p)) is estimated: v and the semigroup move v(p) by the same vector, up to a small part of q - p.
+# Premises: excluded middle and the supremum law. E need not be complete.
+use "semigroup_integrals.obt" ;
+use "generator_resolvents.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K)) (T : TimeFamily K E) (l : FamilyLinear K E T)
+  (s : IsSemigroup K E T) (c : StronglyContinuous K E T)
+    (M w : rel (ring K)) (M0 : flt K (rzero (ring K)) M) (d : (Pi (t : rel (ring K)) -> rel (ring K))) (i : IsDecay K w d)
+      (b : (Forall (t : rel (ring K)) (t0 : fle K (rzero (ring K)) t) -> BoundedBy K E E (T t) (rmul (ring K) M (finv K (d t))))) ;
+open normed_signs K ;
+# Example: on R with T(t) = e^(-t) and x = 1: v(t) = w(t) = e^(-t).
+# Counterexample: the same with v(t) = 1 - t and w(t) = 1, as A v(t) = 1 - t is not w(t).
+abbrevFm SolvesCauchy (x : Vec E) (a : Scalar) (v v' : Path K E) :=
+  (Both (v 0 =_E x) (Both (Forall (t : Scalar) (t0 : 0 <= t) (ta : t <= a) -> HasSlope0 K E T (v t) (v' t))
+    (Both (CurveContinuous K E v' 0 a) (IsCurvePrimitive K E v' (fn (t : Scalar) => x -_E v t) 0 a)))) ;
+Schema semigroup_solves (x y : Vec E) (g : HasSlope0 K E T x y) (a : Scalar) (a0 : 0 <= a) :
+  SolvesCauchy em K complete E T l s c M w M0 d i b x a (fn (t : Scalar) => (T t) x) (fn (t : Scalar) => (T t) y) :=
+  (both ((fst s) x) (both (fn (t : Scalar) (t0 : 0 <= t) (ta : t <= a) => slope_moves l s t0 (fst (time_bound_pos em complete l s c M0 i b t0)) (b t t0) g)
+    (both (orbit_is_continuous em complete l s c M0 i b a0) (value_primitive em complete l s c M0 i b g a0)))) ;
+
+# ---- both ways move a vector alike for a short time ----
+Schema short_time_loss (z y y' : Vec E) (g : HasSlope0 K E T z y) (h e : Scalar) (h0 : 0 <= h)
+  (n : (Forall (r : Scalar) (r0 : 0 <= r) (rh : r <= h) -> IsNear K E e ((T r) y) y')) :
+  IsNear K E (h * e) (z -_E (T h) z) (h \Scaling_E y') :=
+  (near_less (fle_of_eq (calc (h - 0) * e = h * e by algebra))
+   (near_replaced refl
+    (calc h \Scaling_E y' -_E 0 \Scaling_E y' =_E h \Scaling_E y' -_E 0_E by zero_scaled =_E h \Scaling_E y' by algebra)
+    (integral_difference_bound em K E complete (fn (r : Scalar) => (T r) y) (fn (r : Scalar) => y') e 0 h h0 (z -_E (T h) z)
+      (h \Scaling_E y' -_E 0 \Scaling_E y')
+    (integral_of_value em complete l s c M0 i b g h0) (exists_intro (fn (t : Scalar) => t \Scaling_E y') (both primitive_constant refl)) n))) ;
+Schema value_near_vector (y y' : Vec E) (Q e r : Scalar) (Q0 : 0 < Q) (k : BoundedBy K E E (T r) Q) (n : IsNear K E (inv Q * (half * e)) y y')
+  (n' : IsNear K E (half * e) ((T r) y') y') :
+  IsNear K E e ((T r) y) y' :=
+  (near_less (fle_of_eq fhalf_sum)
+    (near_trans
+      (near_less (fle_of_eq (calc Q * (inv Q * (half * e)) = Q * inv Q * (half * e) by algebra
+          = 1 * (half * e) by finv_right (fpos_ne_zero Q0) = half * e by algebra))
+        (near_through (l r) (fst Q0) k n)) n')) ;
+Schema moved_alike (z z' x y' : Vec E) (h e : Scalar) (n : IsNear K E (h * e) (z -_E (T h) z) (h \Scaling_E y'))
+  (m : IsNear K E (h * e) (x -_E z' -_E (x -_E z)) (h \Scaling_E y')) : IsNear K E (h * e + h * e) z' ((T h) z) :=
+  (norm_same_below
+    (calc z -_E (T h) z -_E (x -_E z' -_E (x -_E z)) -_E (h \Scaling_E y' -_E h \Scaling_E y') =_E z' -_E (T h) z by algebra)
+    (near_difference n m) fle_refl) ;
+
+# ---- T(a - t) v(t) is constant ----
+Schema less_after_loss (q p : Scalar) (p0 : 0 <= p) : q - p <= q := (fsub_le_of_le_add
+  (transport (r. q <= r) (calc q + p = p + q by algebra) (fle_add_nonneg q p0))) ;
+Section (x : Vec E) (a : Scalar) (a0 : 0 <= a) (v v' : Path K E) (f : SolvesCauchy em K complete E T l s c M w M0 d i b x a v v') ;
+let Q := (M * inv (d a)) ;
+let Back := (fn (t : Scalar) => (T (a - t)) (v t)) ;
+Schema returned_split (p q : Scalar) (pq : p <= q) (qa : q <= a) : Back p =_E (T (a - q)) ((T (q - p)) (v p)) :=
+  (eq_trans (eq_map (r. (T r) (v p)) (calc a - p = a - q + (q - p) by algebra)) ((snd s) (a - q) (q - p) (fsub_nonneg qa) (fsub_nonneg pq) (v p))) ;
+Section (p q : Scalar) (p0 : 0 <= p) (pq : p <= q) (qa : q <= a) ;
+let h := (q - p) ;
+Schema returned_near (e e1 : Scalar) (n : IsNear K E (h * e1 + h * e1) (v q) ((T h) (v p))) (g : Q * (h * e1 + h * e1) = h * e) : IsNear K E (h * e)
+  (Back q -_E Back p) (h \Scaling_E 0_E) :=
+  proof
+    let Mv := ((T (a - q)) ((T h) (v p)))
+    have moved : IsNear K E (Q * (h * e1 + h * e1)) (Back q) Mv by near_through K E (T (a - q)) (l (a - q)) Q (fst (time_bound_pos em complete l s c M0 i b a0))
+      (one_bound em complete l s c M0 i b (fsub_nonneg qa) (less_after_loss em complete l s c M0 i b (fle_trans p0 pq))) (h * e1 + h * e1) (v q) ((T h) (v p)) n
+    have same : Back q -_E Mv =_E Back q -_E Back p -_E h \Scaling_E 0_E by
+      eq_trans (eq_map (z. Back q -_E z) (eq_sym (returned_split a0 f pq qa))) (eq_trans (calc Back q -_E Back p =_E Back q -_E Back p -_E 0_E by algebra)
+        (eq_map (z. Back q -_E Back p -_E z) (eq_sym (scaled_zero E h))))
+    show IsNear K E (h * e) (Back q -_E Back p) (h \Scaling_E 0_E) by
+      norm_same_below same moved (fle_of_eq g)
+  qed ;
+Schema solution_moves_near (r e1 d3 : Scalar) (hs : h <= d3) (k1 : IsNear K E (h * e1) (x -_E v q -_E (x -_E v p)) (h \Scaling_E v' r))
+  (k2 : IsNear K E (inv Q * (half * e1)) (v' p) (v' r))
+  (k3 : (Forall (t : Scalar) (t0 : 0 <= t) (o : t <= d3) -> IsNear K E (half * e1) ((T t) (v' r)) (v' r))) : IsNear K E (h * e1 + h * e1) (v q) ((T h) (v p)) :=
+  (moved_alike em complete l s c M0 i b
+    (short_time_loss em complete l s c M0 i b ((fst (snd f)) p p0 (fle_trans pq qa)) (fsub_nonneg pq)
+      (fn (t : Scalar) (t0 : 0 <= t) (th : t <= h) => value_near_vector em complete l s c M0 i b (time_bound_pos em complete l s c M0 i b a0)
+        (one_bound em complete l s c M0 i b t0 (fle_trans th (fle_trans (less_after_loss em complete l s c M0 i b p0) qa))) k2
+          (k3 t t0 (fle_trans th hs)))) k1) ;
+End ;
+Schema share_through_bound (h e P : Scalar) (P0 : 0 < P) : P * (h * (inv P * (half * e)) + h * (inv P * (half * e))) = h * e :=
+  (calc P * (h * (inv P * (half * e)) + h * (inv P * (half * e))) = P * inv P * (h * (half * e + half * e)) by algebra = 1 *
+    (h * (half * e + half * e)) by finv_right (fpos_ne_zero P0)
+    = 1 * (h * e) by fhalf_sum = h * e by algebra) ;
+Schema returned_slope (r : Scalar) (r0 : 0 <= r) (ra : r <= a) (e : Scalar) (e0 : 0 < e) :
+  (Exists (p : Scalar) * Both (0 < p) (SlopeNear K E Back 0 a 0_E e r p)) :=
+  proof
+    let e1 := (inv Q * (half * e))
+    have Q0 : 0 < Q by time_bound_pos em complete l s c M0 i b a0
+    have e10 : 0 < e1 by fmul_pos (finv_pos Q0) (fhalf_of_pos e0)
+    have e20 : 0 < inv Q * (half * e1) by fmul_pos (finv_pos Q0) (fhalf_of_pos e10)
+    obtain (d1 : Scalar) where k1 by (snd (snd (snd f))) r r0 ra e1 e10
+    obtain (d2 : Scalar) where k2 by (fst (snd (snd f))) r r0 ra (inv Q * (half * e1)) e20
+    obtain (d3 : Scalar) where k3 by c (v' r) (half * e1) (fhalf_of_pos e10)
+    obtain (d4 : Scalar) where k4 by smaller_above (fst k1) (fst k2)
+    obtain (d5 : Scalar) where k5 by smaller_above (fst k4) (fhalf_of_pos (fst k3))
+    have l1 : d5 <= d1 by fle_trans (fst (snd k5)) (fst (snd k4))
+    have l2 : d5 <= d2 by fle_trans (fst (snd k5)) (snd (snd k4))
+    show (Exists (p : Scalar) * Both (0 < p) (SlopeNear K E Back 0 a 0_E e r p)) by exists_intro d5 (both (fst k5)
+      (fn (p q : Scalar) (p0 : 0 <= p) (pq : p <= q) (qa : q <= a) (m : |p - r| < d5) (n : |q - r| < d5) =>
+        returned_near a0 f p0 pq qa (solution_moves_near a0 f p0 pq qa
+            (both_near_step em complete l s c M0 i b (flt_le_trans m (snd (snd k5))) (flt_le_trans n (snd (snd k5))))
+            ((snd k1) p q p0 pq qa (flt_le_trans m l1) (flt_le_trans n l1)) ((snd k2) p p0 (fle_trans pq qa) (flt_le_trans m l2)) (snd k3))
+          (share_through_bound a0 f Q0)))
+  qed ;
+# See the head of the file.
+Schema solution_is_semigroup : v a =_E (T a) x :=
+  proof
+    have e : Back a =_E Back 0 by steady_curve em complete a0 (fn (r : Scalar) (r0 : 0 <= r) (ra : r <= a) (e : Scalar)
+      (e0 : 0 < e) => returned_slope a0 f r0 ra e0)
+    show v a =_E (T a) x by eq_trans (eq_sym (eq_trans (eq_map (r. (T r) (v a)) (calc a - a = 0 by algebra)) ((fst s) (v a)))) (eq_trans e
+      (eq_trans (eq_map (r. (T r) (v 0)) (calc a - 0 = a by algebra)) (eq_map (z. (T a) z) (fst f))))
+  qed ;
+End ;
+Schema solution_depends_on_start (x x' : Vec E) (a : Scalar) (a0 : 0 <= a) (v v' u u' : Path K E)
+  (f : SolvesCauchy em K complete E T l s c M w M0 d i b x a v v')
+  (g : SolvesCauchy em K complete E T l s c M w M0 d i b x' a u u') : |v a -_E u a|_E <= M * inv (d a) * |x -_E x'|_E :=
+  (near_replaced (eq_sym (solution_is_semigroup a0 f))
+    (eq_sym (solution_is_semigroup a0 g))
+    (near_through K E (T a) (l a) (M * inv (d a)) (fst (time_bound_pos em complete l s c M0 i b a0)) (b a a0) (|x -_E x'|_E) x x' fle_refl)) ;
+End ;

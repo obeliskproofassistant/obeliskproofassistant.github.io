@@ -1,0 +1,90 @@
+# texts/schroedinger/product_rows.obt
+# Two products A P A P ... A r and B P B P ... B r of operators that keep the vectors >= 0, compared step by step. For the second proof of the Lipschitz bound of the kernels,
+# by the formula of Lie and Trotter, in chapter 5 of the author's thesis on Schroedinger operators (#19).
+# There P = e^(hL), and A and B are the multiplications by e^(-h V) and e^(-h V') for two potentials V and V'.
+#
+# How to read the names (C is a closed cone, the vectors >= 0, and x <= y says that y - x is in C):
+#   StaysInside x y          -y <= x <= y
+#   productRow A P r n    A (P A)^n r, with n + 1 factors A
+#   delayedSum P N g n    P^n N g(0) + ... + P N g(n - 1) + N g(n)
+# Proved, if 0 <= A x <= q x, 0 <= B x <= q x and -e N x <= A x - B x <= e N x for x >= 0, and g(n + 1) = P g(n), g(0) = r >= 0:
+#   product_row_below     0 <= B (P B)^n r <= q^(n + 1) g(n)
+#   product_rows_near     A (P A)^n r - B (P B)^n r lies within q^n e delayedSum P N g n
+# [WHY] The thesis writes the products as integrals over paths and uses |e^(-a) - e^(-b)| <= e^(Mt) |a - b| for the sums a and b along a path. Here the same bound is
+# added up step by step, so no integral over several points is needed. With e = h q the factor is h q^(n + 1), as in the thesis.
+use "potential_order.obt" ;
+use "../analysis/contraction.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+# Example: E the numbers, A x = P x = 2 x, r = 1 and n = 2: 2 (2 * 2)^2 = 32.
+abbrevTerm productRow (A P : Fun K E E) (r : Vec E) (n : Nat) : Vec E := (nat_rec (j. Vec E) (A r) (j. v. A (P v)) n) ;
+# Example: E the numbers, P x = 2 x, N x = x and g(j) = 1: 1, 3, 7, ... for n = 0, 1, 2.
+abbrevTerm delayedSum (P N : Fun K E E) (g : (Pi (n : Nat) -> Vec E)) (n : Nat) : Vec E := (nat_rec (j. Vec E) (N (g zero)) (j. v. P v +_E N (g (succ j))) n) ;
+Section (C : (Pi (x : (el (vecs E))) -> prop)) ;
+# Example: x = -1 and y = 2 for the numbers >= 0. Counterexample: x = -3 and y = 2.
+abbrevFm StaysInside (x y : Vec E) := (Both (C (y -_E x)) (C (y +_E x))) ;
+Section (k : IsClosedCone K E C) ;
+Schema lies_within_sum (x y x' y' : Vec E) (h : StaysInside K E C x y) (h' : StaysInside K E C x' y') : StaysInside K E C (x +_E x') (y +_E y') :=
+  (both (transport (z. C z) (calc (y -_E x) +_E (y' -_E x') =_E (y +_E y') -_E (x +_E x') by algebra) (cone_sum k (fst h) (fst h')))
+    (transport (z. C z) (calc (y +_E x) +_E (y' +_E x') =_E (y +_E y') +_E (x +_E x') by algebra) (cone_sum k (snd h) (snd h')))) ;
+Schema lies_within_larger (x y z : Vec E) (h : StaysInside K E C x y) (l : C (z -_E y)) : StaysInside K E C x z :=
+  (both (transport (z. C z) (calc (y -_E x) +_E (z -_E y) =_E z -_E x by algebra) (cone_sum k (fst h) l))
+    (transport (z. C z) (calc (y +_E x) +_E (z -_E y) =_E z +_E x by algebra) (cone_sum k (snd h) l))) ;
+Schema lies_within_mapped (A : Fun K E E) (l : IsLinear K E E A) (kA : KeepsCone K E C A) (x y : Vec E) (h : StaysInside K E C x y) : StaysInside K E C (A x) (A y) :=
+  (both (transport (z. C z) (linear_sub l y x) (kA (y -_E x) (fst h))) (transport (z. C z) ((fst l) y x) (kA (y +_E x) (snd h)))) ;
+Section (q e : (rel (ring K))) (q0 : (fle K (rzero (ring K)) q)) (e0 : (fle K (rzero (ring K)) e)) (A B P N : Fun K E E) (lA : IsLinear K E E A) (lB : IsLinear K E E B) (lP : IsLinear K E E P) (lN : IsLinear K E E N)
+  (kA : KeepsCone K E C A) (kB : KeepsCone K E C B) (kP : KeepsCone K E C P) (kN : KeepsCone K E C N)
+  (bA : (Forall (x : (el (vecs E))) (c : C x) -> C (nsub K E (scaled E q x) (A x)))) (bB : (Forall (x : (el (vecs E))) (c : C x) -> C (nsub K E (scaled E q x) (B x))))
+  (n1 : (Forall (x : (el (vecs E))) (c : C x) -> StaysInside K E C (nsub K E (A x) (B x)) (scaled E e (N x))))
+  (r : (el (vecs E))) (r0 : C r) (g : (Pi (n : Nat) -> (el (vecs E)))) (g0 : (Id (el (vecs E)) (g zero) r)) (gP : (Forall (n : Nat) -> (Id (el (vecs E)) (g (succ n)) (P (g n))))) ;
+let Row n := (productRow K E A P r n) ;
+let Row' n := (productRow K E B P r n) ;
+let Late n := (delayedSum K E P N g n) ;
+let big n := (powered K q q n) ;
+let gap n := (powered K q e n) ;
+Schema rate_of_next_power (n : Nat) : e * big n = q * gap n :=
+  (nat_rec (n. e * big n = q * gap n) (calc e * q = q * e by algebra) (n. i. (eq_trans (calc e * (q * big n) = q * (e * big n) by algebra) (eq_map (z. q * z) i))) n) ;
+Schema big_nonneg (n : Nat) : 0 <= big n := (nat_rec (n. 0 <= big n) q0 (n. i. (fmul_nonneg q0 i)) n) ;
+Schema gap_nonneg_powers (n : Nat) : 0 <= gap n := (nat_rec (n. 0 <= gap n) e0 (n. i. (fmul_nonneg q0 i)) n) ;
+Schema orbit_in_cone (n : Nat) : C (g n) := (nat_rec (n. C (g n)) (transport (z. C z) (eq_sym g0) r0) (n. i. (transport (z. C z) (eq_sym (gP n)) (kP (g n) i))) n) ;
+Schema product_row_in_cone (n : Nat) : C (Row' n) := (nat_rec (n. C (Row' n)) (kB r r0) (n. i. (kB (P (Row' n)) (kP (Row' n) i))) n) ;
+Schema sum_in_cone (n : Nat) : C (Late n) := (nat_rec (n. C (Late n)) (kN (g zero) (orbit_in_cone k q0 e0 lA lB lP lN kA kB kP kN bA bB n1 r0 g0 gP zero)) (n. i. (cone_sum k (kP (Late n) i) (kN (g (succ n)) (orbit_in_cone k q0 e0 lA lB lP lN kA kB kP kN bA bB n1 r0 g0 gP (succ n))))) n) ;
+# P v <= b P w for v <= b w
+Schema below_mapped (L : Fun K E E) (lL : IsLinear K E E L) (kL : KeepsCone K E C L) (b : Scalar) (v w : Vec E) (h : C (b \Scaling_E w -_E v)) : C (b \Scaling_E (L w) -_E L v) :=
+  (transport (z. C z) (eq_trans (linear_sub lL (b \Scaling_E w) v) (eq_map (z. z -_E L v) ((snd lL) b w))) (kL (b \Scaling_E w -_E v) h)) ;
+Schema row_step_below (b : Scalar) (v w : Vec E) (v0 : C v) (h : C (b \Scaling_E w -_E v)) : C ((q * b) \Scaling_E (P w) -_E B (P v)) :=
+  (transport (z. C z) (eq_trans (calc q \Scaling_E (b \Scaling_E (P w) -_E P v) +_E (q \Scaling_E (P v) -_E B (P v)) =_E q \Scaling_E (b \Scaling_E (P w) -_E P v) +_E q \Scaling_E (P v) -_E B (P v) by algebra)
+      (eq_trans (eq_map (z. z +_E q \Scaling_E (P v) -_E B (P v)) (scaled_sub q (b \Scaling_E (P w)) (P v)))
+        (eq_trans (calc q \Scaling_E (b \Scaling_E (P w)) -_E q \Scaling_E (P v) +_E q \Scaling_E (P v) -_E B (P v) =_E q \Scaling_E (b \Scaling_E (P w)) -_E B (P v) by algebra) (eq_map (z. z -_E B (P v)) (eq_sym (mul_scaled q b (P w)))))))
+    (cone_sum k (cone_multiple k q0 (below_mapped k q0 e0 lA lB lP lN kA kB kP kN bA bB n1 r0 g0 gP lP kP h)) (bB (P v) (kP v v0)))) ;
+Schema product_row_below (n : Nat) : C (big n \Scaling_E (g n) -_E Row' n) :=
+  (nat_rec (n. C (big n \Scaling_E (g n) -_E Row' n)) (transport (z. C (q \Scaling_E z -_E B r)) (eq_sym g0) (bB r r0))
+    (n. i. (transport (z. C ((q * big n) \Scaling_E z -_E B (P (Row' n)))) (eq_sym (gP n))
+      (row_step_below k q0 e0 lA lB lP lN kA kB kP kN bA bB n1 r0 g0 gP (product_row_in_cone k q0 e0 lA lB lP lN kA kB kP kN bA bB n1 r0 g0 gP n) i))) n) ;
+# the two sources of the new error
+Schema old_error_kept (c : Scalar) (c0 : 0 <= c) (x y : Vec E) (y0 : C y) (h : StaysInside K E C x (c \Scaling_E y)) : StaysInside K E C (A (P x)) ((q * c) \Scaling_E (P y)) :=
+  ((fn (u : StaysInside K E C (A (P x)) (A (P (c \Scaling_E y)))) (l : C (q \Scaling_E (c \Scaling_E (P y)) -_E A (P (c \Scaling_E y)))) => (lies_within_larger k u (transport (z. C (z -_E A (P (c \Scaling_E y)))) (eq_sym (mul_scaled q c (P y))) l)))
+    (lies_within_mapped k lA kA (lies_within_mapped k lP kP h))
+    (transport (z. C (q \Scaling_E z -_E A (P (c \Scaling_E y)))) ((snd lP) c y) (bA (P (c \Scaling_E y)) (kP (c \Scaling_E y) (cone_multiple k c0 y0))))) ;
+Schema new_error_small (b : Scalar) (v w : Vec E) (v0 : C v) (h : C (b \Scaling_E w -_E v)) : StaysInside K E C (A v -_E B v) ((e * b) \Scaling_E (N w)) :=
+  (lies_within_larger k (n1 v v0) (transport (z. C z) (eq_trans (scaled_sub e (b \Scaling_E (N w)) (N v)) (eq_map (z. z -_E e \Scaling_E (N v)) (eq_sym (mul_scaled e b (N w)))))
+    (cone_multiple k e0 (below_mapped k q0 e0 lA lB lP lN kA kB kP kN bA bB n1 r0 g0 gP lN kN h)))) ;
+Schema product_gap_split (x y : Vec E) : A (P (x -_E y)) +_E (A (P y) -_E B (P y)) =_E A (P x) -_E B (P y) :=
+  (eq_trans (eq_map (z. A z +_E (A (P y) -_E B (P y))) (linear_sub lP x y)) (eq_trans (eq_map (z. z +_E (A (P y) -_E B (P y))) (linear_sub lA (P x) (P y)))
+    (calc (A (P x) -_E A (P y)) +_E (A (P y) -_E B (P y)) =_E A (P x) -_E B (P y) by algebra))) ;
+Schema product_gap_step (c b : Scalar) (c0 : 0 <= c) (x y s w : Vec E) (s0 : C s) (y0 : C y) (i : e * b = q * c) (h : StaysInside K E C (x -_E y) (c \Scaling_E s)) (l : C (b \Scaling_E w -_E y)) :
+  StaysInside K E C (A (P x) -_E B (P y)) ((q * c) \Scaling_E (P s +_E N (P w))) :=
+  (transport (z. StaysInside K E C z ((q * c) \Scaling_E (P s +_E N (P w)))) (product_gap_split k q0 e0 lA lB lP lN kA kB kP kN bA bB n1 r0 g0 gP x y)
+    (transport (z. StaysInside K E C (A (P (x -_E y)) +_E (A (P y) -_E B (P y))) z) (eq_trans (eq_map (z. (q * c) \Scaling_E (P s) +_E z \Scaling_E (N (P w))) i) (eq_sym (scaled_add (q * c) (P s) (N (P w)))))
+      (lies_within_sum k (old_error_kept k q0 e0 lA lB lP lN kA kB kP kN bA bB n1 r0 g0 gP c0 s0 h)
+        (new_error_small k q0 e0 lA lB lP lN kA kB kP kN bA bB n1 r0 g0 gP (kP y y0) (below_mapped k q0 e0 lA lB lP lN kA kB kP kN bA bB n1 r0 g0 gP lP kP l))))) ;
+Schema product_rows_near (n : Nat) : StaysInside K E C (Row n -_E Row' n) (gap n \Scaling_E (Late n)) :=
+  (nat_rec (n. StaysInside K E C (Row n -_E Row' n) (gap n \Scaling_E (Late n))) (transport (z. StaysInside K E C (A r -_E B r) (e \Scaling_E (N z))) (eq_sym g0) (n1 r r0))
+    (n. i. (transport (z. StaysInside K E C (A (P (Row n)) -_E B (P (Row' n))) ((q * gap n) \Scaling_E (P (Late n) +_E N z))) (eq_sym (gP n))
+      (product_gap_step k q0 e0 lA lB lP lN kA kB kP kN bA bB n1 r0 g0 gP (gap_nonneg_powers k q0 e0 lA lB lP lN kA kB kP kN bA bB n1 r0 g0 gP n) (sum_in_cone k q0 e0 lA lB lP lN kA kB kP kN bA bB n1 r0 g0 gP n)
+        (product_row_in_cone k q0 e0 lA lB lP lN kA kB kP kN bA bB n1 r0 g0 gP n) (rate_of_next_power k q0 e0 lA lB lP lN kA kB kP kN bA bB n1 r0 g0 gP n) i (product_row_below k q0 e0 lA lB lP lN kA kB kP kN bA bB n1 r0 g0 gP n)))) n) ;
+End ;
+End ;
+End ;
+End ;

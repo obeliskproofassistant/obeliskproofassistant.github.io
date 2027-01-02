@@ -20,23 +20,23 @@ open normed_signs K ;
 # ---- the square of a sum ----
 Schema form_adds_left (x y z : Vec E) : (b (x +_E y)) z = (b x) z + (b y) z := ((((fst ((fst s) z)) x) y)) ;
 Schema form_scales_left (c : Scalar) (x z : Vec E) : (b (c \Scaling_E x)) z = c * (b x) z := (((snd ((fst s) z)) c) x) ;
-Schema form_minus_left (x y z : Vec E) : (b (x -_E y)) z = (b x) z - (b y) z := (linear_sub K E (fieldNormed K) (fn (u : Vec E) => (b u) z) ((fst s) z) x y) ;
+Schema form_minus_left (x y z : Vec E) : (b (x -_E y)) z = (b x) z - (b y) z := (linear_sub ((fst s) z) x y) ;
 Schema form_minus_right (x y z : Vec E) : (b z) (x -_E y) = (b z) x - (b z) y :=
-  (eq_trans Scalar ((b z) (x -_E y)) ((b (x -_E y)) z) ((b z) x - (b z) y) (((snd s) z) (x -_E y))
-    (eq_trans Scalar ((b (x -_E y)) z) ((b x) z - (b y) z) ((b z) x - (b z) y) (form_minus_left K E b s x y z)
-      (eq_map2 Scalar Scalar Scalar (p. q. p - q) ((b x) z) ((b z) x) ((b y) z) ((b z) y) (((snd s) x) z) (((snd s) y) z)))) ;
+  (eq_trans (((snd s) z) (x -_E y))
+    (eq_trans (form_minus_left s)
+      (eq_map2 (p. q. p - q) (((snd s) x) z) (((snd s) y) z)))) ;
 Schema square_of_minus (x y : Vec E) : (b (x -_E y)) (x -_E y) = (b x) x - (b x) y - ((b x) y - (b y) y) :=
-  (eq_trans Scalar ((b (x -_E y)) (x -_E y)) ((b x) (x -_E y) - (b y) (x -_E y)) ((b x) x - (b x) y - ((b x) y - (b y) y))
-    (form_minus_left K E b s x y (x -_E y))
-    (eq_map2 Scalar Scalar Scalar (p. q. p - q) ((b x) (x -_E y)) ((b x) x - (b x) y) ((b y) (x -_E y)) ((b x) y - (b y) y) (form_minus_right K E b s x y x)
-      (eq_trans Scalar ((b y) (x -_E y)) ((b y) x - (b y) y) ((b x) y - (b y) y) (form_minus_right K E b s x y y)
-        (eq_map Scalar Scalar (p. p - (b y) y) ((b y) x) ((b x) y) (((snd s) y) x))))) ;
+  (eq_trans
+    (form_minus_left s)
+    (eq_map2 (p. q. p - q) (form_minus_right s x y x)
+      (eq_trans (form_minus_right s x y y)
+        (eq_map (p. p - (b y) y) (((snd s) y) x))))) ;
 Schema square_of_plus (x y : Vec E) : (b (x +_E y)) (x +_E y) = (b x) x + (b x) y + ((b x) y + (b y) y) :=
-  (eq_trans Scalar ((b (x +_E y)) (x +_E y)) ((b x) (x +_E y) + (b y) (x +_E y)) ((b x) x + (b x) y + ((b x) y + (b y) y))
-    (form_adds_left K E b s x y (x +_E y))
-    (eq_map2 Scalar Scalar Scalar (p. q. p + q) ((b x) (x +_E y)) ((b x) x + (b x) y) ((b y) (x +_E y)) ((b x) y + (b y) y) (form_adds_right K E b s x x y)
-      (eq_trans Scalar ((b y) (x +_E y)) ((b y) x + (b y) y) ((b x) y + (b y) y) (form_adds_right K E b s y x y)
-        (eq_map Scalar Scalar (p. p + (b y) y) ((b y) x) ((b x) y) (((snd s) y) x))))) ;
+  (eq_trans
+    (form_adds_left s)
+    (eq_map2 (p. q. p + q) (form_adds_right s x x y)
+      (eq_trans (form_adds_right s y x y)
+        (eq_map (p. p + (b y) y) (((snd s) y) x))))) ;
 
 End ;
 
@@ -49,94 +49,90 @@ open normed_signs K ;
 Schema shadow_velocity (x : Vec E) (i : W x) (v : Vec E) (c c' : Path K E) (t u : Scalar) (h : CurveMoves K E W c c' t u) : IsIntegral K
   (fn (r : Scalar) => (b (c' r)) v) t u ((b (c u)) v - (b (c t)) v) :=
   (exists_elim (B. y. (exists_elim (C. z1. (exists_elim (N. z.
-      (exists_intro (F. Both (IsPrimitive K (fn (r : Scalar) => (b (c' r)) v) F t u) ((b (c u)) v - (b (c t)) v = F u - F t)) (fn (r : Scalar) => (b (c r)) v)
-        (both (IsPrimitive K (fn (r : Scalar) => (b (c' r)) v) (fn (r : Scalar) => (b (c r)) v) t u) ((b (c u)) v - (b (c t)) v = (b (c u)) v - (b (c t)) v)
-          (exists_intro (C. Both (0 <= C) (HasVelocity K (fieldNormed K) (fn (r : Scalar) => (b (c r)) v) (fn (r : Scalar) => (b (c' r)) v) t u C)) (B * C)
-            (both (0 <= B * C) (HasVelocity K (fieldNormed K) (fn (r : Scalar) => (b (c r)) v) (fn (r : Scalar) => (b (c' r)) v) t u (B * C))
-              (fmul_nonneg K B C (fst (fst y)) (fst (fst z)))
-              (velocity_linear K E (fieldNormed K) (fn (q : Vec E) => (b q) v) (metric_linear_left K E W (fn (x : (el (vecs E))) => b) m x i v) B (fst (fst y))
-                (snd y) c c' t u C (fst (snd z)))))
-          (refl ((b (c u)) v - (b (c t)) v))))) z1)) (snd h)))
-    ((((fst (snd hE)) (fieldNormed K)) (fn (q : Vec E) => (b q) v)) (metric_linear_left K E W (fn (x : (el (vecs E))) => b) m x i v))) ;
+      (exists_intro (fn (r : Scalar) => (b (c r)) v)
+        (both
+          (exists_intro (B * C)
+            (both
+              (fmul_nonneg (fst (fst y)) (fst (fst z)))
+              (velocity_linear (metric_linear_left m i v) (fst (fst y))
+                (snd y) (fst (snd z)))))
+          refl))) z1)) (snd h)))
+    ((((fst (snd hE)) (fieldNormed K)) (fn (q : Vec E) => (b q) v)) (metric_linear_left m i v))) ;
 Schema shadow_speed (x : Vec E) (i : W x) (v w : Vec E) (r : Scalar) (r0 : 0 <= r) (rr : r * r = (b v) v) (k : Scalar) (k0 : 0 <= k) (kk : k * k = (b w) w) :
   (b w) v <= r * k :=
-  (fle_of_square_le K ((b w) v) (r * k) (fmul_nonneg K r k r0 k0)
-    (transport Scalar (z. (b w) v * (b w) v <= z) ((b w) w * (b v) v) (r * k * (r * k))
-      (eq_trans Scalar ((b w) w * (b v) v) (k * k * (r * r)) (r * k * (r * k))
-        (eq_map2 Scalar Scalar Scalar (p. q. p * q) ((b w) w) (k * k) ((b v) v) (r * r) (eq_sym Scalar (k * k) ((b w) w) kk)
-        (eq_sym Scalar (r * r) ((b v) v) rr))
+  (fle_of_square_le (fmul_nonneg r0 k0)
+    (transport (z. (b w) v * (b w) v <= z)
+      (eq_trans
+        (eq_map2 (p. q. p * q) (eq_sym kk)
+        (eq_sym rr))
         (calc k * k * (r * r) = r * k * (r * k) by algebra))
-      (metric_schwarz em K E W (fn (x : (el (vecs E))) => b) m pos x i w v))) ;
+      (metric_schwarz em m pos i w v))) ;
 Schema shadow_curve (v : Vec E) (r : Scalar) (r0 : 0 <= r) (rr : r * r = (b v) v) (c c' : Path K E) (k : Path K (fieldNormed K)) (t u : Scalar) (tu : t <= u)
   (h : IsCurve K E W (fn (x : Vec E) => b) c c' k t u) (L : Scalar) (l : IsLength K k t u L) : (b (c u)) v - (b (c t)) v <= r * L :=
-  (integral_compare em K complete (fn (z : Scalar) => (b (c' z)) v) (fn (z : Scalar) => r * k z) t u tu
-    (fn (z : Scalar) (i : t <= z) (j : z <= u) => shadow_speed em K complete E hE W b m pos (c z) ((((fst (fst h)) z) i) j) v (c' z) r r0 rr (k z)
-      (fst ((((snd (snd h)) z) i) j)) (snd ((((snd (snd h)) z) i) j)))
-    ((b (c u)) v - (b (c t)) v) (r * L) (shadow_velocity em K complete E hE W b m pos (c t) ((((fst (fst h)) t) (fle_refl K t)) tu) v c c' t u (fst h))
-      (integral_multiple K r k t u L l)) ;
+  (integral_compare em complete tu
+    (fn (z : Scalar) (i : t <= z) (j : z <= u) => shadow_speed em complete hE m pos ((((fst (fst h)) z) i) j) r0 rr
+      (fst ((((snd (snd h)) z) i) j)) (snd ((((snd (snd h)) z) i) j))) (shadow_velocity em complete hE m pos ((((fst (fst h)) t) fle_refl) tu) v (fst h))
+      (integral_multiple r l)) ;
 Schema shadow_piece (v : Vec E) (r : Scalar) (r0 : 0 <= r) (rr : r * r = (b v) v) (x y : Vec E) (L : Scalar)
   (h : (((fn (x y : Vec E) (l : Scalar) => CurvePiece K E W (fn (x : Vec E) => b) x y l) x) y) L) : (b y) v - (b x) v <= r * L :=
   (exists_elim (c. h1. (exists_elim (c'. h2. (exists_elim (k. h3. (exists_elim (t. h4. (exists_elim (u. q.
-      (transport (Vec E) (z. (b z) v - (b x) v <= r * L) (c u) y (snd (fst (snd q)))
-        (transport (Vec E) (z. (b (c u)) v - (b z) v <= r * L) (c t) x (fst (fst (snd q)))
-        (shadow_curve em K complete E hE W b m pos v r r0 rr c c' k t u (fst (fst q)) (snd (fst q)) L (snd (snd q)))))) h4)) h3)) h2)) h1)) h) ;
+      (transport (z. (b z) v - (b x) v <= r * L) (snd (fst (snd q)))
+        (transport (z. (b (c u)) v - (b z) v <= r * L) (fst (fst (snd q)))
+        (shadow_curve em complete hE m pos r0 rr (fst (fst q)) (snd (fst q)) (snd (snd q)))))) h4)) h3)) h2)) h1)) h) ;
 Schema shadows_added (x y z r L N : Scalar) (h : y - x <= r * L) (k : z - y <= r * N) : z - x <= r * (L + N) :=
-  (fle_eq K (y - x + (z - y)) (z - x) (r * L + r * N) (r * (L + N)) (calc y - x + (z - y) = z - x by algebra) (calc r * L + r * N = r * (L + N) by algebra)
-    (fle_add_both K (y - x) (r * L) (z - y) (r * N) h k)) ;
+  (fle_eq (calc y - x + (z - y) = z - x by algebra) (calc r * L + r * N = r * (L + N) by algebra)
+    (fle_add_both h k)) ;
 Schema shadow_chain (v : Vec E) (r : Scalar) (r0 : 0 <= r) (rr : r * r = (b v) v) (x y : Vec E) (L : Scalar)
   (h : JoinedByCurve K E W (fn (x : Vec E) => b) x y L) : (b y) v - (b x) v <= r * L :=
   (((h (fn (x y : Vec E) (L : Scalar) => (b y) v - (b x) v <= r * L))
-      (fn (x : Vec E) => (fle_eq K 0 ((b x) v - (b x) v) 0 (r * 0) (calc 0 = (b x) v - (b x) v by algebra) (calc 0 = r * 0 by algebra) (fle_refl K 0))))
+      (fn (x : Vec E) => (fle_eq (calc 0 = (b x) v - (b x) v by algebra) (calc 0 = r * 0 by algebra) fle_refl)))
     (fn (x y z : Vec E) (L N : Scalar) (u : (((fn (x y : Vec E) (L : Scalar) => (b y) v - (b x) v <= r * L) x) y) L)
       (q : (((fn (x y : Vec E) (l : Scalar) => CurvePiece K E W (fn (x : Vec E) => b) x y l) y) z) N) =>
-      shadows_added em K complete E hE W b m pos ((b x) v) ((b y) v) ((b z) v) r L N u (shadow_piece em K complete E hE W b m pos v r r0 rr y z N q))) ;
+      shadows_added em complete hE m pos u (shadow_piece em complete hE m pos r0 rr q))) ;
 Schema length_from_shadow (r L : Scalar) (r0 : 0 <= r) (L0 : 0 <= L) (h : r * r <= r * L) : r <= L :=
-  (or_elim (r = 0) (0 < r) (r <= L) (z. (transport Scalar (t. t <= L) 0 r (eq_sym Scalar r 0 z) L0))
-    (z. (or_elim (r <= L) (L < r) (r <= L) (q. q) (q. (false_elim (r <= L) (flt_not_le K (r * L) (r * r) (fmul_lt_left K L r r z q) h))) (fle_or_lt K r L)))
-      (fzero_or_pos K r r0)) ;
+  (or_elim (z. (transport (t. t <= L) (eq_sym z) L0))
+    (z. (or_elim (q. q) (q. (false_elim (flt_not_le (fmul_lt_left z q) h))) (fle_or_lt r L)))
+      (fzero_or_pos r0)) ;
 # each curve with corners from x to y is at least as long as the vector y - x
 Schema chain_length_below (p : Vec E) (ip : W p) (x y : Vec E) (r : Scalar) (r0 : 0 <= r) (rr : r * r = (b (y -_E x)) (y -_E x)) (L : Scalar)
   (h : JoinedByCurve K E W (fn (x : Vec E) => b) x y L) : r <= L :=
-  (length_from_shadow em K complete E hE W b m pos r L r0 (chain_nonneg K (Vec E)
-    (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W (fn (x : Vec E) => b) x y l) (pieces_are_fair em K complete E W (fn (x : Vec E) => b) m) x y L h)
-    (transport Scalar (z. z <= r * L) ((b y) (y -_E x) - (b x) (y -_E x)) (r * r)
-      (eq_trans Scalar ((b y) (y -_E x) - (b x) (y -_E x)) ((b (y -_E x)) (y -_E x)) (r * r)
-        (eq_sym Scalar ((b (y -_E x)) (y -_E x)) ((b y) (y -_E x) - (b x) (y -_E x))
-        (form_minus_left K E b (metric_rules K E W (fn (x : (el (vecs E))) => b) m p ip) y x (y -_E x))) (eq_sym Scalar (r * r) ((b (y -_E x)) (y -_E x)) rr))
-      (shadow_chain em K complete E hE W b m pos (y -_E x) r r0 rr x y L h))) ;
-Schema square_nonneg (p : Vec E) (ip : W p) (v : Vec E) : 0 <= (b v) v := (((((positive_nonneg em K E W (fn (x : (el (vecs E))) => b) m pos) p) ip) v)) ;
+  (length_from_shadow em complete hE m pos r0 (chain_nonneg (pieces_are_fair em complete m) h)
+    (transport (z. z <= r * L)
+      (eq_trans
+        (eq_sym
+        (form_minus_left (metric_rules m ip) y x (y -_E x))) (eq_sym rr))
+      (shadow_chain em complete hE m pos r0 rr h))) ;
+Schema square_nonneg (p : Vec E) (ip : W p) (v : Vec E) : 0 <= (b v) v := (((((positive_nonneg em m pos) p) ip) v)) ;
 Schema chain_square_below (p : Vec E) (ip : W p) (x y : Vec E) (L : Scalar) (h : JoinedByCurve K E W (fn (x : Vec E) => b) x y L) : (b (y -_E x))
   (y -_E x) <= L * L :=
-  (exists_elim (r. rr. (transport Scalar (z. z <= L * L) (|r| * |r|) ((b (y -_E x)) (y -_E x))
-    (eq_trans Scalar (|r| * |r|) (r * r) ((b (y -_E x)) (y -_E x)) (fabs_square K r) rr)
-      (fsquare_le K (|r|) L (fabs_nonneg K r) (chain_length_below em K complete E hE W b m pos p ip x y (|r|) (fabs_nonneg K r)
-        (eq_trans Scalar (|r| * |r|) (r * r) ((b (y -_E x)) (y -_E x)) (fabs_square K r) rr) L h))))
-    (root_exists em K complete ((b (y -_E x)) (y -_E x)) (square_nonneg em K complete E hE W b m pos p ip (y -_E x)))) ;
+  (exists_elim (r. rr. (transport (z. z <= L * L)
+    (eq_trans (fabs_square r) rr)
+      (fsquare_le fabs_nonneg (chain_length_below em complete hE m pos ip fabs_nonneg
+        (eq_trans fabs_square rr) h))))
+    (root_exists em complete (square_nonneg em complete hE m pos ip (y -_E x)))) ;
 
 # ---- segments ----
 Schema straight_joined (x y : Vec E) (h : (Forall (t : Scalar) (i : 0 <= t) (j : t <= 1) -> W ((lineFrom K E x (y -_E x)) t))) (r : Scalar) (r0 : 0 <= r)
   (rr : r * r = (b (y -_E x)) (y -_E x)) : JoinedByCurve K E W (fn (x : Vec E) => b) x y r :=
-  (transport (Vec E) (z. JoinedByCurve K E W (fn (x : Vec E) => b) z y r) ((lineFrom K E x (y -_E x)) 0) x
-    (eq_trans (Vec E) (x +_E 0 \Scaling_E (y -_E x)) (x +_E 0_E) x (eq_map (Vec E) (Vec E) (z. x +_E z) (0 \Scaling_E (y -_E x)) 0_E
-      (zero_scaled K E (y -_E x))) (calc x +_E 0_E = x by algebra))
-    (transport (Vec E) (z. JoinedByCurve K E W (fn (x : Vec E) => b) ((lineFrom K E x (y -_E x)) 0) z r) ((lineFrom K E x (y -_E x)) 1) y
-      (eq_trans (Vec E) (x +_E 1 \Scaling_E (y -_E x)) (x +_E (y -_E x)) y
-        (eq_map (Vec E) (Vec E) (z. x +_E z) (1 \Scaling_E (y -_E x)) (y -_E x) (one_scaled K E (y -_E x))) (calc x +_E (y -_E x) = y by algebra))
-      (joined_by_curve_of K E W (fn (x : Vec E) => b) (lineFrom K E x (y -_E x)) (fn (t : Scalar) => y -_E x) (fn (t : Scalar) => r) 0 1 (fst (fzero_lt_one K))
-        (constant_speed_curve K E W (fn (x : Vec E) => b) (lineFrom K E x (y -_E x)) (fn (t : Scalar) => y -_E x) r r0 0 1 (line_moves_in K E W x (y -_E x) h)
-          (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) => rr))
-        r (transport Scalar (z. IsLength K (fn (t : Scalar) => r) 0 1 z) (r * (1 - 0)) r (calc r * (1 - 0) = r by algebra) (integral_constant K r 0 1))))) ;
+  (transport (z. JoinedByCurve K E W (fn (x : Vec E) => b) z y r)
+    (eq_trans (eq_map (z. x +_E z)
+      (zero_scaled (y -_E x))) (calc x +_E 0_E = x by algebra))
+    (transport (z. JoinedByCurve K E W (fn (x : Vec E) => b) ((lineFrom K E x (y -_E x)) 0) z r)
+      (eq_trans
+        (eq_map (z. x +_E z) (one_scaled (y -_E x))) (calc x +_E (y -_E x) = y by algebra))
+      (joined_by_curve_of (fst (fzero_lt_one K))
+        (constant_speed_curve K E W (fn (x : Vec E) => b) (lineFrom K E x (y -_E x)) (fn (t : Scalar) => y -_E x) r r0 0 1 (line_moves_in h)
+          (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) => rr)) (transport (z. IsLength K (fn (t : Scalar) => r) 0 1 z) (calc r * (1 - 0) = r by algebra) (integral_constant r 0 1))))) ;
 # the distance of the ends of a segment in W
 # Example: the open unit disc with the Euclidean metric, for any two points.
 # Counterexample: the plane without 0, x = (1, 0) and y = (-1, 0): W does not contain the segment.
 Schema straight_distance (x y : Vec E) (h : (Forall (t : Scalar) (i : 0 <= t) (j : t <= 1) -> W ((lineFrom K E x (y -_E x)) t))) (r : Scalar) (r0 : 0 <= r)
   (rr : r * r = (b (y -_E x)) (y -_E x)) (ix : W x) : RiemannianDistance K E W (fn (x : Vec E) => b) x y r :=
-  (both (LowerBound K (z. JoinedByCurve K E W (fn (x : Vec E) => b) x y z) r)
-    (Forall (e : Scalar) (p : Positive K e) -> ElementBelow K (z. JoinedByCurve K E W (fn (x : Vec E) => b) x y z) (r + e))
-    (fn (L : Scalar) (k : JoinedByCurve K E W (fn (x : Vec E) => b) x y L) => chain_length_below em K complete E hE W b m pos x ix x y r r0 rr L k)
-    (fn (e : Scalar) (p : Positive K e) => (exists_intro (z. Both (JoinedByCurve K E W (fn (x : Vec E) => b) x y z) (z <= r + e)) r
-      (both (JoinedByCurve K E W (fn (x : Vec E) => b) x y r) (r <= r + e) (straight_joined em K complete E hE W b m pos x y h r r0 rr)
-      (fle_add_nonneg K r e (fst p)))))) ;
+  (both
+    (fn (L : Scalar) (k : JoinedByCurve K E W (fn (x : Vec E) => b) x y L) => chain_length_below em complete hE m pos ix r0 rr k)
+    (fn (e : Scalar) (p : Positive K e) => (exists_intro r
+      (both (straight_joined em complete hE m pos h r0 rr)
+      (fle_add_nonneg (fst p)))))) ;
 
 End ;
 
@@ -152,191 +148,184 @@ Schema chain_inside (x y : Vec E) (L : Scalar) (h : JoinedByCurve K E W (fn (x :
     (fn (x y z : Vec E) (L N : Scalar) (u : (((fn (x y : Vec E) (L : Scalar) => (Forall (i : W x) -> W y)) x) y) L)
       (q : (((fn (x y : Vec E) (l : Scalar) => CurvePiece K E W (fn (x : Vec E) => b) x y l) y) z) N) (i : W x) =>
       (exists_elim (c. h1. (exists_elim (c'. h2. (exists_elim (k. h3. (exists_elim (t. h4. (exists_elim (u. q.
-        (transport (Vec E) (z. W z) (c u) z (snd (fst (snd q))) ((((fst (fst (snd (fst q)))) u) (fst (fst q))) (fle_refl K u)))) h4)) h3)) h2)) h1)) q))) ;
+        (transport (z. W z) (snd (fst (snd q))) ((((fst (fst (snd (fst q)))) u) (fst (fst q))) fle_refl))) h4)) h3)) h2)) h1)) q))) ;
 Schema halves_at_most (r L : Scalar) (h : L <= r + r) : Both (half * L <= r) (L - half * L <= r) :=
-  (both (half * L <= r) (L - half * L <= r)
-    (fle_eq K (half * L) (half * L) (half * (r + r)) r (refl (half * L)) (fhalf_double K r) (fmul_le K L (r + r) half (fst (fhalf_pos K)) h))
-    (fle_eq K (half * L) (L - half * L) (half * (r + r)) r
-      (eq_trans Scalar (half * L) (half * L + half * L - half * L) (L - half * L) (calc half * L = half * L + half * L - half * L by algebra)
-        (eq_map Scalar Scalar (z. z - half * L) (half * L + half * L) L (fhalf_sum K L)))
-      (fhalf_double K r) (fmul_le K L (r + r) half (fst (fhalf_pos K)) h))) ;
+  (both
+    (fle_eq refl fhalf_double (fmul_le (fst (fhalf_pos K)) h))
+    (fle_eq
+      (eq_trans (calc half * L = half * L + half * L - half * L by algebra)
+        (eq_map (z. z - half * L) (fhalf_sum L)))
+      fhalf_double (fmul_le (fst (fhalf_pos K)) h))) ;
 Schema square_below_bound (p : Vec E) (ip : W p) (x y : Vec E) (L r : Scalar) (Lr : L <= r) (r0 : 0 <= r) (h : JoinedByCurve K E W (fn (x : Vec E) => b) x y L)
   : (b (y -_E x)) (y -_E x) <= r * r :=
-  (fle_trans K ((b (y -_E x)) (y -_E x)) (L * L) (r * r) (chain_square_below em K complete E hE W b m pos p ip x y L h)
-    (fsquare_le K L r (chain_nonneg K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W (fn (x : Vec E) => b) x y l)
-    (pieces_are_fair em K complete E W (fn (x : Vec E) => b) m) x y L h) Lr)) ;
+  (fle_trans (chain_square_below em complete hE m pos ip h)
+    (fsquare_le (chain_nonneg
+    (pieces_are_fair em complete m) h) Lr)) ;
 Schema four_terms (x y z : Scalar) : x - y - (y - z) + (x + y + (y + z)) = x + x + (z + z) :=
   (calc x - y - (y - z) + (x + y + (y + z)) = x + x + (z + z) by algebra) ;
 Schema square_of_opposite (p : Vec E) (ip : W p) (x : Vec E) : (b (-_E x)) (-_E x) = (b x) x :=
-  (eq_trans Scalar ((b (-_E x)) (-_E x)) (-((b x) (-_E x))) ((b x) x) (linear_negative K E (fieldNormed K) (fn (u : Vec E) => (b u) (-_E x))
-    (metric_linear_left K E W (fn (x : (el (vecs E))) => b) m p ip (-_E x)) x)
-    (eq_trans Scalar (-((b x) (-_E x))) (-(-((b x) x))) ((b x) x)
-      (eq_map Scalar Scalar (z. -z) ((b x) (-_E x)) (-((b x) x)) (eq_trans Scalar ((b x) (-_E x)) ((b (-_E x)) x) (-((b x) x))
-        (((snd (metric_rules K E W (fn (x : (el (vecs E))) => b) m p ip)) x) (-_E x))
-        (linear_negative K E (fieldNormed K) (fn (u : Vec E) => (b u) x) (metric_linear_left K E W (fn (x : (el (vecs E))) => b) m p ip x) x)))
-      (double_negative K ((b x) x)))) ;
+  (eq_trans (linear_negative
+    (metric_linear_left m ip (-_E x)) x)
+    (eq_trans
+      (eq_map (z. -z) (eq_trans
+        (((snd (metric_rules m ip)) x) (-_E x))
+        (linear_negative (metric_linear_left m ip x) x)))
+      (double_negative ((b x) x)))) ;
 # |x - y|^2 + |x + y|^2 = 2 |x|^2 + 2 |y|^2
 Schema both_diagonals (p : Vec E) (ip : W p) (x y : Vec E) : (b (x -_E y)) (x -_E y) + (b (-_E y -_E x)) (-_E y -_E x) = (b x) x + (b x) x +
   ((b y) y + (b y) y) :=
-  (eq_trans Scalar ((b (x -_E y)) (x -_E y) + (b (-_E y -_E x)) (-_E y -_E x))
-    ((b x) x - (b x) y - ((b x) y - (b y) y) + ((b x) x + (b x) y + ((b x) y + (b y) y))) ((b x) x + (b x) x + ((b y) y + (b y) y))
-    (eq_map2 Scalar Scalar Scalar (p. q. p + q) ((b (x -_E y)) (x -_E y)) ((b x) x - (b x) y - ((b x) y - (b y) y)) ((b (-_E y -_E x)) (-_E y -_E x))
-      ((b x) x + (b x) y + ((b x) y + (b y) y)) (square_of_minus K E b (metric_rules K E W (fn (x : (el (vecs E))) => b) m p ip) x y)
-      (eq_trans Scalar ((b (-_E y -_E x)) (-_E y -_E x)) ((b (x +_E y)) (x +_E y)) ((b x) x + (b x) y + ((b x) y + (b y) y))
-        (eq_trans Scalar ((b (-_E y -_E x)) (-_E y -_E x)) ((b (-_E (x +_E y))) (-_E (x +_E y))) ((b (x +_E y)) (x +_E y))
-          (eq_map (Vec E) Scalar (z. (b z) z) (-_E y -_E x) (-_E (x +_E y)) (calc -_E y -_E x = -_E (x +_E y) by algebra))
-          (square_of_opposite em K complete E hE W b m pos all no p ip (x +_E y)))
-        (square_of_plus K E b (metric_rules K E W (fn (x : (el (vecs E))) => b) m p ip) x y)))
-    (four_terms em K complete E hE W b m pos all no ((b x) x) ((b x) y) ((b y) y))) ;
+  (eq_trans
+    (eq_map2 (p. q. p + q) (square_of_minus (metric_rules m ip) x y)
+      (eq_trans
+        (eq_trans
+          (eq_map (z. (b z) z) (calc -_E y -_E x = -_E (x +_E y) by algebra))
+          (square_of_opposite em complete hE m pos all no ip (x +_E y)))
+        (square_of_plus (metric_rules m ip) x y)))
+    (four_terms em complete hE m pos all no)) ;
 Schema double_not_positive (x y u v : Scalar) (e : u + v = x + x + (y + y)) (h : u <= y) (k : v <= y) : x <= 0 :=
-  (fdouble_le_cancel K x 0 (fle_eq K (u + v - (y + y)) (x + x) (y + y - (y + y)) (0 + 0)
-    (eq_trans Scalar (u + v - (y + y)) (x + x + (y + y) - (y + y)) (x + x) (eq_map Scalar Scalar (z. z - (y + y)) (u + v) (x + x + (y + y)) e)
+  (fdouble_le_cancel (fle_eq
+    (eq_trans (eq_map (z. z - (y + y)) e)
       (calc x + x + (y + y) - (y + y) = x + x by algebra)) (calc y + y - (y + y) = 0 + 0 by algebra)
-    (fle_add K (u + v) (y + y) (-(y + y)) (fle_add_both K u y v y h k)))) ;
+    (fle_add (fle_add_both h k)))) ;
 Schema zero_if_square_low (p : Vec E) (ip : W p) (x : Vec E) (h : (b x) x <= 0) : x =_E 0_E :=
-  (or_elim (x =_E 0_E) (x ≠_E 0_E) (x =_E 0_E) (l. l) (l. (false_elim (x =_E 0_E) (flt_not_le K 0 ((b x) x) ((((pos p) ip) x) l) h))) (em (x =_E 0_E))) ;
+  (or_elim (l. l) (l. (false_elim (flt_not_le ((((pos p) ip) x) l) h))) (em (x =_E 0_E))) ;
 Schema half_not_more (L : Scalar) (L0 : 0 <= L) : half * L <= L :=
-  (fle_eq K (half * L) (half * L) (half * L + half * L) L (refl (half * L)) (fhalf_sum K L)
-    (fle_add_nonneg K (half * L) (half * L) (fmul_nonneg K half L (fst (fhalf_pos K)) L0))) ;
+  (fle_eq refl fhalf_sum
+    (fle_add_nonneg (half * L) (fmul_nonneg (fst (fhalf_pos K)) L0))) ;
 Schema middle_is_zero (p : Vec E) (ip : W p) (r : Scalar) (rr : r * r = (b p) p) (z : Vec E) (h : (b (z -_E p)) (z -_E p) <= r * r)
   (k : (b (-_E p -_E z)) (-_E p -_E z) <= r * r) : z =_E 0_E :=
-  (zero_if_square_low em K complete E hE W b m pos all no p ip z
-    (double_not_positive em K complete E hE W b m pos all no ((b z) z) ((b p) p) ((b (z -_E p)) (z -_E p)) ((b (-_E p -_E z)) (-_E p -_E z))
-      (both_diagonals em K complete E hE W b m pos all no p ip z p)
-      (transport Scalar (t. (b (z -_E p)) (z -_E p) <= t) (r * r) ((b p) p) rr h)
-        (transport Scalar (t. (b (-_E p -_E z)) (-_E p -_E z) <= t) (r * r) ((b p) p) rr k))) ;
+  (zero_if_square_low em complete hE m pos all no ip
+    (double_not_positive em complete hE m pos all no
+      (both_diagonals em complete hE m pos all no ip)
+      (transport (t. (b (z -_E p)) (z -_E p) <= t) rr h)
+        (transport (t. (b (-_E p -_E z)) (-_E p -_E z) <= t) rr k))) ;
 # Example 5.1.5: each curve from p to -p is longer than 2 |p|
 # Example: the plane without 0 and p = (1, 0): half of the unit circle has the length pi > 2.
 # Counterexample: the whole plane, where the segment has the length 2.
 Schema opposite_not_reached (p : Vec E) (ip : W p) (r : Scalar) (r0 : 0 <= r) (rr : r * r = (b p) p) (L : Scalar)
   (h : JoinedByCurve K E W (fn (x : Vec E) => b) p (-_E p) L) : r + r < L :=
-  (or_elim (L <= r + r) (r + r < L) (r + r < L)
-    (q. (false_elim (r + r < L)
+  (or_elim
+    (q. (false_elim
       (exists_elim (z. u. ((no z) (((chain_inside em K complete E hE W b m pos all no p z (half * L) (fst u)) ip)))
-          (middle_is_zero em K complete E hE W b m pos all no p ip r rr z
-            (square_below_bound em K complete E hE W b m pos all no p ip p z (half * L) r (fst (halves_at_most em K complete E hE W b m pos all no r L q)) r0
-            (fst u)) (square_below_bound em K complete E hE W b m pos all no p ip z (-_E p) (L - half * L) r
-            (snd (halves_at_most em K complete E hE W b m pos all no r L q)) r0 (snd u))))
-        ((((((chain_divided K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W (fn (x : Vec E) => b) x y l)
-          (curves_divisible em K E complete W (fn (x : Vec E) => b))) p) (-_E p)) L) h (half * L))
-          (fmul_nonneg K half L (fst (fhalf_pos K)) (chain_nonneg K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W (fn (x : Vec E) => b) x y l)
-          (pieces_are_fair em K complete E W (fn (x : Vec E) => b) m) p (-_E p) L h))
-          (half_not_more em K complete E hE W b m pos all no L (chain_nonneg K (Vec E)
-            (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W (fn (x : Vec E) => b) x y l) (pieces_are_fair em K complete E W (fn (x : Vec E) => b) m) p
-            (-_E p) L h))))))
-    (q. q) (fle_or_lt K L (r + r))) ;
+          (middle_is_zero em complete hE m pos all no ip rr
+            (square_below_bound em complete hE m pos all no ip (fst (halves_at_most em complete hE m pos all no q)) r0
+            (fst u)) (square_below_bound em complete hE m pos all no ip
+            (snd (halves_at_most em complete hE m pos all no q)) r0 (snd u))))
+        ((((((chain_divided
+          (curves_divisible em complete W (fn (x : Vec E) => b))) p) (-_E p)) L) h (half * L))
+          (fmul_nonneg (fst (fhalf_pos K)) (chain_nonneg
+          (pieces_are_fair em complete m) h))
+          (half_not_more em complete hE m pos all no (chain_nonneg (pieces_are_fair em complete m) h))))))
+    (q. q) (fle_or_lt L (r + r))) ;
 
 # ---- a way around 0 ----
 Schema leg_product (q w : Vec E) (iq : W q) (o : (b q) w = 0) (one' : (b w) w = 1) (d t : Scalar) :
   (b (((lineFrom K E q ((d \Scaling_E w) -_E q)) t))) w = t * d :=
-  (eq_trans Scalar ((b (((lineFrom K E q ((d \Scaling_E w) -_E q)) t))) w) ((b q) w + (b (t \Scaling_E ((d \Scaling_E w) -_E q))) w) (t * d)
-    (form_adds_left K E b (metric_rules K E W (fn (x : (el (vecs E))) => b) m q iq) q (t \Scaling_E ((d \Scaling_E w) -_E q)) w)
-    (eq_trans Scalar ((b q) w + (b (t \Scaling_E ((d \Scaling_E w) -_E q))) w) (0 + t * (d * 1 - 0)) (t * d)
-      (eq_map2 Scalar Scalar Scalar (x. y. x + y) ((b q) w) 0 ((b (t \Scaling_E ((d \Scaling_E w) -_E q))) w) (t * (d * 1 - 0)) o
-        (eq_trans Scalar ((b (t \Scaling_E ((d \Scaling_E w) -_E q))) w) (t * (b ((d \Scaling_E w) -_E q)) w) (t * (d * 1 - 0))
-          (form_scales_left K E b (metric_rules K E W (fn (x : (el (vecs E))) => b) m q iq) t ((d \Scaling_E w) -_E q) w)
-          (eq_map Scalar Scalar (z. t * z) ((b ((d \Scaling_E w) -_E q)) w) (d * 1 - 0)
-            (eq_trans Scalar ((b ((d \Scaling_E w) -_E q)) w) ((b (d \Scaling_E w)) w - (b q) w) (d * 1 - 0)
-            (form_minus_left K E b (metric_rules K E W (fn (x : (el (vecs E))) => b) m q iq) (d \Scaling_E w) q w)
-            (eq_map2 Scalar Scalar Scalar (x. y. x - y) ((b (d \Scaling_E w)) w) (d * 1) ((b q) w) 0
-              (eq_trans Scalar ((b (d \Scaling_E w)) w) (d * (b w) w) (d * 1)
-              (form_scales_left K E b (metric_rules K E W (fn (x : (el (vecs E))) => b) m q iq) d w w)
-              (eq_map Scalar Scalar (z. d * z) ((b w) w) 1 one')) o)))))
+  (eq_trans
+    (form_adds_left (metric_rules m iq))
+    (eq_trans
+      (eq_map2 (x. y. x + y) o
+        (eq_trans
+          (form_scales_left (metric_rules m iq) t ((d \Scaling_E w) -_E q) w)
+          (eq_map (z. t * z)
+            (eq_trans
+            (form_minus_left (metric_rules m iq) (d \Scaling_E w) q w)
+            (eq_map2 (x. y. x - y)
+              (eq_trans
+              (form_scales_left (metric_rules m iq) d w w)
+              (eq_map (z. d * z) one')) o)))))
       (calc 0 + t * (d * 1 - 0) = t * d by algebra))) ;
 Schema leg_avoids (q w : Vec E) (iq : W q) (o : (b q) w = 0) (one' : (b w) w = 1) (d : Scalar) (d0 : 0 < d) (t : Scalar) : W
   (((lineFrom K E q ((d \Scaling_E w) -_E q)) t)) :=
   ((all (((lineFrom K E q ((d \Scaling_E w) -_E q)) t))) (fn (z : ((lineFrom K E q ((d \Scaling_E w) -_E q)) t) =_E 0_E) =>
     ((fn (t0 : t = 0) => ((no q) iq)
-        (eq_trans (Vec E) q (((lineFrom K E q ((d \Scaling_E w) -_E q)) t)) 0_E
-          (eq_trans (Vec E) q (q +_E 0 \Scaling_E ((d \Scaling_E w) -_E q)) (q +_E t \Scaling_E ((d \Scaling_E w) -_E q))
-            (eq_trans (Vec E) q (q +_E 0_E) (q +_E 0 \Scaling_E ((d \Scaling_E w) -_E q)) (calc q = q +_E 0_E by algebra)
-              (eq_map (Vec E) (Vec E) (z. q +_E z) 0_E (0 \Scaling_E ((d \Scaling_E w) -_E q))
-              (eq_sym (Vec E) (0 \Scaling_E ((d \Scaling_E w) -_E q)) 0_E (zero_scaled K E ((d \Scaling_E w) -_E q)))))
-            (eq_map Scalar (Vec E) (z. q +_E z \Scaling_E ((d \Scaling_E w) -_E q)) 0 t (eq_sym Scalar t 0 t0))) z))
-      (fmul_cancel K d t 0 (fpos_ne_zero K d d0)
-        (eq_trans Scalar (d * t) (t * d) (d * 0) (calc d * t = t * d by algebra)
-          (eq_trans Scalar (t * d) ((b (((lineFrom K E q ((d \Scaling_E w) -_E q)) t))) w) (d * 0)
-            (eq_sym Scalar ((b (((lineFrom K E q ((d \Scaling_E w) -_E q)) t))) w) (t * d) (leg_product em K complete E hE W b m pos all no q w iq o one' d t))
-            (eq_trans Scalar ((b (((lineFrom K E q ((d \Scaling_E w) -_E q)) t))) w) ((b 0_E) w) (d * 0)
-              (eq_map (Vec E) Scalar (z. (b z) w) (((lineFrom K E q ((d \Scaling_E w) -_E q)) t)) 0_E z)
-              (eq_trans Scalar ((b 0_E) w) 0 (d * 0) (linear_zero K E (fieldNormed K) (fn (y : Vec E) => (b y) w)
-                (metric_linear_left K E W (fn (x : (el (vecs E))) => b) m q iq w)) (calc 0 = d * 0 by algebra))))))))) ;
+        (eq_trans
+          (eq_trans
+            (eq_trans (calc q = q +_E 0_E by algebra)
+              (eq_map (z. q +_E z)
+              (eq_sym (zero_scaled ((d \Scaling_E w) -_E q)))))
+            (eq_map (z. q +_E z \Scaling_E ((d \Scaling_E w) -_E q)) (eq_sym t0))) z))
+      (fmul_cancel (fpos_ne_zero d0)
+        (eq_trans (calc d * t = t * d by algebra)
+          (eq_trans
+            (eq_sym (leg_product em complete hE m pos all no iq o one'))
+            (eq_trans
+              (eq_map (z. (b z) w) z)
+              (eq_trans (linear_zero
+                (metric_linear_left m iq w)) (calc 0 = d * 0 by algebra))))))))) ;
 Schema leg_square (q w : Vec E) (iq : W q) (o : (b q) w = 0) (one' : (b w) w = 1) (d : Scalar) : (b ((d \Scaling_E w) -_E q))
   ((d \Scaling_E w) -_E q) = d * d + (b q) q :=
-  (eq_trans Scalar ((b ((d \Scaling_E w) -_E q)) ((d \Scaling_E w) -_E q))
-    ((b (d \Scaling_E w)) (d \Scaling_E w) - (b (d \Scaling_E w)) q - ((b (d \Scaling_E w)) q - (b q) q)) (d * d + (b q) q)
-    (square_of_minus K E b (metric_rules K E W (fn (x : (el (vecs E))) => b) m q iq) (d \Scaling_E w) q)
-    (eq_trans Scalar ((b (d \Scaling_E w)) (d \Scaling_E w) - (b (d \Scaling_E w)) q - ((b (d \Scaling_E w)) q - (b q) q))
-      (d * (d * 1) - d * 0 - (d * 0 - (b q) q)) (d * d + (b q) q)
-      (eq_map2 Scalar Scalar Scalar (x. y. x - y - (y - (b q) q)) ((b (d \Scaling_E w)) (d \Scaling_E w)) (d * (d * 1)) ((b (d \Scaling_E w)) q) (d * 0)
-        (eq_trans Scalar ((b (d \Scaling_E w)) (d \Scaling_E w)) (d * (b w) (d \Scaling_E w)) (d * (d * 1))
-          (form_scales_left K E b (metric_rules K E W (fn (x : (el (vecs E))) => b) m q iq) d w (d \Scaling_E w))
-          (eq_map Scalar Scalar (z. d * z) ((b w) (d \Scaling_E w)) (d * 1)
-            (eq_trans Scalar ((b w) (d \Scaling_E w)) (d * (b w) w) (d * 1)
-            (form_scales_right K E b (metric_rules K E W (fn (x : (el (vecs E))) => b) m q iq) d w w) (eq_map Scalar Scalar (z. d * z) ((b w) w) 1 one'))))
-        (eq_trans Scalar ((b (d \Scaling_E w)) q) (d * (b w) q) (d * 0)
-          (form_scales_left K E b (metric_rules K E W (fn (x : (el (vecs E))) => b) m q iq) d w q)
-          (eq_map Scalar Scalar (z. d * z) ((b w) q) 0 (eq_trans Scalar ((b w) q) ((b q) w) 0
-          (((snd (metric_rules K E W (fn (x : (el (vecs E))) => b) m q iq)) w) q) o))))
+  (eq_trans
+    (square_of_minus (metric_rules m iq))
+    (eq_trans
+      (eq_map2 (x. y. x - y - (y - (b q) q))
+        (eq_trans
+          (form_scales_left (metric_rules m iq) d w (d \Scaling_E w))
+          (eq_map (z. d * z)
+            (eq_trans
+            (form_scales_right (metric_rules m iq) d w w) (eq_map (z. d * z) one'))))
+        (eq_trans
+          (form_scales_left (metric_rules m iq) d w q)
+          (eq_map (z. d * z) (eq_trans
+          (((snd (metric_rules m iq)) w) q) o))))
       (calc d * (d * 1) - d * 0 - (d * 0 - (b q) q) = d * d + (b q) q by algebra))) ;
 Schema root_of_sum (r d x : Scalar) (r0 : 0 <= r) (d0 : 0 <= d) (h : x * x = d * d + r * r) : x <= r + d :=
-  (fle_of_square_le K x (r + d) (fadd_nonneg K r d r0 d0)
-    (fle_eq K (d * d + r * r) (x * x) (d * d + r * r + (r * d + r * d)) ((r + d) * (r + d)) (eq_sym Scalar (x * x) (d * d + r * r) h)
+  (fle_of_square_le (fadd_nonneg r0 d0)
+    (fle_eq (eq_sym h)
       (calc d * d + r * r + (r * d + r * d) = (r + d) * (r + d) by algebra)
-      (fle_add_nonneg K (d * d + r * r) (r * d + r * d) (fadd_nonneg K (r * d) (r * d) (fmul_nonneg K r d r0 d0) (fmul_nonneg K r d r0 d0))))) ;
+      (fle_add_nonneg (fadd_nonneg (fmul_nonneg r0 d0) (fmul_nonneg r0 d0))))) ;
 # from q to a point near 0 on the line orthogonal to q
 Schema leg_joined (q w : Vec E) (iq : W q) (o : (b q) w = 0) (one' : (b w) w = 1) (r : Scalar) (r0 : 0 <= r) (rr : r * r = (b q) q) (d : Scalar) (d0 : 0 < d) :
   (Exists (L : Scalar) * Both (L <= r + d) (JoinedByCurve K E W (fn (x : Vec E) => b) q (d \Scaling_E w) L)) :=
   (exists_elim (x. xx.
       ((fn (y : |x| * |x| = (b ((d \Scaling_E w) -_E q)) ((d \Scaling_E w) -_E q)) =>
-          (exists_intro (L. Both (L <= r + d) (JoinedByCurve K E W (fn (x : Vec E) => b) q (d \Scaling_E w) L)) (|x|)
-            (both (|x| <= r + d) (JoinedByCurve K E W (fn (x : Vec E) => b) q (d \Scaling_E w) (|x|))
-              (root_of_sum em K complete E hE W b m pos all no r d (|x|) r0 (fst d0)
-                (eq_trans Scalar (|x| * |x|) ((b ((d \Scaling_E w) -_E q)) ((d \Scaling_E w) -_E q)) (d * d + r * r) y
-                (eq_trans Scalar ((b ((d \Scaling_E w) -_E q)) ((d \Scaling_E w) -_E q)) (d * d + (b q) q) (d * d + r * r)
-                (leg_square em K complete E hE W b m pos all no q w iq o one' d)
-                (eq_map Scalar Scalar (z. d * d + z) ((b q) q) (r * r) (eq_sym Scalar (r * r) ((b q) q) rr)))))
-              (straight_joined em K complete E hE W b m pos q (d \Scaling_E w)
-                (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) => leg_avoids em K complete E hE W b m pos all no q w iq o one' d d0 t) (|x|) (fabs_nonneg K x) y))))
-        (eq_trans Scalar (|x| * |x|) (x * x) ((b ((d \Scaling_E w) -_E q)) ((d \Scaling_E w) -_E q)) (fabs_square K x) xx)))
-    (root_exists em K complete ((b ((d \Scaling_E w) -_E q)) ((d \Scaling_E w) -_E q))
-      (square_nonneg em K complete E hE W b m pos q iq ((d \Scaling_E w) -_E q)))) ;
+          (exists_intro (|x|)
+            (both
+              (root_of_sum em complete hE m pos all no r0 (fst d0)
+                (eq_trans y
+                (eq_trans
+                (leg_square em complete hE m pos all no iq o one')
+                (eq_map (z. d * d + z) (eq_sym rr)))))
+              (straight_joined em complete hE m pos
+                (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) => leg_avoids em complete hE m pos all no iq o one' d0) fabs_nonneg y))))
+        (eq_trans fabs_square xx)))
+    (root_exists em complete
+      (square_nonneg em complete hE m pos iq ((d \Scaling_E w) -_E q)))) ;
 Schema two_legs_short (r e L N : Scalar) (h : L <= r + half * e) (k : N <= r + half * e) : L + N <= r + r + e :=
-  (fle_eq K (L + N) (L + N) (r + half * e + (r + half * e)) (r + r + e) (refl (L + N))
-    (eq_trans Scalar (r + half * e + (r + half * e)) (r + r + (half * e + half * e)) (r + r + e)
+  (fle_eq refl
+    (eq_trans
     (calc r + half * e + (r + half * e) = r + r + (half * e + half * e) by algebra)
-    (eq_map Scalar Scalar (z. r + r + z) (half * e + half * e) e (fhalf_sum K e)))
-    (fle_add_both K L (r + half * e) N (r + half * e) h k)) ;
+    (eq_map (z. r + r + z) (fhalf_sum e)))
+    (fle_add_both h k)) ;
 Schema opposite_inside (p : Vec E) (ip : W p) : W (-_E p) :=
-  ((all (-_E p)) (fn (z : (-_E p) =_E 0_E) => ((no p) ip) (eq_trans (Vec E) p (-_E (-_E p)) 0_E (calc p = -_E (-_E p) by algebra)
-    (eq_trans (Vec E) (-_E (-_E p)) (-_E 0_E) 0_E (eq_map (Vec E) (Vec E) (z. -_E z) (-_E p) 0_E z) (vector_neg_zero K E))))) ;
+  ((all (-_E p)) (fn (z : (-_E p) =_E 0_E) => ((no p) ip) (eq_trans (calc p = -_E (-_E p) by algebra)
+    (eq_trans (eq_map (z. -_E z) z) vector_neg_zero)))) ;
 Schema opposite_orthogonal (p w : Vec E) (ip : W p) (o : (b p) w = 0) : (b (-_E p)) w = 0 :=
-  (eq_trans Scalar ((b (-_E p)) w) (-((b p) w)) 0 (linear_negative K E (fieldNormed K) (fn (y : Vec E) => (b y) w)
-    (metric_linear_left K E W (fn (x : (el (vecs E))) => b) m p ip w) p)
-    (eq_trans Scalar (-((b p) w)) (-0) 0 (eq_map Scalar Scalar (z. -z) ((b p) w) 0 o) (calc -0 = 0 by algebra))) ;
+  (eq_trans (linear_negative
+    (metric_linear_left m ip w) p)
+    (eq_trans (eq_map (z. -z) o) (calc -0 = 0 by algebra))) ;
 Schema opposite_ways (p w : Vec E) (ip : W p) (o : (b p) w = 0) (one' : (b w) w = 1) (r : Scalar) (r0 : 0 <= r) (rr : r * r = (b p) p) (e : Scalar)
   (e0 : 0 < e) : ElementBelow K (z. JoinedByCurve K E W (fn (x : Vec E) => b) p (-_E p) z) (r + r + e) :=
   (exists_elim (L. h. (exists_elim (N. k.
-      (exists_intro (z. Both (JoinedByCurve K E W (fn (x : Vec E) => b) p (-_E p) z) (z <= r + r + e)) (L + N)
-        (both (JoinedByCurve K E W (fn (x : Vec E) => b) p (-_E p) (L + N)) (L + N <= r + r + e)
-          (chain_joined K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W (fn (x : Vec E) => b) x y l) p ((half * e) \Scaling_E w) (-_E p) L N
-            (snd h) (chain_reversed K (Vec E) (fn (x y : Vec E) (l : Scalar) => CurvePiece K E W (fn (x : Vec E) => b) x y l)
-            (pieces_are_fair em K complete E W (fn (x : Vec E) => b) m) (-_E p) ((half * e) \Scaling_E w) N (snd k)))
-          (two_legs_short em K complete E hE W b m pos all no r e L N (fst h) (fst k)))))
-      (leg_joined em K complete E hE W b m pos all no (-_E p) w (opposite_inside em K complete E hE W b m pos all no p ip)
-        (opposite_orthogonal em K complete E hE W b m pos all no p w ip o) one' r r0
-        (eq_trans Scalar (r * r) ((b p) p) ((b (-_E p)) (-_E p)) rr (eq_sym Scalar ((b (-_E p)) (-_E p)) ((b p) p)
-        (square_of_opposite em K complete E hE W b m pos all no p ip p))) (half * e) (fhalf_of_pos K e e0))))
-    (leg_joined em K complete E hE W b m pos all no p w ip o one' r r0 rr (half * e) (fhalf_of_pos K e e0))) ;
+      (exists_intro (L + N)
+        (both
+          (chain_joined
+            (snd h) (chain_reversed
+            (pieces_are_fair em complete m) (snd k)))
+          (two_legs_short em complete hE m pos all no (fst h) (fst k)))))
+      (leg_joined em complete hE m pos all no (opposite_inside em complete hE m pos all no ip)
+        (opposite_orthogonal em complete hE m pos all no ip o) one' r0
+        (eq_trans rr (eq_sym
+        (square_of_opposite em complete hE m pos all no ip))) (fhalf_of_pos e0))))
+    (leg_joined em complete hE m pos all no ip o one' r0 rr (fhalf_of_pos e0))) ;
 # Example 5.1.5: the distance of p and -p is 2 |p|; w is a unit vector orthogonal to p
 # Example: the plane without 0, p = (1, 0) and w = (0, 1).
 # Counterexample: R without 0 and p = 1: there is no such w, and no curve joins 1 and -1.
 Schema opposite_distance (p w : Vec E) (ip : W p) (o : (b p) w = 0) (one' : (b w) w = 1) (r : Scalar) (r0 : 0 <= r) (rr : r * r = (b p) p)
   : RiemannianDistance K E W (fn (x : Vec E) => b) p (-_E p) (r + r) :=
-  (both (LowerBound K (z. JoinedByCurve K E W (fn (x : Vec E) => b) p (-_E p) z) (r + r))
-    (Forall (e : Scalar) (h : Positive K e) -> ElementBelow K (z. JoinedByCurve K E W (fn (x : Vec E) => b) p (-_E p) z) (r + r + e))
+  (both
     (fn (L : Scalar) (h : JoinedByCurve K E W (fn (x : Vec E) => b) p (-_E p) L) => fst
-    (opposite_not_reached em K complete E hE W b m pos all no p ip r r0 rr L h))
-    (fn (e : Scalar) (h : Positive K e) => opposite_ways em K complete E hE W b m pos all no p w ip o one' r r0 rr e h)) ;
+    (opposite_not_reached em complete hE m pos all no ip r0 rr h))
+    (fn (e : Scalar) (h : Positive K e) => opposite_ways em complete hE m pos all no ip o one' r0 rr h)) ;
 
 End ;

@@ -1,0 +1,82 @@
+# texts/schroedinger/total_translates.obt
+# The translates of one row of the heat kernel, for the points of a dense sequence, are a total sequence of L^2: only the vector 0 is orthogonal to all of them.
+# For the complete orthonormal sequence of L^2(K^r) in heat_trace_sum.obt (#19).
+#
+#   zero_on_dense      a continuous function that is 0 at the points of a dense sequence is 0
+#   zero_by_all_multiples    if the real part of <a, c v> is 0 for all numbers c, then <a, v> = 0
+#   orthogonal_to_all  if <V(b(k)) u, v> = 0 for a dense sequence b, then <u, V(x) v> = 0 for all x
+#   translates_total   the vectors V(b(k)) rho(t) are total
+#
+# Proof of the last one: T(t) v is the class of the function x -> <rho(t), V(x) v>, which is 0. So T(t) v = 0, and v = 0 by semigroup_injective.obt.
+use "heat_rows.obt";
+use "semigroup_injective.obt";
+use "../analysis/dense_points.obt";
+use "../functional_analysis/gram_schmidt.obt";
+
+Section (K : OrderedField) (F : NormedSpace K) (b : (Pi (k : Nat) -> (el (vecs F)))) (d : IsDenseSequence K F b) (f : NumFun K (el (vecs F))) (c : IsContinuousMap K F (fieldNormed K) f) ;
+open normed_signs K ;
+Schema zero_on_dense (z : (Forall (k : Nat) -> f (b k) = 0)) (x : (Vec F)) : f x = 0 :=
+  (near_equal (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (r. h. (exists_elim (k. l.
+      (near_flip K (fieldNormed K) e 0 (f x) (transport (z. |z - f x| <= e) (z k)
+        (fst ((snd h) (b k) (fle_lt_trans (near_flip K F (half * r) x (b k) l) (half_is_less (fst h))))))))
+    (d x (half * r) (fhalf_of_pos (fst h))))) (c x e e0)))) ;
+End ;
+
+Section (E : InnerProductSpace) (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E)))))) (join : (Pi (s t : (rel (ring (cf_reals (field_of E))))) -> (rel (cf_ring (field_of E))))) (p : (HasRealParts (field_of E) rpart ipart join)) ;
+open inner_signs E ;
+Schema zero_by_all_multiples (a v : Vec) (h : (Forall (c : Complex) -> rpart (inner a (c \Scaling v)) =_R 0_R)) : inner a v =_C 0_C :=
+  (product_zero (eq_trans (eq_sym (square_real_part p (inner a v)))
+    (eq_trans (eq_map (z. rpart z) (eq_sym (ip_scale_right (conj (inner a v)) a v))) (h (conj (inner a v)))))) ;
+Section (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (F : NormedSpace (cf_reals (field_of E))) (V : (Pi (x : (el (vecs F))) -> Operator E)) (g : IsUnitaryAction E F V)
+  (act : IsAction (cf_reals (field_of E)) (normedFrom E n nq) (x. y. (rpart (ip E x y))) F V) (b : (Pi (k : Nat) -> (el (vecs F)))) (d : IsDenseSequence (cf_reals (field_of E)) F b) (u v : (Vector E)) (o : (Forall (k : Nat) -> (Id (el (Cx E)) (ip E ((V (b k)) u) v) (gzero (Cx E))))) ;
+Schema part_of_multiple (a w : Vec) (c : Complex) (h : inner a w =_C 0_C) : rpart (inner a (c \Scaling w)) =_R 0_R :=
+  (eq_trans (eq_map (z. rpart z) (eq_trans (ip_scale_right c a w)
+    (eq_trans (eq_map (z. c *_C z) h) (ring_mul_zero (cf_ring (field_of E)) c)))) (zero_real_part p)) ;
+Schema orthogonal_at_all_points (x : (el (vecs F))) : inner ((V x) u) v =_C 0_C :=
+  (zero_by_all_multiples p (fn (c : Complex) => (zero_on_dense d ((snd (snd act)) u (c \Scaling v))
+    (fn (k : Nat) => (part_of_multiple p g act d o c (o k))) x))) ;
+let back x := (gneg (vecs F) x) ;
+Schema undone_translation (x : (el (vecs F))) : (V (back x)) ((V x) v) = v :=
+  (eq_trans (eq_sym ((snd (snd g)) (back x) x v))
+    (eq_trans (eq_map (z. (V z) v) (gneg_left x)) ((fst (snd g)) v))) ;
+Schema orthogonal_to_all (x : (el (vecs F))) : inner u ((V x) v) =_C 0_C :=
+  (eq_trans (eq_sym ((fst (snd ((fst g) (back x)))) u ((V x) v)))
+    (eq_trans (eq_map (z. inner ((V (back x)) u) z) (undone_translation p g act d o x))
+      (orthogonal_at_all_points p g act d o))) ;
+End ;
+# The same for a semigroup T of symmetric operators, if T(t) v = 0 for each v with <u, V(x) v> = 0 for all x.
+Schema total_from_semigroup (em : ExcludedMiddle) (complete : SupremumLaw (RealField E)) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (T : (Pi (t : (el (Rx E))) -> Operator E)) (hT : IsHeatLike E n nq T) (F : NormedSpace (cf_reals (field_of E))) (V : (Pi (x : (el (vecs F))) -> Operator E)) (g : IsUnitaryAction E F V)
+  (act : IsAction (cf_reals (field_of E)) (normedFrom E n nq) (x. y. (rpart (ip E x y))) F V) (b : (Pi (k : Nat) -> (el (vecs F)))) (d : IsDenseSequence (cf_reals (field_of E)) F b) (u : Vec) (t : Real) (t0 : 0_R <=_R t)
+  (z : (Forall (v : Vec) (o : (Forall (x : (el (vecs F))) -> inner u ((V x) v) =_C 0_C)) -> (T t) v = 0)) : IsTotalSequence E (fn (k : Nat) => ((V (b k)) u)) :=
+  (fn (v : Vec) (o : (Forall (k : Nat) -> inner ((V (b k)) u) v =_C 0_C)) =>
+    (semigroup_injective em complete (fst (snd hT)) (snd (snd (snd (snd hT)))) (fst (snd (snd (snd hT)))) t0
+      (z v (fn (x : (el (vecs F))) => (orthogonal_to_all p g act d o))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (E : NormedSpace (cf_reals Z)) (J : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) E J) (iv : TranslationInvariant (cf_reals Z) E J)
+  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E)))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (ux : (UniqueChoice (el (vecs E)) (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs E)))) (v : (el G)) -> prop))
+  (s : (IsL2Space Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q)) (l : (L2Laws Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart))
+  (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) (V : (Pi (c : (el (vecs E))) -> (Map G G))) (jV : (AreTranslations Z E J rpart ipart G R V))
+  (T : (Pi (t : (rel (ring (cf_reals Z)))) -> (Map G G))) (hT : (IsHeatLike (mkInnerProductSpace Z G m B Q q) n nq T))
+  (wts : (Pi (t : (rel (ring (cf_reals Z)))) -> (NumFun (cf_reals Z) (el (vecs E))))) (rho : (Pi (t : (rel (ring (cf_reals Z)))) -> (el G))) (rows : (Forall (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) -> (IsHeatRow Z E J rpart ipart G m B Q R q n nq V (T t) (wts t) (rho t)))) ;
+let K := (cf_reals Z) ;
+let X := (el (vecs E)) ;
+let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) ;
+open l2_signs Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart ;
+open normed_signs (cf_reals Z) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let H := (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) ;
+let val x y := (rpart (B x y)) ;
+let ig := (real_part_form Space rpart ipart join p n nq) ;
+let act := (translations_action em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l V jV n nq) ;
+let acts := (translations_act_unitarily em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l V jV) ;
+Section (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) ;
+Schema vector_of_zero_row (v : (el G)) (z : (Forall (x : X) -> (Id (rel (cf_ring Z)) (B (rho t) (V x v)) (rzero (cf_ring Z))))) : (Id (el G) ((T t) v) (gzero G)) :=
+  (((fst (snd (snd (snd (fst s))))) (fn (x : X) => (B (rho t) (V x v))) (fst ((snd (snd (rows t t0))) v)) ((T t) v) (snd ((snd (snd (rows t t0))) v)))
+    (same_everywhere w z)) ;
+Schema translates_total (b : (Pi (k : Nat) -> X)) (d : IsDenseSequence K E b) : IsTotalSequence Space (fn (k : Nat) => ((V (b k)) (rho t))) :=
+  (total_from_semigroup Space rpart ipart join p em complete n nq T hT E V acts act b d (rho t) t (fst t0) (fn (v : (el G)) (z : (Forall (x : X) -> (Id (rel (cf_ring Z)) (B (rho t) (V x v)) (rzero (cf_ring Z))))) => (vector_of_zero_row em complete p w iv cp un ux s l jV hT rows t0 z))) ;
+End ;
+End ;

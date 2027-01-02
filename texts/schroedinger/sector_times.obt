@@ -1,0 +1,80 @@
+# texts/schroedinger/sector_times.obt
+# A semigroup S at the complex times z = s + i t of the sector |t| <= s: F(z) = T(p) V(q) with p = (s + t)/2 and q = (s - t)/2, for the semigroups T and V of the two edges
+# (sector_semigroup.obt). Here are the laws of F; its complex derivative is in sector_derivative.obt. For Davies' operator, chapter 6 of the author's thesis (#19).
+#
+#   IsInSector s t, IsInsideSector s t     |t| <= s, |t| < s
+#   sectorTime T V s t                     F(s + i t)
+#   ExtendsToSector S F                    F(s) = S(s), and F(z + w) = F(z) F(w)
+# Proved: sector_extends, sector_linear, sector_contracts, sector_continuous (F(z) x tends to x for z to 0).
+use "sector_semigroup.obt" ;
+use "schroedinger_times.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# |t| <= s, in the form in which it is used
+# Example: s = 1, t = -1. Counterexample: s = 1, t = 2.
+abbrevFm IsInSector (s t : Scalar) := Both (0 <= s + t) (0 <= s - t) ;
+# |t| < s
+# Example: s = 1, t = 0. Counterexample: s = 1, t = 1.
+abbrevFm IsInsideSector (s t : Scalar) := Both (0 < s + t) (0 < s - t) ;
+Schema sector_part_nonneg (a : Scalar) (a0 : 0 <= a) : 0 <= half * a := (fmul_nonneg (fst (fhalf_pos K)) a0) ;
+Schema first_part_added (s s' t t' : Scalar) : half * ((s + s') + (t + t')) = half * (s + t) + half * (s' + t') := (calc half * ((s + s') + (t + t')) = half * (s + t) + half * (s' + t') by algebra) ;
+Schema second_part_added (s s' t t' : Scalar) : half * ((s + s') - (t + t')) = half * (s - t) + half * (s' - t') := (calc half * ((s + s') - (t + t')) = half * (s - t) + half * (s' - t') by algebra) ;
+Schema parts_at_zero (s : Scalar) : Both (half * (s + 0) = half * s) (half * (s - 0) = half * s) := (both (calc half * (s + 0) = half * s by algebra) (calc half * (s - 0) = half * s by algebra)) ;
+Schema sector_real (s t : Scalar) (c : IsInSector K s t) : 0 <= s := (fle_trans (fadd_nonneg (sector_part_nonneg (fst c)) (sector_part_nonneg (snd c))) (fle_of_eq (eq_trans (calc half * (s + t) + half * (s - t) = (half + half) * s by algebra) (eq_trans (eq_map (z. z * s) (fhalf_and_half K)) (calc 1 * s = s by algebra))))) ;
+Schema sector_part_below (s t : Scalar) (c : IsInSector K s t) : Both (half * (s + t) <= s) (half * (s - t) <= s) :=
+  ((fn (e : half * (s + t) + half * (s - t) = s) => (both (fle_trans (fle_add_nonneg (half * (s + t)) (sector_part_nonneg (snd c))) (fle_of_eq e)) (fle_trans (fle_add_nonneg (half * (s - t)) (sector_part_nonneg (fst c))) (fle_of_eq (eq_trans (calc half * (s - t) + half * (s + t) = half * (s + t) + half * (s - t) by algebra) e)))))
+    (eq_trans (calc half * (s + t) + half * (s - t) = (half + half) * s by algebra) (eq_trans (eq_map (z. z * s) (fhalf_and_half K)) (calc 1 * s = s by algebra)))) ;
+Section (E : NormedSpace K) (T : TimeFamily K E) (c : IsContraction K E T) (V : TimeFamily K E) (d : IsContraction K E V) (lT : FamilyLinear K E T) ;
+# |T(p) V(q) x - x| <= |V(q) x - x| + |T(p) x - x|
+Schema two_starts_near (p q e : Scalar) (p0 : 0 <= p) (x : Vec E) (a : IsNear K E (half * e) ((T p) x) x) (b : IsNear K E (half * e) ((V q) x) x) : IsNear K E e ((T p) ((V q) x)) x :=
+  (near_less (fle_of_eq (eq_trans (eq_map (z. z + half * e) (calc 1 * (half * e) = half * e by algebra)) fhalf_sum)) (near_trans (near_through (lT p) (fst (fzero_lt_one K)) (c p p0) b) a)) ;
+Schema two_starts_exist (qT : StronglyContinuous K E T) (qV : StronglyContinuous K E V) (x : Vec E) (e : Scalar) (e0 : 0 < e) : (Exists (r : Scalar) * Both (0 < r) (Forall (p q : Scalar) (p0 : 0 <= p) (q0 : 0 <= q) (k : p <= r) (k' : q <= r) -> IsNear K E e ((T p) ((V q) x)) x)) :=
+  (exists_elim (d1. a1. exists_elim (d2. a2. exists_elim (r. b. (exists_intro r (both (fst b) (fn (p q : Scalar) (p0 : 0 <= p) (q0 : 0 <= q) (k : p <= r) (k' : q <= r) =>
+      (two_starts_near c d lT p0 ((snd a1) p p0 (fle_trans k (fst (snd b)))) ((snd a2) q q0 (fle_trans k' (snd (snd b))))))))) (smaller_above (fst a1) (fst a2)))
+    (qV x (half * e) (fhalf_of_pos e0))) (qT x (half * e) (fhalf_of_pos e0))) ;
+End ;
+Section (E : NormedSpace K) (T V : TimeFamily K E) (com : (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) -> (T s) ((V t) x) =_E (V t) ((T s) x))) (gT : IsSemigroup K E T) (gV : IsSemigroup K E V) ;
+Schema two_times_law (p p' q q' : Scalar) (p0 : 0 <= p) (p'0 : 0 <= p') (q0 : 0 <= q) (q'0 : 0 <= q') (x : Vec E) : (T (p + p')) ((V (q + q')) x) =_E (T p) ((V q) ((T p') ((V q') x))) :=
+  (eq_trans (eq_map (v. (T (p + p')) v) ((snd gV) q q' q0 q'0 x)) (eq_trans ((snd gT) p p' p0 p'0 ((V q) ((V q') x))) (eq_map (v. (T p) v) (com p' q p'0 q0 ((V q') x))))) ;
+End ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+# Example: on C, T(p) x = e^(-(1 + i)p) x and V(q) x = e^(-(1 - i)q) x give e^(-(s + i t)) x.
+abbrevTerm sectorTime (T V : (Pi (t : Real) -> Operator E)) : (Pi (s t : Real) -> Operator E) := (fn (s t : Real) (x : Vec) => (T (fhalf Reals *_R (s +_R t))) ((V (fhalf Reals *_R (s -_R t))) x)) ;
+# F has the value S(s) at each real s >= 0, and F(z + w) = F(z) F(w) for z and w in the sector.
+# Example: E = C, S(t) x = e^(at) x and F(s + i t) x = e^(a(s + i t)) x.
+# Counterexample: the same S and F(s + i t) x = (1 + t) e^(as) x.
+abbrevFm ExtendsToSector (S : (Pi (t : Real) -> Operator E)) (F : (Pi (s t : Real) -> Operator E)) :=
+  Both (Forall (s : Real) (s0 : 0_R <=_R s) (x : Vec) -> (F s 0_R) x = (S s) x) (Forall (s s' t t' : Real) (c : IsInSector Reals s t) (c' : IsInSector Reals s' t') (x : Vec) -> (F (s +_R s') (t +_R t')) x = (F s t) ((F s' t') x)) ;
+# F(z) x tends to x for z to 0 in the sector
+# Example: E = C and F(z) x = e^(-z) x. Counterexample: F(z) x = 0, if E is not {0}.
+abbrevFm IsContinuousAtZero (n : Map (vectors E) R) (nq : NormOf E n) (F : (Pi (s t : Real) -> Operator E)) :=
+  (Forall (x : Vec) (e : Real) (e0 : pos E e) -> (Exists (d : Real) * Both (pos E d) (Forall (s t : Real) (c : IsInSector Reals s t) (k : s <=_R d) -> IsNear Reals (normedFrom E n nq) e ((F s t) x) x))) ;
+Section (n : Map (vectors E) R) (nq : NormOf E n) (T V S : (Pi (t : Real) -> Operator E)) ;
+let N := (normedFrom E n nq) ;
+let F := (sectorTime E T V) ;
+Section (com : FamiliesCommute E n nq T V) (gT : IsSemigroup Reals N T) (gV : IsSemigroup Reals N V) ;
+Schema sector_law (s s' t t' : Real) (c : IsInSector Reals s t) (c' : IsInSector Reals s' t') (x : Vec) : (F (s +_R s') (t +_R t')) x = (F s t) ((F s' t') x) :=
+  (eq_trans (eq_map2 (p. q. (T p) ((V q) x)) (first_part_added Reals s s' t t') (second_part_added Reals s s' t t'))
+    (two_times_law com gT gV (sector_part_nonneg (fst c)) (sector_part_nonneg (fst c')) (sector_part_nonneg (snd c)) (sector_part_nonneg (snd c')) x)) ;
+Section (gS : IsSemigroup Reals N S) (joined : (Forall (t : Real) (t0 : 0_R <=_R t) (x : Vec) -> (T t) ((V t) x) = (S t) ((S t) x))) ;
+Schema sector_on_reals (s : Real) (s0 : 0_R <=_R s) (x : Vec) : (F s 0_R) x = (S s) x :=
+  (eq_trans (eq_map2 (p. q. (T p) ((V q) x)) (fst (parts_at_zero Reals s)) (snd (parts_at_zero Reals s))) (eq_trans (joined (fhalf Reals *_R s) (sector_part_nonneg Reals s s0) x)
+    (eq_trans (eq_sym ((snd gS) (fhalf Reals *_R s) (fhalf Reals *_R s) (sector_part_nonneg s0) (sector_part_nonneg s0) x)) (eq_map (p. (S p) x) (fhalf_sum Reals s))))) ;
+Schema sector_extends : ExtendsToSector E S F := (both (fn (s : Real) (s0 : 0_R <=_R s) (x : Vec) => sector_on_reals com gT gV gS joined s0) (fn (s s' t t' : Real) (c : IsInSector Reals s t) (c' : IsInSector Reals s' t') (x : Vec) => sector_law S com gT gV c c')) ;
+End ;
+End ;
+Schema sector_linear (lT : IsLinearLater E n nq T) (lV : IsLinearLater E n nq V) (s t : Real) (c : IsInSector Reals s t) : IsLinearOperator E (F s t) :=
+  (operators_composed ((snd lT) (fhalf Reals *_R (s +_R t)) (sector_part_nonneg (fst c))) ((snd lV) (fhalf Reals *_R (s -_R t)) (sector_part_nonneg (snd c)))) ;
+Schema sector_contracts (cT : IsContraction Reals N T) (cV : IsContraction Reals N V) (s t : Real) (c : IsInSector Reals s t) : BoundedBy Reals N N (F s t) 1_R :=
+  (bounded_through (fst (fzero_lt_one Reals)) (cT (fhalf Reals *_R (s +_R t)) (sector_part_nonneg (fst c))) (cV (fhalf Reals *_R (s -_R t)) (sector_part_nonneg (snd c)))) ;
+Schema sector_continuous (lT : FamilyLinear Reals N T) (cT : IsContraction Reals N T) (cV : IsContraction Reals N V) (qT : StronglyContinuous Reals N T) (qV : StronglyContinuous Reals N V) : IsContinuousAtZero E n nq F :=
+  (fn (x : Vec) (e : Real) (e0 : pos E e) =>
+  (exists_elim (d. b. (exists_intro d (both (fst b) (fn (s t : Real) (c : IsInSector Reals s t) (k : s <=_R d) => ((snd b) (fhalf Reals *_R (s +_R t)) (fhalf Reals *_R (s -_R t)) (sector_part_nonneg (fst c)) (sector_part_nonneg (snd c))
+      (fle_trans (fst (sector_part_below c)) k) (fle_trans (snd (sector_part_below c)) k)))))) (two_starts_exist cT cV lT qT qV x e0))) ;
+Schema sector_continuous_from (hT : IsContractive Reals N T) (hV : IsContractive Reals N V) : IsContinuousAtZero E n nq F := (sector_continuous S (fst hT) (fst (snd (snd hT))) (fst (snd (snd hV))) (snd (snd (snd hT))) (snd (snd (snd hV)))) ;
+End ;
+End ;

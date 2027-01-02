@@ -1,0 +1,134 @@
+# texts/integration/maximal_inequality.obt
+# The maximal inequality of ergodic theory for one map T that keeps the integral. First step to the ergodic theorem of Birkhoff, chapter 6 of the author's thesis on
+# Schroedinger operators (#19).
+#
+# How to read the names (h >= 0 is a function, r > 0 a number, T a map of the points):
+#   orbitSum h T k x     h(x) + h(T x) + ... + h(T^(k-1) x)
+#   excess h T r n x     the largest of the numbers 0 and orbitSum h T k x - k r for k <= n
+#   lowPart r s          the smaller one of r and s
+# Proved:
+# - excess_above: orbitSum h T k x - k r <= excess h T r n x for k <= n;
+# - maximal_inequality: the integral of lowPart r (excess h T r n x) over x is at most the integral of h, for every n;
+# - mean_from_low_part: if h <= C, then each mean orbitSum h T k x / k with 1 <= k <= n is at most 2 r + (C/r) lowPart r (excess h T r n x).
+# So the largest mean has an integral of at most 2 r + (C/r) (the integral of h), if the constant 1 has the integral 1.
+#
+# Proof: let G = excess, G' = G after T and p = lowPart r G. Then p G <= p (h - r + G'), as p = 0 where G = 0. And 2 p (G - G') >= D - D' with D = 2 G p - p^2, D' = D after T
+# (low_part_convex). D and D' have the same integral, so r times the integral of p is at most the integral of p h, and p h <= r h.
+# [WHY] The usual proof (Garsia) integrates h - r over the set where G > 0. With p in place of the indicator function of this set no set must be measurable and no limit is needed.
+use "integral_laws.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: 2 for r = 2 and s = 5, and 1 for r = 2 and s = 1.
+abbrevTerm lowPart (r s : Scalar) : Scalar := (s - max 0 (s - r)) ;
+Schema low_part_low (r s : Scalar) (l : s <= r) : lowPart K r s = s :=
+  (calc s - max 0 (s - r) = s - 0 by fmax_left (fsub_le_of_le_add (fle_eq refl (calc r = r + 0 by algebra) l)) = s by algebra) ;
+Schema low_part_high (r s : Scalar) (l : r <= s) : lowPart K r s = r :=
+  (calc s - max 0 (s - r) = s - (s - r) by fmax_right (fsub_nonneg l) = r by algebra) ;
+Schema low_part_nonneg (r s : Scalar) (r0 : 0 <= r) (s0 : 0 <= s) : 0 <= lowPart K r s :=
+  (or_elim (l. (fle_eq refl (eq_sym (low_part_low l)) s0)) (l. (fle_eq refl (eq_sym (low_part_high l)) r0)) (fle_total s r)) ;
+Schema low_part_below (r s : Scalar) : lowPart K r s <= r :=
+  (or_elim (l. (fle_eq (eq_sym (low_part_low l)) refl l)) (l. (fle_eq (eq_sym (low_part_high l)) refl (fle_refl r))) (fle_total s r)) ;
+Schema split_square (p g : Scalar) (e : g = p) : (g - p) * (g + g - (p + g)) = 0 := (calc (g - p) * (g + g - (p + g)) = (p - p) * (g + g - (p + g)) by e at g = 0 by algebra) ;
+# (q - p) (2 g' - p - q) >= 0 for p = lowPart r g and q = lowPart r g'
+Schema low_parts_product (r g g' : Scalar) : 0 <= (lowPart K r g' - lowPart K r g) * (g' + g' - (lowPart K r g + lowPart K r g')) :=
+  (or_elim
+    (l. (fle_eq refl (eq_sym (eq_trans (eq_map (q. (q - lowPart K r g) * (g' + g' - (lowPart K r g + q))) (low_part_low l))
+      (calc (g' - lowPart K r g) * (g' + g' - (lowPart K r g + g')) = (g' - lowPart K r g) * (g' - lowPart K r g) by algebra))) (fsquare_nonneg (g' - lowPart K r g))))
+    (l. (fmul_nonneg (fsub_nonneg (fle_eq refl (eq_sym (low_part_high l)) (low_part_below r g)))
+      (fsub_nonneg (fle_add_both (fle_trans low_part_below l) (fle_trans low_part_below l)))))
+    (fle_total g' r)) ;
+# D = 2 g p - p^2 for p = lowPart r g
+# Example: 1 for r = 2 and g = 1, 16 for r = 2 and g = 5.
+abbrevTerm lowPartEnergy (r g : Scalar) : Scalar := ((g + g) * lowPart K r g - lowPart K r g * lowPart K r g) ;
+Schema energy_gap (p q g g' : Scalar) : (p + p) * (g - g') - ((g + g) * p - p * p - ((g' + g') * q - q * q)) = (q - p) * (g' + g' - (p + q)) :=
+  (calc (p + p) * (g - g') - ((g + g) * p - p * p - ((g' + g') * q - q * q)) = (q - p) * (g' + g' - (p + q)) by algebra) ;
+Schema low_part_convex (r g g' : Scalar) : lowPartEnergy K r g - lowPartEnergy K r g' <= (lowPart K r g + lowPart K r g) * (g - g') :=
+  (fle_of_sub (fle_eq refl (eq_sym (energy_gap (lowPart K r g) (lowPart K r g') g g')) (low_parts_product r g g'))) ;
+End ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (T : (Pi (x : X) -> X)) (h : NumFun K X) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: h(x) + h(x + 1) + h(x + 2) for k = 3 and T x = x + 1.
+abbrevTerm orbitSum (k : Nat) : NumFun K X := (nat_rec (k. NumFun K X) (fn (x : X) => 0) (k. s. (fn (x : X) => h x + s (T x))) k) ;
+Section (r : (rel (ring K))) ;
+# See the head of the file.
+# Example: for h = 1, r = 1/3 and n = 2 it is 4/3 at each point. Counterexample: it is not the last difference; for h = 0, r = 1 it is 0 and not -n.
+abbrevTerm excess (n : Nat) : NumFun K X := (nat_rec (n. NumFun K X) (fn (x : X) => 0) (n. g. (fn (x : X) => max 0 (h x - r + g (T x)))) n) ;
+Schema excess_not_below_zero (n : Nat) : (Forall (x : X) -> 0 <= (excess K X T h r n) x) :=
+  (nat_rec (n. (Forall (x : X) -> 0 <= (excess K X T h r n) x)) (fn (x : X) => fle_refl 0) (n. o. (fn (x : X) => fle_max_left)) n) ;
+Schema larger_max (a c : Scalar) (l : a <= c) : max 0 a <= max 0 c := (fmax_le fle_max_left (fle_trans l fle_max_right)) ;
+Schema excess_grows (n : Nat) : (Forall (x : X) -> (excess K X T h r n) x <= (excess K X T h r (succ n)) x) :=
+  (nat_rec (n. (Forall (x : X) -> (excess K X T h r n) x <= (excess K X T h r (succ n)) x)) (fn (x : X) => fle_max_left)
+    (n. o. (fn (x : X) => (larger_max T h r (fle_add_both fle_refl (o (T x)))))) n) ;
+Schema excess_step (n : Nat) (x : X) : Or ((excess K X T h r n) x = 0) ((excess K X T h r n) x <= h x - r + (excess K X T h r n) (T x)) :=
+  (nat_rec (n. Or ((excess K X T h r n) x = 0) ((excess K X T h r n) x <= h x - r + (excess K X T h r n) (T x))) (or_left refl)
+    (n. o. (or_elim
+      (l. (or_left (fmax_left l)))
+      (l. (or_right (fle_eq (eq_sym (fmax_right l)) (refl (h x - r + (excess K X T h r (succ n)) (T x))) (fle_add_both fle_refl ((excess_grows T h r n) (T x))))))
+      (fle_total (h x - r + (excess K X T h r n) (T x)) 0))) n) ;
+Schema excess_above (n : Nat) : (Forall (k : Nat) (x : X) -> (orbitSum K X T h k) x - fnat K k * r <= (excess K X T h r (nadd n k)) x) :=
+  (fn (k : Nat) => (nat_rec (k. (Forall (x : X) -> (orbitSum K X T h k) x - fnat K k * r <= (excess K X T h r (nadd n k)) x))
+    (fn (x : X) => (fle_eq (eq_sym (calc 0 - 0 * r = 0 by algebra)) refl ((excess_not_below_zero T h r n) x)))
+    (k. o. (fn (x : X) => (fle_trans (fle_eq (eq_sym (calc h x + (orbitSum K X T h k) (T x) - (fnat K k + 1) * r = h x - r + ((orbitSum K X T h k) (T x) - fnat K k * r) by algebra)) (refl (h x - r + (excess K X T h r (nadd n k)) (T x)))
+      (fle_add_both fle_refl (o (T x)))) fle_max_right))) k)) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I) (T : (Pi (x : X) -> X)) ;
+open normed_signs K ;
+let Has := (fn (f : NumFun K X) (t : Scalar) => IntegralIs K X L I f t) ;
+# The map T keeps the integral: f and x -> f(T x) have the same integral.
+# Example: X = the circle with the length and a rotation T. Counterexample: X = [0, 1] with the length and T x = x/2.
+abbrevFm KeepsIntegral := (Forall (f : NumFun K X) (t : Scalar) (i : Has f t) -> Has (fn (x : X) => f (T x)) t) ;
+Section (keeps : KeepsIntegral em K complete X L I w T) (h : NumFun K X) (h0 : (Forall (x : X) -> (fle K (rzero (ring K)) (h x)))) (r : (rel (ring K))) (r0 : (flt K (rzero (ring K)) r)) (n : Nat) ;
+let g := (excess K X T h r n) ;
+let p := (fn (x : X) => lowPart K r (g x)) ;
+let D := (fn (x : X) => lowPartEnergy K r (g x)) ;
+Schema moved_step (a q u v : Scalar) (e : u - v <= (q + q) * (a - r)) : r * q + r * q + u <= q * a + q * a + v :=
+  (fle_eq (calc (u - v) + (r * q + r * q + v) = r * q + r * q + u by algebra) (calc (q + q) * (a - r) + (r * q + r * q + v) = q * a + q * a + v by algebra) (fle_add_both e fle_refl)) ;
+Schema part_nonneg_here (x : X) : 0 <= p x := (low_part_nonneg (fst r0) ((excess_not_below_zero T h r n) x)) ;
+Schema zero_doubled_weight (q a c : Scalar) (e : q = 0) : (q + q) * a <= (q + q) * c :=
+  (fle_eq (eq_sym (eq_trans (eq_map (z. (z + z) * a) e) (calc (0 + 0) * a = 0 by algebra))) (eq_sym (eq_trans (eq_map (z. (z + z) * c) e) (calc (0 + 0) * c = 0 by algebra))) (fle_refl 0)) ;
+Schema part_of_zero (s : Scalar) (e : s = 0) : lowPart K r s = 0 := (eq_trans (low_part_low (fle_eq (eq_sym e) refl (fst r0))) e) ;
+Schema gap_from_step (a c d : Scalar) (l : a <= c + d) : a - d <= c := (fle_trans (fle_add l) (fle_eq (refl (c + d - d)) (calc c + d - d = c by algebra) (fle_refl (c + d - d)))) ;
+Schema low_part_step (x : X) : (p x + p x) * (g x - g (T x)) <= (p x + p x) * (h x - r) :=
+  (or_elim
+    (e. (zero_doubled_weight keeps h0 r0 n (part_of_zero keeps h0 r0 n e)))
+    (l. (fmul_le (fadd_nonneg (part_nonneg_here keeps h0 r0) (part_nonneg_here keeps h0 r0)) (gap_from_step keeps h0 r0 n l)))
+    (excess_step T h r n x)) ;
+Schema energy_step (x : X) : r * p x + r * p x + D x <= p x * h x + p x * h x + D (T x) :=
+  (moved_step keeps h0 r0 n (fle_trans low_part_convex (low_part_step keeps h0 r0 n x))) ;
+Schema low_part_product_step (x : X) : p x * h x <= r * h x := (fmul_le_right (h0 x) low_part_below) ;
+Schema halves_compare (t S U : Scalar) (l : r * t + r * t + U <= S + S + U) : r * t <= S :=
+  (or_elim (o. o) (o. (fle_add_cancel (fle_trans (fle_add_cancel l) (fle_add_both (fle_refl S) o)))) (fle_total (r * t) S)) ;
+Schema cancel_rate (a c : Scalar) (l : r * a <= r * c) : a <= c :=
+  (fle_eq (calc inv r * (r * a) = (inv r * r) * a by algebra = 1 * a by finv_left (fpos_ne_zero r0) = a by algebra)
+    (calc inv r * (r * c) = (inv r * r) * c by algebra = 1 * c by finv_left (fpos_ne_zero r0) = c by algebra) (fmul_le (fst (finv_pos r0)) l)) ;
+# See the head of the file.
+Schema maximal_inequality (H t S U : Scalar) (jh : Has h H) (jp : Has p t) (js : Has (fn (x : X) => p x * h x) S) (ju : Has D U) : t <= H :=
+  (cancel_rate keeps h0 r0 n (fle_trans
+    (halves_compare keeps h0 r0 n (integral_is_monotone em complete w
+      (integral_is_sum em complete w (integral_is_sum em complete w (integral_is_multiple em complete w r jp) (integral_is_multiple em complete w r jp)) ju)
+      (integral_is_sum em complete w (integral_is_sum em complete w js js) ((keeps D U) ju)) (fn (x : X) => (energy_step keeps h0 r0))))
+    (integral_is_monotone em complete w js (integral_is_multiple em complete w r jh) (fn (x : X) => (low_part_product_step keeps h0 r0))))) ;
+End ;
+End ;
+
+Section (K : OrderedField) (r : (rel (ring K))) (r0 : (flt K (rzero (ring K)) r)) (C : (rel (ring K))) (C0 : (fle K (rzero (ring K)) C)) (m c e : (rel (ring K))) (m1 : (fle K (rone (ring K)) m)) (e0 : (fle K (rzero (ring K)) e)) ;
+open normed_signs K ;
+Schema m_nonneg_here : 0 <= m := (fle_trans (fst (fzero_lt_one K)) m1) ;
+Schema quotient_times_rate : C = C * inv r * r := (eq_sym (calc C * inv r * r = C * (inv r * r) by algebra = C * 1 by finv_left (fpos_ne_zero r0) = C by algebra)) ;
+Schema last_term_nonneg : 0 <= C * inv r * lowPart K r e := (fmul_nonneg (fmul_nonneg C0 (fst (finv_pos r0))) (low_part_nonneg (fst r0) e0)) ;
+Schema mean_from_low_part (l : c - m * r <= e) (b : c <= m * C) : c <= m * (r + r + C * inv r * lowPart K r e) :=
+  (or_elim
+    (o. (calc c = c - m * r + m * r by algebra <= 1 * r + m * r by fle_add (fle_trans l (fle_eq refl (calc r = 1 * r by algebra) o))
+      <= m * r + m * r by fle_add (fmul_le_right (fst r0) m1) = m * (r + r) by algebra
+      <= m * (r + r + C * inv r * lowPart K r e) by fmul_le (m_nonneg_here r0 C0 c m1 e0) (fle_add_nonneg (last_term_nonneg r0 C0 c m1 e0))))
+    (o. (calc c <= m * C by b = m * (0 + C * inv r * r) by (eq_trans (quotient_times_rate r0 C0 c m1 e0) (calc C * inv r * r = 0 + C * inv r * r by algebra))
+      <= m * (r + r + C * inv r * r) by fmul_le (m_nonneg_here r0 C0 c m1 e0) (fle_add (fadd_nonneg (fst r0) (fst r0)))
+      = m * (r + r + C * inv r * lowPart K r e) by (eq_sym (low_part_high o))))
+    (fle_total e r)) ;
+End ;

@@ -1,0 +1,83 @@
+# texts/schroedinger/semigroup_derivatives.obt
+# The semigroup S(t) = e^(-tH) of a self-adjoint operator H >= -M has the slope maps of orbit_slopes.obt: S(r) x is in the domain of H for r > 0, and
+# r |H S(r) x| <= e^(rM) (1 + r M) |x|. So t -> <X(t/2), Y(t/2)> has derivatives of all orders for orbits X and Y of S. For chapter 3 of the author's thesis on
+# Schroedinger operators (#19).
+#
+#   slope_maps_from_values   one map Q for all times, from a value for each time and each vector
+#   slope_undamped           from the damped semigroup d(t) S(t) with d(t) = e^(-tM) back to S
+#   growthFactor             c(r) = (1 + r M) / d(r)
+#   growing_slope_maps       such maps Q exist for S, with this c
+use "pair_derivatives.obt" ;
+use "smoothing_semigroup.obt" ;
+use "../functional_analysis/bounded_below_semigroup.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (T : TimeFamily K E) (c : (Pi (r : (rel (ring K))) -> (rel (ring K)))) (uc : UniqueChoice (Sigma (t : (rel (ring K))) * (el (vecs E))) (el (vecs E))) ;
+open normed_signs K ;
+# y is the slope at T(t) x with the opposite sign, or 0 for t <= 0.
+# Example: T(t) = e^(-t) on R, c = 1, t = 1, x = 1 and y = -1/e. Counterexample: the same with y = 1/e.
+abbrevFm IsSlopeValue (t : Scalar) (x y : Vec E) := (Both (Forall (t0 : 0 < t) -> Both (HasSlope0 K E T ((T t) x) (-_E y)) (t * |y|_E <= c t * |x|_E)) (Forall (n : t <= 0) -> y =_E 0_E)) ;
+Section (c0 : (Forall (r : Scalar) (r0 : 0 < r) -> 0 <= c r)) (each : (Forall (r : Scalar) (r0 : 0 < r) (x : Vec E) -> (Exists (z : Vec E) * Both (HasSlope0 K E T ((T r) x) z) (r * |z|_E <= c r * |x|_E)))) ;
+Schema slope_value_exists (t : Scalar) (x : Vec E) : (Exists (y : Vec E) * IsSlopeValue em K E T c uc t x y) :=
+  (or_elim
+    (t0. (exists_elim (z. h. (exists_intro (-_E z) (both (fn (t0 : 0 < t) => (both (transport (w. HasSlope0 K E T ((T t) x) w) (calc z =_E -_E (-_E z) by algebra) (fst h)) (fle_trans (fle_of_eq (eq_map (w. t * w) (norm_neg z))) (snd h))))
+      (fn (n : t <= 0) => (false_elim (flt_not_le t0 n)))))) (each t t0 x)))
+    (n. (exists_intro 0_E (both (fn (t0 : 0 < t) => (false_elim (flt_not_le t0 n))) (fn (n : t <= 0) => refl)))) (or_elim (t <= 0) (0 < t) (Or (0 < t) (t <= 0)) (l. (or_right l)) (l. (or_left l)) fle_or_lt)) ;
+Schema slope_value_single (t : Scalar) (x y y' : Vec E) (h : IsSlopeValue em K E T c uc t x y) (k : IsSlopeValue em K E T c uc t x y') : y =_E y' :=
+  (or_elim (t0. (eq_trans (calc y =_E -_E (-_E y) by algebra) (eq_trans (eq_map (z. -_E z) (one_slope (fst ((fst h) t0)) (fst ((fst k) t0)))) (calc -_E (-_E y') =_E y' by algebra))))
+    (n. (eq_trans ((snd h) n) (eq_sym ((snd k) n)))) (or_elim (t <= 0) (0 < t) (Or (0 < t) (t <= 0)) (l. (or_right l)) (l. (or_left l)) fle_or_lt)) ;
+Schema slope_maps_from_values : (Exists (Q : TimeFamily K E) * HasSlopeMaps K E T Q c) :=
+  (exists_elim (F. f. (exists_intro (fn (t : Scalar) (x : Vec E) => F (pair t x)) (fn (r : Scalar) (r0 : 0 < r) => (both (c0 r r0) (fn (x : Vec E) => (fst (f (pair r x))) r0)))))
+    ((uc (fn (q : (Sigma (t : Scalar) * Vec E)) (y : Vec E) => IsSlopeValue em K E T c uc (fst q) (snd q) y))
+      (fn (q : (Sigma (t : Scalar) * Vec E)) => (exists_elim (y. h. (exists_intro y (both h (fn (z : Vec E) (k : IsSlopeValue em K E T c uc (fst q) (snd q) z) => (slope_value_single c0 each k h))))) (slope_value_exists em uc c0 each (fst q) (snd q)))))) ;
+End ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (S : TimeFamily K E) (lS : FamilyLinear K E S) ;
+open normed_signs K ;
+Schema undamped_estimate (a r M nz ny nx : Scalar) (a0 : 0 < a) (r0 : 0 <= r) (M0 : 0 <= M) (h : ny <= nx) (k : r * nz <= nx) : r * (inv a * (nz + M * ny)) <= inv a * (1 + r * M) * nx :=
+  (fle_trans (fle_of_eq (calc r * (inv a * (nz + M * ny)) = inv a * (r * nz + r * M * ny) by algebra)) (fle_trans (fmul_le (fst (finv_pos a0)) (fle_add_both k (fmul_le (fmul_nonneg r0 M0) h))) (fle_of_eq (calc inv a * (nx + r * M * nx) = inv a * (1 + r * M) * nx by algebra)))) ;
+Schema inverse_scaled_back (a : Scalar) (y : Vec E) (a0 : 0 < a) : inv a \Scaling_E (a \Scaling_E y) =_E y :=
+  (eq_trans (eq_sym mul_scaled) (eq_trans (eq_map (z. z \Scaling_E y) (finv_left (fpos_ne_zero a0))) (one_scaled y))) ;
+Schema slope_undamped (a r M : Scalar) (a0 : 0 < a) (r0 : 0 <= r) (M0 : 0 <= M) (x y z : Vec E) (s : HasSlope0 K E S (a \Scaling_E y) (z -_E M \Scaling_E (a \Scaling_E y))) (h : |a \Scaling_E y|_E <= |x|_E) (k : r * |z|_E <= |x|_E)
+    : (Exists (w : Vec E) * Both (HasSlope0 K E S y w) (r * |w|_E <= inv a * (1 + r * M) * |x|_E)) :=
+  (exists_intro (inv a \Scaling_E (z -_E M \Scaling_E (a \Scaling_E y))) (both
+    (transport (q. HasSlope0 K E S q (inv a \Scaling_E (z -_E M \Scaling_E (a \Scaling_E y)))) (inverse_scaled_back lS y a0) (slope0_scaled lS s))
+    (fle_trans (fmul_le r0 (fle_trans (fle_of_eq (norm_scaled_pos (finv_pos a0)))
+      (fmul_le (fst (finv_pos a0)) (fle_trans (norm_sub_le z (M \Scaling_E (a \Scaling_E y))) (fle_of_eq (eq_map (q. |z|_E + q) (norm_scaled_nonneg (a \Scaling_E y) M0)))))))
+      (undamped_estimate lS a0 r0 M0 h k)))) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# (1 + r M) / d(r), where d(r) = e^(-rM).
+# Example: M = 0 and d = 1 give 1.
+abbrevTerm growthFactor (M : Scalar) (dm : (Pi (t : Scalar) -> Scalar)) (r : Scalar) : Scalar := inv (dm r) * (1 + r * M) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (uc : UniqueChoice (Sigma (t : (rel (ring K))) * (el (vecs E))) (el (vecs E))) (G(x : (el (vecs E)))(y : (el (vecs E))) : prop) (M : (rel (ring K))) (M0 : (fle K (rzero (ring K)) M)) (dm : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (im : IsDecay K M dm) (S : TimeFamily K E) (gS : IsGrowingSemigroup K E (x. y. G x y) dm S) ;
+open normed_signs K ;
+Schema damped_estimate (r : Scalar) (r0 : 0 <= r) (x : Vec E) : |dm r \Scaling_E (S r) x|_E <= |x|_E :=
+  (fle_trans (fle_of_eq (norm_scaled_pos (fst ((fst (snd im)) r r0)))) (fle_trans (fmul_le (fst (fst ((fst (snd im)) r r0))) ((fst (snd (snd gS))) r r0 x))
+    (fle_of_eq (calc dm r * (inv (dm r) * |x|_E) = dm r * inv (dm r) * |x|_E by algebra = 1 * |x|_E by finv_right (fpos_ne_zero (fst ((fst (snd im)) r r0))) = |x|_E by algebra)))) ;
+Section (smooth : (Forall (r : Scalar) (r0 : 0 < r) (x : Vec E) -> (Exists (z : Vec E) * Both (G (dm r \Scaling_E (S r) x) (z -_E M \Scaling_E (dm r \Scaling_E (S r) x))) (r * |z|_E <= |x|_E)))) ;
+Schema slope_from_damped (r : Scalar) (r0 : 0 < r) (x : Vec E) : (Exists (w : Vec E) * Both (HasSlope0 K E S ((S r) x) w) (r * |w|_E <= growthFactor K M dm r * |x|_E)) :=
+  (exists_elim (z. hz. (slope_undamped (fst gS) (fst ((fst (snd im)) r (fst r0))) (fst r0) M0 ((fst (snd (snd (snd (snd gS))))) (dm r \Scaling_E (S r) x) (z -_E M \Scaling_E (dm r \Scaling_E (S r) x)) (fst hz))
+      (damped_estimate em uc M0 im gS (fst r0)) (snd hz))) (smooth r r0 x)) ;
+Schema slope_maps_from_damped : (Exists (Q : TimeFamily K E) * HasSlopeMaps K E S Q (fn (r : Scalar) => growthFactor K M dm r)) :=
+  (slope_maps_from_values em uc (fn (r : Scalar) (r0 : 0 < r) => (fmul_nonneg (fst (finv_pos (fst ((fst (snd im)) r (fst r0))))) (fadd_nonneg (fst (fzero_lt_one K)) (fmul_nonneg (fst r0) M0))))
+    (fn (r : Scalar) (r0 : 0 < r) (x : Vec E) => (slope_from_damped em uc M0 im gS smooth r0))) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (cc : CountableChoice (Path (RealField E) (normedFrom E n nq))) (uc : UniqueChoice (Sigma (t : (rel (ring (RealField E)))) * (Vector E)) (Vector E)) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+Section (H : Relation E) (M : Real) (M0 : 0_R <=_R M) (dm : (Pi (t : Real) -> Real)) (im : IsDecay Reals M dm) (S : (Pi (t : Real) -> Operator E)) (gS : IsSymmetricGrowing E n nq H dm S) ;
+Schema damped_symmetric_semigroup : IsSymmetricSemigroup E n nq (RaisedBy E H M) (timesNumbers Reals N dm S) :=
+  (symmetric_semigroup_parts (raised_from_growing M0 im (fst gS)) (fn (t : Real) (t0 : 0_R <=_R t) => (symmetric_real_multiple (dm t) ((snd gS) t t0)))) ;
+Schema damped_smoothing (r : Real) (r0 : pos E r) (x : Vec) : (Exists (z : Vec) * Both ((RaisedBy E H M) (((timesNumbers Reals N dm S) r) x) z) (r *_R n z <=_R n x)) :=
+  (smoothing_everywhere em hs cc uc (damped_symmetric_semigroup em hs cc uc M0 im gS) r0) ;
+Schema growing_slope_maps : (Exists (Q : (Pi (t : Real) -> Operator E)) * HasSlopeMaps Reals N S Q (fn (r : Real) => growthFactor Reals M dm r)) :=
+  (slope_maps_from_damped em uc M0 im (fst gS) (fn (r : Real) (r0 : pos E r) (x : Vec) => damped_smoothing em hs cc uc M0 im gS r0 x)) ;
+End ;
+End ;

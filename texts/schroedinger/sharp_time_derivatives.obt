@@ -1,0 +1,95 @@
+# texts/schroedinger/sharp_time_derivatives.obt
+# The time derivatives of a kernel p(t, x, y) = <k(t/2, x), k(t/2, y)> with the constants of the thesis: with |k(s, x)| <= e^(sM) |rho(s)| and the sharp slope maps of
+# sharp_smoothing.obt, |q(n)(t, x, y)| <= (M^n e^(tM) + (2 n / (e t))^n e^(tM/2)) |rho(t/4)|^2 for n >= 1. For chapter 3 of the author's thesis on Schroedinger
+# operators (#19).
+#
+#   thesisFactor            M^n e^(tM) + (2 n / (e t))^n e^(tM/2), with a decay d in the place of e^(-tM) and D(1) in the place of 1/e
+#   thesis_factor_reached   the bound of HasDerivativeBound (kernel_derivatives.obt) for r = t/(2 n) and s = t/4
+#   thesis_derivatives      the theorem
+use "sharp_smoothing.obt" ;
+use "ordered_kernel_derivatives.obt" ;
+use "weighted_rows.obt" ;
+use "../functional_analysis/normal_spectral_radius.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# Example: n = 1, M = 0, d = 1, D(1) = 1/2 and t = 1 give 0 + 2 (1/2) = 1.
+abbrevTerm thesisFactor (M : Scalar) (d D : (Pi (t : Scalar) -> Scalar)) (n : Nat) (t : Scalar) : Scalar :=
+  powered K M 1 n * inv (d t) + powered K (inv t * ((fnat K n + fnat K n) * D 1)) 1 n * inv (d (half * t)) ;
+Schema unit_powers_nonneg (a : Scalar) (a0 : 0 <= a) (n : Nat) : 0 <= powered K a 1 n := (powered_at_least_zero a0 (fst (fzero_lt_one K)) n) ;
+Schema power_of_larger (r A B : Scalar) (r0 : 0 < r) (A0 : 0 <= A) (B0 : 0 <= B) (n : Nat) : powered K (inv r * max (r * A) B) 1 n <= powered K A 1 n + powered K (inv r * B) 1 n :=
+  ((fn (b0 : 0 <= inv r * B) => (or_elim
+      (l. (fle_trans (fle_of_eq (eq_map (z. powered K (inv r * z) 1 n) (fmax_right l))) (fle_trans (fle_of_eq (calc powered K (inv r * B) 1 n = 0 + powered K (inv r * B) 1 n by algebra)) (fle_add_both (unit_powers_nonneg A0 n) (fle_refl (powered K (inv r * B) 1 n))))))
+      (l. (fle_trans (fle_of_eq (eq_map (z. powered K z 1 n) (eq_trans (eq_map (z. inv r * z) (fmax_left l)) (calc inv r * (r * A) = inv r * r * A by algebra = 1 * A by finv_left (fpos_ne_zero r0) = A by algebra))))
+        (fle_trans (fle_of_eq (calc powered K A 1 n = powered K A 1 n + 0 by algebra)) (fle_add_both (fle_refl (powered K A 1 n)) (unit_powers_nonneg b0 n)))))
+      (fle_total (r * A) B)))
+    (fmul_nonneg (fst (finv_pos r0)) B0)) ;
+Schema inverse_step_length (r t N : Scalar) (r0 : 0 < r) (t0 : 0 < t) (e : N * r = half * t) : inv r = inv t * (N + N) :=
+  (eq_sym (eq_trans (calc inv t * (N + N) = inv t * (N + N) * 1 by algebra)
+    (eq_trans (eq_map (z. inv t * (N + N) * z) (eq_sym (finv_right (fpos_ne_zero r0))))
+      (eq_trans (calc inv t * (N + N) * (r * inv r) = inv t * (N * r + N * r) * inv r by algebra)
+        (eq_trans (eq_map (z. inv t * z * inv r) (eq_trans (eq_map (z. z + z) e) (fhalf_sum t)))
+          (eq_trans (eq_map (z. z * inv r) (finv_left (fpos_ne_zero t0))) (calc 1 * inv r = inv r by algebra))))))) ;
+Schema count_times_step (N t : Scalar) (n0 : 0 < N) : N * (inv N * (half * t)) = half * t :=
+  (eq_trans (calc N * (inv N * (half * t)) = N * inv N * (half * t) by algebra) (eq_trans (eq_map (z. z * (half * t)) (finv_right (fpos_ne_zero n0))) (calc 1 * (half * t) = half * t by algebra))) ;
+Schema time_in_quarters (t u a : Scalar) (e : a + a = t) (e' : u = a) : t = u + (half * a + half * a) :=
+  (eq_trans (eq_sym e) (transport (z. a + a = z + (half * a + half * a)) (eq_sym e') (eq_map (z. a + z) (eq_sym (fhalf_sum a))))) ;
+Schema squares_gathered (P c w : Scalar) (n : Nat) (X u : Scalar) (h : P = powered K X (c * w) n * (c * w)) (e : c * c = u) : P = powered K X 1 n * (u * (w * w)) :=
+  (eq_trans h (eq_trans (eq_map (z. z * (c * w)) (powered_times X (c * w) n)) (eq_trans (calc powered K X 1 n * (c * w) * (c * w) = powered K X 1 n * (c * c * (w * w)) by algebra) (eq_map (z. powered K X 1 n * (z * (w * w))) e)))) ;
+End ;
+
+Section (K : OrderedField) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : (IsDecay K M d)) ;
+open normed_signs K ;
+Schema growth_power (r : Scalar) (r0 : 0 <= r) (n : Nat) : powered K (inv (d r)) 1 n = inv (d (fnat K n * r)) :=
+  (nat_rec (n. powered K (inv (d r)) 1 n = inv (d (fnat K n * r)))
+    (eq_sym (eq_trans (eq_map (z. inv (d z)) (calc 0 * r = 0 by algebra)) (eq_trans (eq_map (z. inv z) (fst (fst i)))
+      (eq_trans (calc inv 1 = 1 * inv 1 by algebra) (finv_right (fpos_ne_zero fzero_lt_one))))))
+    (n. h. (eq_trans (eq_map (z. inv (d r) * z) h) (eq_trans (growths_joined i r0 (fmul_nonneg fnat_nonneg r0)) (eq_map (z. inv (d z)) (calc r + fnat K n * r = (fnat K n + 1) * r by algebra))))) n) ;
+Schema thesis_factor_reached (D : (Pi (t : Scalar) -> Scalar)) (M0 : 0 <= M) (D0 : 0 <= D 1) (n : Nat) (r s t w z : Scalar) (r0 : 0 < r) (s0 : 0 < s) (t0 : 0 < t) (e : fnat K n * r = half * t) (e' : s + s = half * t)
+    (h : z <= powered K (inv r * sharpRate K M d D r) (inv (d s) * w) n * (inv (d s) * w)) : z <= thesisFactor K M d D n t * (w * w) :=
+  ((fn (g0 : 0 <= half * t) => ((fn (G0 : 0 <= inv (d (half * t))) => ((fn (w0 : 0 <= w * w) => (fle_trans h
+    (fle_trans (fle_of_eq (squares_gathered refl (eq_trans (growths_joined i (fst s0) (fst s0)) (eq_map (z. inv (d z)) e'))))
+      (fle_trans (fmul_le_right (fmul_nonneg G0 w0) (power_of_larger r0 (fmul_nonneg M0 (fst (finv_pos (fst ((fst (snd i)) r (fst r0)))))) D0 n))
+        (fle_of_eq (eq_trans (calc (powered K (M * inv (d r)) 1 n + powered K (inv r * D 1) 1 n) * (inv (d (half * t)) * (w * w)) = (powered K (M * inv (d r)) 1 n * inv (d (half * t)) + powered K (inv r * D 1) 1 n * inv (d (half * t))) * (w * w) by algebra)
+          (eq_map (z. z * (w * w)) (eq_trans
+            (eq_map (z. z + powered K (inv r * D 1) 1 n * inv (d (half * t)))
+              (eq_trans (eq_map (z. z * inv (d (half * t))) (eq_trans (power_of_product M (inv (d r)) n) (eq_map (z. powered K M 1 n * z) (eq_trans (growth_power i (fst r0) n) (eq_map (z. inv (d z)) e)))))
+                (eq_trans (calc powered K M 1 n * inv (d (half * t)) * inv (d (half * t)) = powered K M 1 n * (inv (d (half * t)) * inv (d (half * t))) by algebra)
+                  (eq_map (z. powered K M 1 n * z) (eq_trans (growths_joined i g0 g0) (eq_map (z. inv (d z)) (fhalf_sum t)))))))
+            (eq_map (z. powered K M 1 n * inv (d t) + powered K z 1 n * inv (d (half * t))) (eq_trans (eq_map (z. z * D 1) (inverse_step_length r0 t0 e)) (calc inv t * (fnat K n + fnat K n) * D 1 = inv t * ((fnat K n + fnat K n) * D 1) by algebra))))))))))) (fsquare_nonneg w)))
+      (fst (finv_pos (fst ((fst (snd i)) (half * t) g0))))))
+    (fst (fhalf_of_pos t0))) ;
+End ;
+
+Section (K : OrderedField) (F : NormedSpace K) ;
+open normed_signs K ;
+# Example: q(n) = 0. Counterexample: q(n)(t, x, y) = 1 with M = 0, d = 1 and rho = 1, for large t.
+abbrevFm HasThesisBound (M : Scalar) (d D w : (Pi (t : Scalar) -> Scalar)) (q : (Pi (n : Nat) (t : Scalar) (x y : Vec F) -> Scalar)) :=
+  (Forall (n : Nat) (t : Scalar) (t0 : 0 < t) (x y : Vec F) -> |q (succ n) t x y| <= thesisFactor K M d D (succ n) t * (w (half * (half * t)) * w (half * (half * t)))) ;
+# Example: p(t, x, y) = e^(-t) with M = 0, d = 1, D(t) = e^(-t) and w(t) = 1. Counterexample: p(t, x, y) = |t - 1|.
+abbrevFm HasThesisDerivatives (M : Scalar) (d D w : (Pi (t : Scalar) -> Scalar)) (p : (Pi (t : Scalar) (x y : Vec F) -> Scalar)) :=
+  (Exists (q : (Pi (n : Nat) (t : Scalar) (x y : Vec F) -> Scalar)) * Both (IsDerivedInTime K F p q) (Both (Forall (n : Nat) -> IsContinuousKernel K F (fn (t : Scalar) (x y : Vec F) => q n t x y)) (HasThesisBound K F M d D w q))) ;
+End ;
+
+Section (K : OrderedField) (F : NormedSpace K) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : (IsDecay K M d)) (M0 : (fle K (rzero (ring K)) M)) (D : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (j : (IsDecay K (rone (ring K)) D)) (w : (Pi (t : (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+Schema thesis_bound_holds (q : (Pi (n : Nat) (t : Scalar) (x y : Vec F) -> Scalar)) (h : HasDerivativeBound K F (fn (r : Scalar) => sharpRate K M d D r) (fn (s : Scalar) => inv (d s) * w s) q) : HasThesisBound K F M d D w q :=
+  (fn (n : Nat) (t : Scalar) (t0 : 0 < t) (x y : Vec F) =>
+    ((fn (n0 : 0 < fnat K (succ n)) => ((fn (r0 : 0 < inv (fnat K (succ n)) * (half * t)) =>
+        (thesis_factor_reached i M0 (fst (fst ((fst (snd j)) 1 (fst (fzero_lt_one K))))) r0 (fhalf_of_pos (fhalf_of_pos t0)) t0 (count_times_step n0) (fhalf_sum (half * t))
+          (h (succ n) (inv (fnat K (succ n)) * (half * t)) (half * (half * t)) t r0 (fhalf_of_pos (fhalf_of_pos t0)) (time_in_quarters (fhalf_sum t) (count_times_step n0)) x y)))
+      (fmul_pos (finv_pos n0) (fhalf_of_pos t0))))
+      (fadd_pos_right (fnat_nonneg K n) fzero_lt_one))) ;
+Schema thesis_derivatives (p : (Pi (t : Scalar) (x y : Vec F) -> Scalar)) (h : HasTimeDerivatives K F (fn (r : Scalar) => sharpRate K M d D r) (fn (s : Scalar) => inv (d s) * w s) p) : HasThesisDerivatives K F M d D w p :=
+  (exists_elim (q. hq. (exists_intro q (both (fst hq) (both (fst (snd hq)) (thesis_bound_holds i M0 j (snd (snd hq))))))) h) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (P : TimeFamily K E) (S : TimeFamily K E) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E))))
+  (hr : (HasOrderedRows K E (x. y. g x y) D M d P S F V rho)) (cS : StronglyContinuous K E S) (kk : (Pi (t : (rel (ring K))) (x : (el (vecs F))) -> (el (vecs E)))) (fam : (IsRowFamily K E F M d S V rho kk)) ;
+open normed_signs K ;
+Schema ordered_sharp_derivatives (sy : (Forall (h : Scalar) (h0 : 0 <= h) (x y : Vec E) -> g ((S h) x) y = g x ((S h) y))) (A : (Pi (t : Scalar) -> Scalar)) (j : IsDecay K 1 A) (c : (Pi (r : Scalar) -> Scalar)) (mp : (Exists (Q : TimeFamily K E) * HasSlopeMaps K E S Q c))
+    : HasThesisDerivatives K F M d A (fn (s : Scalar) => |rho s|_E) (fn (t : Scalar) (x y : Vec F) => g ((kk (half * t)) x) ((kk (half * t)) y)) :=
+  (thesis_derivatives (fst (snd (fst (snd hr)))) (fst (fst (snd hr))) j
+    (ordered_kernel_derivatives em complete hr cS fam sy (exists_elim (Q. sm. (exists_intro (Q. HasSlopeMaps K E S Q (fn (r : Scalar) => sharpRate K M d A r)) Q
+      (sharp_slope_maps em complete (fst (snd (snd (fst (snd hr))))) (fst (snd (snd (snd (fst (snd hr)))))) cS (fst (snd (fst (snd hr)))) (fst (fst (snd hr))) (fst (snd (snd (snd (snd (fst (snd hr))))))) (fst (fst hr)) sy j sm))) mp))) ;
+End ;

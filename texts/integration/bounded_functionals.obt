@@ -1,0 +1,151 @@
+# texts/integration/bounded_functionals.obt
+# A linear functional M on the simple functions with |M u| <= C * (the integral of |u|), seen through one simple function c >= 0:
+# u -> M(c u) has a square-integrable density f with |f| <= C c almost everywhere. Joined to one density in bounded_density.obt.
+#
+# How to read the names:
+#   IsMeanBounded C          |M u| <= C * (the integral of |u|)
+#   IsCutSequence chi        simple functions chi(n) >= 0 that tend to 1, and each simple function u has an n with chi(n) u = u
+#   AreLocalDensities M h    h(n) is the density of u -> M(chi(n) u)
+# Proved:
+# - nonneg_from_tests: a square-integrable f is >= 0 almost everywhere if the integral of f v is >= 0 for each simple v >= 0;
+# - functional_same: M u = M v if u and v have the same values;
+# - local_density_exists, local_density_bound: the statement above.
+#
+# Premises as in square_functionals.obt.
+use "square_functionals.obt" ;
+use "tested_functions.obt" ;
+use "almost_all.obt" ;
+use "../common/choice_on_set.obt" ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (M : (Pi (f : NumFun K X) -> (rel (ring K)))) ;
+open normed_signs K ;
+# |M u| is at most C times the integral of |u|.
+# Example: M u = the integral of u over [0, 1] and C = 1. Counterexample: M u = u(0), for each C.
+abbrevFm IsMeanBounded (C : Scalar) := (Forall (u : NumFun K X) (h : L u) -> |M u| <= C * I (fn (x : X) => |u x|)) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema same_gap_zero (u v : Scalar) (e : u = v) : |u + (-1) * v| = 0 := (transport (z. |z + (-1) * v| = 0) (eq_sym e) (eq_trans (eq_map (z. |z|) (calc v + (-1) * v = 0 by algebra)) fabs_zero)) ;
+Schema zero_from_bound (m C j : Scalar) (h : |m| <= C * j) (z : j = 0) : m = 0 := (fabs_definite (fle_antisym (fle_trans h (fle_of_eq (transport (z. C * z = 0) (eq_sym z) (calc C * 0 = 0 by algebra)))) fabs_nonneg)) ;
+Schema size_of_scaled (c u : Scalar) (c0 : 0 <= c) : |c * u| = c * |u| := (eq_trans fabs_mul (eq_map (z. z * |u|) (fabs_of_nonneg c0))) ;
+Schema signed_gap_nonneg (m n s : Scalar) (s1 : |s| <= 1) (h : |m| <= n) : 0 <= n + s * m :=
+  (calc 0 = n + (-n) by algebra <= n + (-|s * m|) by fle_add_both fle_refl (fle_neg (calc |s * m| = |s| * |m| by fabs_mul <= 1 * |m| by fmul_le_right fabs_nonneg s1 = |m| by algebra <= n by h)) <= n + s * m by fle_add_both fle_refl (calc -|s * m| <= -(-(s * m)) by fle_neg fneg_le_abs = s * m by algebra)) ;
+Schema size_from_gaps (f n : Scalar) (p : 0 <= n + 1 * f) (q : 0 <= n + (-1) * f) : |f| <= n :=
+  (fabs_le (calc f = 0 + f by algebra <= (n + (-1) * f) + f by fle_add_both q fle_refl = n by algebra) (calc -f = 0 + (-f) by algebra <= (n + 1 * f) + (-f) by fle_add_both p fle_refl = n by algebra)) ;
+Schema bound_square (m C j p q : Scalar) (C0 : 0 <= C) (j0 : 0 <= j) (h : |m| <= C * j) (k : j * j <= p * q) : m * m <= C * C * p * q :=
+  (calc m * m = |m| * |m| by eq_sym fabs_square <= (C * j) * (C * j) by fsquare_le fabs_nonneg h = C * C * (j * j) by algebra <= C * C * (p * q) by fmul_le fsquare_nonneg k = C * C * p * q by algebra) ;
+Schema negative_part_square (f p : Scalar) (h : p = |f| - f) : p * p = (-1) * (f * p + f * p) :=
+  proof
+    have e : f * p = f * |f| - f * f by (eq_trans (eq_map (z. f * z) h) (calc f * (|f| - f) = f * |f| - f * f by algebra))
+    have s : p * p = (|f| * |f| - (f * |f| + f * |f|)) + f * f by (eq_trans (eq_map (z. z * z) h) (calc (|f| - f) * (|f| - f) = (|f| * |f| - (f * |f| + f * |f|)) + f * f by algebra))
+    show p * p = (-1) * (f * p + f * p) by (eq_trans s (transport (z. (z - (f * |f| + f * |f|)) + f * f = (-1) * (f * p + f * p)) (eq_sym (fabs_square f)) (transport (z. (f * f - (f * |f| + f * |f|)) + f * f = (-1) * (z + z)) (eq_sym e) (calc (f * f - (f * |f| + f * |f|)) + f * f = (-1) * ((f * |f| - f * f) + (f * |f| - f * f)) by algebra))))
+  qed ;
+Schema twice_negative_zero (P H : Scalar) (h : H = (-1) * (P + P)) (P0 : 0 <= P) (H0 : 0 <= H) : H = 0 := (fle_antisym (calc H = (-1) * (P + P) by h = -(P + P) by algebra <= -0 by fle_neg (fadd_nonneg P0 P0) = 0 by algebra) H0) ;
+Schema nonneg_by_near (P R F e : Scalar) (e0 : 0 <= e) (F0 : 0 <= F) (R0 : 0 <= R) (h : (P - R) * (P - R) <= F * (e * e)) : 0 <= P + e * (F + 1) :=
+  proof
+    have g : |P - R| <= (F + 1) * e by (gap_root e0 F0 (fle_trans h (fle_of_eq (calc F * (e * e) = e * e * F by algebra))))
+    show 0 <= P + e * (F + 1) by (calc 0 <= R by R0 = P + (-(P - R)) by algebra <= P + |P - R| by fle_add_both fle_refl fneg_le_abs <= P + (F + 1) * e by fle_add_both fle_refl g = P + e * (F + 1) by algebra)
+  qed ;
+Schema size_nearer (r p : Scalar) (p0 : 0 <= p) : (p - |r|) * (p - |r|) <= (p - r) * (p - r) := (calc (p - |r|) * (p - |r|) = |r| * |r| + (-((|r| + |r|) * p)) + p * p by algebra = r * r + (-((|r| + |r|) * p)) + p * p by fabs_square
+    <= r * r + (-((r + r) * p)) + p * p by fle_add_both (fle_add_both fle_refl (fle_neg (fmul_le_right p0 (fle_add_both fle_abs fle_abs)))) fle_refl = (p - r) * (p - r) by algebra) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (pr : SimpleProducts K X L) ;
+open normed_signs K ;
+Section (f : NumFun K X) (sf : IsSquareIntegrable K X L I f) (t : (Forall (v : NumFun K X) (k : L v) (v0 : (Forall (x : X) -> fle K (rzero (ring K)) (v x))) (J : (rel (ring K))) (j : IntegralIs K X L I (fn (x : X) => (rmul (ring K) (f x) (v x))) J) -> fle K (rzero (ring K)) J)) ;
+Schema negative_part_integrable : IsSquareIntegrable K X L I (fn (x : X) => |f x| - f x) := (square_integrable_difference em complete w cc un uc pr (square_integrable_abs em complete w cc un uc sf) sf) ;
+Schema square_near_size (p : NumFun K X) (sp : IsSquareIntegrable K X L I p) (p0 : (Forall (x : X) -> 0 <= p x)) (r : NumFun K X) (k : L r) (e : Scalar) (n : SquareNear K X L I p r e) : SquareNear K X L I p (fn (x : X) => |r x|) e :=
+  proof
+    obtain (d : Scalar) where m : Both (IntegralIs K X L I (fn (x : X) => (p x - r x) * (p x - r x)) d) (d <= e) by n
+    obtain (c : Scalar) where j : IntegralIs K X L I (fn (x : X) => (p x - |r x|) * (p x - |r x|)) c by (snd (square_integrable_difference em complete w cc un uc pr sp (simple_square_integrable em complete w pr (simple_abs w k))))
+    show SquareNear K X L I p (fn (x : X) => |r x|) e by (exists_intro c (both j (fle_trans (integral_is_monotone em complete w j (fst m) (fn (x : X) => size_nearer (p0 x))) (snd m))))
+  qed ;
+Schema nonneg_against (p : NumFun K X) (sp : IsSquareIntegrable K X L I p) (p0 : (Forall (x : X) -> 0 <= p x)) (P : Scalar) (jp : IntegralIs K X L I (fn (x : X) => f x * p x) P) : 0 <= P :=
+  proof
+    obtain (F : Scalar) where j : IntegralIs K X L I (fn (x : X) => f x * f x) F by (snd sf)
+    have F0 : 0 <= F by (integral_is_nonneg em complete w j (fn (x : X) => fsquare_nonneg))
+    show 0 <= P by (below_by_small (fadd_nonneg F0 (fst (fzero_lt_one K))) (fn (e : Scalar) (e0 : 0 < e) => exists_elim (r. m.
+      exists_elim (d. n. exists_elim (R. q. nonneg_by_near (fst e0) F0 (t (fn (x : X) => |r x|) (simple_abs w (fst m)) (fn (x : X) => fabs_nonneg) R q)
+          (fle_trans (integral_cauchy_schwarz em K complete X L I w cc f (fn (x : X) => p x - |r x|) F j (P - R) (integral_is_same em complete w (integral_is_difference em complete w jp q) (fn (x : X) => (calc f x * p x - f x * |r x| = f x * (p x - |r x|) by algebra))) d (fst n))
+            (fmul_le F0 (snd n))))
+        (square_product_integrable em complete w cc un uc pr sf (simple_square_integrable em complete w pr (simple_abs w (fst m))))) (square_near_size em complete w cc un uc pr sf t sp p0 (fst m) (snd m)))
+      (simple_functions_dense em complete w cc un uc pr sp (fmul_pos e0 e0))))
+  qed ;
+Schema negative_part_total (P : Scalar) (j : IntegralIs K X L I (fn (x : X) => f x * (|f x| - f x)) P) : IntegralIs K X L I (fn (x : X) => (|f x| - f x) * (|f x| - f x)) ((-1) * (P + P)) :=
+  (integral_is_same em complete w (integral_is_multiple em complete w (-1) (integral_is_sum em complete w j j)) (fn (x : X) => eq_sym (negative_part_square refl))) ;
+Schema negative_part_zero (P : Scalar) (j : IntegralIs K X L I (fn (x : X) => f x * (|f x| - f x)) P) : (-1) * (P + P) = 0 :=
+  (twice_negative_zero refl (nonneg_against em K complete X L I w cc un uc pr f sf t (fn (x : X) => |f x| - f x) (negative_part_integrable em complete w cc un uc pr sf t) (fn (x : X) => fsub_nonneg fle_abs) P j)
+    (integral_is_nonneg em complete w (negative_part_total em complete w cc un uc pr sf t j) (fn (x : X) => fsquare_nonneg))) ;
+Schema negative_part_null : IsNull K X L I (fn (x : X) => |f x| - f x ≠ 0) :=
+  (exists_elim (P. j. square_integral_zero em K complete X L I w cc (fn (x : X) => |f x| - f x) (transport (z. IntegralIs K X L I (fn (x : X) => (|f x| - f x) * (|f x| - f x)) z) (negative_part_zero em complete w cc un uc pr sf t j) (negative_part_total em complete w cc un uc pr sf t j)))
+    (square_product_integrable em complete w cc un uc pr sf (negative_part_integrable em complete w cc un uc pr sf t))) ;
+Schema nonneg_from_tests : IsNull K X L I (fn (x : X) => Not (0 <= f x)) :=
+  (null_subset (negative_part_null em complete w cc un uc pr sf t) (fn (x : X) (m : Not (0 <= f x)) (e : |f x| - f x = 0) => m (transport (z. 0 <= z) (group_sub_zero e) fabs_nonneg))) ;
+End ;
+End ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (chi : (Pi (n : Nat) -> NumFun K X)) ;
+open normed_signs K ;
+# Simple functions chi(n) >= 0 that tend to 1 at each point; each simple function u is 0 where some chi(n) is not 1.
+# Example: on the line, chi(n) = 1 on [-n, n], 0 outside of [-n - 1, n + 1] and linear between. Counterexample: chi(n) = 0.
+abbrevFm IsCutSequence := (Both (Both (Forall (n : Nat) -> L (chi n)) (Forall (n : Nat) (x : X) -> 0 <= chi n x)) (Both (Forall (x : X) -> TendsTo K (fn (n : Nat) => chi n x) 1) (Forall (u : NumFun K X) (h : L u) -> (Exists (n : Nat) * (Forall (x : X) -> chi n x * u x = u x))))) ;
+Section (M : (Pi (f : NumFun K X) -> (rel (ring K)))) (h : (Pi (n : Nat) -> NumFun K X)) ;
+# h(n) is the density of u -> M(chi(n) u).
+# Example: M u = the integral of u, and h(n) = chi(n). Counterexample: the same M and h(n) = 1.
+abbrevFm AreLocalDensities := (Forall (n : Nat) -> Both (IsSquareIntegrable K X L I (h n)) (Forall (v : NumFun K X) (k : L v) -> IntegralIs K X L I (fn (x : X) => h n x * v x) (M (fn (x : X) => chi n x * v x)))) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (cn : CountableChoice Nat) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (pr : SimpleProducts K X L) ;
+open normed_signs K ;
+Schema simple_product_square (c : NumFun K X) (lc : L c) (c0 : (Forall (x : X) -> 0 <= c x)) (u : NumFun K X) (h : L u) : I (fn (x : X) => |c x * u x|) * I (fn (x : X) => |c x * u x|) <= I (fn (x : X) => c x * c x) * I (fn (x : X) => u x * u x) :=
+  proof
+    have a : L (fn (x : X) => |u x|) by (simple_abs w h)
+    have p : IntegralIs K X L I (fn (x : X) => c x * |u x|) (I (fn (x : X) => |c x * u x|)) by (integral_is_same em complete w (integral_is_simple em complete w (simple_abs w (pr c lc u h))) (fn (x : X) => size_of_scaled (c0 x)))
+    have q : IntegralIs K X L I (fn (x : X) => |u x| * |u x|) (I (fn (x : X) => u x * u x)) by (integral_is_same em complete w (integral_is_simple em complete w (pr u h u h)) (fn (x : X) => eq_sym fabs_square))
+    show I (fn (x : X) => |c x * u x|) * I (fn (x : X) => |c x * u x|) <= I (fn (x : X) => c x * c x) * I (fn (x : X) => u x * u x)
+      by (integral_cauchy_schwarz em K complete X L I w cc c (fn (x : X) => |u x|) (I (fn (x : X) => c x * c x)) (integral_is_simple em complete w (pr c lc c lc)) (I (fn (x : X) => |c x * u x|)) p (I (fn (x : X) => u x * u x)) q)
+  qed ;
+Section (M : (Pi (f : NumFun K X) -> (rel (ring K)))) (C : (rel (ring K))) (C0 : fle K (rzero (ring K)) C) (l : IsLinearOnSimple K X L I M) (b : IsMeanBounded K X L I M C) ;
+Schema functional_same (u : NumFun K X) (h : L u) (v : NumFun K X) (e : (Forall (x : X) -> u x = v x)) : M u = M v :=
+  proof
+    have Lv : L v by (fst (simple_same w h e))
+    have k : L (fn (x : X) => (-1) * v x) by (fst (simple_multiple w (-1) Lv))
+    have z : L (fn (x : X) => u x + (-1) * v x) by (fst (simple_sum w h k))
+    have n : I (fn (x : X) => |u x + (-1) * v x|) = 0 by (eq_trans (snd (simple_same K X L I w (fn (x : X) => |u x + (-1) * v x|) (simple_abs w z) (fn (x : X) => 0) (fn (x : X) => same_gap_zero (e x)))) (simple_zero_value w))
+    have m : M (fn (x : X) => u x + (-1) * v x) = 0 by (zero_from_bound (b (fn (x : X) => u x + (-1) * v x) z) n)
+    have p : M (fn (x : X) => u x + (-1) * v x) = M u + (-1) * M v by (eq_trans ((fst l) u (fn (x : X) => (-1) * v x) h k) (eq_map (z. M u + z) ((snd l) (-1) v Lv)))
+    show M u = M v by (calc M u = (M u + (-1) * M v) + M v by algebra = M (fn (x : X) => u x + (-1) * v x) + M v by eq_sym p = 0 + M v by m = M v by algebra)
+  qed ;
+Section (c : NumFun K X) (lc : L c) (c0 : (Forall (x : X) -> fle K (rzero (ring K)) (c x))) ;
+Schema local_linear : IsLinearOnSimple K X L I (fn (u : NumFun K X) => M (fn (x : X) => c x * u x)) :=
+  (both (fn (u v : NumFun K X) (h : L u) (k : L v) => eq_trans (functional_same em K complete X L I w cc cn un uc pr M C C0 l b (fn (x : X) => c x * (u x + v x)) (pr c lc (fn (x : X) => u x + v x) (fst (simple_sum w h k))) (fn (x : X) => c x * u x + c x * v x) (fn (x : X) => (calc c x * (u x + v x) = c x * u x + c x * v x by algebra)))
+      ((fst l) (fn (x : X) => c x * u x) (fn (x : X) => c x * v x) (pr c lc u h) (pr c lc v k)))
+    (fn (t : Scalar) (u : NumFun K X) (h : L u) => eq_trans (functional_same em K complete X L I w cc cn un uc pr M C C0 l b (fn (x : X) => c x * (t * u x)) (pr c lc (fn (x : X) => t * u x) (fst (simple_multiple w t h))) (fn (x : X) => t * (c x * u x)) (fn (x : X) => (calc c x * (t * u x) = t * (c x * u x) by algebra)))
+      ((snd l) t (fn (x : X) => c x * u x) (pr c lc u h)))) ;
+Schema local_bounded : IsMeanSquareBounded K X L I (fn (u : NumFun K X) => M (fn (x : X) => c x * u x)) (C * C * I (fn (x : X) => c x * c x)) :=
+  (fn (u : NumFun K X) (h : L u) => bound_square C0
+    (simple_nonneg w (simple_abs w (pr c lc u h)) (fn (x : X) => fabs_nonneg)) (b (fn (x : X) => c x * u x) (pr c lc u h)) (simple_product_square em complete w cc cn un uc pr lc c0 h)) ;
+Schema local_density_exists : (Exists (f : NumFun K X) * Both (IsSquareIntegrable K X L I f) (Forall (v : NumFun K X) (k : L v) -> IntegralIs K X L I (fn (x : X) => f x * v x) (M (fn (x : X) => c x * v x)))) :=
+  (square_density_exists em complete w pr (fmul_nonneg (fmul_nonneg C0 C0) (simple_nonneg w (pr c lc c lc) (fn (x : X) => fsquare_nonneg)))
+    (local_linear em complete w cc cn un uc pr C0 l b lc c0) (local_bounded em complete w cc cn un uc pr C0 l b lc c0) cc cn un uc (fn (R : (Pi (n : Nat) (f : NumFun K X) -> prop)) (h : (Forall (n : Nat) -> (Exists (f : NumFun K X) * R n f))) => function_choice cc h)) ;
+Schema mean_of_product_below (v : NumFun K X) (k : L v) (v0 : (Forall (x : X) -> 0 <= v x)) : |M (fn (x : X) => c x * v x)| <= C * I (fn (x : X) => c x * v x) :=
+  (transport (z. |M (fn (x : X) => c x * v x)| <= C * z) (snd (simple_same K X L I w (fn (x : X) => |c x * v x|) (simple_abs w (pr c lc v k)) (fn (x : X) => c x * v x) (fn (x : X) => fabs_of_nonneg (fmul_nonneg (c0 x) (v0 x))))) (b (fn (x : X) => c x * v x) (pr c lc v k))) ;
+Section (f : NumFun K X) (sf : IsSquareIntegrable K X L I f) (d : (Forall (v : NumFun K X) (k : L v) -> IntegralIs K X L I (fn (x : X) => (rmul (ring K) (f x) (v x))) (M (fn (x : X) => (rmul (ring K) (c x) (v x)))))) ;
+Schema local_gap_nonneg (s : Scalar) (s1 : |s| <= 1) : HoldsAlmost K X L I (fn (x : X) => 0 <= C * c x + s * f x) :=
+  (nonneg_from_tests em complete w cc un uc pr (square_integrable_sum em complete w cc un uc pr (square_integrable_multiple em complete w cc un uc C (simple_square_integrable em complete w pr lc)) (square_integrable_multiple em complete w cc un uc s sf))
+    (fn (v : NumFun K X) (k : L v) (v0 : (Forall (x : X) -> 0 <= v x)) (J : Scalar) (j : IntegralIs K X L I (fn (x : X) => (C * c x + s * f x) * v x) J) =>
+      transport (z. 0 <= z) (integral_determined em complete w 
+          (integral_is_same em K complete X L I w (fn (x : X) => C * (c x * v x) + s * (f x * v x)) (C * I (fn (x : X) => c x * v x) + s * M (fn (x : X) => c x * v x)) (integral_is_sum em complete w (integral_is_multiple em complete w C (integral_is_simple em complete w (pr c lc v k))) (integral_is_multiple em complete w s (d v k))) (fn (x : X) => (C * c x + s * f x) * v x) (fn (x : X) => (calc C * (c x * v x) + s * (f x * v x) = (C * c x + s * f x) * v x by algebra))) j)
+        (signed_gap_nonneg s1 (mean_of_product_below em complete w cc cn un uc pr C0 l b lc c0 k v0)))) ;
+Schema local_density_bound : HoldsAlmost K X L I (fn (x : X) => |f x| <= C * c x) :=
+  (almost_two em complete w cc
+    (local_gap_nonneg em complete w cc cn un uc pr C0 l b lc c0 sf d (fle_of_eq (fabs_of_nonneg (fst (fzero_lt_one K))))) (local_gap_nonneg em complete w cc cn un uc pr C0 l b lc c0 sf d (fle_of_eq (eq_trans (fabs_neg K 1) (fabs_of_nonneg (fst (fzero_lt_one K))))))
+    (fn (x : X) (p : 0 <= C * c x + 1 * f x) (q : 0 <= C * c x + (-1) * f x) => size_from_gaps p q)) ;
+End ;
+End ;
+End ;
+End ;

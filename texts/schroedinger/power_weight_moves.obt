@@ -1,0 +1,87 @@
+# texts/schroedinger/power_weight_moves.obt
+# A product weight W(x) = q(x_1) ... q(x_n) on K^n, moved along an axis, changes at most by a wider product weight W'(x) = q'(x_1) ... q'(x_n):
+#   |W(z + h a) - W(z)| <= |h| b 2^n (W'(z + h a) + W'(z)),   if |q(x) - q(y)| <= b |x - y| (q'(x) + q'(y)) and 0 <= q <= 2 q' on the line.
+# For the first derivatives in x of the kernel of a Schroedinger operator, chapter 3 of the author's thesis (#19). powerWeight: power_average.obt; axis: partial_derivative.obt.
+#
+#   power_weight_below   W <= 2^n W'
+#   power_weight_moved   the statement
+use "power_average.obt" ;
+use "../analysis/partial_derivative.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let two := (1 + 1) ;
+Schema one_and_one_nonneg : 0 <= two := (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K))) ;
+Schema products_below_twice (w w' p p' C : Scalar) (w0 : 0 <= w') (C0 : 0 <= C) (p0 : 0 <= p) (l : w <= C * w') (k : p <= two * p') : w * p <= (two * C) * (w' * p') :=
+  (fle_trans (fmul_le_right p0 l) (fle_trans (fmul_le (fmul_nonneg C0 w0) k) (fle_of_eq (calc (C * w') * (two * p') = (two * C) * (w' * p') by algebra)))) ;
+Schema last_factor_moved (w w' p1 p2 r1 r2 C b h : Scalar) (w0 : 0 <= w') (wn : 0 <= w) (C0 : 0 <= C) (b0 : 0 <= b) (r10 : 0 <= r1) (r20 : 0 <= r2) (l : w <= C * w') (k : |p1 - p2| <= b * |h| * (r1 + r2)) :
+    |w * p1 - w * p2| <= |h| * (b * (two * C)) * (w' * r1 + w' * r2) :=
+  (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc w * p1 - w * p2 = w * (p1 - p2) by algebra)) (eq_trans fabs_mul (eq_map (z. z * |p1 - p2|) (fabs_of_nonneg wn)))))
+    (fle_trans (fmul_le wn k)
+      (fle_trans (fmul_le_right (fmul_nonneg (fmul_nonneg b0 (fabs_nonneg h)) (fadd_nonneg r10 r20)) l)
+        (fle_trans (fle_add_nonneg ((C * w') * (b * |h| * (r1 + r2))) (fmul_nonneg (fmul_nonneg C0 w0) (fmul_nonneg (fmul_nonneg b0 (fabs_nonneg h)) (fadd_nonneg r10 r20))))
+          (fle_of_eq (calc (C * w') * (b * |h| * (r1 + r2)) + (C * w') * (b * |h| * (r1 + r2)) = |h| * (b * (two * C)) * (w' * r1 + w' * r2) by algebra)))))) ;
+Schema first_factor_moved (w1 w2 v1 v2 p p' C b h : Scalar) (v10 : 0 <= v1) (v20 : 0 <= v2) (C0 : 0 <= C) (b0 : 0 <= b) (p0 : 0 <= p) (l : p <= two * p') (k : |w1 - w2| <= |h| * (b * C) * (v1 + v2)) :
+    |w1 * p - w2 * p| <= |h| * (b * (two * C)) * (v1 * p' + v2 * p') :=
+  (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc w1 * p - w2 * p = (w1 - w2) * p by algebra)) (eq_trans fabs_mul (eq_map (z. |w1 - w2| * z) (fabs_of_nonneg p0)))))
+    (fle_trans (fmul_le_right p0 k)
+      (fle_trans (fmul_le (fmul_nonneg (fmul_nonneg (fabs_nonneg h) (fmul_nonneg b0 C0)) (fadd_nonneg v10 v20)) l)
+        (fle_of_eq (calc (|h| * (b * C) * (v1 + v2)) * (two * p') = |h| * (b * (two * C)) * (v1 * p' + v2 * p') by algebra))))) ;
+Schema still_step (E : NormedSpace K) (c : Scalar) (x : Vec E) : x +_E scaled E c 0_E =_E x :=
+  (eq_trans (eq_map (y. x +_E y) (scaled_zero E c)) (calc x +_E 0_E =_E x by algebra)) ;
+# a step from z to z + h a changes the function W at most by |h| B (W'(z + h a) + W'(z)), for all numbers h and vectors z
+# Example: on the line W(x) = e^(-x^2), W'(x) = e^(-x^2/2), a = 1 and B = 4. Counterexample: W = 1 for x > 0 and 0 otherwise, for each W' that is bounded near 0.
+abbrevFm IsMovedBy (E : NormedSpace K) (W W' : NumFun K (Vec E)) (a : Vec E) (B : Scalar) := (Forall (h : Scalar) (z : Vec E) -> |W (z +_E scaled E h a) - W z| <= |h| * B * (W' (z +_E scaled E h a) + W' z)) ;
+Section (q q' : NumFun K (rel (ring K))) (q0 : (Forall (y : (rel (ring K))) -> 0 <= q y)) (w0 : (Forall (y : (rel (ring K))) -> 0 <= q' y)) (l : (Forall (y : (rel (ring K))) -> q y <= (1 + 1) * q' y)) ;
+Schema powers_nonneg (n : Nat) : 0 <= powered K two 1 n := (nat_rec (n. 0 <= powered K two 1 n) (fst (fzero_lt_one K)) (n. h. (fmul_nonneg one_and_one_nonneg h)) n) ;
+Schema power_weight_below (n : Nat) : (Forall (x : Vec (normedPower K n)) -> (powerWeight K q n) x <= powered K two 1 n * (powerWeight K q' n) x) :=
+  (nat_rec (n. (Forall (x : Vec (normedPower K n)) -> (powerWeight K q n) x <= powered K two 1 n * (powerWeight K q' n) x)) (fn (x : (Vec (normedPower K zero))) => (fle_of_eq (calc 1 = 1 * 1 by algebra)))
+    (n. h. (fn (p : (XYPairs (Vec (normedPower K n)) Scalar)) => (products_below_twice ((power_weight_nonneg w0 n) (fst p)) (powers_nonneg q0 w0 l n) (q0 (snd p)) (h (fst p)) (l (snd p))))) n) ;
+Section (b : (rel (ring K))) (b0 : 0 <= b) (k : (Forall (x y : (rel (ring K))) -> |q x - q y| <= b * |x - y| * (q' x + q' y))) ;
+Section (E : NormedSpace K) (W W' : NumFun K (el (vecs E))) (C : (rel (ring K))) (p0 : (Forall (x : (el (vecs E))) -> 0 <= W x)) (p1 : (Forall (x : (el (vecs E))) -> 0 <= W' x)) (C0 : 0 <= C) (below : (Forall (x : (el (vecs E))) -> W x <= C * W' x)) (x : (el (vecs E))) (y h : (rel (ring K))) ;
+Schema last_step_moved : |W (x +_E scaled E h 0_E) * q (y + h * 1) - W x * q y| <= |h| * (b * (two * C)) * (W' (x +_E scaled E h 0_E) * q' (y + h * 1) + W' x * q' y) :=
+  (transport (u. |W u * q (y + h * 1) - W x * q y| <= |h| * (b * (two * C)) * (W' u * q' (y + h * 1) + W' x * q' y)) (eq_sym (still_step h x))
+    (last_factor_moved (p1 x) (p0 x) C0 b0 (w0 (y + h * 1)) (w0 y) (below x)
+      (fle_trans (k (y + h * 1) y) (fle_of_eq (eq_map (z. b * |z| * (q' (y + h * 1) + q' y)) (calc y + h * 1 - y = h by algebra)))))) ;
+Schema other_step_moved (a : Vec E) (o : |W (x +_E scaled E h a) - W x| <= |h| * (b * C) * (W' (x +_E scaled E h a) + W' x)) :
+    |W (x +_E scaled E h a) * q (y + h * 0) - W x * q y| <= |h| * (b * (two * C)) * (W' (x +_E scaled E h a) * q' (y + h * 0) + W' x * q' y) :=
+  (transport (u. |W (x +_E scaled E h a) * q u - W x * q y| <= |h| * (b * (two * C)) * (W' (x +_E scaled E h a) * q' u + W' x * q' y)) (calc y = y + h * 0 by algebra)
+    (first_factor_moved (p1 (x +_E scaled E h a)) (p1 x) C0 b0 (q0 y) (l y) o)) ;
+End ;
+let Next E W q := (fn (p : (XYPairs (Vec E) Scalar)) => W (fst p) * q (snd p)) ;
+let Goal n j := (IsMovedBy K (normedPower K n) (powerWeight K q n) (powerWeight K q' n) (axis K n j) (b * powered K two 1 n)) ;
+Section (E : NormedSpace K) (W W' : NumFun K (el (vecs E))) (C : (rel (ring K))) (p0 : (Forall (x : (el (vecs E))) -> 0 <= W x)) (p1 : (Forall (x : (el (vecs E))) -> 0 <= W' x)) (C0 : 0 <= C) (below : (Forall (x : (el (vecs E))) -> W x <= C * W' x)) (u : Family K E) ;
+let P := (normedProduct K E (fieldNormed K)) ;
+Schema part_moved_first (z v : Vec P) (h : Scalar) : fst (z +_P scaled P h v) =_E fst z +_E scaled E h (fst v) := refl ;
+Schema last_part_of_sum (z w : Vec P) : snd (z +_P w) = snd z + snd w := refl ;
+Schema summand_of_multiple (v : Vec P) (h : Scalar) : snd (scaled P h v) = h * snd v := refl ;
+Schema last_part_moved (z v : Vec P) (h : Scalar) : snd (z +_P scaled P h v) = snd z + h * snd v :=
+  (eq_trans (last_part_of_sum q0 w0 l b0 k p0 p1 C0 below u) (eq_map (a. snd z + a) (summand_of_multiple q0 w0 l b0 k p0 p1 C0 below u v h))) ;
+let StepOn h z' z := (|(Next E W q) z' - (Next E W q) z| <= |h| * (b * (two * C)) * ((Next E W' q') z' + (Next E W' q') z)) ;
+Schema step_from_parts (h : Scalar) (z z' : Vec P) (x : Vec E) (y : Scalar) (e1 : fst z' =_E x) (e2 : snd z' = y) (o : |W x * q y - W (fst z) * q (snd z)| <= |h| * (b * (two * C)) * (W' x * q' y + W' (fst z) * q' (snd z))) : StepOn h z' z :=
+  (transport (x. |W x * q (snd z') - W (fst z) * q (snd z)| <= |h| * (b * (two * C)) * (W' x * q' (snd z') + W' (fst z) * q' (snd z))) (eq_sym e1)
+    (transport (y. |W x * q y - W (fst z) * q (snd z)| <= |h| * (b * (two * C)) * (W' x * q' y + W' (fst z) * q' (snd z))) (eq_sym e2) o)) ;
+Schema last_axis_step (v : Vec P) (e1 : fst v =_E 0_E) (e2 : snd v = 1) (h : Scalar) (z : Vec P) : StepOn h (z +_P scaled P h v) z :=
+  (step_from_parts q0 w0 l b0 k p0 p1 C0 below u
+    (eq_trans (part_moved_first q0 w0 l b0 k p0 p1 C0 below u) (eq_map (a. fst z +_E scaled E h a) e1)) (eq_trans (last_part_moved q0 w0 l b0 k p0 p1 C0 below u) (eq_map (a. snd z + h * a) e2))
+    (last_step_moved q0 w0 l b0 k p0 p1 C0 below (fst z) (snd z) h)) ;
+Schema other_axis_step (a : Vec E) (v : Vec P) (e1 : fst v =_E a) (e2 : snd v = 0) (o : IsMovedBy K E W W' a (b * C)) (h : Scalar) (z : Vec P) : StepOn h (z +_P scaled P h v) z :=
+  (step_from_parts q0 w0 l b0 k p0 p1 C0 below u
+    (eq_trans (part_moved_first q0 w0 l b0 k p0 p1 C0 below u) (eq_map (a. fst z +_E scaled E h a) e1)) (eq_trans (last_part_moved q0 w0 l b0 k p0 p1 C0 below u) (eq_map (a. snd z + h * a) e2))
+    (other_step_moved q0 w0 l b0 k p0 p1 C0 below (snd z) ((o h) (fst z)))) ;
+Schema last_axis_moved : IsMovedBy K P (Next E W q) (Next E W' q') ((nextFamily K E u) zero) (b * (two * C)) :=
+  (fn (h : Scalar) (z : Vec P) => (last_axis_step q0 w0 l b0 k p0 p1 C0 below u refl refl)) ;
+Schema other_axis_moved (j : Nat) (o : IsMovedBy K E W W' (u j) (b * C)) : IsMovedBy K P (Next E W q) (Next E W' q') ((nextFamily K E u) (succ j)) (b * (two * C)) :=
+  (fn (h : Scalar) (z : Vec P) => (other_axis_step q0 w0 l b0 k p0 p1 C0 below u refl refl o)) ;
+Schema each_axis_moved (o : (Forall (j : Nat) -> IsMovedBy K E W W' (u j) (b * C))) (j : Nat) : IsMovedBy K (normedProduct K E (fieldNormed K)) (Next E W q) (Next E W' q') ((nextFamily K E u) j) (b * (two * C)) :=
+  (nat_rec (j. IsMovedBy K (normedProduct K E (fieldNormed K)) (Next E W q) (Next E W' q') ((nextFamily K E u) j) (b * (two * C))) (last_axis_moved q0 w0 l b0 k p0 p1 C0 below)
+    (j. before. (other_axis_moved q0 w0 l b0 k p0 p1 C0 below (o j))) j) ;
+End ;
+Schema no_axis (j : Nat) : Goal zero j :=
+  (fn (h : Scalar) (z : Vec (normedPower K zero)) => (fle_trans (fle_of_eq zero_distance) (fmul_nonneg (fmul_nonneg (fabs_nonneg h) (fmul_nonneg b0 (fst (fzero_lt_one K)))) (one_and_one_nonneg K)))) ;
+Schema power_weight_moved (n : Nat) : (Forall (j : Nat) -> Goal n j) :=
+  (nat_rec (n. (Forall (j : Nat) -> Goal n j)) (fn (j : Nat) => (no_axis q0 w0 l b0 k))
+    (n. o. (fn (j : Nat) => (each_axis_moved q0 w0 l b0 k (power_weight_nonneg q0 n) (power_weight_nonneg w0 n) (powers_nonneg q0 w0 l n) (power_weight_below q0 w0 l n) o))) n) ;
+End ;
+End ;
+End ;

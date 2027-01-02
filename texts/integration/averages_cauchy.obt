@@ -1,0 +1,101 @@
+# texts/integration/averages_cauchy.obt
+# The mean ergodic theorem without a Hilbert space: averages A(k) f of a bounded function f form a Cauchy sequence in the mean square, if they satisfy the five laws of the section.
+# For the averages over cubes with sides k + 1 the laws hold by cube_means.obt.
+#
+# The laws, for bounded integrable g:
+#   (keeps limited)  A(k) g is limited;          (keeps bound)  |g| <= C gives |A(k) g| <= C;
+#   (halves)         A(k) (g + h)/2 = (A(k) g + A(k) h)/2;
+#   (contracts)      the integral of (A(k) g)^2 is at most that of g^2;
+#   (forgets)        for each n, A(k) f - A(k) (A(n) f) tends to 0 for large k, uniformly in x.
+# Proved, with Q(k) the integral of (A(k) f)^2:
+# - some Q(n) is at most Q(k) + e for all k (near_least);
+# - averages_cauchy: SquareCauchy (l2_complete.obt) for the functions A(k) f.
+# [WHY] The parallelogram law: (a - b)^2 = 2 a^2 + 2 b^2 - 4 ((a + b)/2)^2. The integral of the last square is at least the least Q, because A(k) of (a + b)/2 is near A(k) f.
+use "largest_means.obt" ;
+use "l2_complete.obt" ;
+use "supremum_integral.obt" ;
+use "../analysis/mean_value.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+    (unit : (IntegralIs K X L I (fn (x : X) => (rone (ring K))) (rone (ring K)))) ;
+open normed_signs K ;
+let Has := (fn (f : NumFun K X) (t : Scalar) => IntegralIs K X L I f t) ;
+let Lim := (fn (f : NumFun K X) => IsLimitedFunction em K complete X L I w f) ;
+let sq := (fn (f : NumFun K X) (x : X) => f x * f x) ;
+Schema least_step (a b s e t : Scalar) (u : t = -a) (l : s - e <= t) (m : -b <= s) : a <= b + e :=
+  (fle_eq (calc (s - e + (-b)) + (a + b + e - s) = a by algebra) (calc (-a + s) + (a + b + e - s) = b + e by algebra) (fle_add (fle_add_both (transport (z. s - e <= z) u l) m))) ;
+Schema near_least (Q : (Pi (n : Nat) -> Scalar)) (q : (Forall (n : Nat) -> 0 <= Q n)) (e : Scalar) (e0 : 0 < e) : (Exists (n : Nat) * (Forall (k : Nat) -> Q n <= Q k + e)) :=
+  (exists_elim (s. i. (exists_elim (t. o. (exists_elim (n. a. (exists_intro n (fn (k : Nat) =>
+        (least_step em complete w unit a (fst (snd o)) (((fst i) (-(Q k))) (exists_intro k refl)))))) (fst o)))
+      (near_supremum em i e0)))
+    ((complete (fn (y : Scalar) => (Exists (n : Nat) * y = -(Q n)))) (exists_intro (-(Q zero)) (exists_intro zero refl))
+      (exists_intro 0 (fn (y : Scalar) (h : (Exists (n : Nat) * y = -(Q n))) => (exists_elim (n. a. (transport (z. z <= 0) (eq_sym a) (fneg_nonpos (q n)))) h))))) ;
+Schema near_square (a b c e : Scalar) (l : |a - b| <= e) (p : |a| <= c) (q : |b| <= c) : a * a <= b * b + (c + c) * e :=
+  (fle_eq (calc b * b + (a - b) * (a + b) = a * a by algebra) (calc b * b + e * (c + c) = b * b + (c + c) * e by algebra)
+    (fle_add_both (fle_refl (b * b)) (fle_trans fle_abs (product_abs_below K (a - b) (a + b) e (c + c) l (fle_trans fabs_triangle (fle_add_both p q)))))) ;
+Schema near_square_totals (g h : NumFun K X) (c e G H : Scalar) (l : (Forall (x : X) -> |g x - h x| <= e)) (p : (Forall (x : X) -> |g x| <= c)) (q : (Forall (x : X) -> |h x| <= c)) (jg : Has (sq g) G) (jh : Has (sq h) H) : G <= H + (c + c) * e :=
+  (integral_is_monotone em complete w jg (integral_is_sum em complete w jh (total_of_constant em complete w unit ((c + c) * e))) (fn (x : X) => (near_square em complete w unit (l x) (p x) (q x)))) ;
+Schema near_midpoint (z u v d : Scalar) (l : |z - u| <= d) (m : |z - v| <= d) : |z - half * (u + v)| <= d :=
+  (transport (y. |y| <= d) (eq_trans (calc half * (z - u + (z - v)) = half * (z + z) - half * (u + v) by algebra) (eq_map (y. y - half * (u + v)) (fhalf_double z)))
+    (fle_eq (eq_sym (fabs_mul half (z - u + (z - v)))) (calc |half| * (d + d) = half * (d + d) by fabs_of_nonneg (fst (fhalf_pos K)) = d by fhalf_double) (fmul_le fabs_nonneg (fle_trans fabs_triangle (fle_add_both l m))))) ;
+Schema four_half_squares (s : Scalar) : half * s * (half * s) + half * s * (half * s) + (half * s * (half * s) + half * s * (half * s)) = s * s :=
+  (eq_trans (calc half * s * (half * s) + half * s * (half * s) + (half * s * (half * s) + half * s * (half * s)) = (half * s + half * s) * (half * s + half * s) by algebra) (eq_map (z. z * z) (fhalf_sum s))) ;
+Schema parallelogram_numbers (a b : Scalar) : half * (a + b) * (half * (a + b)) + half * (a + b) * (half * (a + b)) + (half * (a + b) * (half * (a + b)) + half * (a + b) * (half * (a + b))) + (a - b) * (a - b) = a * a + a * a + (b * b + b * b) :=
+  (eq_trans (eq_map (z. z + (a - b) * (a - b)) (four_half_squares em complete w unit (a + b))) (calc (a + b) * (a + b) + (a - b) * (a - b) = a * a + a * a + (b * b + b * b) by algebra)) ;
+Schema parallelogram_totals (g h : NumFun K X) (A B G D : Scalar) (ja : Has (sq g) A) (jb : Has (sq h) B) (jg : Has (sq (fn (x : X) => half * (g x + h x))) G) (jd : Has (sq (fn (x : X) => g x - h x)) D) : G + G + (G + G) + D <= A + A + (B + B) :=
+  (integral_is_monotone em complete w (integral_is_sum em complete w (integral_is_sum em complete w (integral_is_sum em complete w jg jg) (integral_is_sum em complete w jg jg)) jd)
+    (integral_is_sum em complete w (integral_is_sum em complete w ja ja) (integral_is_sum em complete w jb jb)) (fn (x : X) => (fle_of_eq (parallelogram_numbers em complete w unit)))) ;
+Schema four_below_four (a b c : Scalar) (l : a <= c) (m : b <= c) : a + a + (b + b) <= c + c + (c + c) := (fle_add_both (fle_add_both l l) (fle_add_both m m)) ;
+Schema gap_from_chain (x d y z : Scalar) (l : x + d <= y) (m : y <= x + z) : d <= z := (fle_eq (calc x + d - x = d by algebra) (calc x + z - x = z by algebra) (fle_add (fle_trans l m))) ;
+Schema above_twice (a q g e : Scalar) (l : a <= q + e) (m : q <= g + e) : a <= g + (e + e) := (fle_trans l (fle_eq (refl (q + e)) (calc g + e + e = g + (e + e) by algebra) (fle_add m))) ;
+Schema gap_of_totals (a b g d q e : Scalar) (l : g + g + (g + g) + d <= a + a + (b + b)) (la : a <= q + e) (lb : b <= q + e) (lg : q <= g + e) : d <= e + e + (e + e) + (e + e + (e + e)) :=
+  (gap_from_chain em complete w unit l
+    (fle_eq refl (calc g + (e + e) + (g + (e + e)) + (g + (e + e) + (g + (e + e))) = g + g + (g + g) + (e + e + (e + e) + (e + e + (e + e))) by algebra)
+      (four_below_four em complete w unit (above_twice em complete w unit la lg) (above_twice em complete w unit lb lg)))) ;
+Section (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (pr : SimpleProducts K X L)
+    (A : (Pi (k : Nat) (f : NumFun K X) -> NumFun K X)) (C : (rel (ring K))) (C0 : (fle K (rzero (ring K)) C)) (f : NumFun K X) (lf : IsLimitedFunction em K complete X L I w f) (fb : (Forall (x : X) -> fle K (fabs K (f x)) C))
+    (keepsLimited : (Forall (k : Nat) (g : NumFun K X) (l : IsLimitedFunction em K complete X L I w g) -> IsLimitedFunction em K complete X L I w (A k g)))
+    (keepsBound : (Forall (k : Nat) (g : NumFun K X) (l : (Forall (x : X) -> fle K (fabs K (g x)) C)) (x : X) -> fle K (fabs K ((A k g) x)) C)) ;
+let half2 := (fn (g h : NumFun K X) (x : X) => half * (g x + h x)) ;
+Section (halves2 : (Forall (k : Nat) (g h : NumFun K X) (x : X) -> (A k (half2 g h)) x = (half2 (A k g) (A k h)) x))
+    (contracts : (Forall (k : Nat) (g : NumFun K X) (l : IsLimitedFunction em K complete X L I w g) (G J : Scalar) (jg : Has (sq g) G) (j : Has (sq (A k g)) J) -> J <= G))
+    (forgets : (Forall (n : Nat) (e : Scalar) (e0 : 0 < e) -> Eventually (k. (Forall (x : X) -> |(A k f) x - (A k (A n f)) x| <= e))))
+    (Q : (Pi (n : Nat) -> Scalar)) (q : (Forall (n : Nat) -> Has (sq (A n f)) (Q n))) ;
+Schema limited_square_total (g : NumFun K X) (l : Lim g) : (Exists (J : Scalar) * Has (sq g) J) := (fst (limited_product cc un uc pr l l)) ;
+# If the averages of g are near those of f, then for large k the integral Q(k) is at most that of g^2, with a small error.
+Schema average_squares_below (g : NumFun K X) (lg : Lim g) (gb : (Forall (x : X) -> |g x| <= C)) (G : Scalar) (jg : Has (sq g) G) (near : (Forall (e : Scalar) (e0 : 0 < e) -> Eventually (k. (Forall (x : X) -> |(A k f) x - (A k g) x| <= e)))) (t : Scalar) (t0 : 0 < t) : Eventually (k. Q k <= G + t) :=
+  (exists_elim (d. o. (eventually_map
+      (k. l. (exists_elim (H. jh. (fle_trans (near_square_totals em complete w unit l (((keepsBound k) f) fb) (((keepsBound k) g) gb) (q k) jh) (fle_add_both (((((((contracts k) g) lg) G) H) jg) jh) (snd o))))
+        (limited_square_total em K complete X L I w unit cc un uc pr A C C0 f lf fb keepsLimited keepsBound halves2 contracts forgets Q q (A k g) (((keepsLimited k) g) lg))))
+      ((near d) (fst o))))
+    (small_rate_factor em complete w unit cc un uc pr (fadd_nonneg C0 C0) t0)) ;
+Schema least_below (n : Nat) (e : Scalar) (m : (Forall (k : Nat) -> Q n <= Q k + e)) (g : NumFun K X) (lg : Lim g) (gb : (Forall (x : X) -> |g x| <= C)) (G : Scalar) (jg : Has (sq g) G) (near : (Forall (e : Scalar) (e0 : 0 < e) -> Eventually (k. (Forall (x : X) -> |(A k f) x - (A k g) x| <= e)))) : Q n <= G + e :=
+  (fle_with_room (fn (t : Scalar) (t0 : 0 < t) => (exists_elim (N. i. (fle_eq (refl (Q n)) (calc G + t + e = G + e + t by algebra) (fle_trans (m (nadd N zero)) (fle_add (i zero)))))
+    (average_squares_below unit cc un uc pr C0 lf fb keepsLimited keepsBound halves2 contracts forgets q lg gb jg near t0)))) ;
+Schema middle_near (k l : Nat) (e : Scalar) (e0 : 0 < e) : Eventually (n. (Forall (x : X) -> |(A n f) x - (A n (half2 (A k f) (A l f))) x| <= e)) :=
+  (eventually_map
+    (n. o. (fn (x : X) => (transport (z. |(A n f) x - z| <= e) (eq_sym ((((halves2 n) (A k f)) (A l f)) x)) (near_midpoint em complete w unit ((fst o) x) ((snd o) x)))))
+    (eventually_both (((forgets k) e) e0) (((forgets l) e) e0))) ;
+Schema middle_limited (k l : Nat) : Lim (half2 (A k f) (A l f)) :=
+  (limited_multiple half (limited_sum em K complete X L I w (A k f) (A l f) (((keepsLimited k) f) lf) (((keepsLimited l) f) lf))) ;
+Schema middle_bounded (k l : Nat) (x : X) : |(half2 (A k f) (A l f)) x| <= C :=
+  (fle_eq (eq_sym (fabs_mul half ((A k f) x + (A l f) x))) (calc |half| * (C + C) = half * (C + C) by fabs_of_nonneg (fst (fhalf_pos K)) = C by fhalf_double)
+    (fmul_le fabs_nonneg (fle_trans fabs_triangle (fle_add_both ((((keepsBound k) f) fb) x) ((((keepsBound l) f) fb) x))))) ;
+Schema average_square_nonneg (n : Nat) : 0 <= Q n := (integral_is_monotone em complete w (total_of_constant em complete w unit 0) (q n) (fn (x : X) => fsquare_nonneg)) ;
+Schema averages_near (n k l : Nat) (e : Scalar) (m : (Forall (k : Nat) -> Q n <= Q k + e)) (a : Q k <= Q n + e) (b : Q l <= Q n + e) (D : Scalar) (jd : Has (sq (fn (x : X) => (A k f) x - (A l f) x)) D) : D <= e + e + (e + e) + (e + e + (e + e)) :=
+  (exists_elim (G. jg. (gap_of_totals em complete w unit (parallelogram_totals em complete w unit (q k) (q l) jg jd) a b
+      (least_below unit cc un uc pr C0 lf fb keepsLimited keepsBound halves2 contracts forgets q m (middle_limited unit cc un uc pr C0 lf fb keepsLimited keepsBound halves2 contracts forgets q) (fn (x : X) => (middle_bounded unit cc un uc pr C0 lf fb keepsLimited keepsBound halves2 contracts forgets q)) jg (fn (e : Scalar) (e0 : 0 < e) => (middle_near unit cc un uc pr C0 lf fb keepsLimited keepsBound halves2 contracts forgets q e0)))))
+    (limited_square_total unit cc un uc pr C0 lf fb keepsLimited keepsBound halves2 contracts forgets q (middle_limited unit cc un uc pr C0 lf fb keepsLimited keepsBound halves2 contracts forgets q k l))) ;
+Schema eight_times (a b c e : Scalar) (p : a + a = b) (r : b + b = c) (t : c + c = e) : a + a + (a + a) + (a + a + (a + a)) <= e :=
+  (fle_of_eq (eq_trans (eq_map (z. z + z + (z + z)) p) (eq_trans (eq_map (z. z + z) r) t))) ;
+Schema eighth_part (e : Scalar) (e0 : 0 < e) : (Exists (d : Scalar) * Both (0 < d) (d + d + (d + d) + (d + d + (d + d)) <= e)) :=
+  (exists_intro (half * (half * (half * e))) (both (fhalf_of_pos (fhalf_of_pos (fhalf_of_pos e0))) (eight_times em K complete X L I w unit cc un uc pr A C C0 f lf fb keepsLimited keepsBound halves2 contracts forgets Q q (half * (half * (half * e))) (half * (half * e)) (half * e) e (fhalf_sum (half * (half * e))) (fhalf_sum (half * e)) (fhalf_sum e)))) ;
+Schema averages_cauchy : SquareCauchy K X L I (fn (k : Nat) => A k f) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (d. o. (exists_elim (n. m. (exists_elim (N. i. (exists_intro N (fn (k l : Nat) =>
+        (exists_elim (D. jd. (exists_intro D (both jd (fle_trans (averages_near unit cc un uc pr C0 lf fb keepsLimited keepsBound halves2 contracts forgets q m (i k) (i l) jd) (snd o)))))
+          (limited_square_total unit cc un uc pr C0 lf fb keepsLimited keepsBound halves2 contracts forgets q (limited_difference em K complete X L I w (A (nadd N k) f) (A (nadd N l) f) (((keepsLimited (nadd N k)) f) lf) (((keepsLimited (nadd N l)) f) lf)))))))
+      (average_squares_below unit cc un uc pr C0 lf fb keepsLimited keepsBound halves2 contracts forgets q (((keepsLimited n) f) lf) (((keepsBound n) f) fb) (q n) (forgets n) (fst o))))
+      (near_least em complete w unit (fn (n : Nat) => (average_square_nonneg unit cc un uc pr C0 lf fb keepsLimited keepsBound halves2 contracts forgets q n)) (fst o)))) (eighth_part unit cc un uc pr C0 lf fb keepsLimited keepsBound halves2 contracts forgets q e0))) ;
+End ;
+End ;
+End ;

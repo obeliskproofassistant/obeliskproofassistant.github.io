@@ -3,7 +3,7 @@
 # From chapter 5 of the author's thesis on Schroedinger operators (#19). Letters as in perturbed_order.obt; r(s, x) = V(-x) rho(s) is the Gaussian around x.
 #
 #   weighted_pair_below   |<W a, b>| <= c c' <N a0, b0>, if 0 <= a <= c a0 and 0 <= b <= c' b0
-#   rows_near_weighted    |<kk'(t/2, x), kk'(t/2, y)> - <kk(t/2, x), kk(t/2, y)>| <= t e^(Mt) B, if <N r(s, x), r(t - s, y)> <= B for 0 < s < t
+#   rows_near_weighted    |<kk'(t/2, x), kk'(t/2, y)> - <kk(t/2, x), kk(t/2, y)>| <= e^(Mt) C, if <N r(s, x), r(t - s, y)> <= B(s) for 0 < s < t and C is a total of B
 #
 # W is the multiplication by V' - V and N that by |V' - V|. rows_near_weighted is orbit_pairs_near (pair_difference.obt) with the bound of weighted_pair_below.
 use "pair_difference.obt";
@@ -13,64 +13,61 @@ Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E :
   (W N : Fun K E E) (up : (Forall (x : (el (vecs E))) (h : D x) -> D (gadd (vecs E) (N x) (gneg (vecs E) (W x))))) (lo : (Forall (x : (el (vecs E))) (h : D x) -> D (gadd (vecs E) (N x) (W x)))) (kN : (Forall (x : (el (vecs E))) (h : D x) -> D (N x))) (yN : (Forall (x y : (el (vecs E))) -> (Id (rel (ring K)) (g (N x) y) (g x (N y))))) ;
 open normed_signs K ;
 Schema weight_dominates (a b : Vec E) (ha : D a) (hb : D b) : |g (W a) b| <= g (N a) b :=
-  (fabs_le K (g (W a) b) (g (N a) b) (fle_of_sub K (g (W a) b) (g (N a) b) (transport Scalar (z. 0 <= z) (g (N a -_E W a) b) (g (N a) b - g (W a) b) (form_left_gap K E (x. y. g x y) ig (N a) (W a) b) (pos (N a -_E W a) b (up a ha) hb)))
-    (fle_of_sub K (-(g (W a) b)) (g (N a) b) (transport Scalar (z. 0 <= z) (g (N a +_E W a) b) (g (N a) b - (-(g (W a) b)))
-      (eq_trans Scalar (g (N a +_E W a) b) (g (N a) b + g (W a) b) (g (N a) b - (-(g (W a) b))) (form_left_sum K E (x. y. g x y) ig (N a) (W a) b) (calc g (N a) b + g (W a) b = g (N a) b - (-(g (W a) b)) by algebra)) (pos (N a +_E W a) b (lo a ha) hb)))) ;
+  (fabs_le (fle_of_sub (transport (z. 0 <= z) (form_left_gap ig (N a) (W a) b) (pos (N a -_E W a) b (up a ha) hb)))
+    (fle_of_sub (transport (z. 0 <= z)
+      (eq_trans (form_left_sum ig (N a) (W a) b) (calc g (N a) b + g (W a) b = g (N a) b - (-(g (W a) b)) by algebra)) (pos (N a +_E W a) b (lo a ha) hb)))) ;
 Schema weighted_pair_below (a b a0 b0 : Vec E) (ha : D a) (hb : D b) (hb0 : D b0) (c c' : Scalar) (c0 : 0 <= c') (l : D (c \Scaling_E a0 -_E a)) (l' : D (c' \Scaling_E b0 -_E b)) : |g (W a) b| <= c' * (c * g (N a0) b0) :=
-  (fle_trans K (|g (W a) b|) (g (N a) b) (c' * (c * g (N a0) b0)) (weight_dominates em K complete E (x. y. g x y) ig D pos W N up lo kN yN a b ha hb)
-    (fle_trans K (g (N a) b) (c' * g (N a) b0) (c' * (c * g (N a0) b0))
-      (fle_eq K (g b (N a)) (g (N a) b) (c' * g b0 (N a)) (c' * g (N a) b0) ((fst ig) b (N a)) (eq_map Scalar Scalar (z. c' * z) (g b0 (N a)) (g (N a) b0) ((fst ig) b0 (N a))) (cone_pair_ratio em K complete E (x. y. g x y) ig D pos c' b0 b (N a) l' (kN a ha)))
-      (fmul_le K (g (N a) b0) (c * g (N a0) b0) c' c0
-        (fle_eq K (g a (N b0)) (g (N a) b0) (c * g a0 (N b0)) (c * g (N a0) b0) (eq_sym Scalar (g (N a) b0) (g a (N b0)) (yN a b0)) (eq_map Scalar Scalar (z. c * z) (g a0 (N b0)) (g (N a0) b0) (eq_sym Scalar (g (N a0) b0) (g a0 (N b0)) (yN a0 b0)))
-          (cone_pair_ratio em K complete E (x. y. g x y) ig D pos c a0 a (N b0) l (kN b0 hb0)))))) ;
+  (fle_trans (weight_dominates em complete ig pos up lo kN yN ha hb)
+    (fle_trans
+      (fle_eq ((fst ig) b (N a)) (eq_map (z. c' * z) ((fst ig) b0 (N a))) (cone_pair_ratio em complete ig pos l' (kN a ha)))
+      (fmul_le c0
+        (fle_eq (eq_sym (yN a b0)) (eq_map Scalar Scalar (z. c * z) (g a0 (N b0)) (g (N a0) b0) (eq_sym (yN a0 b0)))
+          (cone_pair_ratio em complete ig pos l (kN b0 hb0)))))) ;
 End ;
 
 Section (K : OrderedField) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : (IsDecay K M d)) ;
 open normed_signs K ;
 Schema growths_joined (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) : inv (d s) * inv (d t) = inv (d (s + t)) :=
-  (eq_trans Scalar (inv (d s) * inv (d t)) (inv (d s * d t)) (inv (d (s + t))) (eq_sym Scalar (inv (d s * d t)) (inv (d s) * inv (d t)) (inverse_of_product K (d s) (d t) (fpos_ne_zero K (d s) (fst ((fst (snd i)) s s0))) (fpos_ne_zero K (d t) (fst ((fst (snd i)) t t0)))))
-    (eq_map Scalar Scalar (z. inv z) (d s * d t) (d (s + t)) (eq_sym Scalar (d (s + t)) (d s * d t) ((snd (fst i)) s t s0 t0)))) ;
+  (eq_trans (eq_sym (inverse_of_product (fpos_ne_zero (fst ((fst (snd i)) s s0))) (fpos_ne_zero (fst ((fst (snd i)) t t0)))))
+    (eq_map (z. inv z) (eq_sym ((snd (fst i)) s t s0 t0)))) ;
 End ;
 
 Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (P : TimeFamily K E) (T : TimeFamily K E) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E))))
   (kc : (IsRowCone K E (x. y. g x y) D)) (ks : (IsRowSemigroup K E D M d T)) (ko : (IsRowOrder K E D d P T)) (kv : (IsRowAction K E (x. y. g x y) D F V)) (kh : (AreHeatRows K E D P F V rho))
   (kk : (Pi (t : (rel (ring K))) (x : (el (vecs F))) -> (el (vecs E)))) (fam : (IsRowFamily K E F M d T V rho kk)) (x : (el (vecs F))) ;
 open normed_signs K ;
-Schema family_row_below (t : Scalar) (t0 : 0 < t) : D (inv (d t) \Scaling_E (V (-_F x)) (rho t) -_E (kk t) x) := (row_below em K complete E (x. y. g x y) (fst kc) D (fst (snd kc)) (snd (snd kc)) M (fst ks) d (fst (snd ks)) P T (fst (snd (snd ks))) (fst (snd (snd (snd ks)))) (snd (snd (snd (snd (snd ks))))) (fst ko) (snd ko) F V (fst kv) (fst (snd kv)) (fst (snd (snd kv))) (snd (snd (snd kv))) (fst kh) rho (fst (snd kh)) (snd (snd kh)) (fst (snd (snd (snd (snd ks))))) t t0 (kk t) (fam t t0) x) ;
-Schema family_row_kept (t : Scalar) (t0 : 0 < t) : D ((kk t) x) := (cone_row_kept em K complete E (x. y. g x y) D M d P T F V rho kc ks ko kv kh t t0 (kk t) (fam t t0) x) ;
+Schema family_row_below (t : Scalar) (t0 : 0 < t) : D (inv (d t) \Scaling_E (V (-_F x)) (rho t) -_E (kk t) x) := (row_below em complete (fst kc) (fst (snd kc)) (snd (snd kc)) (fst ks) (fst (snd ks)) (fst (snd (snd ks))) (fst (snd (snd (snd ks)))) (snd (snd (snd (snd (snd ks))))) (fst ko) (snd ko) (fst kv) (fst (snd kv)) (fst (snd (snd kv))) (snd (snd (snd kv))) (fst kh) (fst (snd kh)) (snd (snd kh)) (fst (snd (snd (snd (snd ks))))) t0 (fam t t0) x) ;
+Schema family_row_kept (t : Scalar) (t0 : 0 < t) : D ((kk t) x) := (cone_row_kept em complete kc ks ko kv kh t0 (fam t t0)) ;
 Schema gaussian_kept (t : Scalar) (t0 : 0 < t) : D ((V (-_F x)) (rho t)) := ((snd (snd (snd kv))) (-_F x) (rho t) ((fst (snd kh)) t t0)) ;
 Schema family_is_orbit : IsOrbit K E T (fn (s : Scalar) => (kk s) x) :=
-  (fn (h s : Scalar) (h0 : 0 <= h) (s0 : 0 < s) => (cone_rows_moved em K complete E (x. y. g x y) D M d P T F V rho kc ks ko kv kh s s0 (kk s) (fam s s0) h h0 (kk (h + s)) (fam (h + s) (fadd_pos_right K h s h0 s0)) x)) ;
+  (fn (h s : Scalar) (h0 : 0 <= h) (s0 : 0 < s) => (cone_rows_moved em K complete E (x. y. g x y) D M d P T F V rho kc ks ko kv kh s s0 (kk s) (fam s s0) h h0 (kk (h + s)) (fam (h + s) (fadd_pos_right h0 s0)) x)) ;
 End ;
 
 Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (P : TimeFamily K E) (S S' : TimeFamily K E) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E))))
   (kc : (IsRowCone K E (x. y. g x y) D)) (ks : (IsRowSemigroup K E D M d S)) (ko : (IsRowOrder K E D d P S)) (ks' : (IsRowSemigroup K E D M d S')) (ko' : (IsRowOrder K E D d P S')) (kv : (IsRowAction K E (x. y. g x y) D F V)) (kh : (AreHeatRows K E D P F V rho))
   (kk kk' : (Pi (t : (rel (ring K))) (x : (el (vecs F))) -> (el (vecs E)))) (fam : (IsRowFamily K E F M d S V rho kk)) (fam' : (IsRowFamily K E F M d S' V rho kk'))
   (W N : Fun K E E) (up : (Forall (x : (el (vecs E))) (h : D x) -> D (gadd (vecs E) (N x) (gneg (vecs E) (W x))))) (lo : (Forall (x : (el (vecs E))) (h : D x) -> D (gadd (vecs E) (N x) (W x)))) (kN : (Forall (x : (el (vecs E))) (h : D x) -> D (N x))) (yN : (Forall (x y : (el (vecs E))) -> (Id (rel (ring K)) (g (N x) y) (g x (N y)))))
-  (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) (x y : (el (vecs F))) (B : (rel (ring K))) (b : (Forall (s : (rel (ring K))) (s0 : (flt K (rzero (ring K)) s)) (l : (flt K s t)) -> (fle K (g (N ((V (gneg (vecs F) x)) (rho s))) ((V (gneg (vecs F) y)) (rho (rsub (ring K) t s)))) B))) ;
+  (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) (x y : (el (vecs F))) (B : (Pi (s : (rel (ring K))) -> (rel (ring K)))) (b : (Forall (s : (rel (ring K))) (s0 : (flt K (rzero (ring K)) s)) (l : (flt K s t)) -> (fle K (g (N ((V (gneg (vecs F) x)) (rho s))) ((V (gneg (vecs F) y)) (rho (rsub (ring K) t s)))) (B s)))) ;
 open normed_signs K ;
 let rr x s := ((V (-_F x)) (rho s)) ;
 let i := (fst (snd ks)) ;
 Schema growths_multiplied (s z : Scalar) (s0 : 0 <= s) (l : s <= t) : inv (d (t - s)) * (inv (d s) * z) = inv (d t) * z :=
-  (eq_trans Scalar (inv (d (t - s)) * (inv (d s) * z)) (inv (d (t - s)) * inv (d s) * z) (inv (d t) * z) (calc inv (d (t - s)) * (inv (d s) * z) = inv (d (t - s)) * inv (d s) * z by algebra)
-    (eq_map Scalar Scalar (r. r * z) (inv (d (t - s)) * inv (d s)) (inv (d t)) (eq_trans Scalar (inv (d (t - s)) * inv (d s)) (inv (d (t - s + s))) (inv (d t)) (growths_joined K M d i (t - s) s (fsub_nonneg K s t l) s0) (eq_map Scalar Scalar (r. inv (d r)) (t - s + s) t (calc t - s + s = t by algebra))))) ;
-Schema weighted_rows_below (s : Scalar) (s0 : 0 < s) (l : s < t) : |g (W ((kk s) x)) ((kk' (t - s)) y)| <= inv (d t) * B :=
+  (eq_trans (calc inv (d (t - s)) * (inv (d s) * z) = inv (d (t - s)) * inv (d s) * z by algebra)
+    (eq_map (r. r * z) (eq_trans (growths_joined i (fsub_nonneg l) s0) (eq_map (r. inv (d r)) (calc t - s + s = t by algebra))))) ;
+Schema weighted_rows_below (s : Scalar) (s0 : 0 < s) (l : s < t) : |g (W ((kk s) x)) ((kk' (t - s)) y)| <= inv (d t) * B s :=
   ((fn (r0 : 0 < t - s) =>
-    (fle_trans K (|g (W ((kk s) x)) ((kk' (t - s)) y)|) (inv (d (t - s)) * (inv (d s) * g (N (rr x s)) (rr y (t - s)))) (inv (d t) * B)
-      (weighted_pair_below em K complete E (x. y. g x y) (fst kc) D (snd (snd kc)) W N up lo kN yN ((kk s) x) ((kk' (t - s)) y) (rr x s) (rr y (t - s))
-        (family_row_kept em K complete E (x. y. g x y) D M d P S F V rho kc ks ko kv kh kk fam x s s0) (family_row_kept em K complete E (x. y. g x y) D M d P S' F V rho kc ks' ko' kv kh kk' fam' y (t - s) r0) (gaussian_kept em K complete E (x. y. g x y) D M d P S' F V rho kc ks' ko' kv kh kk' fam' y (t - s) r0)
-        (inv (d s)) (inv (d (t - s))) (fst (finv_pos K (d (t - s)) (fst ((fst (snd i)) (t - s) (fst r0)))))
-        (family_row_below em K complete E (x. y. g x y) D M d P S F V rho kc ks ko kv kh kk fam x s s0) (family_row_below em K complete E (x. y. g x y) D M d P S' F V rho kc ks' ko' kv kh kk' fam' y (t - s) r0))
-      (fle_eq K (inv (d t) * g (N (rr x s)) (rr y (t - s))) (inv (d (t - s)) * (inv (d s) * g (N (rr x s)) (rr y (t - s)))) (inv (d t) * B) (inv (d t) * B)
-        (eq_sym Scalar (inv (d (t - s)) * (inv (d s) * g (N (rr x s)) (rr y (t - s)))) (inv (d t) * g (N (rr x s)) (rr y (t - s))) (growths_multiplied em K complete E (x. y. g x y) D M d P S S' F V rho kc ks ko ks' ko' kv kh kk kk' fam fam' W N up lo kN yN t t0 x y B b s (g (N (rr x s)) (rr y (t - s))) (fst s0) (fst l))) (refl (inv (d t) * B))
-        (fmul_le K (g (N (rr x s)) (rr y (t - s))) B (inv (d t)) (fst (finv_pos K (d t) (fst ((fst (snd i)) t (fst t0))))) (b s s0 l))))) (fsub_pos K s t l)) ;
+    (fle_trans
+      (weighted_pair_below em complete (fst kc) (snd (snd kc)) up lo kN yN
+        (family_row_kept em complete kc ks ko kv kh fam s0) (family_row_kept em complete kc ks' ko' kv kh fam' r0) (gaussian_kept em complete kc ks' ko' kv kh fam' r0) (fst (finv_pos (fst ((fst (snd i)) (t - s) (fst r0)))))
+        (family_row_below em complete kc ks ko kv kh fam x s0) (family_row_below em complete kc ks' ko' kv kh fam' y r0))
+      (fle_eq
+        (eq_sym (growths_multiplied em complete kc ks ko ks' ko' kv kh fam fam' up lo kN yN t0 x y b (fst s0) (fst l))) refl
+        (fmul_le (fst (finv_pos (fst ((fst (snd i)) t (fst t0))))) (b s s0 l))))) (fsub_pos l)) ;
 Section (cS : StronglyContinuous K E S) (cS' : StronglyContinuous K E S') (sy : (Forall (h : (rel (ring K))) (h0 : (fle K (rzero (ring K)) h)) (x y : (el (vecs E))) -> (Id (rel (ring K)) (g ((S h) x) y) (g x ((S h) y))))) (sy' : (Forall (h : (rel (ring K))) (h0 : (fle K (rzero (ring K)) h)) (x y : (el (vecs E))) -> (Id (rel (ring K)) (g ((S' h) x) y) (g x ((S' h) y))))) (e : (rel (ring K))) (e0 : (fle K (rzero (ring K)) e)) (a : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (j : (IsDecay K e a)) (below : (IsNearlyBelow K E D a S S')) (above : (IsNearlyBelow K E D a S' S))
-  (c : (rel (ring K))) (c0 : (fle K (rzero (ring K)) c)) (near : (AreNear em K complete E (x. y. g x y) (fst kc) S S' W (fst (snd (snd ks))) (fst (snd (snd ks'))) c t)) (slope : (HasDifferenceSlope em K complete E (x. y. g x y) (fst kc) S S' W (fst (snd (snd ks))) (fst (snd (snd ks'))))) ;
-Schema rows_near_weighted : |g ((kk (half * t)) y) ((kk (half * t)) x) - g ((kk' (half * t)) x) ((kk' (half * t)) y)| <= t * (inv (d t) * B) :=
-  (orbit_pairs_near em K complete E (x. y. g x y) (fst kc) S S' W (fst (snd (snd ks))) (fst (snd (snd ks'))) (fst (snd (snd (snd ks)))) (fst (snd (snd (snd ks')))) cS cS' M d i (fst ks) (fst (snd (snd (snd (snd ks))))) (fst (snd (snd (snd (snd ks'))))) sy' c t c0 t0 near slope
-    (fn (s : Scalar) => (kk s) x) (fn (s : Scalar) => (kk' s) y) (family_is_orbit em K complete E (x. y. g x y) D M d P S F V rho kc ks ko kv kh kk fam x) (family_is_orbit em K complete E (x. y. g x y) D M d P S' F V rho kc ks' ko' kv kh kk' fam' y) (inv (d t) * B) (fn (s : Scalar) (s0 : 0 < s) (l : s < t) => (weighted_rows_below em K complete E (x. y. g x y) D M d P S S' F V rho kc ks ko ks' ko' kv kh kk kk' fam fam' W N up lo kN yN t t0 x y B b s s0 l))
-    D (snd (snd kc)) sy e e0 a j (fn (s : Scalar) => (kk' s) x) (fn (s : Scalar) => (kk s) y) (family_is_orbit em K complete E (x. y. g x y) D M d P S' F V rho kc ks' ko' kv kh kk' fam' x) (family_is_orbit em K complete E (x. y. g x y) D M d P S F V rho kc ks ko kv kh kk fam y)
-    (fn (s : Scalar) (s0 : 0 < s) => (family_row_kept em K complete E (x. y. g x y) D M d P S F V rho kc ks ko kv kh kk fam x s s0)) (fn (s : Scalar) (s0 : 0 < s) => (family_row_kept em K complete E (x. y. g x y) D M d P S' F V rho kc ks' ko' kv kh kk' fam' x s s0)) (fn (s : Scalar) (s0 : 0 < s) => (family_row_kept em K complete E (x. y. g x y) D M d P S F V rho kc ks ko kv kh kk fam y s s0)) (fn (s : Scalar) (s0 : 0 < s) => (family_row_kept em K complete E (x. y. g x y) D M d P S' F V rho kc ks' ko' kv kh kk' fam' y s s0))
-    (fn (s : Scalar) (s0 : 0 < s) => (cone_families_ordered em K complete E (x. y. g x y) D M d P S S' F V rho kc ks ks' ko ko' kv kh e e0 a j below kk kk' fam fam' s s0 x)) (fn (s : Scalar) (s0 : 0 < s) => (cone_families_ordered em K complete E (x. y. g x y) D M d P S' S F V rho kc ks' ks ko' ko kv kh e e0 a j above kk' kk fam' fam s s0 x)) (fn (s : Scalar) (s0 : 0 < s) => (cone_families_ordered em K complete E (x. y. g x y) D M d P S S' F V rho kc ks ks' ko ko' kv kh e e0 a j below kk kk' fam fam' s s0 y)) (fn (s : Scalar) (s0 : 0 < s) => (cone_families_ordered em K complete E (x. y. g x y) D M d P S' S F V rho kc ks' ks ko' ko kv kh e e0 a j above kk' kk fam' fam s s0 y))) ;
+  (c : (rel (ring K))) (c0 : (fle K (rzero (ring K)) c)) (near : (AreNear em K complete E (x. y. g x y) (fst kc) S S' W (fst (snd (snd ks))) (fst (snd (snd ks'))) c t)) (slope : (HasDifferenceSlope em K complete E (x. y. g x y) (fst kc) S S' W (fst (snd (snd ks))) (fst (snd (snd ks'))))) (C : (rel (ring K))) (tot : IsTotalOfRate K B t C) ;
+Schema rows_near_weighted : |g ((kk (half * t)) y) ((kk (half * t)) x) - g ((kk' (half * t)) x) ((kk' (half * t)) y)| <= inv (d t) * C :=
+  (orbit_pairs_near (fst (snd (snd (snd ks)))) (fst (snd (snd (snd ks')))) cS cS' i (fst ks) (fst (snd (snd (snd (snd ks))))) (fst (snd (snd (snd (snd ks'))))) sy' c0 t0 near slope (family_is_orbit em complete kc ks ko kv kh fam x) (family_is_orbit em complete kc ks' ko' kv kh fam' y) (fn (s : Scalar) (s0 : 0 < s) (l : s < t) => (weighted_rows_below em complete kc ks ko ks' ko' kv kh fam fam' up lo kN yN t0 x y b s0 l)) (scaled_total (finv_pos (fst ((fst (snd i)) t (fst t0)))) tot) (snd (snd kc)) sy e0 j (family_is_orbit em complete kc ks' ko' kv kh fam' x) (family_is_orbit em complete kc ks ko kv kh fam y)
+    (fn (s : Scalar) (s0 : 0 < s) => (family_row_kept em complete kc ks ko kv kh fam s0)) (fn (s : Scalar) (s0 : 0 < s) => (family_row_kept em complete kc ks' ko' kv kh fam' s0)) (fn (s : Scalar) (s0 : 0 < s) => (family_row_kept em complete kc ks ko kv kh fam s0)) (fn (s : Scalar) (s0 : 0 < s) => (family_row_kept em complete kc ks' ko' kv kh fam' s0))
+    (fn (s : Scalar) (s0 : 0 < s) => (cone_families_ordered em complete kc ks ks' ko ko' kv kh e0 j below fam fam' s0 x)) (fn (s : Scalar) (s0 : 0 < s) => (cone_families_ordered em complete kc ks' ks ko' ko kv kh e0 j above fam' fam s0 x)) (fn (s : Scalar) (s0 : 0 < s) => (cone_families_ordered em complete kc ks ks' ko ko' kv kh e0 j below fam fam' s0 y)) (fn (s : Scalar) (s0 : 0 < s) => (cone_families_ordered em complete kc ks' ks ko' ko kv kh e0 j above fam' fam s0 y))) ;
 End ;
 End ;

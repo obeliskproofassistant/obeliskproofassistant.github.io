@@ -1,0 +1,39 @@
+# texts/schroedinger/joint_means.obt
+# The mean of a function over a compact metric space is continuous in the measure and in the function at the same time. From the author's thesis on Schroedinger operators (#19), section 6.6:
+# there the function is z -> k_t(z, 0), the heat kernel at 0 for the potential V_z, which depends on the sampling function v.
+#
+#   IsSteadyIn k         k is continuous on Om for the distance dist
+#   MeansTendTo E Ej     the measures Ej tend weakly to E: each bounded continuous function has integrals, and they tend
+# Proved:
+# - joint_means_tend: if |kj - k| <= q(j) on Om, q tends to 0 and Ej tends weakly to E, then the integral of kj by Ej tends to that of k by E.
+#
+# [WHY] For a compact space the weak convergence is the convergence of P_T(Z) in the thesis. The existence of the integrals is part of the definition, so no base of Om is needed.
+use "density_of_states.obt" ;
+
+Section (K : OrderedField) (Om : (LargeType 0)) (dist : (Pi (z w : Om) -> rel (ring K))) ;
+open normed_signs K ;
+# Example: k(z) = z^2 on the line, with dist(z, w) = |z - w|.
+# Counterexample: k(z) = 1 for z > 0 and 0 elsewhere, at the point 0.
+abbrevFm IsSteadyIn (k : NumFun K Om) := (Forall (w : Om) (e : Scalar) (e0 : 0 < e) -> (Exists (s : Scalar) * Both (0 < s) (Forall (z : Om) (g : (dist z) w < s) -> |k z - k w| <= e))) ;
+# Example: Ej(f) = f(1/(j + 1)) and E(f) = f(0) on [0, 1].
+# Counterexample: Ej(f) = f(j) on the line, for any E: the values sin(j) have no limit.
+abbrevFm MeansTendTo (LO : (Pi (f : NumFun K Om) -> prop)) (E : (Pi (f : NumFun K Om) -> Scalar)) (Ej : (Pi (j : Nat) (f : NumFun K Om) -> Scalar)) :=
+  (Forall (k : NumFun K Om) (c : IsSteadyIn K Om dist k) (C : Scalar) (b : (Forall (z : Om) -> |k z| <= C)) -> (Exists (y : Scalar) * (Exists (yj : (Pi (j : Nat) -> Scalar)) *
+    Both (Both (IntegralIs K Om LO E k y) (Forall (j : Nat) -> IntegralIs K Om LO (Ej j) k (yj j))) (TendsTo K yj y)))) ;
+Schema two_gaps (a b c q e : Scalar) (h : |a - b| <= q) (k : |q - 0| <= half * e) (l : |b - c| <= half * e) : |a - c| <= e :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (calc a - c = (a - b) + (b - c) by algebra))) (fle_trans (fabs_triangle (a - b) (b - c))
+    (fle_trans (fle_add_both (fle_trans h (fle_trans (fle_of_eq (calc q = q - 0 by algebra)) (fle_trans (fle_abs (q - 0)) k))) l) (fle_of_eq (fhalf_sum e))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (Om : (LargeType 0)) (dist : (Pi (z w : Om) -> rel (ring K))) (LO : (Pi (f : NumFun K Om) -> prop))
+  (E : (Pi (f : NumFun K Om) -> (rel (ring K)))) (SO : IsSimpleIntegral K Om LO E) (Ej : (Pi (j : Nat) (f : NumFun K Om) -> (rel (ring K)))) (SOj : (Forall (j : Nat) -> IsSimpleIntegral K Om LO (Ej j)))
+  (unit : (Forall (j : Nat) -> IntegralIs K Om LO (Ej j) (fn (x : Om) => (rone (ring K))) (rone (ring K)))) (weak : MeansTendTo K Om dist LO E Ej) ;
+open normed_signs K ;
+Schema joint_means_tend (k : NumFun K Om) (c : IsSteadyIn K Om dist k) (C : Scalar) (b : (Forall (z : Om) -> |k z| <= C)) (kj : (Pi (j : Nat) -> NumFun K Om)) (q : (Pi (j : Nat) -> Scalar)) (q0 : TendsTo K q 0)
+    (near : (Forall (j : Nat) (z : Om) -> |(kj j) z - k z| <= q j)) (L : Scalar) (i : IntegralIs K Om LO E k L) (Lj : (Pi (j : Nat) -> Scalar)) (ij : (Forall (j : Nat) -> IntegralIs K Om LO (Ej j) (kj j) (Lj j))) : TendsTo K Lj L :=
+  (exists_elim (y. o. exists_elim (yj. h. (fn (e : Scalar) (e0 : 0 < e) =>
+      eventually_map (j. a. two_gaps dist (mean_near_functions em complete (SOj j) (unit j) (near j) (ij j) ((snd (fst h)) j)) (fst a)
+          (transport (u. |yj j - u| <= half * e) (integral_determined em complete SO (fst (fst h)) i) (snd a)))
+        (eventually_both (q0 (half * e) (fhalf_of_pos e0)) ((snd h) (half * e) (fhalf_of_pos e0))))) o)
+    (weak k c C b)) ;
+End ;

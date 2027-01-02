@@ -1,0 +1,69 @@
+# texts/schroedinger/product_kernel_steps.obt
+# The kernels of the products (P(h) A(h))^(n + 2) and (P(h) A'(h))^(n + 2), compared for each number of steps. For statement (2) of Theorem trotter_lipschitz_proof in chapter 5 of the
+# author's thesis on Schroedinger operators (#19). Names as in product_kernel_bound.obt: r(s, x) are the heat rows, B(s) >= <N r(s, x), r(t - s, y)>, and d(h) = e^(-Mh).
+#
+# The kernel of n + 2 steps at (x, y) is a <A (P A)^n r(h, x), r(h, y)>, where a is the value of the factor A(h) at the point y (lie_trotter_products.obt).
+#   product_kernel_gap    |a <A (P A)^n r(h, x), r(h, y)> - a' <A' (P A')^n r(h, x), r(h, y)>| <= e^(Mt) h (B(h) + B(2h) + ... + B(t)) for t = (n + 2) h,
+#                         if 0 <= a <= e^(Mh), |a - a'| <= h e^(Mh) w and w <r(t - h, x), r(h, y)> <= B(t)
+# [WHY] The last factor is a number and not an operator, because the kernel is taken at the one point y. So its part of the error, the term B(t), needs the value w of N at y.
+use "product_kernel_limit.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema last_factor_split (a a' p p' : Scalar) : a * p - a' * p' = a * (p - p') + (a - a') * p' := (calc a * p - a' * p' = a * (p - p') + (a - a') * p' by algebra) ;
+Schema last_factor_gap (a a' p p' q z u v : Scalar) (a0 : 0 <= a) (aq : a <= q) (p0 : 0 <= p') (pv : p' <= v) (z0 : 0 <= z) (l : |p - p'| <= u) (m : |a - a'| <= z) : |a * p - a' * p'| <= q * u + z * v :=
+  (fle_trans (fle_of_eq (eq_map (y. |y|) (last_factor_split a a' p p'))) (fle_trans (fabs_triangle K (a * (p - p')) ((a - a') * p'))
+    (fle_add_both (fle_trans (fle_of_eq (eq_trans (fabs_mul a (p - p')) (eq_map (y. y * |p - p'|) (fabs_of_nonneg a0)))) (fle_trans (fmul_le a0 l) (fmul_le_right (fle_trans fabs_nonneg l) aq)))
+      (fle_trans (fle_of_eq (eq_trans fabs_mul (eq_map (y. |a - a'| * y) (fabs_of_nonneg p0)))) (fle_trans (fmul_le_right p0 m) (fmul_le z0 pv)))))) ;
+Schema steps_gathered (q h w big gap S G D : Scalar) (e : (h * q) * big = q * gap) (f : q * gap = h * D) : q * (gap * S) + ((h * q) * w) * (big * G) = D * (h * (S + w * G)) :=
+  (eq_trans (calc q * (gap * S) + ((h * q) * w) * (big * G) = (q * gap) * S + ((h * q) * big) * (w * G) by algebra)
+    (eq_trans (eq_map2 (y. z. y * S + z * (w * G)) f (eq_trans e f)) (calc (h * D) * S + (h * D) * (w * G) = D * (h * (S + w * G)) by algebra))) ;
+Schema last_time (h k : Scalar) : (h + k * h) + h = h + (k + 1) * h := (calc (h + k * h) + h = h + (k + 1) * h by algebra) ;
+Schema time_of_steps (h k : Scalar) : h + (k + 1) * h = (h + k * h) + h := (calc h + (k + 1) * h = (h + k * h) + h by algebra) ;
+Schema first_time (h : Scalar) : h + fnat K zero * h = h := (calc h + 0 * h = h by algebra) ;
+Schema half_sum_moved (h k : Scalar) : half * k + (half * k + h) = h + k := (eq_trans (calc half * k + (half * k + h) = h + (half * k + half * k) by algebra) (eq_map (z. h + z) (fhalf_sum k))) ;
+Schema half_of_total (h k : Scalar) : half * k + h = half * ((h + k) + h) := (eq_trans (eq_map (z. half * k + z) (eq_sym (fhalf_sum h))) (calc half * k + (half * h + half * h) = half * ((h + k) + h) by algebra)) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (P : TimeFamily K E) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E))))
+  (kc : IsRowCone K E (x. y. g x y) D) (kv : IsRowAction K E (x. y. g x y) D F V) (kh : AreHeatRows K E D P F V rho) (i : IsDecay K M d) ;
+open normed_signs K ;
+Section (yP : IsSymmetricFamily K E (x. y. g x y) D P) (lP : FamilyLinear K E P) (kP : (Forall (h : Scalar) (h0 : 0 <= h) -> KeepsCone K E D (P h))) (A A' : TimeFamily K E) (N : Fun K E E) (fA : IsFactorFamily K E D d A) (fA' : IsFactorFamily K E D d A') (near : AreNearFactors K E D d A A' N) (lN : IsLinear K E E N) (kN : KeepsCone K E D N)
+
+  (h : Scalar) (h0 : 0 < h) (x y : Vec F) (n : Nat) (t : Scalar) (e : (h + fnat K n * h) + h = t) ;
+let row s z := ((V (-_F z)) (rho s)) ;
+let orbit := (fn (n : Nat) => row (h + fnat K n * h) x) ;
+let q := (inv (d h)) ;
+let RowOf A r := (productRow K E (A h) (P h) r n) ;
+Schema first_orbit_row : orbit zero =_E row h x := (eq_map (z. row z x) (first_time h)) ;
+Schema steps_rate : q * powered K q (h * q) n = h * inv (d t) :=
+  (eq_trans (eq_map (z. q * z) (step_growth_power i (fst h0) n)) (eq_trans (calc q * (h * inv (d (fnat K (succ n) * h))) = h * (q * inv (d (fnat K (succ n) * h))) by algebra)
+    (eq_map (z. h * z) (eq_trans (growths_joined i (fst h0) (fmul_nonneg (sample_count_nonneg K (succ n)) (fst h0))) (eq_map (z. inv (d z)) (eq_trans (time_of_steps h (fnat K n)) e)))))) ;
+Schema powers_exchanged : (h * q) * powered K q q n = q * powered K q (h * q) n := (rate_of_next_power (fst (snd kc)) (fst (growth_positive i (fst h0))) (fmul_nonneg (fst h0) (fst (growth_positive i (fst h0)))) (fst (fA h (fst h0))) (fst (fA' h (fst h0))) (lP h) lN (fst (snd (fA h (fst h0)))) (fst (snd (fA' h (fst h0)))) (kP h (fst h0)) kN (snd (snd (fA h (fst h0)))) (snd (snd (fA' h (fst h0)))) (near h (fst h0)) (heat_row_in_cone kc kv kh yP x (moment_positive kc kv kh yP x h0 (fst h0) zero) x) refl (fn (n8 : Nat) => heat_orbit_step kc kv kh yP x h0 (fst h0) n8) n) ;
+Schema last_row_nonneg (r : Vec E) (f : orbit zero =_E r) : 0 <= g (RowOf A' r) (row h y) :=
+  (transport (z. 0 <= g (RowOf A' z) (row h y)) f ((snd (snd kc)) (RowOf A' (orbit zero)) (row h y) (product_row_in_cone (fst (snd kc)) (fst (growth_positive i (fst h0))) (fmul_nonneg (fst h0) (fst (growth_positive i (fst h0)))) (fst (fA h (fst h0))) (fst (fA' h (fst h0))) (lP h) lN (fst (snd (fA h (fst h0)))) (fst (snd (fA' h (fst h0)))) (kP h (fst h0)) kN (snd (snd (fA h (fst h0)))) (snd (snd (fA' h (fst h0)))) (near h (fst h0)) (heat_row_in_cone kc kv kh yP x (moment_positive kc kv kh yP x h0 (fst h0) zero) x) refl (fn (n8 : Nat) => heat_orbit_step kc kv kh yP x h0 (fst h0) n8) n) (heat_row_in_cone kc kv kh yP x h0 y))) ;
+Schema last_row_below (r : Vec E) (f : orbit zero =_E r) : g (RowOf A' r) (row h y) <= powered K q q n * g (orbit n) (row h y) :=
+  (transport (z. g (RowOf A' z) (row h y) <= powered K q q n * g (orbit n) (row h y)) f
+    (fle_trans (fle_of_sub (fle_trans ((snd (snd kc)) (powered K q q n \Scaling_E (orbit n) -_E RowOf A' (orbit zero)) (row h y) (product_row_below (fst (snd kc)) (fst (growth_positive i (fst h0))) (fmul_nonneg (fst h0) (fst (growth_positive i (fst h0)))) (fst (fA h (fst h0))) (fst (fA' h (fst h0))) (lP h) lN (fst (snd (fA h (fst h0)))) (fst (snd (fA' h (fst h0)))) (kP h (fst h0)) kN (snd (snd (fA h (fst h0)))) (snd (snd (fA' h (fst h0)))) (near h (fst h0)) (heat_row_in_cone kc kv kh yP x (moment_positive kc kv kh yP x h0 (fst h0) zero) x) refl (fn (n8 : Nat) => heat_orbit_step kc kv kh yP x h0 (fst h0) n8) n) (heat_row_in_cone kc kv kh yP x h0 y)) (fle_of_eq (form_left_gap (fst kc) (powered K q q n \Scaling_E (orbit n)) (RowOf A' (orbit zero)) (row h y)))))
+      (fle_of_eq (form_left_multiple (fst kc) (powered K q q n) (orbit n) (row h y))))) ;
+# <r(t - h, x), r(h, y)> = <r(t/2, x), r(t/2, y)>
+Schema end_rows_at_half : g (orbit n) (row h y) = g (row (half * t) x) (row (half * t) y) :=
+  ((fn (v0 : 0 <= half * (fnat K n * h)) => (eq_trans (eq_map (v. g v (row h y)) (eq_sym (eq_trans (heat_row_moves kc kv kh yP x v0 (flt_le_trans h0 (fle_trans (fle_of_eq (calc h = 0 + h by algebra)) (fle_add h v0))) x) (eq_map (z. row z x) (half_sum_moved h (fnat K n * h))))))
+      (eq_trans (yP (half * (fnat K n * h)) v0 (row (half * (fnat K n * h) + h) x) (row h y)) (eq_trans (eq_map (v. g (row (half * (fnat K n * h) + h) x) v) (heat_row_moves kc kv kh yP x v0 h0 y))
+        (eq_map (z. g (row z x) (row z y)) (eq_trans (half_of_total h (fnat K n * h)) (eq_map (z. half * z) e)))))))
+    (fmul_nonneg (fst (fhalf_pos K)) (fmul_nonneg sample_count_nonneg (fst h0)))) ;
+Section (B : (Pi (s : Scalar) -> Scalar)) (wt : IsWeightBelow K E (x. y. g x y) F V rho N t x y B) ;
+Schema rows_gap_split (r : Vec E) (f : orbit zero =_E r) : |g (RowOf A r) (row h y) - g (RowOf A' r) (row h y)| <= powered K q (h * q) n * sampledSum K B h h n :=
+  (transport (z. |g (RowOf A z) (row h y) - g (RowOf A' z) (row h y)| <= powered K q (h * q) n * sampledSum K B h h n) f
+    (fle_trans (fle_of_eq (eq_map (z. |z|) (eq_sym (form_left_gap (fst kc) (RowOf A (orbit zero)) (RowOf A' (orbit zero)) (row h y)))))
+      (row_gap_paired kc kv kh yP h0 (fst h0) (fst (growth_positive i (fst h0))) (fmul_nonneg (fst h0) (fst (growth_positive i (fst h0)))) (fst (fA h (fst h0))) (fst (fA' h (fst h0))) (lP h) lN (fst (snd (fA h (fst h0)))) (fst (snd (fA' h (fst h0)))) (kP h (fst h0)) kN (snd (snd (fA h (fst h0)))) (snd (snd (fA' h (fst h0)))) (near h (fst h0)) h0 e wt))) ;
+# See the head of the file.
+Schema product_kernel_gap (a a' w : Scalar) (a0 : 0 <= a) (aq : a <= q) (w0 : 0 <= w) (da : |a - a'| <= (h * q) * w) (wB : w * g (orbit n) (row h y) <= B t) : |a * g (RowOf A (row h x)) (row h y) - a' * g (RowOf A' (row h x)) (row h y)| <= inv (d t) * (h * sampledSum K B h h (succ n)) :=
+  (fle_trans (last_factor_gap a0 aq
+      (last_row_nonneg kc kv kh i yP lP kP fA fA' near lN kN h0 y e (first_orbit_row kc kv kh i yP lP kP fA fA' near lN kN h0 x y e)) (last_row_below kc kv kh i yP lP kP fA fA' near lN kN h0 y e (first_orbit_row kc kv kh i yP lP kP fA fA' near lN kN h0 x y e)) (fmul_nonneg (fmul_nonneg (fst h0) (fst (growth_positive i (fst h0)))) w0) (rows_gap_split kc kv kh i yP lP kP fA fA' near lN kN h0 e wt (first_orbit_row kc kv kh i yP lP kP fA fA' near lN kN h0 x y e)) da)
+    (fle_trans (fle_of_eq (steps_gathered w (sampledSum K B h h n) (g (orbit n) (row h y)) (powers_exchanged kc kv kh i yP lP kP fA fA' near lN kN h0 x y e) (steps_rate kc kv kh i yP lP kP fA fA' near lN kN h0 x y e)))
+      (fmul_le (fst (growth_positive i (fle_trans (fst h0) (fle_trans (fle_trans (fle_of_eq (calc h = 0 + h by algebra)) (fle_add h (fst (moment_positive kc kv kh yP x h0 (fst h0) n)))) (fle_of_eq e)))))
+        (fmul_le (fst h0) (fle_add_both fle_refl (transport (z. w * g (orbit n) (row h y) <= B z) (eq_sym (eq_trans (time_of_steps h (fnat K n)) e)) wB)))))) ;
+End ;
+End ;
+End ;

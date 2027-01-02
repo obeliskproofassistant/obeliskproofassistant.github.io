@@ -1,0 +1,508 @@
+# texts/functional_analysis/interval_space.obt
+# The space L^2([0, 1]), described by its laws, and the integration on it.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the operators of Example 2.2 iii) and Example 2.19 on a space with these laws.
+#
+# How to read the names (i is the imaginary number, I the integral over [0, 1]):
+#   IsIntervalSpace V       V f is the vector of the continuous function f; <V f, V g> is the integral of f g, and the vectors V f + i V g are dense
+#   curveVector f g         V f + i V g, the vector of the complex function f + i g
+#   PrimitivePairs a z x    x is the vector of some f + i g, and z that of its primitive that is 0 at the time a
+#   IntegratesFrom a J      J (V f) = V F for each continuous f and each F with F' = f and F(a) = 0
+# Proved:
+# - integration_exists: for a = 0 and for a = 1 there is a bounded linear operator that integrates from a, and 1 - c J is bounded below on the vectors V f + i V g for each c;
+# - interval_integration: the integration J from 0 has the laws IsIntegration of interval_derivative.obt with u = V 1, and all 1 - c J have a bounded inverse.
+#
+# [WHY] So the theorems on i d/dt in interval_derivative.obt hold in each space with these laws. That L^2([0, 1]) is such a space is proved in interval_l2.obt.
+use "volterra_estimate.obt" ;
+use "start_end_operators.obt" ;
+use "circle_space.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema bound_brought_over (B x y : Scalar) (B0 : 0 < B) (l : x <= B * y) : inv B * x <= y :=
+  (calc inv B * x <= inv B * (B * y) by fmul_le (fst (finv_pos B0)) l = inv B * B * y by algebra = 1 * y by finv_left (fpos_ne_zero B0) = y by algebra) ;
+Schema zero_of_shifted (x y : Scalar) (h : x = 0) (k : y = 0) (c d : Scalar) (z : Scalar) (l : z = 0) : z + (-1) * (c * x + (-1) * (d * y)) = 0 :=
+  (calc z + (-1) * (c * x + (-1) * (d * y)) = 0 + (-1) * (c * 0 + (-1) * (d * 0)) by eq_map2 (r. s. r + s) l
+  (eq_map2 (r. s. (-1) * (c * r + (-1) * (d * s))) h k) = 0 by algebra) ;
+Schema zero_of_shifted_sum (x y : Scalar) (h : x = 0) (k : y = 0) (c d : Scalar) (z : Scalar) (l : z = 0) : z + (-1) * (c * y + d * x) = 0 :=
+  (calc z + (-1) * (c * y + d * x) = 0 + (-1) * (c * 0 + d * 0) by eq_map2 (r. s. r + s) l (eq_map2 (r. s. (-1) * (c * s + d * r)) h k) = 0 by algebra) ;
+Schema ends_cancel (F1 G1 F0 G0 : Scalar) (h : F0 = 0) (k : G1 = 0) : F1 * G1 - F0 * G0 = 0 :=
+  (calc F1 * G1 - F0 * G0 = F1 * 0 - F0 * G0 by k = F1 * 0 - 0 * G0 by h = 0 by algebra) ;
+Schema start_removed (x y : Scalar) (h : y = 0) : x - y = x := (calc x - y = x - 0 by h = x by algebra) ;
+Schema near_square_bound (f q e : Scalar) (e0 : 0 <= e) (h : |q - f| <= e) : (f + (-1) * q) * (f + (-1) * q) <= e * e :=
+  (calc (f + (-1) * q) * (f + (-1) * q) = (q - f) * (q - f) by algebra = |q - f| * |q - f| by sym fabs_square <= e * |q - f| by fmul_le_right fabs_nonneg h <= e * e by fmul_le e0 h) ;
+Schema number_minus_itself (x : Scalar) : x + (-1) * x = 0 := (calc x + (-1) * x = 0 by algebra) ;
+Schema end_added_back (x c : Scalar) : x = x + (-1) * c + c * 1 := (calc x = x + (-1) * c + c * 1 by algebra) ;
+Schema difference_squared (q f : Scalar) : (q + (-1) * f) * (q + (-1) * f) = (q - f) * (q - f) :=
+  (calc (q + (-1) * f) * (q + (-1) * f) = (q - f) * (q - f) by algebra) ;
+End ;
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+Schema both_parts_vanish (c a b a' b' : F) (h : a + a' = 0) (k : b + b' = 0) : a + c * b + (a' + c * b') = 0 :=
+  (calc a + c * b + (a' + c * b') = a + a' + c * (b + b') by algebra = 0 + c * (b + b') by h = 0 + c * 0 by k = 0 by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) (i : (el (additive (cf_ring (field_of E))))) (im : IsImaginaryNumber E i) ;
+open inner_signs E ;
+let m1 := (complex (-_R 1_R)) ;
+Schema minus_one_reverses (x : Vec) : m1 \Scaling x = - x := (eq_trans (eq_map (r. r \Scaling x) (group_hom_neg (r. t. creal_add E r t) 1_R))
+  (eq_trans opposite_acts (eq_map (r. - r) (scale_one x)))) ;
+# (x + i y) - (a + i b)(z + i w)
+Schema combined_parts (a b : Real) (x y z w : Vec) : x + i \Scaling y - (complex a +_C complex b *_C i) \Scaling (z + i \Scaling w) =
+  x + m1 \Scaling (complex a \Scaling z + m1 \Scaling (complex b \Scaling w)) + i \Scaling (y + m1 \Scaling (complex a \Scaling w + complex b \Scaling z)) :=
+  proof
+    have e : complex (-_R b) \Scaling w = m1 \Scaling (complex b \Scaling w) by eq_trans
+      (eq_map (r. r \Scaling w) (eq_trans (eq_map (r. complex r) (eq_trans (eq_sym (times_negative_one Reals b)) (rmul_comm (ring Reals) b (-_R 1_R))))
+      (creal_mul (-_R 1_R) b))) (eq_sym scale_product)
+    have k : (Forall (v : Vec) -> - v = m1 \Scaling v) by (fn (v : Vec) => eq_sym (minus_one_reverses im))
+    let p := (complex a \Scaling z + complex (-_R b) \Scaling w)
+    let q := (complex a \Scaling w + complex b \Scaling z)
+    show x + i \Scaling y - (complex a +_C complex b *_C i) \Scaling (z + i \Scaling w) = x + m1 \Scaling
+      (complex a \Scaling z + m1 \Scaling (complex b \Scaling w)) + i \Scaling (y + m1 \Scaling q) by
+      eq_trans (eq_map (r. x + i \Scaling y - r) (multiple_of_parts im a b z w)) (eq_trans (difference_of_parts im x y p q)
+        (eq_map2 (r. s. r + i \Scaling s) (eq_map (r. x + r) (eq_trans (k p) (eq_map (r. m1 \Scaling (complex a \Scaling z + r)) e)))
+          (eq_map (r. y + r) (k q))))
+  qed ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+let Rf := (cf_reals (field_of E)) ;
+Section (complete : SupremumLaw (cf_reals (field_of E))) (cc : CountableChoice (Path (cf_reals (field_of E)) (fieldNormed (cf_reals (field_of E)))))
+  (us : UniqueChoice (rel (ring (cf_reals (field_of E)))) (el (vecs (fieldNormed (cf_reals (field_of E))))))
+  (I : (Pi (f : (Pi (t : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E)))) (j : IsUnitIntegral em (cf_reals (field_of E)) (fieldNormed (cf_reals (field_of E))) I)
+    (i : (el (additive (cf_ring (field_of E))))) (im : IsImaginaryNumber E i) ;
+open inner_signs E ;
+let RealFun := (Pi (t : Real) -> Real) ;
+let Cont f := (CurveContinuous Reals (fieldNormed Reals) f 0_R 1_R) ;
+let Prim f F := (IsCurvePrimitive Reals (fieldNormed Reals) f F 0_R 1_R) ;
+let Sq f := (fn (t : Real) => f t *_R f t) ;
+let one := (fn (t : Real) => 1_R) ;
+let none := (fn (t : Real) => 0_R) ;
+# See the head of the file.
+# Example: E = L^2([0, 1]) with V f = the class of f.
+# Counterexample: the same E and V f = 0.
+abbrevFm IsIntervalSpace (V : (Pi (f : RealFun) -> Vec)) := (Both
+  (Both (Forall (f g : RealFun) (h : Cont f) (k : Cont g) -> V (fn (t : Real) => f t +_R g t) = V f + V g)
+    (Forall (a : Real) (f : RealFun) (h : Cont f) -> V (fn (t : Real) => a *_R f t) = complex a \Scaling V f))
+  (Both (Forall (f g : RealFun) (h : Cont f) (k : Cont g) -> inner (V f) (V g) =_C complex (I (fn (t : Real) => f t *_R g t)))
+    (Forall (x : Vec) (e : Real) (e0 : pos E e) -> (Exists (f g : RealFun) * Both (Both (Cont f) (Cont g)) (dsq E (V f + i \Scaling V g) x <=_R e))))) ;
+Section (V : (Pi (f : (Pi (t : (el (Rx E))) -> (el (Rx E)))) -> (el (vectors E)))) (v : IsIntervalSpace em E complete cc us I j i im V) ;
+let ps f g h k := (product_curve em Reals complete f g h k) ;
+let ms c f h := (multiple_curve em Reals complete c f h) ;
+let ss f g h k := (sum_curve em Reals complete f g h k) ;
+let onec := (constant_curve em Reals complete 1_R) ;
+let nonec := (constant_curve em Reals complete 0_R) ;
+let Pr f g := (fn (t : Real) => f t *_R g t) ;
+Schema curve_products (f g : RealFun) (h : Cont f) (k : Cont g) : inner (V f) (V g) =_C complex (I (Pr f g)) := ((fst (snd v)) f g h k) ;
+Schema equal_curves (f g : RealFun) (h : Cont f) (k : Cont g) (e : (Forall (t : Real) (t0 : 0_R <=_R t) (t1 : t <=_R 1_R) -> f t =_R g t)) : V f = V g :=
+  proof
+    let same a b c d ac bc cc' dc e1 e2 := (eq_trans (curve_products v ac bc)
+      (eq_trans (eq_map (r. complex r) (over_unit_same complete cc us j (ps a b ac bc) (ps c d cc' dc) (fn (t : Real) (t0 : 0_R <=_R t) (t1 : t <=_R 1_R) =>
+      eq_map2 (r. s. r *_R s) (e1 t t0 t1) (e2 t t0 t1)))) (eq_sym (curve_products v cc' dc))))
+    let r := (fn (t : Real) (t0 : 0_R <=_R t) (t1 : t <=_R 1_R) => refl (f t))
+    let e' := (fn (t : Real) (t0 : 0_R <=_R t) (t1 : t <=_R 1_R) => eq_sym (e t t0 t1))
+    show V f = V g by same_products_equal (same f g f f h k h h r e') (same g f f f k h h h e' r) (same g g f f k k h h e' e')
+  qed ;
+Schema curve_square (f : RealFun) (h : Cont f) : sqnorm (V f) =_R I (Sq f) := (creal_injective (eq_trans square_real (curve_products v h h))) ;
+# See the head of the file.
+# Example: curveVector 1 0 = V 1.
+abbrevTerm curveVector (f g : RealFun) : Vec := V f + i \Scaling V g ;
+let cv f g := (curveVector em E complete cc us I j i im V v f g) ;
+Schema curve_vector_length (f g : RealFun) (h : Cont f) (k : Cont g) : sqnorm (cv f g) =_R I (Sq f) +_R I (Sq g) :=
+  proof
+    have c : inner (V f) (V g) =_C inner (V g) (V f) by eq_trans (curve_products v h k)
+      (eq_trans (eq_map (r. complex r) (over_unit_same complete cc us j (ps f g h k) (ps g f k h)
+      (fn (t : Real) (t0 : 0_R <=_R t) (t1 : t <=_R 1_R) => rmul_comm))) (eq_sym (curve_products v k h)))
+    show sqnorm (cv f g) =_R I (Sq f) +_R I (Sq g) by eq_trans (length_with_parts im c) (eq_map2 (x. y. x +_R y) (curve_square v h) (curve_square v k))
+  qed ;
+Schema vector_of_nothing : V none = 0 :=
+  (zero_from_square em (eq_trans (curve_square v nonec) (eq_trans (over_unit_same em Reals complete cc us I j (Sq none) none (ps none none nonec nonec) nonec
+    (fn (t : Real) (t0 : 0_R <=_R t) (t1 : t <=_R 1_R) => ring_mul_zero (ring Reals) 0_R))
+    (over_unit_constant complete cc us j 0_R)))) ;
+Schema real_curve_vector (f : RealFun) : V f = cv f none := (eq_sym (eq_trans (eq_map (r. V f + i \Scaling r) (vector_of_nothing v))
+  (eq_trans (eq_map (r. V f + r) (multiple_of_nothing E i)) (calc V f + 0 = V f by algebra)))) ;
+# the vectors V f + i V g
+# Example: V 1. Counterexample: a function with a jump at 1/2.
+abbrevTerm curveVectors : Subset (vectors E) := (fn (x : Vec) => (Exists (f g : RealFun) * Both (Both (Cont f) (Cont g)) (x = cv f g))) ;
+let D := (curveVectors em E complete cc us I j i im V v) ;
+Schema curve_vectors_dense : IsDense E D :=
+  (fn (y : Vec) (e : Real) (e0 : pos E e) => exists_elim (f. h1. exists_elim
+    (g. h. exists_intro (cv f g) (both (exists_intro f (exists_intro g (both (fst h) refl))) (snd h))) h1) ((snd (snd v)) y e e0)) ;
+Schema primitive_same_end : Prim none none :=
+  (primitive_same_both (fn (t : Real) => refl) (fn (t : Real) => ring_mul_zero (ring Reals) t) (primitive_constant Reals (fieldNormed Reals) 0_R 0_R 1_R)) ;
+Section (f g : (Pi (t : (el (Rx E))) -> (el (Rx E)))) (h : Cont f) (k : Cont g) (a b : Real) ;
+Schema curve_combined : V (fn (t : Real) => a *_R f t +_R b *_R g t) = complex a \Scaling V f + complex b \Scaling V g :=
+  (eq_trans ((fst (fst v)) (fn (t : Real) => a *_R f t) (fn (t : Real) => b *_R g t) (ms a f h) (ms b g k))
+    (eq_map2 (x. y. x + y) ((snd (fst v)) a f h) ((snd (fst v)) b g k))) ;
+Schema curve_plus_multiple : V (fn (t : Real) => f t +_R a *_R g t) = V f + complex a \Scaling V g :=
+  (eq_trans ((fst (fst v)) f (fn (t : Real) => a *_R g t) h (ms a g k)) (eq_map (y. V f + y) ((snd (fst v)) a g k))) ;
+Schema curve_with_opposite : V (fn (t : Real) => a *_R f t +_R (-_R 1_R) *_R (b *_R g t)) = complex a \Scaling V f + complex (-_R 1_R) \Scaling
+  (complex b \Scaling V g) :=
+  (eq_trans ((fst (fst v)) (fn (t : Real) => a *_R f t) (fn (t : Real) => (-_R 1_R) *_R (b *_R g t)) (ms a f h)
+    (ms (-_R 1_R) (fn (t : Real) => b *_R g t) (ms b g k)))
+    (eq_map2 (x. y. x + y) ((snd (fst v)) a f h) (eq_trans ((snd (fst v)) (-_R 1_R) (fn (t : Real) => b *_R g t) (ms b g k))
+      (eq_map (y. complex (-_R 1_R) \Scaling y) ((snd (fst v)) b g k))))) ;
+End ;
+Section (s : (el (Rx E))) (sq1 : s *_R s =_R 1_R) (a : (el (Rx E))) (st : IsStartingEnd em Reals complete cc us I j s sq1 a) (c1 c2 : (el (Rx E))) ;
+let Re f F G := (shiftedReal em Reals complete cc us I j s sq1 a st c1 c2 f F G) ;
+let Im g F G := (shiftedImaginary em Reals complete cc us I j s sq1 a st c1 c2 g F G) ;
+let mm := (-_R 1_R) ;
+Section (f F G : (Pi (t : (el (Rx E))) -> (el (Rx E)))) (c : Cont f) (Fc : Cont F) (Gc : Cont G) ;
+Schema real_shifted_vector : V (Re f F G) = V f + complex mm \Scaling (complex c1 \Scaling V F + complex mm \Scaling (complex c2 \Scaling V G)) :=
+  (eq_trans (curve_plus_multiple em E complete cc us I j i im V v f (fn (t : Real) => c1 *_R F t +_R mm *_R (c2 *_R G t)) c
+    (ss (fn (t : Real) => c1 *_R F t) (fn (t : Real) => mm *_R (c2 *_R G t)) (ms c1 F Fc) (ms mm (fn (t : Real) => c2 *_R G t) (ms c2 G Gc))) mm mm)
+    (eq_map (y. V f + complex mm \Scaling y) (curve_with_opposite v Fc Gc c1 c2))) ;
+Schema imaginary_shifted_vector : V (Im f F G) = V f + complex mm \Scaling (complex c1 \Scaling V G + complex c2 \Scaling V F) :=
+  (eq_trans (curve_plus_multiple em E complete cc us I j i im V v f (fn (t : Real) => c1 *_R G t +_R c2 *_R F t) c
+    (ss (fn (t : Real) => c1 *_R G t) (fn (t : Real) => c2 *_R F t) (ms c1 G Gc) (ms c2 F Fc)) mm mm)
+    (eq_map (y. V f + complex mm \Scaling y) (curve_combined v Gc Fc c1 c2))) ;
+End ;
+Schema shifted_vector (f g F G : RealFun) (c : Cont f) (d : Cont g) (Fc : Cont F) (Gc : Cont G) : cv f g - (complex c1 +_C complex c2 *_C i) \Scaling
+  (cv F G) = cv (Re f F G) (Im g F G) :=
+  (eq_trans (combined_parts im) (eq_sym (eq_map2 (x. y. x + i \Scaling y)
+    (real_shifted_vector v st c1 c2 c Fc Gc) (imaginary_shifted_vector v st c1 c2 d Fc Gc)))) ;
+End ;
+Section (s : (el (Rx E))) (sq1 : s *_R s =_R 1_R) (a : (el (Rx E))) (st : IsStartingEnd em Reals complete cc us I j s sq1 a) ;
+let Re c1 c2 f F G := (shiftedReal em Reals complete cc us I j s sq1 a st c1 c2 f F G) ;
+let Im c1 c2 g F G := (shiftedImaginary em Reals complete cc us I j s sq1 a st c1 c2 g F G) ;
+let mm := (-_R 1_R) ;
+let Line := (fieldNormed Reals) ;
+let sump f g F G p q := (primitive_sum Reals Line f g F G 0_R 1_R p q) ;
+let mulp c f F p := (curve_primitive_multiple em Reals complete c f F p) ;
+let IsStart f F := (Both (Both (Cont f) (Prim f F)) (F a =_R 0_R)) ;
+Section (c1 c2 : (el (Rx E))) (f f' g' F F' G' : (Pi (t : (el (Rx E))) -> (el (Rx E)))) (p : IsStart f F) (p' : IsStart f' F') (q' : IsStart g' G') ;
+let fc := (fst (fst p)) ;
+let fc' := (fst (fst p')) ;
+let gc' := (fst (fst q')) ;
+let pp := (snd (fst p)) ;
+let pp' := (snd (fst p')) ;
+let qp' := (snd (fst q')) ;
+Schema real_start_shifted : IsStart (Re c1 c2 f f' g') (Re c1 c2 F F' G') :=
+  (both (both (shifted_real_curve em Reals complete cc us I j s sq1 a st c1 c2 f f' g' fc fc' gc')
+    (sump f (fn (t : Real) => mm *_R (c1 *_R f' t +_R mm *_R (c2 *_R g' t))) F (fn (t : Real) => mm *_R (c1 *_R F' t +_R mm *_R (c2 *_R G' t))) pp
+      (mulp mm (fn (t : Real) => c1 *_R f' t +_R mm *_R (c2 *_R g' t)) (fn (t : Real) => c1 *_R F' t +_R mm *_R (c2 *_R G' t))
+      (sump (fn (t : Real) => c1 *_R f' t) (fn (t : Real) => mm *_R (c2 *_R g' t)) (fn (t : Real) => c1 *_R F' t) (fn (t : Real) => mm *_R (c2 *_R G' t))
+        (mulp c1 f' F' pp') (mulp mm (fn (t : Real) => c2 *_R g' t) (fn (t : Real) => c2 *_R G' t) (mulp c2 g' G' qp'))))))
+    (zero_of_shifted Reals (F' a) (G' a) (snd p') (snd q') c1 c2 (F a) (snd p))) ;
+Schema imaginary_start_shifted : IsStart (Im c1 c2 f f' g') (Im c1 c2 F F' G') :=
+  (both (both (shifted_imaginary_curve em Reals complete cc us I j s sq1 a st c1 c2 f f' g' fc fc' gc')
+    (sump f (fn (t : Real) => mm *_R (c1 *_R g' t +_R c2 *_R f' t)) F (fn (t : Real) => mm *_R (c1 *_R G' t +_R c2 *_R F' t)) pp
+      (mulp mm (fn (t : Real) => c1 *_R g' t +_R c2 *_R f' t) (fn (t : Real) => c1 *_R G' t +_R c2 *_R F' t)
+      (sump (fn (t : Real) => c1 *_R g' t) (fn (t : Real) => c2 *_R f' t) (fn (t : Real) => c1 *_R G' t) (fn (t : Real) => c2 *_R F' t) (mulp c1 g' G' qp')
+        (mulp c2 f' F' pp')))))
+    (zero_of_shifted_sum Reals (F' a) (G' a) (snd p') (snd q') c1 c2 (F a) (snd p))) ;
+End ;
+Schema start_curve (f F : RealFun) (p : IsStart f F) : Cont F := (primitive_curve em Reals complete f F (fst (fst p)) (snd (fst p))) ;
+Schema start_primitive_exists (f : RealFun) (c : Cont f) : (Exists (F : RealFun) * IsStart f F) :=
+  (exists_elim (F. p. exists_intro (fn (t : Real) => F t +_R (-_R 1_R) *_R F a)
+    (both (both c (primitive_moved em complete ((-_R 1_R) *_R F a) (fst p))) (number_minus_itself (F a))))
+    (over_unit_primitive em Reals complete cc us I j f c)) ;
+# See the head of the file.
+# Example: z = V t and x = V 1 for a = 0.
+# Counterexample: z = V t and x = V 1 for a = 1.
+abbrevTerm PrimitivePairs : Relation E := (fn (z x : Vec) => (Exists (f g F G : RealFun) * Both (Both (IsStart f F) (IsStart g G))
+  (Both (z = cv F G) (x = cv f g)))) ;
+let Pp := (PrimitivePairs em E complete cc us I j i im V v s sq1 a st) ;
+Schema primitive_pair (f g F G : RealFun) (p : IsStart f F) (q : IsStart g G) (z x : Vec) (k : z = cv F G) (l : x = cv f g) : Pp z x :=
+  (exists_intro f (exists_intro g (exists_intro F (exists_intro G (both (both p q) (both k l)))))) ;
+Section (c1 c2 : (el (Rx E))) ;
+let cc' := (complex c1 +_C complex c2 *_C i) ;
+Schema shifted_pair_of_curves (f g F G f' g' F' G' : RealFun) (p : IsStart f F) (q : IsStart g G) (p' : IsStart f' F') (q' : IsStart g' G') : Pp
+  (cv F G - cc' \Scaling (cv F' G')) (cv f g - cc' \Scaling (cv f' g')) :=
+  proof
+    let cu f F p := (start_curve v st p)
+    have e1 : cv F G - cc' \Scaling (cv F' G') = cv (Re c1 c2 F F' G') (Im c1 c2 G F' G') by shifted_vector (cu f F p) (cu g G q) (cu f' F' p') (cu g' G' q')
+    have e2 : cv f g - cc' \Scaling (cv f' g') = cv (Re c1 c2 f f' g') (Im c1 c2 g f' g') by shifted_vector (fst (fst p)) (fst (fst q)) (fst (fst p'))
+      (fst (fst q'))
+    show Pp (cv F G - cc' \Scaling (cv F' G')) (cv f g - cc' \Scaling (cv f' g')) by primitive_pair
+      (real_start_shifted v p p' q') (imaginary_start_shifted v q p' q') e1 e2
+  qed ;
+Schema shifted_pair_equal (z x z' x' w y w' y' : Vec) (e1 : z = w) (e2 : x = y) (e3 : z' = w') (e4 : x' = y')
+  (h : Pp (w - cc' \Scaling w') (y - cc' \Scaling y')) : Pp (z - cc' \Scaling z') (x - cc' \Scaling x') :=
+  (transport (r. Pp r (x - cc' \Scaling x')) (eq_map2 (r. r'. r - cc' \Scaling r') (eq_sym e1) (eq_sym e3))
+    (transport (r. Pp (w - cc' \Scaling w') r) (eq_map2 (r. r'. r - cc' \Scaling r') (eq_sym e2) (eq_sym e4)) h)) ;
+Schema shifted_pair (z x z' x' : Vec) (h : Pp z x) (h' : Pp z' x') : Pp (z - cc' \Scaling z') (x - cc' \Scaling x') :=
+  (exists_elim (f. a1. exists_elim (g. a2. exists_elim (F. a3. exists_elim
+    (G. p. exists_elim (f'. b1. exists_elim (g'. b2. exists_elim (F'. b3. exists_elim (G'. q.
+    shifted_pair_equal (fst (snd p)) (snd (snd p)) (fst (snd q)) (snd (snd q))
+      (shifted_pair_of_curves (fst (fst p)) (snd (fst p)) (fst (fst q)) (snd (fst q)))) b3) b2) b1) h') a3) a2) a1) h) ;
+End ;
+Section (sp : (Forall (c : Complex) -> (Exists (a b : Real) * c =_C complex a +_C complex b *_C i))) ;
+Schema shifted_pair_any (c : Complex) (z x z' x' : Vec) (h : Pp z x) (h' : Pp z' x') : Pp (z - c \Scaling z') (x - c \Scaling x') :=
+  (exists_elim (c1. e1. exists_elim (c2. e. transport (r. Pp (z - r \Scaling z') (x - r \Scaling x')) (eq_sym e) (shifted_pair h h')) e1) (sp c)) ;
+Schema pairs_differences : KeepsDifferences E Pp :=
+  (fn (z z' x x' : Vec) (h : Pp z x) (h' : Pp z' x') => transport (r. Pp (z - r) (x - x')) (scale_one z')
+    (transport (r. Pp (z - complex 1_R \Scaling z') (x - r)) (scale_one x') (shifted_pair_any sp h h'))) ;
+Schema no_difference_to_itself (r : Vec) : r - r = 0 := (calc r - r = 0 by algebra) ;
+Schema pair_from_itself (z x : Vec) (h : Pp z x) : Pp 0 0 :=
+  (transport (r. Pp r 0) (no_difference_to_itself v st sp z) (transport (r. Pp (z - z) r) (no_difference_to_itself v st sp x)
+    ((pairs_differences v st sp) z z x x h h))) ;
+Schema nothing_paired : Pp 0 0 :=
+  (exists_elim (F. p. pair_from_itself sp (primitive_pair em E complete cc us I j i im V v s sq1 a st none none F F p p (cv F F) (cv none none) refl refl))
+    (start_primitive_exists em E complete cc us I j i im V v s sq1 a st none nonec)) ;
+Schema opposite_taken_away (c : Complex) (r : Vec) : 0 - (-_C c) \Scaling r = c \Scaling r :=
+  (calc 0 - (-_C c) \Scaling r = 0 - (- (c \Scaling r)) by opposite_acts = c \Scaling r by algebra) ;
+Schema pairs_multiples : GraphKeepsMultiples E Pp :=
+  (fn (c : Complex) (z x : Vec) (h : Pp z x) => transport (r. Pp r (c \Scaling x)) (opposite_taken_away v st sp c z)
+    (transport (r. Pp (0 - (-_C c) \Scaling z) r) (opposite_taken_away v st sp c x)
+    (shifted_pair_any sp (nothing_paired sp) h))) ;
+Schema pairs_subspace : IsGraphSubspace E Pp :=
+  (both (nothing_paired sp) (both (pairs_differences sp) (pairs_multiples sp))) ;
+Schema pairs_large : (Exists (m : Real) * ValuesLarge E Pp m) :=
+  (exists_elim (B. b. exists_intro (finv Reals B) (both (finv_pos (fst b))
+    (fn (z x : Vec) (h : Pp z x) => exists_elim (f. a1. exists_elim (g. a2. exists_elim (F. a3. exists_elim (G. p.
+    bound_brought_over (fst b) (fle_eq
+      (eq_sym (eq_trans (eq_map (r. sqnorm r) (fst (snd p))) (curve_vector_length v (start_curve v st (fst (fst p))) (start_curve v st (snd (fst p))))))
+      (eq_trans (factor_before_sum B (I (Sq f)) (I (Sq g))) (eq_map (r. B *_R r)
+        (eq_sym (eq_trans (eq_map (r. sqnorm r) (snd (snd p))) (curve_vector_length v (fst (fst (fst (fst p)))) (fst (fst (snd (fst p)))))))))
+      (fle_add_both ((snd b) f F (fst (fst (fst (fst p)))) (snd (fst (fst (fst p)))) (snd (fst (fst p))))
+        ((snd b) g G (fst (fst (snd (fst p)))) (snd (fst (snd (fst p)))) (snd (snd (fst p))))))
+    ) a3) a2) a1) h))) (primitives_bounded st)) ;
+Schema pairs_reach (f g : RealFun) (c : Cont f) (d : Cont g) : (Exists (z : Vec) * Pp z (cv f g)) :=
+  (exists_elim (F. p. exists_elim (G. q. exists_intro (cv F G) (primitive_pair p q refl refl)) (start_primitive_exists v st d))
+    (start_primitive_exists v st c)) ;
+Schema primitive_pairs_dense : IsDense E (ValuesOf E Pp) :=
+  (fn (y : Vec) (e : Real) (e0 : pos E e) => exists_elim (x. h. exists_intro x
+    (both (exists_elim (f. a1. exists_elim (g. k. transport (r. (ValuesOf E Pp) r) (eq_sym (snd k)) (pairs_reach sp (fst (fst k)) (snd (fst k)))) a1) (fst h))
+    (snd h)))
+    ((curve_vectors_dense v) y e e0)) ;
+# See the head of the file.
+abbrevFm IntegratesFrom (J : Operator E) := (Forall (f F : RealFun) (p : IsStart f F) -> J (V f) = V F) ;
+let LowerOn S := (Forall (c : Complex) -> (Exists (m : Real) * Both (pos E m)
+  (Forall (x : Vec) (n : D x) -> m *_R sqnorm x <=_R sqnorm (x - c \Scaling S x)))) ;
+Section (J : Operator E) (h : (Forall (z x : Vec) (g : Pp z x) -> J x = z)) ;
+Schema integrates_curves : IntegratesFrom em E complete cc us I j i im V v s sq1 a st sp J :=
+  (fn (f F : RealFun) (p : IsStart f F) => proof
+    have n : IsStart none none by both (both nonec (primitive_same_end v)) refl
+    show J (V f) = V F by (calc J (V f) = J (cv f none) by real_curve_vector = cv F none by h (cv F none) (cv f none) (primitive_pair p n refl refl)
+      = V F by sym real_curve_vector)
+  qed) ;
+Schema shifted_curves_below (c1 c2 : Real) : (Exists (m : Real) * Both (pos E m)
+  (Forall (x : Vec) (n : D x) -> m *_R sqnorm x <=_R sqnorm (x - (complex c1 +_C complex c2 *_C i) \Scaling J x))) :=
+  (exists_elim (B. b. exists_intro (finv Reals B) (both (finv_pos (fst b))
+    (fn (x : Vec) (n : D x) => exists_elim (f. a1. exists_elim (g. k. exists_elim (F. p. exists_elim (G. q. proof
+    have Fc : Cont F by start_curve v st p
+    have Gc : Cont G by start_curve v st q
+    have fc : Cont f by fst (fst k)
+    have gc : Cont g by snd (fst k)
+    have e : x - (complex c1 +_C complex c2 *_C i) \Scaling J x = cv (Re c1 c2 f F G) (Im c1 c2 g F G) by eq_trans
+      (eq_map2 (r. r'. r - (complex c1 +_C complex c2 *_C i) \Scaling r') (snd k) (h (cv F G) x (primitive_pair p q refl (snd k))))
+      (shifted_vector fc gc Fc Gc)
+    show finv Reals B *_R sqnorm x <=_R sqnorm (x - (complex c1 +_C complex c2 *_C i) \Scaling J x) by bound_brought_over (fst b)
+      (fle_eq
+        (eq_sym (eq_trans (eq_map (r. sqnorm r) (snd k)) (curve_vector_length v fc gc)))
+        (eq_map (r. B *_R r) (eq_sym (eq_trans (eq_map (r. sqnorm r) e)
+          (curve_vector_length em E complete cc us I j i im V v (Re c1 c2 f F G) (Im c1 c2 g F G)
+          (shifted_real_curve em Reals complete cc us I j s sq1 a st c1 c2 f F G fc Fc Gc)
+          (shifted_imaginary_curve em Reals complete cc us I j s sq1 a st c1 c2 g F G gc Fc Gc)))))
+        ((snd b) f g F G fc gc (snd (fst p)) (snd (fst q)) (snd p) (snd q)))
+  qed) (start_primitive_exists v st (snd (fst k)))) (start_primitive_exists v st (fst (fst k)))) a1) n))) (volterra_bounded st c1 c2)) ;
+Schema curves_below : LowerOn J :=
+  (fn (c : Complex) => exists_elim (c1. e1. exists_elim (c2. e. transport
+    (r. (Exists (m : Real) * Both (pos E m) (Forall (x : Vec) (n : D x) -> m *_R sqnorm x <=_R sqnorm (x - r \Scaling J x)))) (eq_sym e)
+    (shifted_curves_below sp h)) e1) (sp c)) ;
+End ;
+# See the head of the file.
+abbrevFm IsIntegrationFrom (J : Operator E) := (Both (Both (IsLinearOperator E J) (Exists (c : Real) * OperatorBoundedBy E J c))
+  (Both (IntegratesFrom em E complete cc us I j i im V v s sq1 a st sp J) (LowerOn J))) ;
+Schema integration_exists (ne : NestedComplete E) (uc : UniqueChoice Vec Vec) :
+  (Exists (J : Operator E) * IsIntegrationFrom em E complete cc us I j i im V v s sq1 a st sp J) :=
+  (exists_elim (m. l. exists_elim (c. e1. exists_elim (J. k. exists_intro J
+    (both (both (fst (fst k)) (exists_intro c (snd (fst k)))) (both (integrates_curves (snd k)) (curves_below sp (snd k))))) e1)
+    (bounded_extension ne uc (pairs_subspace sp) l (primitive_pairs_dense sp))) (pairs_large v st sp)) ;
+End ;
+End ;
+Section (sp : (Forall (c : Complex) -> (Exists (a b : Real) * c =_C complex a +_C complex b *_C i))) (un : complex 1_R =_C rone (cf_ring (field_of E))) ;
+let From0 := (starts_at_zero em Reals complete cc us I j) ;
+let From1 := (starts_at_one em Reals complete cc us I j) ;
+let mm := (-_R 1_R) ;
+let mms := (minus_one_square Reals) ;
+let ones := (one_times_one Reals) ;
+let Start0 f F := (Both (Both (Cont f) (Prim f F)) (F 0_R =_R 0_R)) ;
+let Start1 f F := (Both (Both (Cont f) (Prim f F)) (F 1_R =_R 0_R)) ;
+let u := (V one) ;
+let endcurve f F p := (primitive_curve em Reals complete f F (fst (fst p)) (snd (fst p))) ;
+Schema constant_is_unit : inner u u =_C complex 1_R :=
+  (eq_trans (curve_products v onec onec) (eq_map (r. complex r) (eq_trans
+    (over_unit_same em Reals complete cc us I j (Pr one one) one (ps one one onec onec) onec
+    (fn (t : Real) (t0 : 0_R <=_R t) (t1 : t <=_R 1_R) => one_times_one))
+    (over_unit_constant complete cc us j 1_R)))) ;
+Schema product_with_constant (f F : RealFun) (c : Cont f) (p : Prim f F) : inner u (V f) =_C complex (F 1_R -_R F 0_R) :=
+  (eq_trans (curve_products v onec c) (eq_map (r. complex r) (eq_trans (over_unit_same em Reals complete cc us I j (Pr one f) f (ps one f onec c) c
+    (fn (t : Real) (t0 : 0_R <=_R t) (t1 : t <=_R 1_R) => eq_trans rmul_comm (ring_one_right (ring Reals) (f t))))
+    (value_from_primitive em Reals complete cc us I j f F p)))) ;
+Schema end_taken_out (F : RealFun) (Fc : Cont F) (r : Real) : V F = V (fn (t : Real) => F t +_R mm *_R r) + complex r \Scaling u :=
+  proof
+    let G := (fn (t : Real) => F t +_R mm *_R r)
+    have Gc : Cont G by ss F (fn (t : Real) => mm *_R r) Fc (constant_curve em complete (mm *_R r))
+    show V F = V G + complex r \Scaling u by eq_trans (equal_curves v Fc (ss G (fn (t : Real) => r *_R one t) Gc (ms r one onec))
+      (fn (t : Real) (t0 : 0_R <=_R t) (t1 : t <=_R 1_R) => end_added_back Reals (F t) r))
+      (curve_plus_multiple em E complete cc us I j i im V v G one Gc onec r r)
+  qed ;
+Schema ended_primitive (f F : RealFun) (c : Cont f) (p : Prim f F) : Start1 f (fn (t : Real) => F t +_R mm *_R F 1_R) :=
+  (both (both c (primitive_moved em Reals complete f F (mm *_R F 1_R) p)) (number_minus_itself Reals (F 1_R))) ;
+Section (J S : Operator E) (js : IsIntegrationFrom em E complete cc us I j i im V v mm mms 0_R From0 sp J)
+  (sj : IsIntegrationFrom em E complete cc us I j i im V v 1_R ones 1_R From1 sp S) ;
+let lJ := (fst (fst js)) ;
+let lS := (fst (fst sj)) ;
+let onJ := (fst (snd js)) ;
+let onS := (fst (snd sj)) ;
+Schema turned_on_curves (f g : RealFun) (c : Cont f) (d : Cont g) : inner (J (V f)) (V g) +_C inner (V f) (S (V g)) =_C 0_C :=
+  (exists_elim (F. p. exists_elim (G. q. proof
+    have Fc : Cont F by endcurve f F p
+    have Gc : Cont G by endcurve g G q
+    have e1 : inner (J (V f)) (V g) =_C complex (I (Pr F g)) by eq_trans (eq_map (r. inner r (V g)) (onJ f F p)) (curve_products v Fc d)
+    have e2 : inner (V f) (S (V g)) =_C complex (I (Pr f G)) by eq_trans (eq_map (r. inner (V f) r) (onS g G q)) (curve_products v c Gc)
+    have e3 : I (Pr f G) +_R I (Pr F g) =_R 0_R by eq_trans (eq_sym (over_unit_sum complete cc us j (ps f G c Gc) (ps F g Fc d)))
+      (eq_trans (value_from_primitive em Reals complete cc us I j (fn (t : Real) => f t *_R G t +_R F t *_R g t) (fn (t : Real) => F t *_R G t)
+      (primitive_product (snd (fst p)) (snd (fst q)) Fc Gc)) (ends_cancel Reals (F 1_R) (G 1_R) (F 0_R) (G 0_R) (snd p) (snd q)))
+    show inner (J (V f)) (V g) +_C inner (V f) (S (V g)) =_C 0_C by eq_trans (eq_map2 (r. r'. r +_C r') e1 e2)
+      (eq_trans gcomm (eq_trans (eq_sym (creal_add (I (Pr f G)) (I (Pr F g)))) (eq_trans (eq_map (r. complex r) e3) (creal_zero E))))
+  qed) (start_primitive_exists v From1 d)) (start_primitive_exists v From0 c)) ;
+let B x y := (inner (J x) y +_C inner x (S y)) ;
+Schema turned_right_parts (x y y' : Vec) (h : B x y =_C 0_C) (k : B x y' =_C 0_C) : B x (y + i \Scaling y') =_C 0_C :=
+  (calc inner (J x) (y + i \Scaling y') +_C inner x (S (y + i \Scaling y')) =_C inner (J x) (y + i \Scaling y') +_C inner x (S y + S (i \Scaling y')) by
+    (fst lS) y (i \Scaling y') in Vec
+    =_C inner (J x) (y + i \Scaling y') +_C inner x (S y + i \Scaling S y') by (snd lS) i y' in Vec
+    =_C inner (J x) y +_C inner (J x) (i \Scaling y') +_C inner x (S y + i \Scaling S y') by ip_add_right =_C inner (J x) y +_C inner (J x) (i \Scaling y') +_C
+      (inner x (S y) +_C inner x (i \Scaling S y')) by ip_add_right
+    =_C inner (J x) y +_C i *_C inner (J x) y' +_C (inner x (S y) +_C inner x (i \Scaling S y')) by ip_scale_right =_C inner (J x) y +_C i *_C inner
+      (J x) y' +_C (inner x (S y) +_C i *_C inner x (S y')) by ip_scale_right
+    =_C 0_C by both_parts_vanish (cf_ring (field_of E)) i (inner (J x) y) (inner (J x) y') (inner x (S y)) (inner x (S y')) h k) ;
+Schema turned_left_parts (x x' y : Vec) (h : B x y =_C 0_C) (k : B x' y =_C 0_C) : B (x + i \Scaling x') y =_C 0_C :=
+  (calc inner (J (x + i \Scaling x')) y +_C inner (x + i \Scaling x') (S y) =_C inner (J x + J (i \Scaling x')) y +_C inner (x + i \Scaling x') (S y) by
+    (fst lJ) x (i \Scaling x') in Vec
+    =_C inner (J x + i \Scaling J x') y +_C inner (x + i \Scaling x') (S y) by (snd lJ) i x' in Vec
+    =_C inner (J x) y +_C inner (i \Scaling J x') y +_C inner (x + i \Scaling x') (S y) by ip_add_left =_C inner (J x) y +_C inner (i \Scaling J x') y +_C
+      (inner x (S y) +_C inner (i \Scaling x') (S y)) by ip_add_left
+    =_C inner (J x) y +_C conj i *_C inner (J x') y +_C (inner x (S y) +_C inner (i \Scaling x') (S y)) by ip_scale_left =_C inner (J x) y +_C conj i *_C inner
+      (J x') y +_C (inner x (S y) +_C conj i *_C inner x' (S y)) by ip_scale_left
+    =_C 0_C by both_parts_vanish (cf_ring (field_of E)) (conj i) (inner (J x) y) (inner (J x') y) (inner x (S y)) (inner x' (S y)) h k) ;
+Schema turned_on_dense_set (x y : Vec) (m : D x) (n : D y) : B x y =_C 0_C :=
+  (exists_elim (f. a1. exists_elim (g. k. exists_elim (f'. b1. exists_elim (g'. l. proof
+    let tc f g c d := (turned_on_curves un js sj c d)
+    let tr := (turned_right_parts em E complete cc us I j i im V v sp un J S js sj)
+    have p : (Forall (r : RealFun) (c : Cont r) -> B (V r) (cv f' g') =_C 0_C) by
+      (fn (r : RealFun) (c : Cont r) => turned_right_parts un js sj (tc r f' c (fst (fst l))) (tc r g' c (snd (fst l))))
+    show B x y =_C 0_C by eq_trans (eq_map2 (r. r'. inner (J r) r' +_C inner r (S r')) (snd k) (snd l))
+      (turned_left_parts un js sj (p f (fst (fst k))) (p g (snd (fst k))))
+  qed) b1) n) a1) m) ;
+let Rel x := (J x = S x + inner u x \Scaling u) ;
+Schema related_on_curves (f : RealFun) (c : Cont f) : Rel (V f) :=
+  (exists_elim (F. p. proof
+    let G := (fn (t : Real) => F t +_R mm *_R F 1_R)
+    have e : inner u (V f) =_C complex (F 1_R) by eq_trans (product_with_constant v sp un c (snd (fst p)))
+      (eq_map (r. complex r) (start_removed Reals (F 1_R) (F 0_R) (snd p)))
+    show Rel (V f) by eq_trans (onJ f F p) (eq_trans (end_taken_out v sp un (endcurve f F p))
+      (eq_map2 (r. r'. r + r' \Scaling u) (eq_sym (onS f G (ended_primitive v sp un c (snd (fst p))))) (eq_sym e)))
+  qed) (start_primitive_exists v From0 c)) ;
+Schema related_parts (x y : Vec) (h : Rel x) (k : Rel y) : Rel (x + i \Scaling y) :=
+  (calc J (x + i \Scaling y) = J x + J (i \Scaling y) by (fst lJ) x (i \Scaling y) = J x + i \Scaling J y by
+    (snd lJ) i y = S x + inner u x \Scaling u + i \Scaling J y by h = S x + inner u x \Scaling u + i \Scaling (S y + inner u y \Scaling u) by k
+    = S x + inner u x \Scaling u + (i \Scaling S y + i \Scaling (inner u y \Scaling u)) by scale_sum_of_vectors = S x + i \Scaling S y +
+      (inner u x \Scaling u + i \Scaling (inner u y \Scaling u)) by algebra
+    = S x + i \Scaling S y + (inner u x \Scaling u + (i *_C inner u y) \Scaling u) by scale_product = S x + i \Scaling S y +
+      (inner u x +_C i *_C inner u y) \Scaling u by sym scale_sum_of_scalars
+    = S x + i \Scaling S y + (inner u x +_C inner u (i \Scaling y)) \Scaling u by sym ip_scale_right in Complex = S x + i \Scaling S y + inner u
+      (x + i \Scaling y) \Scaling u by sym ip_add_right in Complex
+    = S x + S (i \Scaling y) + inner u (x + i \Scaling y) \Scaling u by sym (snd lS) i y = S (x + i \Scaling y) + inner u (x + i \Scaling y) \Scaling u by sym
+      (fst lS) x (i \Scaling y)) ;
+Schema related_on_dense_set (x : Vec) (m : D x) : Rel x :=
+  (exists_elim (f. a1. exists_elim (g. k. transport (r. Rel r) (eq_sym (snd k))
+    (related_parts un js sj (related_on_curves un js sj (fst (fst k))) (related_on_curves un js sj (snd (fst k))))) a1) m) ;
+# each function with a continuous derivative is a value of S and a multiple of 1
+Schema smooth_curve_split (q q' : RealFun) (c : Cont q') (p : Prim q' q) : V q = S (V q') + complex (q 1_R) \Scaling u :=
+  (eq_trans (end_taken_out v sp un (primitive_curve em Reals complete q' q c p))
+    (eq_map (r. r + complex (q 1_R) \Scaling u) (eq_sym (onS q' (fn (t : Real) => q t +_R mm *_R q 1_R) (ended_primitive v sp un c p))))) ;
+Schema turned_pair_on_space (ne : NestedComplete E) (uc : UniqueChoice Vec Vec) : IsTurnedPair em E J S :=
+  (exists_elim (b. k. exists_elim (b'. k'. turned_on_dense curve_vectors_dense uc (both complete ne) lJ lS k k'
+    (fn (x y : Vec) (m : D x) (n : D y) => turned_on_dense_set un js sj m n)) (snd (fst sj))) (snd (fst js))) ;
+Section (t : IsTurnedPair em E J S) ;
+let dD := (curve_vectors_dense em E complete cc us I j i im V v) ;
+let g := (fn (x : Vec) (m : D x) => related_on_dense_set em E complete cc us I j i im V v sp un J S js sj x m) ;
+let uu := (constant_is_unit em E complete cc us I j i im V v sp un) ;
+Schema layers_exist : HasLayers em E J S t u D dD g uu un :=
+  (fn (e : Real) (e0 : pos E e) => exists_elim (d. k. exists_elim (q. a1. exists_elim (q'. l. proof
+    have c : Cont q' by fst (fst l)
+    have p : Prim q' q by snd (fst l)
+    have qc : Cont q by primitive_curve em Reals complete q' q c p
+    have z : q 1_R <=_R e by fle_trans (snd (fst (snd (snd l)))) (snd (snd k))
+    have q0 : 0_R <=_R q 1_R by fst (fst (snd (snd l)))
+    have m1 : inner u (V q') =_C complex (q 1_R) -_C complex 1_R by eq_trans (product_with_constant v sp un c p)
+      (eq_trans (eq_map (r. complex (q 1_R -_R r)) (fst (snd l))) (group_hom_sub (r. r'. creal_add E r r') (q 1_R) 1_R))
+    have m2 : sqnorm (V q) <=_R e *_R e by fle_eq (eq_sym (curve_square v qc)) refl (fle_trans (snd (snd (snd l))) (fst (snd k)))
+    show (Exists (r y : Vec) (a : Real) * Both (Both (r = S y + complex a \Scaling u) (inner u y =_C complex a -_C complex 1_R))
+      (Both (sqnorm r <=_R e *_R e) (a *_R a <=_R e *_R e))) by exists_intro (V q) (exists_intro (V q') (exists_intro (q 1_R)
+      (both (both (smooth_curve_split un js sj c p) m1) (both m2 (fle_trans (fmul_le q0 z) (fmul_le_right (fst e0) z))))))
+  qed) a1) (falling_layer complete cc us j (fst k))) (positive_below_two (fmul_pos e0 e0) e0)) ;
+Section (w : Vec) (z : inner w u =_C 0_C) (n : (Forall (y : Vec) -> inner w (S y) =_C 0_C)) ;
+Schema beside_smooth_curves (q q' : RealFun) (c : Cont q') (p : Prim q' q) : inner w (V q) =_C 0_C :=
+  (calc inner w (V q) =_C inner w (S (V q') + complex (q 1_R) \Scaling u) by smooth_curve_split un js sj c p in Vec =_C inner w (S (V q')) +_C inner w
+    (complex (q 1_R) \Scaling u) by ip_add_right
+    =_C 0_C +_C inner w (complex (q 1_R) \Scaling u) by n (V q') =_C 0_C +_C complex (q 1_R) *_C inner w u by ip_scale_right =_C 0_C +_C complex
+      (q 1_R) *_C 0_C by z =_C 0_C +_C 0_C by ring_mul_zero (cf_ring (field_of E)) (complex (q 1_R)) =_C 0_C by algebra) ;
+Schema near_curve_length (f q : RealFun) (c : Cont f) (d : Cont q) (e : Real) (e0 : 0_R <=_R e)
+  (h : (Forall (t : Real) (t0 : 0_R <=_R t) (t1 : t <=_R 1_R) -> fabs Reals (q t -_R f t) <=_R e)) : sqnorm (V f + complex mm \Scaling V q) <=_R e *_R e :=
+  proof
+    let r := (fn (t : Real) => f t +_R mm *_R q t)
+    have rc : Cont r by ss f (fn (t : Real) => mm *_R q t) c (ms mm q d)
+    have b : I (Sq r) <=_R I (fn (t : Real) => e *_R e) by over_unit_mono complete cc us j (ps r r rc rc) (constant_curve em complete (e *_R e))
+      (fn (t : Real) (t0 : 0_R <=_R t) (t1 : t <=_R 1_R) => near_square_bound Reals (f t) (q t) e e0 (h t t0 t1))
+    show sqnorm (V f + complex mm \Scaling V q) <=_R e *_R e by fle_eq
+      (eq_trans (eq_sym (curve_square v rc)) (eq_map (x. sqnorm x) (curve_plus_multiple v c d mm mm))) (over_unit_constant complete cc us j (e *_R e)) b
+  qed ;
+Schema same_product_beside (x y : Vec) (h : inner w y =_C 0_C) : inner w (x + complex mm \Scaling y) =_C inner w x :=
+  (calc inner w (x + complex mm \Scaling y) =_C inner w x +_C inner w (complex mm \Scaling y) by ip_add_right =_C inner w x +_C complex mm *_C inner w y by ip_scale_right
+      =_C inner w x +_C complex mm *_C 0_C by h =_C inner w x +_C 0_C by ring_mul_zero (cf_ring (field_of E)) (complex mm) =_C inner w x by algebra) ;
+Schema product_by_near (f : RealFun) (c : Cont f) (e : Real) (e0 : pos E e) : sqabs (inner w (V f)) <=_R e *_R e *_R sqnorm w :=
+  (exists_elim (q. a1. exists_elim (q'. l. proof
+    have d : Cont q by primitive_curve em complete (fst (fst l)) (snd (fst l))
+    let x := (V f + complex mm \Scaling V q)
+    have k : inner w x =_C inner w (V f) by same_product_beside un js sj t z n
+      (beside_smooth_curves em E complete cc us I j i im V v sp un J S js sj t w z n q q' (fst (fst l)) (snd (fst l)))
+    show sqabs (inner w (V f)) <=_R e *_R e *_R sqnorm w by fle_eq (eq_map (r. sqabs r) k) rmul_comm
+      (fle_trans (cauchy_schwarz w x) (fmul_le Reals (sqnorm x) (e *_R e) (sqnorm w) (square_nonneg w)
+        (near_curve_length em E complete cc us I j i im V v sp un J S js sj t w z n f q c d e (fst e0) (snd l))))
+  qed) a1) (near_primitive em Reals complete cc us f c e e0)) ;
+Schema beside_curves (f : RealFun) (c : Cont f) : inner w (V f) =_C 0_C :=
+  (product_zero (zero_of_small_squares Reals (sqabs (inner w (V f))) (sqnorm w) (modulus_nonneg (inner w (V f))) (square_nonneg w)
+    (fn (e : Real) (e0 : pos E e) => product_by_near un js sj t z n c e0))) ;
+Schema beside_everything : w = 0 :=
+  (dense_perp_zero dD (fn (x : Vec) (m : D x) => exists_elim (f. a1. exists_elim
+    (g. k. (calc inner w x =_C inner w (V f + i \Scaling V g) by snd k in Vec =_C inner w (V f) +_C inner w (i \Scaling V g) by ip_add_right
+    =_C inner w (V f) +_C i *_C inner w (V g) by ip_scale_right =_C 0_C +_C i *_C inner w (V g) by beside_curves un js sj t z n
+      (fst (fst k)) =_C 0_C +_C i *_C 0_C by beside_curves un js sj t z n (snd (fst k))
+    =_C 0_C +_C 0_C by ring_mul_zero (cf_ring (field_of E)) i =_C 0_C by algebra)) a1) m)) ;
+End ;
+Schema only_zero_beside : IsOnlyZeroBeside em E J S t u D dD g uu un :=
+  (fn (w : Vec) (z : inner w u =_C 0_C) (n : (Forall (y : Vec) -> inner w (S y) =_C 0_C)) => beside_everything un js sj t z n) ;
+Schema start_is_integration (ne : NestedComplete E) : IsIntegration E J u :=
+  (integration_from_layers layers_exist (only_zero_beside un js sj t) (both complete ne) lJ) ;
+Schema start_inverses (ne : NestedComplete E) (uc : UniqueChoice Vec Vec) (c : Complex) : HasBoundedInverse E (fn (y : Vec) => y - c \Scaling J y) :=
+  (exists_elim (b. k. exists_elim (b'. k'. inverses_from_bounds t uu un uc (both complete ne) lJ lS k k' dD (snd (snd js)) (snd (snd sj))) (snd (fst sj)))
+    (snd (fst js))) ;
+End ;
+End ;
+# See the head of the file.
+abbrevFm IsIntervalIntegration (J : Operator E) := (Both (Forall (f F : RealFun) (p : Start0 f F) -> J (V f) = V F)
+  (Both (IsIntegration E J u) (Both (Exists (c : Real) * OperatorBoundedBy E J c)
+    (Forall (c : Complex) -> HasBoundedInverse E (fn (y : Vec) => y - c \Scaling J y))))) ;
+Schema integration_from_both (J S : Operator E) (js : IsIntegrationFrom em E complete cc us I j i im V v mm mms 0_R From0 sp J)
+  (sj : IsIntegrationFrom em E complete cc us I j i im V v 1_R ones 1_R From1 sp S) (ne : NestedComplete E) (uc : UniqueChoice Vec Vec) :
+  IsIntervalIntegration em E complete cc us I j i im V v sp un J :=
+  proof
+    have t : IsTurnedPair em E J S by turned_pair_on_space un js sj ne uc
+    have a : IsIntegration E J u by start_is_integration un js sj t ne
+    have b : (Forall (c : Complex) -> HasBoundedInverse E (fn (y : Vec) => y - c \Scaling J y)) by (fn (c : Complex) => start_inverses un js sj t ne uc)
+    have d : (Exists (c : Real) * OperatorBoundedBy E J c) by snd (fst js)
+    have e : (Forall (f F : RealFun) (p : Start0 f F) -> J (V f) = V F) by fst (snd js)
+    show IsIntervalIntegration em E complete cc us I j i im V v sp un J by both e (both a (both d b))
+  qed ;
+Schema interval_integration (ne : NestedComplete E) (uc : UniqueChoice Vec Vec) :
+  (Exists (J : Operator E) * IsIntervalIntegration em E complete cc us I j i im V v sp un J) :=
+  (exists_elim (J. js. exists_elim (S. sj. exists_intro J (integration_from_both js sj ne uc)) (integration_exists v From1 sp ne uc))
+    (integration_exists v From0 sp ne uc)) ;
+End ;
+End ;
+End ;
+End ;

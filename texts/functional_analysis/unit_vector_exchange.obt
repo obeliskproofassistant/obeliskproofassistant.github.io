@@ -1,0 +1,139 @@
+# texts/functional_analysis/unit_vector_exchange.obt
+# For any two unit vectors p and q there is an isometry of the inner product space onto itself that takes p to q and keeps each vector orthogonal to both.
+# Prepares E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Definition 2.23, where the dimension of a space is used.
+#
+# How to read the names (E is an inner product space, M a subspace, w = p - q):
+#   exchangeOf w b x      the vector x - b <w, x> w. For b = 1/<w, p> it is q for x = p
+#   IsIsometryPair M V V'  <V x, y> = <x, V' y>, V' (V x) = x and V (V' x) = x, and V and V' take vectors of M to vectors of M
+# Proved:
+# - exchange_undone: exchangeOf w c is the inverse of exchangeOf w b, if b z = 1, c z' = 1 and z + z' = <w, w>;
+# - unit_exchange_exists: the isometry of the first line, for p and q in M;
+# - isometry_pair_same, isometry_pair_turned, isometry_pair_after: the identity, the inverse and the composition of such maps.
+use "hilbert_basis.obt" ;
+use "parseval.obt" ;
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+Schema scalars_cancel (b c z z' s u : F) (h : b * z = u) (k : c * z' = u) (one : u * s = s) : b * s + c * (s - b * (s * (z + z'))) = 0 :=
+  (calc b * s + c * (s - b * (s * (z + z'))) = b * s + c * s - c * (b * z * s) - b * (c * z' * s) by algebra
+    = b * s + c * s - c * (u * s) - b * (c * z' * s) by h = b * s + c * s - c * (u * s) - b * (u * s) by k at c * z'
+    = b * s + c * s - c * s - b * s by eq_map (r. b * s + c * s - c * r - b * r) one = 0 by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Set := (Subset (vectors E)) ;
+let 1_C := (complex 1_R) ;
+# Example: E = R, w = 2 and b = 1/2: the map x -> - x.
+abbrevTerm exchangeOf (w : Vec) (b : Complex) : Op := (fn (x : Vec) => x - b \Scaling (inner w x \Scaling w)) ;
+# Example: M = E = R^2, V a rotation and V' the rotation back.
+# Counterexample: the shift V of l^2 to the right and V' its adjoint, as V (V' x) = x fails for the first unit vector.
+abbrevFm IsIsometryPair (M : Set) (V V' : Op) := (Both (IsAdjointPair E V V') (Both (Both (Forall (x : Vec) -> V' (V x) = x) (Forall (x : Vec) -> V (V' x) = x))
+  (Both (Forall (x : Vec) (a : M x) -> M (V x)) (Forall (x : Vec) (a : M x) -> M (V' x))))) ;
+Schema isometry_pair_same (M : Set) : IsIsometryPair E M (fn (x : Vec) => x) (fn (x : Vec) => x) :=
+  (both (fn (x y : Vec) => refl) (both (both (fn (x : Vec) => refl) (fn (x : Vec) => refl))
+    (both (fn (x : Vec) (a : M x) => a) (fn (x : Vec) (a : M x) => a)))) ;
+Schema isometry_pair_turned (M : Set) (V V' : Op) (h : IsIsometryPair E M V V') : IsIsometryPair E M V' V :=
+  (both (adjoint_pair_turned (fst h)) (both (both (snd (fst (snd h))) (fst (fst (snd h)))) (both (snd (snd (snd h))) (fst (snd (snd h)))))) ;
+Schema isometry_pair_after (M : Set) (V V' W W' : Op) (h : IsIsometryPair E M V V') (k : IsIsometryPair E M W W') :
+  IsIsometryPair E M (fn (x : Vec) => W (V x)) (fn (x : Vec) => V' (W' x)) :=
+  (both (fn (x y : Vec) => eq_trans ((fst k) (V x) y) ((fst h) x (W' y)))
+    (both (both (fn (x : Vec) => eq_trans (eq_map (z. V' z) ((fst (fst (snd k))) (V x))) ((fst (fst (snd h))) x))
+        (fn (x : Vec) => eq_trans (eq_map (z. W z) ((snd (fst (snd h))) (W' x))) ((snd (fst (snd k))) x)))
+      (both (fn (x : Vec) (a : M x) => (fst (snd (snd k))) (V x) ((fst (snd (snd h))) x a))
+        (fn (x : Vec) (a : M x) => (snd (snd (snd h))) (W' x) ((snd (snd (snd k))) x a))))) ;
+Schema isometry_keeps (M : Set) (V V' : Op) (h : IsIsometryPair E M V V') (x y : Vec) : inner (V x) (V y) =_C inner x y :=
+  (eq_trans ((fst h) x (V y)) (eq_map (z. inner x z) ((fst (fst (snd h))) y))) ;
+
+# ---- the map x - b <w, x> w ----
+Schema exchange_adjoint (w : Vec) (b : Complex) : IsAdjointPair E (exchangeOf E w b) (exchangeOf E w (conj b)) :=
+  (fn (x y : Vec) => (calc inner (x - b \Scaling (inner w x \Scaling w)) y =_C inner x y -_C inner (b \Scaling (inner w x \Scaling w)) y by minus_left x
+    (b \Scaling (inner w x \Scaling w)) y
+    =_C inner x y -_C conj b *_C inner (inner w x \Scaling w) y by ip_scale_left
+    =_C inner x y -_C conj b *_C (conj (inner w x) *_C inner w y) by ip_scale_left
+    =_C inner x y -_C conj b *_C (inner x w *_C inner w y) by sym ip_hermitian at conj (inner w x)
+    =_C inner x y -_C conj b *_C (inner w y *_C inner x w) by rmul_comm (cf_ring (field_of E)) (inner x w) (inner w y)
+    =_C inner x y -_C conj b *_C inner x (inner w y \Scaling w) by sym ip_scale_right at (inner w y *_C inner x w)
+    =_C inner x y -_C inner x (conj b \Scaling (inner w y \Scaling w)) by sym ip_scale_right at (conj b *_C inner x (inner w y \Scaling w))
+    =_C inner x (y - conj b \Scaling (inner w y \Scaling w)) by sym minus_right)) ;
+Schema exchange_product (w : Vec) (b : Complex) (x : Vec) : inner w ((exchangeOf E w b) x) =_C inner w x -_C b *_C (inner w x *_C inner w w) :=
+  (calc inner w (x - b \Scaling (inner w x \Scaling w)) =_C inner w x -_C inner w (b \Scaling (inner w x \Scaling w)) by minus_right
+    =_C inner w x -_C b *_C inner w (inner w x \Scaling w) by ip_scale_right =_C inner w x -_C b *_C (inner w x *_C inner w w) by ip_scale_right) ;
+Schema two_multiples_taken (x w : Vec) (b c s t : Complex) (h : b *_C s +_C c *_C t =_C 0_C) : x - b \Scaling (s \Scaling w) - c \Scaling (t \Scaling w) = x :=
+  (calc x - b \Scaling (s \Scaling w) - c \Scaling (t \Scaling w) = x - (b *_C s) \Scaling w - c \Scaling (t \Scaling w) by scale_product
+    = x - (b *_C s) \Scaling w - (c *_C t) \Scaling w by scale_product
+    = x - ((b *_C s) \Scaling w + (c *_C t) \Scaling w) by algebra
+    = x - (b *_C s +_C c *_C t) \Scaling w by sym scale_sum_of_scalars at ((b *_C s) \Scaling w + (c *_C t) \Scaling w)
+    = x - 0_C \Scaling w by h in Complex = x - 0 by (group_hom_zero C (r. t. scale_sum_of_scalars r t w)) = x by algebra) ;
+Schema exchange_undone (w : Vec) (b c z z' : Complex) (h : b *_C z =_C 1_C) (k : c *_C z' =_C 1_C) (n : inner w w =_C z +_C z') (x : Vec) :
+  (exchangeOf E w c) ((exchangeOf E w b) x) = x :=
+  (two_multiples_taken
+    (eq_trans (eq_map (r. b *_C inner w x +_C c *_C r) (eq_trans (exchange_product w b x) (eq_map (r. inner w x -_C b *_C (inner w x *_C r)) n)))
+      (scalars_cancel (cf_ring (field_of E)) b c z z' (inner w x) 1_C h k (one_times_inner w x)))) ;
+Schema exchange_fixes (w : Vec) (b : Complex) (x : Vec) (h : inner w x =_C 0_C) : (exchangeOf E w b) x = x :=
+  (calc x - b \Scaling (inner w x \Scaling w) = x - (b *_C inner w x) \Scaling w by scale_product = x - (b *_C 0_C) \Scaling w by h in Complex
+    = x - 0_C \Scaling w by ring_mul_zero (cf_ring (field_of E)) b in Complex
+    = x - 0 by (group_hom_zero C (r. t. scale_sum_of_scalars r t w)) = x by algebra) ;
+Schema exchange_takes (p q : Vec) (b : Complex) (h : b *_C inner (p - q) p =_C 1_C) : (exchangeOf E (p - q) b) p = q :=
+  (calc p - b \Scaling (inner (p - q) p \Scaling (p - q)) = p - (b *_C inner (p - q) p) \Scaling (p - q) by scale_product
+    = p - 1_C \Scaling (p - q) by h in Complex = p - (p - q) by scale_one = q by algebra) ;
+Schema exchange_stays (M : Set) (s : SubspaceOf E M) (w : Vec) (m : M w) (b : Complex) (x : Vec) (a : M x) : M ((exchangeOf E w b) x) :=
+  ((fst (snd s)) x (b \Scaling (inner w x \Scaling w)) a) ((snd (snd s)) b (inner w x \Scaling w) ((snd (snd s)) (inner w x) w m)) ;
+Schema exchange_pair (M : Set) (s : SubspaceOf E M) (w : Vec) (m : M w) (b z z' : Complex) (h : b *_C z =_C 1_C) (k : conj b *_C z' =_C 1_C)
+  (n : inner w w =_C z +_C z') : IsIsometryPair E M (exchangeOf E w b) (exchangeOf E w (conj b)) :=
+  (both exchange_adjoint (both (both (fn (x : Vec) => exchange_undone h k n)
+      (fn (x : Vec) => exchange_undone k h (eq_trans n gcomm)))
+    (both (fn (x : Vec) (a : M x) => exchange_stays s m a) (fn (x : Vec) (a : M x) => exchange_stays s m a)))) ;
+Schema exchange_fixes_both (p q : Vec) (b : Complex) (x : Vec) (h : inner p x =_C 0_C) (k : inner q x =_C 0_C) : (exchangeOf E (p - q) b) x = x :=
+  (exchange_fixes (calc inner (p - q) x =_C inner p x -_C inner q x by minus_left p q x
+    =_C 0_C -_C inner q x by h =_C 0_C -_C 0_C by k =_C 0_C by algebra)) ;
+
+# ---- two unit vectors ----
+Section (p q : Vec) (np : sqnorm p =_R 1_R) (nq : sqnorm q =_R 1_R) ;
+let w := (p - q) ;
+let z := (inner w p) ;
+Schema unit_products_same : inner q q =_C inner p p := (eq_trans (eq_sym square_real)
+  (eq_trans (eq_map (r. complex r) (eq_trans nq (eq_sym np))) (square_real p))) ;
+Schema exchange_square : inner w w =_C z +_C conj z :=
+  (calc inner (p - q) (p - q) =_C inner (p - q) p -_C inner (p - q) q by minus_right
+    =_C inner p p -_C inner q p -_C inner (p - q) q by minus_left p q p
+    =_C inner p p -_C inner q p -_C (inner p q -_C inner q q) by minus_left p q q
+    =_C inner p p -_C inner q p -_C (inner p q -_C inner p p) by unit_products_same np nq at inner q q
+    =_C inner p p -_C inner q p +_C (inner p p -_C inner p q) by algebra
+    =_C inner (p - q) p +_C (inner p p -_C inner p q) by sym minus_left p q p at (inner p p -_C inner q p)
+    =_C inner (p - q) p +_C inner p (p - q) by sym minus_right at (inner p p -_C inner p q)
+    =_C inner (p - q) p +_C conj (inner (p - q) p) by ip_hermitian at inner p (p - q)) ;
+Schema product_not_zero (d : p ≠ q) : sqabs z ≠_R 0_R :=
+  (fn (e : sqabs z =_R 0_R) =>
+    proof
+      have a : sqnorm (z \Scaling p) =_R 0_R by eq_trans square_scale (eq_trans (eq_map (r. r *_R sqnorm p) e)
+        (eq_trans (rmul_comm (ring Reals) 0_R (sqnorm p)) (ring_mul_zero (ring Reals) (sqnorm p))))
+      have b : z \Scaling p = 0 by ip_definite (eq_trans (eq_sym square_real) (eq_trans (eq_map (r. complex r) a) (creal_zero E)))
+      have c : z =_C 0_C by eq_trans (eq_sym (times_unit_square np)) (eq_trans (eq_sym (ip_scale_right z p p))
+        (eq_trans (eq_map (r. inner p r) b) (right_nothing p)))
+      have g : inner w w =_C 0_C by (calc inner w w =_C z +_C conj z by exchange_square np nq =_C 0_C +_C conj 0_C by eq_map
+        (r. r +_C conj r) c =_C 0_C +_C 0_C by conj_nothing =_C 0_C by algebra)
+      show False by d (group_sub_zero (ip_definite g))
+    qed) ;
+let b := (complex (finv Reals (sqabs z)) *_C conj z) ;
+Schema exchange_factor (d : p ≠ q) : b *_C z =_C 1_C :=
+  (calc complex (finv Reals (sqabs z)) *_C conj z *_C z =_C complex (finv Reals (sqabs z)) *_C (conj z *_C z) by rmul_assoc (cf_ring (field_of E))
+    (complex (finv Reals (sqabs z))) (conj z) z
+    =_C complex (finv Reals (sqabs z)) *_C complex (sqabs z) by sym modulus_product =_C complex (finv Reals (sqabs z) *_R sqabs z) by sym creal_mul
+    =_C complex 1_R by finv_left Reals (sqabs z) (product_not_zero np nq d) in Real) ;
+Schema exchange_factor_turned (d : p ≠ q) : conj b *_C conj z =_C 1_C :=
+  (calc conj b *_C conj z =_C conj b *_C inner p w by sym ip_hermitian at conj z =_C inner (b \Scaling p) w by sym ip_scale_left
+    =_C conj (inner w (b \Scaling p)) by ip_hermitian =_C conj (b *_C z) by ip_scale_right =_C conj 1_C by exchange_factor np nq d =_C 1_C by cbar_real) ;
+# See the head of the file.
+Schema unit_exchange_exists (em : ExcludedMiddle) (M : Set) (s : SubspaceOf E M) (mp : M p) (mq : M q) :
+  (Exists (V : Op) * (Exists (V' : Op) * Both (IsIsometryPair E M V V')
+    (Both (V p = q) (Forall (x : Vec) (h : inner p x =_C 0_C) (k : inner q x =_C 0_C) -> V x = x)))) :=
+  (or_elim (e. exists_intro (fn (x : Vec) => x) (exists_intro (fn (x : Vec) => x)
+    (both isometry_pair_same (both e (fn (x : Vec) (h : inner p x =_C 0_C) (k : inner q x =_C 0_C) => refl)))))
+    (d. exists_intro (exchangeOf E w b) (exists_intro (exchangeOf E w (conj b))
+      (both (exchange_pair s ((fst (snd s)) p q mp mq) (exchange_factor np nq d) (exchange_factor_turned np nq d) (exchange_square np nq))
+        (both (exchange_takes (exchange_factor np nq d)) (fn (x : Vec) (h : inner p x =_C 0_C) (k : inner q x =_C 0_C) => exchange_fixes_both h k)))))
+    (em (p = q))) ;
+End ;
+End ;

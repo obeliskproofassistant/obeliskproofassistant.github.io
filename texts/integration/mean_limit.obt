@@ -1,0 +1,81 @@
+# texts/integration/mean_limit.obt
+# A function u that has integrable functions v near to it in the mean is integrable, and its integral is the limit of their integrals.
+#
+#   IsMeanNear u t e v P     |u - v| <= P for some P with an integral of at most e, and the integral of v differs from t by at most e
+#   mean_limit_integral      if this holds for each e > 0 with some v and P, then u has the integral t
+#   bounded_factor_limit     for a bounded function q: if g is near to f in the mean and the integral of q g is near to t, then q f has the integral t
+#
+# Nothing is assumed on u, not even that it is measurable: for e = 1/2, 1/4, ... the functions P tend to 0 almost everywhere, by the theorem of Beppo Levi.
+use "supremum_integral.obt" ;
+use "measurable.obt" ;
+use "null_sets.obt" ;
+use "../analysis/zero_by_estimates.obt" ;
+use "../analysis/listed_combinations.obt" ;
+use "l1_complete.obt" ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (u : NumFun K X) (t : (rel (ring K))) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: u = v and P = 0, if u has the integral t. Counterexample: on the line u = 1, for each integrable v and P.
+abbrevFm IsMeanNear (e : Scalar) (v P : NumFun K X) := (Both (Exists (r : Scalar) * Both (IntegralIs K X L I v r) (|r - t| <= e)) (Both (Exists (d : Scalar) * Both (IntegralIs K X L I P d) (d <= e)) (Forall (x : X) -> |u x - v x| <= P x))) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema size_from_gap (a b c : Scalar) (h : |a - b| <= c) : |a| <= |b| + c :=
+  (calc |a| = |b + (a - b)| by algebra <= |b| + |a - b| by fabs_triangle <= |b| + c by fle_add_both fle_refl h) ;
+Schema last_term_below_sum (p : (Pi (n : Nat) -> Scalar)) (p0 : (Forall (n : Nat) -> 0 <= p n)) (k : Nat) : p k <= psum K p (succ k) :=
+  (calc p k = 0 + p k by algebra <= psum K p k + p k by fle_add_both (psum_nonneg p0) fle_refl) ;
+Schema gap_by_steps (a b c : Scalar) : |a - c| <= |a - b| + |b - c| := (calc |a - c| = |(a - b) + (b - c)| by algebra <= |a - b| + |b - c| by fabs_triangle) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (u : NumFun K X) (t : (rel (ring K))) ;
+open normed_signs K ;
+let e n := (halves K 1 (succ n)) ;
+Schema terms_vanish (p : (Pi (n : Nat) -> Scalar)) (p0 : (Forall (n : Nat) -> 0 <= p n)) (b : SumsBounded K p) (d : Scalar) (d0 : 0 < d) : Eventually (n. p n <= d) :=
+  (exists_elim (N. o. exists_intro N (fn (k : Nat) => fle_trans (last_term_below_sum K (fn (i : Nat) => p (nadd N i)) (fn (i : Nat) => p0 (nadd N i)) k) ((o zero) (succ k)))) (small_tail em complete p0 b d0)) ;
+Section (v P : (Pi (n : Nat) -> NumFun K X)) (h : (Forall (n : Nat) -> IsMeanNear K X L I u t (halves K (rone (ring K)) (succ n)) (v n) (P n))) ;
+Schema majorant_nonneg (n : Nat) (x : X) : 0 <= P n x := (fle_trans fabs_nonneg ((snd (snd (h n))) x)) ;
+Schema majorants_bounded (J : (Pi (n : Nat) -> Scalar)) (j : (Forall (n : Nat) -> IntegralIs K X L I (P n) (J n))) : SumsBounded K J :=
+  (bounded_below K J (fn (n : Nat) => e n) (fn (n : Nat) => exists_elim (d. o. fle_trans (fle_of_eq (integral_determined em complete w (j n) (fst o))) (snd o)) (fst (snd (h n)))) (exists_intro 1 (halves_sum fzero_lt_one))) ;
+Schema majorants_vanish : IsNull K X L I (fn (x : X) => Not (SumsBounded K (fn (n : Nat) => |P n x|))) :=
+  (exists_elim (J. j. levi_null em complete w cc j (fn (n : Nat) => integral_is_same em complete w (j n) (fn (x : X) => eq_sym (fabs_of_nonneg (majorant_nonneg em complete w cc un uc h)))) (majorants_bounded em complete w cc un uc h j))
+    (integrals_exist em K complete X L I w un P (fn (n : Nat) => exists_elim (d. o. exists_intro d (fst o)) (fst (snd (h n)))))) ;
+Schema near_values_come (x : X) (b : SumsBounded K (fn (n : Nat) => |P n x|)) : TendsTo K (fn (n : Nat) => v n x) (u x) :=
+  (fn (d : Scalar) (d0 : 0 < d) => eventually_map (n. o. fle_trans (fle_of_eq (abs_swap (v n x) (u x))) (fle_trans ((snd (snd (h n))) x) (fle_trans fle_abs o)))
+    (terms_vanish em complete w cc un uc u t (fn (n : Nat) => fabs_nonneg) b d0)) ;
+Schema mean_limit_measurable : IsMeasurable K X L I u :=
+  (measurable_limit em complete w cc un uc (fn (n : Nat) => exists_elim (r. o. integrable_is_measurable em K complete X L I w (v n) (exists_intro r (fst o))) (fst (h n))) (majorants_vanish em complete w cc un uc h)
+    (fn (x : X) (n : Not (Not (SumsBounded K (fn (n : Nat) => |P n x|)))) => near_values_come em complete w cc un uc h (by_contradiction em (m. n m)))) ;
+Schema mean_limit_integrable : IsIntegrable K X L I u :=
+  (exists_elim (r. o. exists_elim (H. q. exists_elim (d. s. measurable_is_integrable em K complete X L I w (fn (x : X) => False) (null_empty w) u (mean_limit_measurable em complete w cc un uc h) (fn (x : X) => |v zero x| + P zero x) (exists_intro (H + d) (integral_is_sum em complete w (fst q) (fst s)))
+      (fn (x : X) (n : Not False) => size_from_gap ((snd (snd (h zero))) x))) (fst (snd (h zero)))) (integral_is_abs em complete w (fst o))) (fst (h zero))) ;
+End ;
+Schema mean_limit_value (T : Scalar) (j : IntegralIs K X L I u T) (d : Scalar) (v P : NumFun K X) (h : IsMeanNear K X L I u t d v P) : |T - t| <= d + d :=
+  (exists_elim (r. o. exists_elim (q. s. fle_trans gap_by_steps (fle_add_both (exists_elim (H. y. fle_trans (snd y) (fle_trans (integral_is_monotone em complete w (fst y) (fst s) (snd (snd h))) (snd s))) (integral_is_abs em complete w (integral_is_difference em complete w j (fst o)))) (snd o)))
+    (fst (snd h))) (fst h)) ;
+Schema mean_limit_integral (h : (Forall (d : Scalar) (d0 : 0 < d) -> (Exists (v P : NumFun K X) * IsMeanNear K X L I u t d v P))) : IntegralIs K X L I u t :=
+  proof
+    obtain (v : (Pi (n : Nat) -> NumFun K X)) where hv : (Forall (n : Nat) -> (Exists (P : NumFun K X) * IsMeanNear K X L I u t (e n) (v n) P)) by (function_choice K X cc (fn (n : Nat) (v : NumFun K X) => (Exists (P : NumFun K X) * IsMeanNear K X L I u t (e n) v P)) (fn (n : Nat) => h (e n) (halves_pos fzero_lt_one (succ n))))
+    obtain (P : (Pi (n : Nat) -> NumFun K X)) where hP : (Forall (n : Nat) -> IsMeanNear K X L I u t (e n) (v n) (P n)) by (function_choice K X cc (fn (n : Nat) (P : NumFun K X) => IsMeanNear K X L I u t (e n) (v n) P) hv)
+    obtain (T : Scalar) where j : IntegralIs K X L I u T by (mean_limit_integrable em complete w cc un uc hP)
+    have z : T - t = 0 by (small_is_zero em (fst (ftwo_pos K)) (fn (d : Scalar) (d0 : 0 < d) => exists_elim (v. a. exists_elim (P. b. fle_trans (mean_limit_value em complete w cc un uc j b) (fle_of_eq (calc d + d = (1 + 1) * d by algebra))) a) (h d d0)))
+    show IntegralIs K X L I u t by (transport (z. IntegralIs K X L I u z) (group_sub_zero z) j)
+  qed ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (q : NumFun K X) (C : (rel (ring K))) (C0 : fle K (rzero (ring K)) C) (b : (Forall (x : X) -> fle K (fabs K (q x)) C)) ;
+open normed_signs K ;
+Schema factor_gap (f g : NumFun K X) (x : X) : |q x * f x - q x * g x| <= C * |f x - g x| :=
+  (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc q x * f x - q x * g x = q x * (f x - g x) by algebra)) (fabs_mul (q x) (f x - g x)))) (fmul_le_right fabs_nonneg (b x))) ;
+Schema factor_mean_near (f g : NumFun K X) (t s d e : Scalar) (n : MeanNear K X L I f g d) (j : IntegralIs K X L I (fn (x : X) => q x * g x) s) (h : |s - t| <= C * d) (l : C * d <= e) : IsMeanNear K X L I (fn (x : X) => q x * f x) t e (fn (x : X) => q x * g x) (fn (x : X) => C * |f x - g x|) :=
+  (both (exists_intro s (both j (fle_trans h l))) (both (exists_elim (r. o. exists_intro (C * r) (both (integral_is_multiple em complete w C (fst o)) (fle_trans (fmul_le C0 (snd o)) l))) n)
+    (fn (x : X) => factor_gap em complete w cc un uc C0 b))) ;
+Schema bounded_factor_limit (f : NumFun K X) (t : Scalar) (h : (Forall (d : Scalar) (d0 : 0 < d) -> (Exists (g : NumFun K X) (s : Scalar) * Both (MeanNear K X L I f g d) (Both (IntegralIs K X L I (fn (x : X) => q x * g x) s) (|s - t| <= C * d))))) : IntegralIs K X L I (fn (x : X) => q x * f x) t :=
+  (mean_limit_integral em complete w cc un uc (fn (e : Scalar) (e0 : 0 < e) =>
+    (fn (a : Both (0 < e * inv (C + 1)) (e * inv (C + 1) * C <= e)) => exists_elim (g. o. exists_elim (s. p. exists_intro (fn (x : X) => q x * g x) (exists_intro (fn (x : X) => C * |f x - g x|)
+        (factor_mean_near em complete w cc un uc C0 b (fst p) (fst (snd p)) (snd (snd p)) (fle_trans (fle_of_eq (calc C * (e * inv (C + 1)) = e * inv (C + 1) * C by algebra)) (snd a))))) o) (h (e * inv (C + 1)) (fst a)))
+      (share_of_size K (fieldNormed K) (fn (n : Nat) => 0) (fn (n : Nat) => 0) C e C0 e0))) ;
+End ;

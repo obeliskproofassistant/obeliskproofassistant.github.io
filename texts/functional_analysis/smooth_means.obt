@@ -1,0 +1,177 @@
+# texts/functional_analysis/smooth_means.obt
+# Means of a function f on a normed space along a direction a: (M f)(x) = the integral of w(s) f(x + s a), with a smooth weight w on the line.
+#
+#   IsSmoothWeight, smooth_weight_exists   a weight w >= 0 with integral 1, w(s) = 0 for |s| >= 1, and a derivative with an error of second order
+#   mean_keeps                 each inequality a f(x + c) + b f(x) + d g(x) <= D for all x holds for the means of f and g too
+#   smooth_mean_near                  |M f - f| <= D, if |f(x + s a) - f(x)| <= D for |s| <= 1
+#   weighted_mean_slope             M f has a slope along a, also if f has none
+#
+# For the bound of Davies and Gaffney with the exact constant: a distance is made smooth this way (smooth_by_axes.obt).
+use "power_full_support.obt" ;
+use "../integration/smooth_line_weight.obt" ;
+use "../integration/weighted_second_difference.obt" ;
+
+Section (K : OrderedField) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+# w is a weight with the slope -w1: w(s - y) = w(s) + y w1(s) up to C y^2 P(s).
+# Example: w(s) = c max(0, 1 - s^2)^2 and w1(s) = 4 c s max(0, 1 - s^2), where c makes the integral 1.
+# Counterexample: w(s) = max(0, 1 - |s|) with any w1, for the error at s = 0 is |y|.
+abbrevFm IsSmoothWeight (w w1 P : NumFun K Scalar) (C : Scalar) := (Both (Both (IsBump K Line w) (Both (IsBump K Line w1) (IsBump K Line P)))
+  (Both (Both (Forall (s : Scalar) -> 0 <= w s) (Both (Forall (s : Scalar) (h : 1 <= |s|) -> w s = 0) (I w = 1)))
+    (Both (Both (0 <= C) (Forall (s : Scalar) -> 0 <= P s)) (Forall (s y : Scalar) (l : |y| <= 1) -> |(w (s - y) - w s) - y * w1 s| <= (C * (y * y)) * P s)))) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let two := (1 + 1) ;
+let five := (two * two + 1) ;
+let eight := (two * (two * two)) ;
+let bigRate := (((two * two + two) * (five * five) + (two * two) * two)) ;
+let k s := (|1 - s * s| + (1 - s * s)) ;
+Schema multiplied_error (c a b d y e : Scalar) (c0 : 0 <= c) (h : |(a - b) - y * d| <= e) : |(c * a - c * b) - y * (c * d)| <= c * e :=
+  (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc (c * a - c * b) - y * (c * d) = c * ((a - b) - y * d) by algebra)) (eq_trans fabs_mul (eq_map (z. z * |(a - b) - y * d|) (fabs_of_nonneg c0))))) (fmul_le c0 h)) ;
+Schema error_with_plateau (c r y p e : Scalar) (h : e <= c * (r * (y * y))) (p1 : p = 1) : e <= ((c * r) * (y * y)) * p :=
+  (fle_trans h (fle_of_eq (calc c * (r * (y * y)) = ((c * r) * (y * y)) * 1 by algebra = ((c * r) * (y * y)) * p by eq_sym p1))) ;
+Schema rate_at_least_zero : 0 <= bigRate := (fadd_nonneg (fmul_nonneg six_at_least_zero (fsquare_nonneg five)) (fmul_nonneg (fsquare_nonneg two) two_at_least_zero)) ;
+Schema kernel_at_zero : 0 < k 0 * k 0 :=
+  ((fn (e : k 0 = two) => flt_le_trans (fmul_pos (ftwo_pos K) (ftwo_pos K)) (fle_of_eq (eq_sym (eq_map2 (a. b. a * b) e e))))
+    (eq_trans (eq_map (z. |z| + z) (calc 1 - 0 * 0 = 1 by algebra)) (eq_map (z. z + 1) (fabs_of_nonneg (fst (fzero_lt_one K)))))) ;
+Schema multiplied_kernel_error (c : Scalar) (c0 : 0 <= c) (P : NumFun K Scalar) (p0 : (Forall (s : Scalar) -> 0 <= P s)) (p1 : (Forall (s : Scalar) (h : |s| <= two) -> P s = 1)) (s y : Scalar) (l : |y| <= 1)
+    : |(c * (k (s - y) * k (s - y)) - c * (k s * k s)) - y * (c * (eight * (s * k s)))| <= ((c * bigRate) * (y * y)) * P s :=
+  (or_elim
+    (i. error_with_plateau (multiplied_error c0 (weight_kernel_near i l)) (p1 s i))
+    (i. fle_trans (multiplied_error c0 (fle_of_eq (eq_trans (eq_map (z. |z|) (weight_kernel_far i l)) fabs_zero)))
+      (fle_trans (fle_of_eq (calc c * 0 = 0 by algebra)) (fmul_nonneg (fmul_nonneg (fmul_nonneg c0 (rate_at_least_zero K)) (fsquare_nonneg y)) (p0 s))))
+    (fle_total (|s|) two)) ;
+Schema multiplied_kernel_far (c s : Scalar) (h : 1 <= |s|) : c * (k s * k s) = 0 := (eq_trans (eq_map (z. c * (z * z)) (kernel_far h)) (calc c * (0 * 0) = 0 by algebra)) ;
+Schema square_kernel_bump : IsBump K Line (fn (s : Scalar) => k s * k s) := ((bump_products Line) (fn (s : Scalar) => k s) kernel_bump (fn (s : Scalar) => k s) kernel_bump) ;
+Schema weight_from_kernel (I : (Pi (f : NumFun K Scalar) -> Scalar)) (c : Scalar) (c0 : 0 <= c) (one : I (fn (s : Scalar) => c * (k s * k s)) = 1) (P : NumFun K Scalar) (bP : IsBump K Line P) (p0 : (Forall (s : Scalar) -> 0 <= P s)) (p1 : (Forall (s : Scalar) (h : |s| <= two) -> P s = 1))
+    : IsSmoothWeight K I (fn (s : Scalar) => c * (k s * k s)) (fn (s : Scalar) => c * (eight * (s * k s))) P (c * bigRate) :=
+  (both (both (bump_multiple c (square_kernel_bump K)) (both (bump_multiple c (bump_multiple eight (rate_kernel_bump K))) bP))
+    (both (both (fn (s : Scalar) => fmul_nonneg c0 (fsquare_nonneg (k s))) (both (fn (s : Scalar) (h : 1 <= |s|) => multiplied_kernel_far h) one))
+      (both (both (fmul_nonneg c0 rate_at_least_zero) p0) (fn (s y : Scalar) (l : |y| <= 1) => multiplied_kernel_error c0 p0 p1 l)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let two := (1 + 1) ;
+let five := (two * two + 1) ;
+let eight := (two * (two * two)) ;
+let bigRate := (((two * two + two) * (five * five) + (two * two) * two)) ;
+let k s := (|1 - s * s| + (1 - s * s)) ;
+let laws := (line_integral_laws em K complete I v) ;
+let Bumps := (fn (f : NumFun K Scalar) => (IsBump K Line f)) ;
+Schema kernel_total_positive : 0 < I (fn (s : Scalar) => k s * k s) := (((line_full_support em complete v) (fn (s : Scalar) => k s * k s) square_kernel_bump (fn (s : Scalar) => fsquare_nonneg (k s))) 0 kernel_at_zero) ;
+Schema multiplied_total (j : Scalar) (j0 : 0 < j) (e : j = I (fn (s : Scalar) => k s * k s)) : I (fn (s : Scalar) => inv j * (k s * k s)) = 1 :=
+  (eq_trans (snd (simple_multiple K Scalar Bumps I laws (inv j) (fn (s : Scalar) => k s * k s) square_kernel_bump)) (eq_trans (eq_map (z. inv j * z) (eq_sym e)) (finv_left (fpos_ne_zero j0)))) ;
+Schema weight_found (w w1 P : NumFun K Scalar) (C : Scalar) (h : IsSmoothWeight K I w w1 P C) : (Exists (w w1 P : NumFun K Scalar) * (Exists (C : Scalar) * IsSmoothWeight K I w w1 P C)) :=
+  (exists_intro w (exists_intro w1 (exists_intro P (exists_intro C h)))) ;
+Schema smooth_weight_exists : (Exists (w w1 P : NumFun K Scalar) * (Exists (C : Scalar) * IsSmoothWeight K I w w1 P C)) :=
+  ((fn (j : Scalar) (j0 : 0 < j) (e : j = I (fn (s : Scalar) => k s * k s)) => exists_elim (P. p. weight_found em complete v
+      (weight_from_kernel (fst (finv_pos j0)) (multiplied_total em complete v j0 e) (fst p) (fn (s : Scalar) => fst (fst ((snd p) s))) (fn (s : Scalar) => snd ((snd p) s)))) (bump_plateau Line two))
+    (I (fn (s : Scalar) => k s * k s)) (kernel_total_positive em complete v) refl) ;
+End ;
+
+# ---- the means ----
+# Example: a = 0, where the mean of f is f.
+Section (K : OrderedField) (E : NormedSpace K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+abbrevTerm meanAlong (w : NumFun K Scalar) (a : Vec E) (f : NumFun K (Vec E)) : NumFun K (Vec E) := (fn (x : Vec E) => I (fn (s : Scalar) => f (x +_E (s \Scaling_E a)) * w s)) ;
+End ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I) ;
+open normed_signs K ;
+Schema three_totals (f g h : NumFun K X) (lf : L f) (lg : L g) (lh : L h) (p q r : Scalar) : Both (L (fn (x : X) => (p * f x + q * g x) + r * h x)) (I (fn (x : X) => (p * f x + q * g x) + r * h x) = (p * I f + q * I g) + r * I h) :=
+  ((fn (a : Both (L (fn (x : X) => p * f x)) (I (fn (x : X) => p * f x) = p * I f)) (b : Both (L (fn (x : X) => q * g x)) (I (fn (x : X) => q * g x) = q * I g)) (c : Both (L (fn (x : X) => r * h x)) (I (fn (x : X) => r * h x) = r * I h)) =>
+    (fn (d : Both (L (fn (x : X) => p * f x + q * g x)) (I (fn (x : X) => p * f x + q * g x) = I (fn (x : X) => p * f x) + I (fn (x : X) => q * g x))) =>
+      (fn (e : Both (L (fn (x : X) => (p * f x + q * g x) + r * h x)) (I (fn (x : X) => (p * f x + q * g x) + r * h x) = I (fn (x : X) => p * f x + q * g x) + I (fn (x : X) => r * h x))) =>
+        both (fst e) (eq_trans (snd e) (eq_map2 (y. z. y + z) (eq_trans (snd d) (eq_map2 (y. z. y + z) (snd a) (snd b))) (snd c))))
+        (simple_sum w (fst d) (fst c)))
+      (simple_sum w (fst a) (fst b)))
+    (simple_multiple w lf) (simple_multiple w lg) (simple_multiple w lh)) ;
+Schema three_totals_below (f g h u : NumFun K X) (lf : L f) (lg : L g) (lh : L h) (lu : L u) (p q r d : Scalar) (one : I u = 1) (b : (Forall (x : X) -> (p * f x + q * g x) + r * h x <= d * u x)) : (p * I f + q * I g) + r * I h <= d :=
+  (fle_trans (fle_of_eq (eq_sym (snd (three_totals w lf lg lh p q r)))) (fle_trans (simple_below w (fst (three_totals w lf lg lh p q r)) (fst (simple_multiple w d lu)) b)
+    (fle_of_eq (eq_trans (snd (simple_multiple w d lu)) (eq_trans (eq_map (z. d * z) one) (calc d * 1 = d by algebra)))))) ;
+Schema three_totals_small (f g h u : NumFun K X) (lf : L f) (lg : L g) (lh : L h) (lu : L u) (p q r d : Scalar) (b : (Forall (x : X) -> |(p * f x + q * g x) + r * h x| <= d * u x)) : |(p * I f + q * I g) + r * I h| <= d * I u :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (eq_sym (snd (three_totals w lf lg lh p q r))))) (fle_trans (simple_abs_value w (fst (three_totals w lf lg lh p q r)))
+    (fle_trans (simple_below w (simple_abs w (fst (three_totals w lf lg lh p q r))) (fst (simple_multiple w d lu)) b)
+      (fle_of_eq (snd (simple_multiple w d lu)))))) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema weighted_sum_below (p q r a b c d t : Scalar) (t0 : 0 <= t) (h : (p * a + q * b) + r * c <= d) : (p * (a * t) + q * (b * t)) + r * (c * t) <= d * t :=
+  (fle_trans (fle_of_eq (calc (p * (a * t) + q * (b * t)) + r * (c * t) = ((p * a + q * b) + r * c) * t by algebra)) (fmul_le_right t0 h)) ;
+Schema gap_times_weight (a c d t : Scalar) (t0 : 0 <= t) (h : |a - c| <= d) : |(1 * (a * t) + (-c) * t) + 0 * t| <= d * t :=
+  (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc (1 * (a * t) + (-c) * t) + 0 * t = (a - c) * t by algebra)) (eq_trans fabs_mul (eq_map (z. |a - c| * z) (fabs_of_nonneg t0))))) (fmul_le_right t0 h)) ;
+Schema gap_times_size (a c d t : Scalar) (h : |a - c| <= d) : |(1 * (a * t) + (-1) * (c * t)) + 0 * (c * t)| <= d * |t| :=
+  (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc (1 * (a * t) + (-1) * (c * t)) + 0 * (c * t) = (a - c) * t by algebra)) fabs_mul)) (fmul_le_right (fabs_nonneg t) h)) ;
+Schema value_times_size (a d t : Scalar) (h : |a| <= d) : |(1 * (a * t) + 0 * (a * t)) + 0 * (a * t)| <= d * |t| :=
+  (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc (1 * (a * t) + 0 * (a * t)) + 0 * (a * t) = a * t by algebra)) fabs_mul)) (fmul_le_right (fabs_nonneg t) h)) ;
+Schema slope_error_weighted (a u w w1 y B e : Scalar) (h : |a| <= B) (l : |(u - w) - y * w1| <= e) : |(1 * (a * u) + (-1) * (a * w)) + (-y) * (a * w1)| <= B * e :=
+  (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc (1 * (a * u) + (-1) * (a * w)) + (-y) * (a * w1) = a * ((u - w) - y * w1) by algebra)) fabs_mul)) (fmul_le_both fabs_nonneg h fabs_nonneg l)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (E : NormedSpace K) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let laws := (line_integral_laws em K complete I v) ;
+let Bumps := (fn (f : NumFun K Scalar) => (IsBump K Line f)) ;
+let Mean w a f := (meanAlong K E I w a f) ;
+Schema steady_on_line (f : NumFun K (Vec E)) (g : IsBoundedSteady K E f) (x a : Vec E) : IsBoundedSteady K Line (fn (s : Scalar) => f (x +_E (s \Scaling_E a))) :=
+  (exists_elim (N. n. exists_elim (B. c. exists_intro (N * |a|_E) (exists_intro B (both (fmul_nonneg (fst c) norm_nonneg) (both
+    (fn (s t : Scalar) => fle_trans ((fst (snd c)) (x +_E (s \Scaling_E a)) (x +_E (t \Scaling_E a))) (fle_of_eq (eq_trans (eq_map (z. N * z) (ray_distance a x s t)) (calc N * (|a|_E * |s - t|) = (N * |a|_E) * |s - t| by algebra))))
+    (fn (s : Scalar) => (snd (snd c)) (x +_E (s \Scaling_E a))))))) n) g) ;
+Schema mean_bump (w : NumFun K Scalar) (bw : IsBump K Line w) (f : NumFun K (Vec E)) (g : IsBoundedSteady K E f) (x a : Vec E) : IsBump K Line (fn (s : Scalar) => f (x +_E (s \Scaling_E a)) * w s) :=
+  (steady_times_bump (steady_on_line em complete v g x a) bw) ;
+Schema moved_mean (w : NumFun K Scalar) (bw : IsBump K Line w) (f : NumFun K (Vec E)) (g : IsBoundedSteady K E f) (x c a : Vec E) : Mean w a f (x +_E c) = Mean w a (fn (x : Vec E) => f (x +_E c)) x :=
+  (snd (simple_same K Scalar Bumps I laws (fn (s : Scalar) => f ((x +_E c) +_E (s \Scaling_E a)) * w s) (mean_bump em complete v bw g) (fn (s : Scalar) => f ((x +_E (s \Scaling_E a)) +_E c) * w s)
+    (fn (s : Scalar) => eq_map (z. f z * w s) (calc (x +_E c) +_E (s \Scaling_E a) =_E (x +_E (s \Scaling_E a)) +_E c by algebra)))) ;
+
+Schema mean_steady (w : NumFun K Scalar) (bw : IsBump K Line w) (f : NumFun K (Vec E)) (sf : IsBoundedSteady K E f) (a : Vec E) : IsBoundedSteady K E (Mean w a f) :=
+  (exists_elim (N. n. exists_elim (B. c. exists_intro (N * I (fn (s : Scalar) => |w s|)) (exists_intro (B * I (fn (s : Scalar) => |w s|)) (both (fmul_nonneg (fst c) (simple_nonneg laws (simple_abs laws bw) (fn (s : Scalar) => fabs_nonneg))) (both
+    (fn (x y : Vec E) => fle_trans (fle_of_eq (eq_map (z. |z|) (calc Mean w a f x - Mean w a f y = (1 * Mean w a f x + (-1) * Mean w a f y) + 0 * Mean w a f y by algebra)))
+      (fle_trans (three_totals_small K Scalar Bumps I laws (fn (s : Scalar) => f (x +_E (s \Scaling_E a)) * w s) (fn (s : Scalar) => f (y +_E (s \Scaling_E a)) * w s) (fn (s : Scalar) => f (y +_E (s \Scaling_E a)) * w s) (fn (s : Scalar) => |w s|)
+        (mean_bump em complete v bw sf) (mean_bump em complete v bw sf) (mean_bump em complete v bw sf) (simple_abs laws bw) 1 (-1) 0 (N * |x -_E y|_E)
+        (fn (s : Scalar) => gap_times_size (fle_trans ((fst (snd c)) (x +_E (s \Scaling_E a)) (y +_E (s \Scaling_E a))) (fle_of_eq (eq_map (z. N * |z|_E) (calc (x +_E (s \Scaling_E a)) -_E (y +_E (s \Scaling_E a)) =_E x -_E y by algebra))))))
+        (fle_of_eq (calc (N * |x -_E y|_E) * I (fn (s : Scalar) => |w s|) = (N * I (fn (s : Scalar) => |w s|)) * |x -_E y|_E by algebra))))
+    (fn (x : Vec E) => fle_trans (fle_of_eq (eq_map (z. |z|) (calc Mean w a f x = (1 * Mean w a f x + 0 * Mean w a f x) + 0 * Mean w a f x by algebra)))
+      (three_totals_small K Scalar Bumps I laws (fn (s : Scalar) => f (x +_E (s \Scaling_E a)) * w s) (fn (s : Scalar) => f (x +_E (s \Scaling_E a)) * w s) (fn (s : Scalar) => f (x +_E (s \Scaling_E a)) * w s) (fn (s : Scalar) => |w s|)
+        (mean_bump em complete v bw sf) (mean_bump em complete v bw sf) (mean_bump em complete v bw sf) (simple_abs laws bw) 1 0 0 B
+        (fn (s : Scalar) => value_times_size ((snd (snd c)) (x +_E (s \Scaling_E a)))))))))) n) sf) ;
+Section (w w1 P : NumFun K Scalar) (C : Scalar) (sw : IsSmoothWeight K I w w1 P C) ;
+let bw := (fst (fst sw)) ;
+let bw1 := (fst (snd (fst sw))) ;
+let bP := (snd (snd (fst sw))) ;
+let w0 := (fst (fst (snd sw))) ;
+let wfar := (fst (snd (fst (snd sw)))) ;
+let wone := (snd (snd (fst (snd sw)))) ;
+Schema mean_keeps (f g : NumFun K (Vec E)) (sf : IsBoundedSteady K E f) (sg : IsBoundedSteady K E g) (a c : Vec E) (p q r d : Scalar) (h : (Forall (x : Vec E) -> (p * f (x +_E c) + q * f x) + r * g x <= d)) (x : Vec E) : (p * Mean w a f (x +_E c) + q * Mean w a f x) + r * Mean w a g x <= d :=
+  (fle_trans (fle_of_eq (eq_map (z. (p * z + q * Mean w a f x) + r * Mean w a g x) (moved_mean em complete v bw sf x c a)))
+    (three_totals_below K Scalar Bumps I laws (fn (s : Scalar) => f ((x +_E (s \Scaling_E a)) +_E c) * w s) (fn (s : Scalar) => f (x +_E (s \Scaling_E a)) * w s) (fn (s : Scalar) => g (x +_E (s \Scaling_E a)) * w s) w
+      (mean_bump em complete v bw (steady_moved sf c) x a) (mean_bump em complete v bw sf) (mean_bump em complete v bw sg) bw p q r d wone
+      (fn (s : Scalar) => weighted_sum_below (w0 s) (h (x +_E (s \Scaling_E a)))))) ;
+Schema smooth_mean_near (f : NumFun K (Vec E)) (sf : IsBoundedSteady K E f) (a x : Vec E) (d : Scalar) (h : (Forall (s : Scalar) (l : |s| <= 1) -> |f (x +_E (s \Scaling_E a)) - f x| <= d)) : |Mean w a f x - f x| <= d :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (eq_trans (calc Mean w a f x - f x = (1 * Mean w a f x + (-(f x)) * 1) + 0 * 1 by algebra) (eq_map (z. (1 * Mean w a f x + (-(f x)) * z) + 0 * z) (eq_sym wone)))))
+    (fle_trans (three_totals_small K Scalar Bumps I laws (fn (s : Scalar) => f (x +_E (s \Scaling_E a)) * w s) w w w (mean_bump em complete v bw sf) bw bw bw 1 (-(f x)) 0 d
+      (fn (s : Scalar) => or_elim (i. gap_times_weight (w0 s) (h s i))
+        (i. fle_of_eq (eq_trans (eq_map (z. |(1 * (f (x +_E (s \Scaling_E a)) * z) + (-(f x)) * z) + 0 * z|) (wfar s i)) (eq_trans (eq_trans (eq_map (z. |z|) (calc (1 * (f (x +_E (s \Scaling_E a)) * 0) + (-(f x)) * 0) + 0 * 0 = 0 by algebra)) fabs_zero) (eq_trans (calc 0 = d * 0 by algebra) (eq_map (z. d * z) (eq_sym (wfar s i)))))))
+        (fle_total (|s|) 1)))
+      (fle_of_eq (eq_trans (eq_map (z. d * z) wone) (calc d * 1 = d by algebra))))) ;
+Schema moved_along (f : NumFun K (Vec E)) (sf : IsBoundedSteady K E f) (a x : Vec E) (y : Scalar) : Both (IsBump K Line (fn (s : Scalar) => f (x +_E (s \Scaling_E a)) * w (s - y))) (Mean w a f (x +_E (y \Scaling_E a)) = I (fn (s : Scalar) => f (x +_E (s \Scaling_E a)) * w (s - y))) :=
+  ((fn (b : IsBump K Line (fn (s : Scalar) => f (x +_E (s \Scaling_E a)) * w (s - y))) => both b
+    (eq_trans (snd (simple_same K Scalar Bumps I laws (fn (s : Scalar) => f ((x +_E (y \Scaling_E a)) +_E (s \Scaling_E a)) * w s) (mean_bump em complete v bw sf) (fn (s : Scalar) => f (x +_E ((s + y) \Scaling_E a)) * w ((s + y) - y))
+      (fn (s : Scalar) => eq_map2 (p. q. f p * w q) (eq_trans (calc (x +_E (y \Scaling_E a)) +_E (s \Scaling_E a) =_E x +_E ((s \Scaling_E a) +_E (y \Scaling_E a)) by algebra) (eq_map (z. x +_E z) (eq_sym (add_scaled s y a)))) (calc s = (s + y) - y by algebra))))
+      (line_translated em complete v b y)))
+    (mean_bump em complete v (bump_translated bw (-y)) sf x a)) ;
+Schema weighted_mean_slope (f : NumFun K (Vec E)) (sf : IsBoundedSteady K E f) (B : Scalar) (fB : (Forall (x : Vec E) -> |f x| <= B)) (a x : Vec E) (y : Scalar) (l : |y| <= 1) : |(Mean w a f (x +_E (y \Scaling_E a)) - Mean w a f x) - y * Mean w1 a f x| <= (B * (C * (y * y))) * I P :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (eq_trans (calc (Mean w a f (x +_E (y \Scaling_E a)) - Mean w a f x) - y * Mean w1 a f x = (1 * Mean w a f (x +_E (y \Scaling_E a)) + (-1) * Mean w a f x) + (-y) * Mean w1 a f x by algebra)
+      (eq_map (z. (1 * z + (-1) * Mean w a f x) + (-y) * Mean w1 a f x) (snd (moved_along em complete v sw sf a x y))))))
+    (three_totals_small K Scalar Bumps I laws (fn (s : Scalar) => f (x +_E (s \Scaling_E a)) * w (s - y)) (fn (s : Scalar) => f (x +_E (s \Scaling_E a)) * w s) (fn (s : Scalar) => f (x +_E (s \Scaling_E a)) * w1 s) P
+      (fst (moved_along em complete v sw sf a x y)) (mean_bump em complete v bw sf) (mean_bump em complete v bw1 sf) bP 1 (-1) (-y) (B * (C * (y * y)))
+      (fn (s : Scalar) => fle_trans (slope_error_weighted (fB (x +_E (s \Scaling_E a))) ((snd (snd (snd sw))) s y l)) (fle_of_eq (calc B * ((C * (y * y)) * P s) = (B * (C * (y * y))) * P s by algebra))))) ;
+End ;
+End ;

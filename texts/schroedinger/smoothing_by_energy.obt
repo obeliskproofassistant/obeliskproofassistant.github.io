@@ -1,0 +1,335 @@
+# texts/schroedinger/smoothing_by_energy.obt
+# A bound |H S(r) x| <= c(r) |x| for the contraction semigroup S of an operator -H, where H is a self-adjoint positive operator A plus smaller parts. For u(s) = S(s) x the energy
+# K |u|^2 + C s 2 Re <u, A u> + s^2 |H S(T) x|^2 does not increase for 0 <= s <= T <= 1. For Davies' operator, chapter 6 of the author's thesis (#19).
+# Proved: smoothing_by_energy.
+# [WHY] No derivative of the energy is needed: one step of length h changes it by at most h e, with one bound for all times, and interval_chain joins the steps.
+use "sector_extension.obt" ;
+use "../functional_analysis/energy_growth.obt" ;
+
+# ---- numbers ----
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# The factor of |u|^2 in the energy.
+# Example: 5 for C = 1.
+abbrevTerm energyFactor (C : Scalar) : Scalar := (C + C + C) + C * (C + C) ;
+Schema square_after_step (s h : Scalar) : (s + h) * (s + h) = s * s + h * (s + (s + h)) :=
+  (calc (s + h) * (s + h) = s * s + h * (s + (s + h)) by algebra) ;
+Schema step_back_time (s h : Scalar) : (s + h) - h = s :=
+  (calc (s + h) - h = s by algebra) ;
+Schema terms_cancel (X h a b y : Scalar) : ((X + h * a) + 1 * (h * b)) + (h * y + h * (-y)) = X + h * (a + b) :=
+  (calc ((X + h * a) + 1 * (h * b)) + (h * y + h * (-y)) = X + h * (a + b) by algebra) ;
+Schema terms_below (X G t h e sg y : Scalar) (h0 : 0 <= h) (e0 : 0 <= e) (t1 : t <= 1) (sign : sg <= y) : ((X + h * G) + t * (h * e)) + (h * sg + h * (-y)) <= X + h * (G + e) :=
+  (fle_trans (fle_add_both (fle_add_both fle_refl (fmul_le_right (fmul_nonneg h0 e0) t1)) (fle_add_both (fmul_le h0 sign) fle_refl)) (fle_of_eq (terms_cancel X h G e y))) ;
+Section (C : Scalar) (C0 : 0 <= C) ;
+Schema energy_factor_nonneg : 0 <= energyFactor K C := (fadd_nonneg (fadd_nonneg (fadd_nonneg C0 C0) C0) (fmul_nonneg C0 (fadd_nonneg C0 C0))) ;
+Schema square_below_two_products (N b q W z : Scalar) (h2 : W <= C * z + C * (b + N)) (h3 : z <= q + C * N) : W <= C * q + (C * (b + N) + C * (C * N)) :=
+  (calc W <= C * z + C * (b + N) by h2 <= C * (q + C * N) + C * (b + N) by fle_add_both (fmul_le C0 h3) fle_refl = C * q + (C * (b + N) + C * (C * N)) by algebra) ;
+Schema times_below_one (x q W Z M s t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) (st : s <= t) (Z0 : 0 <= Z) (ZW : Z <= W) (M0 : 0 <= M) (one : W <= C * q + M) : x + (s + t) * Z <= (x + t * (C * (q + q))) + (M + M) :=
+  (calc x + (s + t) * Z <= x + (t + t) * W by fle_add_both fle_refl (fle_trans (fmul_le_right Z0 (fle_add_both st fle_refl)) (fmul_le (fadd_nonneg t0 t0) ZW))
+    <= x + (t + t) * (C * q + M) by fle_add_both fle_refl (fmul_le (fadd_nonneg t0 t0) one)
+    = (x + t * (C * (q + q))) + t * (M + M) by algebra
+    <= (x + t * (C * (q + q))) + 1 * (M + M) by fle_add_both fle_refl (fmul_le_right (fadd_nonneg M0 M0) t1)
+    = (x + t * (C * (q + q))) + (M + M) by algebra) ;
+Schema products_below_factor (N b p y : Scalar) (N0 : 0 <= N) (b0 : 0 <= b) (h1 : b + N <= p)
+    : (C * b + y) + ((C * (b + N) + C * (C * N)) + (C * (b + N) + C * (C * N))) <= energyFactor K C * p + y :=
+  (calc (C * b + y) + ((C * (b + N) + C * (C * N)) + (C * (b + N) + C * (C * N)))
+    <= ((C * b + y) + ((C * (b + N) + C * (C * N)) + (C * (b + N) + C * (C * N)))) + (C * N + (C * C + C * C) * b) by fle_add_nonneg (fadd_nonneg (fmul_nonneg C0 N0) (fmul_nonneg (fadd_nonneg (fmul_nonneg C0 C0) (fmul_nonneg C0 C0)) b0))
+    = ((C + C + C) + C * (C + C)) * (b + N) + y by algebra
+    <= energyFactor K C * p + y by fle_add_both (fmul_le (energy_factor_nonneg C0) h1) fle_refl) ;
+# The terms of order h: N = |x|^2, b = 2 Re <x, A x>, p = 2 Re <x, H x>, q = 2 Re <H x, A x>, W = |H x|^2, z = |A x|^2
+Schema energy_slope_sign (N b p q W z Z s t : Scalar) (N0 : 0 <= N) (b0 : 0 <= b) (t0 : 0 <= t) (t1 : t <= 1) (st : s <= t) (Z0 : 0 <= Z) (ZW : Z <= W) (h1 : b + N <= p) (h2 : W <= C * z + C * (b + N)) (h3 : z <= q + C * N)
+    : C * b + (s + t) * Z <= energyFactor K C * p + t * (C * (q + q)) :=
+  (fle_trans (times_below_one C0 t0 t1 st Z0 ZW (fadd_nonneg (fmul_nonneg C0 (fadd_nonneg b0 N0)) (fmul_nonneg C0 (fmul_nonneg C0 N0))) (square_below_two_products C0 h2 h3))
+    (products_below_factor C0 (t * (C * (q + q))) N0 b0 h1)) ;
+# The same with the factor F as a variable, so that the prover keeps it as one number.
+Schema step_terms (F N b p Y Z t s h E1 E2 q : Scalar) : (F * (N + h * (-p + E1)) + C * (t * (b + h * (-q + E2)))) + (s * s + h * Y) * Z = ((((F * N + C * ((t - h) * b)) + (s * s) * Z) + h * (F * E1)) + t * (h * (C * E2))) + (h * (C * b + Y * Z) + h * (-(F * p + t * (C * q)))) :=
+  (calc (F * (N + h * (-p + E1)) + C * (t * (b + h * (-q + E2)))) + (s * s + h * Y) * Z = ((((F * N + C * ((t - h) * b)) + (s * s) * Z) + h * (F * E1)) + t * (h * (C * E2))) + (h * (C * b + Y * Z) + h * (-(F * p + t * (C * q)))) by algebra) ;
+Schema step_with_signs (F N N1 b b1 p q Z s h E1 E2 t Y : Scalar) (F0 : 0 <= F) (h0 : 0 <= h) (t0 : 0 <= t) (t1 : t <= 1) (e2 : 0 <= E2) (hN : N1 <= N + h * (-p + E1)) (hb : b1 <= b + h * (-q + E2))
+    (sign : C * b + Y * Z <= F * p + t * (C * q)) (back : t - h = s) (sq : t * t = s * s + h * Y)
+    : (F * N1 + C * (t * b1)) + (t * t) * Z <= ((F * N + C * (s * b)) + (s * s) * Z) + h * (F * E1 + C * E2) :=
+  (fle_trans (fle_add_both (fle_add_both (fmul_le F0 hN) (fmul_le C0 (fmul_le t0 hb))) (fle_of_eq (calc (t * t) * Z = (s * s + h * Y) * Z by sq)))
+    (fle_trans (fle_of_eq (step_terms C0))
+      (fle_trans (terms_below ((F * N + C * ((t - h) * b)) + (s * s) * Z) (F * E1) h0 (fmul_nonneg C0 e2) t1 sign)
+        (fle_of_eq (calc ((F * N + C * ((t - h) * b)) + (s * s) * Z) + h * (F * E1 + C * E2) = ((F * N + C * (s * b)) + (s * s) * Z) + h * (F * E1 + C * E2) by back))))) ;
+Schema energy_step_numbers (N N1 b b1 p q W z Z s h E1 E2 : Scalar) (N0 : 0 <= N) (b0 : 0 <= b) (s0 : 0 <= s) (h0 : 0 <= h) (t1 : s + h <= 1) (Z0 : 0 <= Z) (ZW : Z <= W) (h1 : b + N <= p) (h2 : W <= C * z + C * (b + N)) (h3 : z <= q + C * N)
+    (e2 : 0 <= E2) (hN : N1 <= N + h * (-p + E1)) (hb : b1 <= b + h * (-(q + q) + E2))
+    : (energyFactor K C * N1 + C * ((s + h) * b1)) + ((s + h) * (s + h)) * Z <= ((energyFactor K C * N + C * (s * b)) + (s * s) * Z) + h * (energyFactor K C * E1 + C * E2) :=
+  (step_with_signs C0 (energy_factor_nonneg C0) h0 (fadd_nonneg s0 h0) t1 e2 hN hb
+    (energy_slope_sign C0 N0 b0 (fadd_nonneg s0 h0) t1 (fle_add_nonneg h0) Z0 ZW h1 h2 h3) step_back_time (square_after_step s h)) ;
+# |z| <= (2 + C) a from |z|^2 <= 2 |z| a + C a^2
+Schema size_by_two_products (z a : Scalar) (z0 : 0 <= z) (a0 : 0 <= a) (k : z * z <= (z * a + z * a) + C * (a * a)) : z <= ((1 + 1) + C) * a :=
+  (or_elim (l. fle_trans l (fle_trans (fle_add_nonneg (fmul_nonneg (fadd_nonneg (fst (fzero_lt_one K)) C0) a0)) (fle_of_eq (calc a + (1 + C) * a = ((1 + 1) + C) * a by algebra))))
+    (l. size_from_square (fmul_nonneg (fadd_nonneg (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K))) C0) a0)
+      (calc z * z <= (z * a + z * a) + C * (a * a) by k <= (z * a + z * a) + C * (a * z) by fle_add_both fle_refl (fmul_le C0 (fmul_le a0 l)) = (((1 + 1) + C) * a) * z by algebra))
+    (fle_total z a)) ;
+End ;
+End ;
+
+# ---- one step ----
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema first_change (N N1 p h a r1 r2 : Scalar) (e : N1 = N + (((-h) * p + r1) + r2)) (l1 : r1 <= h * (a + a)) (l2 : r2 <= h * a) : N1 <= N + h * (-p + ((a + a) + a)) :=
+  (calc N1 = N + (((-h) * p + r1) + r2) by e <= N + (((-h) * p + h * (a + a)) + h * a) by fle_add_both fle_refl (fle_add_both (fle_add_both fle_refl l1) l2) = N + h * (-p + ((a + a) + a)) by algebra) ;
+Schema second_change (b b1 q q1 d h a r1 r2 : Scalar) (h0 : 0 <= h) (e : b1 = b + (((-h) * q + r1) + ((-h) * q1 + r2))) (e1 : q1 = q + d) (l1 : r1 <= h * (a + a)) (l2 : r2 <= h * (a + a)) (ld : -d <= a + a)
+    : b1 <= b + h * (-(q + q) + (((a + a) + (a + a)) + (a + a))) :=
+  (calc b1 = b + (((-h) * q + r1) + ((-h) * q1 + r2)) by e = b + (((-h) * q + r1) + ((-h) * (q + d) + r2)) by e1
+    = b + (((-h) * (q + q) + r1) + (h * (-d) + r2)) by algebra
+    <= b + (((-h) * (q + q) + h * (a + a)) + (h * (a + a) + h * (a + a))) by fle_add_both fle_refl (fle_add_both (fle_add_both fle_refl l1) (fle_add_both (fmul_le h0 ld) l2))
+    = b + h * (-(q + q) + (((a + a) + (a + a)) + (a + a))) by algebra) ;
+Schema moved_form_numbers (b1 b c1 c2 v : Scalar) (e : b1 = v + c2) (f : v = b + c1) : b1 = b + (c1 + c2) := (calc b1 = v + c2 by e = (b + c1) + c2 by f = b + (c1 + c2) by algebra) ;
+Schema moved_square_numbers (N c r h p p' k : Scalar) (e : c = h * p + k) (f : p = p') : c + (N + r) = N + ((h * p' + k) + r) := (calc c + (N + r) = (h * p + k) + (N + r) by e = (h * p' + k) + (N + r) by f = N + ((h * p' + k) + r) by algebra) ;
+Schema shares_times_step (h g m : Scalar) : (h * g) * m + (h * g) * m <= h * (m * g + m * g) := (fle_of_eq (calc (h * g) * m + (h * g) * m = h * (m * g + m * g) by algebra)) ;
+Schema six_shares_nonneg (a : Scalar) (a0 : 0 <= a) : 0 <= ((a + a) + (a + a)) + (a + a) := (fadd_nonneg (fadd_nonneg (fadd_nonneg a0 a0) (fadd_nonneg a0 a0)) (fadd_nonneg a0 a0)) ;
+Schema shares_turned (r z : Scalar) : r * z + r * z = z * r + z * r := (calc r * z + r * z = z * r + z * r by algebra) ;
+Schema one_share (h g m : Scalar) : (h * m) * g <= h * (m * g) := (fle_of_eq (calc (h * m) * g = h * (m * g) by algebra)) ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+Schema cross_of_piece (y w v : Vec) (d : Real) : Cross E y v =_R d *_R Cross E w v +_R Cross E (y - complex d \Scaling w) v :=
+  (eq_trans (eq_map (u. Cross E u v) (calc y = complex d \Scaling w + (y - complex d \Scaling w) by algebra)) (eq_trans cross_left_sum (eq_map (r. r +_R Cross E (y - complex d \Scaling w) v) (cross_left_scale d w v)))) ;
+Schema form_change (x x1 z z1 : Vec) (s : Cross E z x1 =_R Cross E x z1) : Cross E x1 z1 =_R Cross E x z +_R (Cross E (x1 - x) z +_R Cross E (x1 - x) z1) :=
+  (moved_form_numbers Reals (Cross E x1 z1) (Cross E x z) (Cross E (x1 - x) z) (Cross E (x1 - x) z1) (Cross E x z1) (cross_of_moved nq x1 x z1) (eq_trans (eq_sym (eq_trans (cross_flip x1 z) s)) (cross_of_moved nq x1 x z))) ;
+Schema cross_below_both (x y : Vec) (a b : Real) (ha : n x <=_R a) (hb : n y <=_R b) : Cross E x y <=_R a *_R b +_R a *_R b := (fle_trans fle_abs (cross_shares nq ha hb (fle_trans (snd (nq x)) ha))) ;
+Schema minus_cross_below (x y : Vec) (a b : Real) (ha : n x <=_R a) (hb : n y <=_R b) : -_R Cross E x y <=_R a *_R b +_R a *_R b := (opposite_below_size (cross_shares nq ha hb (fle_trans (snd (nq x)) ha))) ;
+Section (x x1 w : Vec) (h g m : Real) (h0 : 0_R <=_R h) (near : n ((x1 - x) - complex (-_R h) \Scaling w) <=_R h *_R g) ;
+Schema norm_step (step : n (x1 - x) <=_R h *_R m) (small : n (x1 - x) <=_R g) (xm : n x <=_R m)
+    : sqnorm x1 <=_R sqnorm x +_R h *_R (-_R Cross E x w +_R ((m *_R g +_R m *_R g) +_R m *_R g)) :=
+  (first_change Reals (sqnorm x) (sqnorm x1) (Cross E x w) h (m *_R g) (Cross E ((x1 - x) - complex (-_R h) \Scaling w) x) (sqnorm (x1 - x))
+    (eq_trans (square_of_end nq x x1) (moved_square_numbers Reals (sqnorm x) (Cross E x (x1 - x)) (sqnorm (x1 - x)) (-_R h) (Cross E w x) (Cross E x w) (Cross E ((x1 - x) - complex (-_R h) \Scaling w) x)
+      (eq_trans (cross_flip x (x1 - x)) (cross_of_piece nq (x1 - x) w x (-_R h))) (cross_flip w x)))
+    (fle_trans (cross_below_both nq near xm) (shares_times_step Reals h g m))
+    (fle_trans (fle_trans (fle_of_eq (eq_sym (fst (nq (x1 - x))))) (fmul_le_both (snd (nq (x1 - x))) step (snd (nq (x1 - x))) small)) (one_share Reals h g m))) ;
+Schema form_step (z z1 : Vec) (s : Cross E z x1 =_R Cross E x z1) (wm : n w <=_R m) (zm : n z <=_R m) (zm1 : n z1 <=_R m) (zs : n (z1 - z) <=_R g)
+    : Cross E x1 z1 <=_R Cross E x z +_R h *_R (-_R (Cross E w z +_R Cross E w z) +_R (((m *_R g +_R m *_R g) +_R (m *_R g +_R m *_R g)) +_R (m *_R g +_R m *_R g))) :=
+  (second_change Reals (Cross E x z) (Cross E x1 z1) (Cross E w z) (Cross E w z1) (Cross E w (z1 - z)) h (m *_R g) (Cross E ((x1 - x) - complex (-_R h) \Scaling w) z) (Cross E ((x1 - x) - complex (-_R h) \Scaling w) z1) h0
+    (eq_trans (form_change nq s) (eq_map2 (a. b. Cross E x z +_R (a +_R b)) (cross_of_piece nq (x1 - x) w z (-_R h)) (cross_of_piece nq (x1 - x) w z1 (-_R h))))
+    (eq_trans (eq_map (u. Cross E w u) (calc z1 = z + (z1 - z) by algebra)) (cross_add_right w z (z1 - z)))
+    (fle_trans (cross_below_both nq near zm) (shares_times_step Reals h g m))
+    (fle_trans (cross_below_both nq near zm1) (shares_times_step Reals h g m))
+    (minus_cross_below nq wm zs)) ;
+End ;
+End ;
+
+# ---- the two operators ----
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+Schema step_error_turned (h : Real) (y x w : Vec) : y - (x - complex h \Scaling w) = (y - x) - complex (-_R h) \Scaling w :=
+  (eq_trans (calc y - (x - complex h \Scaling w) = (y - x) - (- (complex h \Scaling w)) by algebra) (eq_map (v. (y - x) - v) (eq_sym (opposite_multiple h w)))) ;
+# A is symmetric: 2 Re <z, x'> = 2 Re <x, z'> if z = A x and z' = A x'.
+# Example: A x = 2 x.
+# Counterexample: A x = i x, with x' = i x: the two numbers are 2 |x|^2 and -2 |x|^2.
+abbrevFm HasSymmetricForm (A : Relation E) := (Forall (x z x' z' : Vec) (a : A x z) (b : A x' z') -> Cross E z x' =_R Cross E x z') ;
+# H is A plus smaller parts: with b = 2 Re <x, A x> and N = |x|^2, it says b + N <= 2 Re <x, H x>, |H x|^2 <= C |A x|^2 + C (b + N) and |A x|^2 <= 2 Re <H x, A x> + C N.
+# Example: H x = A x + x for A >= 0, with C = 2.
+# Counterexample: H = 0 and A = 0 on E = C: N <= 0 is false for x = 1.
+abbrevFm IsEnergyPair (A H : Relation E) (C : Real) := Both (Forall (x w : Vec) (h : H x w) -> (Exists (z : Vec) * A x z))
+  (Forall (x w z : Vec) (a : A x z) (h : H x w) -> Both (Cross E x z +_R sqnorm x <=_R Cross E x w) (Both (sqnorm w <=_R C *_R sqnorm z +_R C *_R (Cross E x z +_R sqnorm x)) (sqnorm z <=_R Cross E w z +_R C *_R sqnorm x))) ;
+# The energy at the time s, for x = u(s), z = A x and Z = |H u(T)|^2.
+# Example: 5 |x|^2 for s = 0 and C = 1.
+abbrevTerm energyAt (C Z s : Real) (x z : Vec) : Real := (energyFactor Reals C *_R sqnorm x +_R C *_R (s *_R Cross E x z)) +_R (s *_R s) *_R Z ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+Section (A H : Relation E) (lA : IsGraphSubspace E A) (lH : IsGraphSubspace E H) (sA : HasSymmetricForm E A) (pA : AccretiveGraph E A) (C : Real) (C0 : 0_R <=_R C) (pair : IsEnergyPair E A H C) ;
+Schema value_size (x w z : Vec) (r : Real) (r0 : 0_R <=_R r) (a : A x z) (h : H x w) (xr : n x <=_R r) (wr : n w <=_R r) : n z <=_R ((1_R +_R 1_R) +_R C) *_R r :=
+  (size_by_two_products C0 (snd (nq z)) r0 (fle_trans (fle_of_eq Reals (n z *_R n z) (sqnorm z) (fst (nq z))) (fle_trans (snd (snd ((snd pair) x w z a h)))
+    (fle_add_both (fle_trans (cross_below_both E n nq w z r (n z) wr fle_refl) (fle_of_eq (shares_turned Reals r (n z))))
+      (fmul_le Reals (sqnorm x) (r *_R r) C C0 (fle_trans (fle_of_eq (eq_sym (fst (nq x)))) (fmul_le_both (snd (nq x)) xr (snd (nq x)) xr))))))) ;
+Schema energy_value_gap (x w z x1 w1 z1 : Vec) (r : Real) (r0 : 0_R <=_R r) (a : A x z) (h : H x w) (a1 : A x1 z1) (h1 : H x1 w1) (xr : n (x1 - x) <=_R r) (wr : n (w1 - w) <=_R r) : n (z1 - z) <=_R ((1_R +_R 1_R) +_R C) *_R r :=
+  (value_size nq lA lH sA pA C0 pair r0 ((fst (snd lA)) x1 x z1 z a1 a) ((fst (snd lH)) x1 x w1 w h1 h) xr wr) ;
+Schema pair_step (x w z x1 z1 : Vec) (Z s h g m : Real) (Z0 : 0_R <=_R Z) (Zw : Z <=_R sqnorm w) (a : A x z) (b : H x w) (a1 : A x1 z1) (s0 : 0_R <=_R s) (h0 : 0_R <=_R h) (t1 : s +_R h <=_R 1_R) (g0 : 0_R <=_R g) (m0 : 0_R <=_R m)
+    (near : n ((x1 - x) - complex (-_R h) \Scaling w) <=_R h *_R g) (step : n (x1 - x) <=_R h *_R m) (small : n (x1 - x) <=_R g) (xm : n x <=_R m) (wm : n w <=_R m) (zm : n z <=_R m) (zm1 : n z1 <=_R m) (zs : n (z1 - z) <=_R g)
+    : energyAt E C Z (s +_R h) x1 z1 <=_R energyAt E C Z s x z +_R h *_R (energyFactor Reals C *_R ((m *_R g +_R m *_R g) +_R m *_R g) +_R C *_R (((m *_R g +_R m *_R g) +_R (m *_R g +_R m *_R g)) +_R (m *_R g +_R m *_R g))) :=
+  (energy_step_numbers Reals C C0 (sqnorm x) (sqnorm x1) (Cross E x z) (Cross E x1 z1) (Cross E x w) (Cross E w z) (sqnorm w) (sqnorm z) Z s h ((m *_R g +_R m *_R g) +_R m *_R g) (((m *_R g +_R m *_R g) +_R (m *_R g +_R m *_R g)) +_R (m *_R g +_R m *_R g))
+    (square_nonneg x) (pA x z a) s0 h0 t1 Z0 Zw (fst ((snd pair) x w z a b)) (fst (snd ((snd pair) x w z a b))) (snd (snd ((snd pair) x w z a b)))
+    (six_shares_nonneg Reals (m *_R g) (fmul_nonneg m0 g0))
+    (norm_step nq h0 near step small xm) (form_step nq h0 near (sA x z x1 z1 a a1) wm zm zm1 zs)) ;
+End ;
+End ;
+
+# ---- along the orbit ----
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Section (T : TimeFamily K E) (x w : Vec E) (g g' : Scalar) ;
+# What holds for a short step of length h from the time 0.
+# Example: T(t) x = x and w = 0, for each h >= 0.
+# Counterexample: T(t) x = x + t y with w = 0 and g = 0: the slope is not near.
+abbrevFm IsShortStep (h : Scalar) := Both (IsNear K E (h * g) ((T h) x) (x -_E h w)) (Both (IsNear K E g' ((T h) x) x) (IsNear K E g' ((T h) w) w)) ;
+Schema short_steps_exist (c : StronglyContinuous K E T) (sl : HasSlope0 K E T x w) (g0 : 0 < g) (g0' : 0 < g') : (Exists (d : Scalar) * Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsShortStep K E T x w g g' h)) :=
+  (exists_elim (p. a. exists_elim (q. b. exists_elim (r. c. exists_elim (d. o. exists_intro d (both (fst o) (fn (h : Scalar) (h0 : 0 <= h) (i : h <= d) =>
+      both ((snd a) h h0 (fle_trans i (fst (fst (snd o))))) (both ((snd b) h h0 (fle_trans i (snd (fst (snd o))))) ((snd c) h h0 (fle_trans i (snd (snd o))))))))
+    (time_below_three (fst a) (fst b) (fst c))) (c w g' g0')) (c x g' g0')) (sl g g0)) ;
+Section (l : FamilyLinear K E T) (c : IsContraction K E T) (s : Scalar) (s0 : 0 <= s) (h : Scalar) (h0 : 0 <= h) (k : IsShortStep K E T x w g g' h) ;
+Schema moved_step_slope : IsNear K E (h * g) ((T s) ((T h) x)) ((T s) x -_E h \Scaling_E ((T s) w)) :=
+  (transport (v. IsNear K E (h * g) ((T s) ((T h) x)) v) (eq_trans (linear_sub (l s) x (h w)) (eq_map (v. (T s) x -_E v) ((snd (l s)) h w))) (contraction_near_values l c s0 (fst k))) ;
+Schema moved_step_short (m : Scalar) (g1 : g <= 1) (m1 : 1 + |w|_E <= m) : IsNear K E (h * m) ((T s) ((T h) x)) ((T s) x) :=
+  (contraction_near_values l c s0 (fle_trans (start_from_slope h0 (fst k)) (fmul_le h0 (fle_trans (fle_add_both g1 fle_refl) m1)))) ;
+Schema moved_step_small : IsNear K E g' ((T s) ((T h) x)) ((T s) x) := (contraction_near_values l c s0 (fst (snd k))) ;
+Schema moved_value_small : IsNear K E g' ((T s) ((T h) w)) ((T s) w) := (contraction_near_values l c s0 (snd (snd k))) ;
+End ;
+End ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# The change of the energy in a step, divided by its length, if a is the size of the orbit times the error.
+# Example: 27 a for C = 1.
+abbrevTerm energyError (C a : Scalar) : Scalar := energyFactor K C * ((a + a) + a) + C * (((a + a) + (a + a)) + (a + a)) ;
+Schema step_error_linear (F C m g : Scalar) : F * ((m * g + m * g) + m * g) + C * (((m * g + m * g) + (m * g + m * g)) + (m * g + m * g)) = (F * ((m + m) + m) + C * (((m + m) + (m + m)) + (m + m))) * g := (calc F * ((m * g + m * g) + m * g) + C * (((m * g + m * g) + (m * g + m * g)) + (m * g + m * g)) = (F * ((m + m) + m) + C * (((m + m) + (m + m)) + (m + m))) * g by algebra) ;
+Schema step_error_nonneg (C a : Scalar) (C0 : 0 <= C) (a0 : 0 <= a) : 0 <= energyError K C a :=
+  (fadd_nonneg (fmul_nonneg (energy_factor_nonneg C0) (fadd_nonneg (fadd_nonneg a0 a0) a0)) (fmul_nonneg C0 (six_shares_nonneg a0))) ;
+Schema one_times (x : Scalar) : 1 * x = x := (calc 1 * x = x by algebra) ;
+Schema earlier_time (s t : Scalar) : (t - s) + s = t := (calc (t - s) + s = t by algebra) ;
+Schema sum_turned (a b : Scalar) : a + b = b + a := (calc a + b = b + a by algebra) ;
+Schema time_later (s t : Scalar) : s + (t - s) = t := (calc s + (t - s) = t by algebra) ;
+Schema below_larger_factor (C a : Scalar) (C0 : 0 <= C) (a0 : 0 <= a) : a <= ((1 + 1) + C) * a :=
+  (fle_trans (fle_add_nonneg (fmul_nonneg (fadd_nonneg (fst (fzero_lt_one K)) C0) a0)) (fle_of_eq (calc a + (1 + C) * a = ((1 + 1) + C) * a by algebra))) ;
+Schema end_numbers (F C N0 N1 b0 b1 T Z d : Scalar) (F0 : 0 <= F) (C0 : 0 <= C) (n1 : 0 <= N1) (p1 : 0 <= b1) (T0 : 0 <= T) (T1 : T <= 1) (d0 : 0 <= d) (h : (F * N1 + C * (T * b1)) + (T * T) * Z <= ((F * N0 + C * (0 * b0)) + (0 * 0) * Z) + (T - 0) * d) : (T * T) * Z <= F * N0 + d :=
+  (calc (T * T) * Z <= (T * T) * Z + (F * N1 + C * (T * b1)) by fle_add_nonneg (fadd_nonneg (fmul_nonneg F0 n1) (fmul_nonneg C0 (fmul_nonneg T0 p1))) = (F * N1 + C * (T * b1)) + (T * T) * Z by algebra <= ((F * N0 + C * (0 * b0)) + (0 * 0) * Z) + (T - 0) * d by h
+    = F * N0 + T * d by algebra <= F * N0 + 1 * d by fle_add_both fle_refl (fmul_le_right d0 T1) = F * N0 + d by algebra) ;
+Schema factor_below_square (F a : Scalar) (F0 : 0 <= F) (a0 : 0 <= a) : F * a <= ((1 + F) * (1 + F)) * a :=
+  (fle_trans (fle_add_nonneg (fmul_nonneg (fadd_nonneg (fst (fzero_lt_one K)) (fadd_nonneg F0 (fmul_nonneg F0 F0))) a0)) (fle_of_eq (calc F * a + (1 + (F + F * F)) * a = ((1 + F) * (1 + F)) * a by algebra))) ;
+Schema factor_moved_left (q T a b : Scalar) (q0 : 0 < q) (h : T * a <= q * b) : (inv q * T) * a <= b :=
+  (calc (inv q * T) * a = inv q * (T * a) by algebra <= inv q * (q * b) by fmul_le (fst (finv_pos q0)) h = (q * inv q) * b by algebra = 1 * b by finv_right (fpos_ne_zero q0) = b by algebra) ;
+Schema root_of_bound (T q F a b A B : Scalar) (q0 : 0 <= q) (b0 : 0 <= b) (h : (T * T) * A <= F * B) (k : F * B <= (q * q) * B) (ea : a * a = A) (eb : b * b = B) : T * a <= q * b :=
+  (fle_of_square_le (fmul_nonneg q0 b0) (calc (T * a) * (T * a) = (T * T) * (a * a) by algebra = (T * T) * A by ea <= F * B by h <= (q * q) * B by k = (q * q) * (b * b) by sym eb = (q * b) * (q * b) by algebra)) ;
+Schema one_more_positive (d : Scalar) (h : 0 <= d) : 0 < 1 + d := (flt_le_trans (fzero_lt_one K) (fle_add_nonneg h)) ;
+Schema gaps_joined (E0 E1 E2 r s t e : Scalar) (h : E1 <= E0 + (s - r) * e) (k : E2 <= E1 + (t - s) * e) : E2 <= E0 + (t - r) * e :=
+  (calc E2 <= E1 + (t - s) * e by k <= (E0 + (s - r) * e) + (t - s) * e by fle_add_both h fle_refl = E0 + (t - r) * e by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+Section (A H : Relation E) (lA : IsGraphSubspace E A) (lH : IsGraphSubspace E H) (sA : HasSymmetricForm E A) (pA : AccretiveGraph E A) (C : Real) (C0 : 0_R <=_R C) (pair : IsEnergyPair E A H C)
+  (S : (Pi (t : Real) -> Operator E)) (gS : IsGeneratedBy Reals N (x. y. H x y) S) ;
+let lS := (fst gS) ;
+let sS := (fst (snd gS)) ;
+let cS := (fst (snd (snd gS))) ;
+Schema orbit_size_falls (x : Vec) (s : Real) (s0 : 0_R <=_R s) (r : Real) (k : n x <=_R r) : n ((S s) x) <=_R r := (fle_trans (cS s s0 x) (fle_trans (fle_of_eq one_times) k)) ;
+Schema later_values_smaller (w : Vec) (s T : Real) (s0 : 0_R <=_R s) (sT : s <=_R T) : sqnorm ((S T) w) <=_R sqnorm ((S s) w) :=
+  (square_le_of_norm nq (transport (v. n v <=_R n ((S s) w)) (eq_trans (eq_sym ((snd sS) (T -_R s) s (fsub_nonneg sT) s0 w)) (eq_map (r. (S r) w) (earlier_time Reals s T)))
+    (orbit_size_falls lA lH sA pA C0 pair gS (fsub_nonneg sT) fle_refl))) ;
+Section (m0 m g g' : Real) (g0 : 0_R <=_R g) (g1 : g <=_R 1_R) (g0' : 0_R <=_R g') (gg : g' <=_R g) (gC : ((1_R +_R 1_R) +_R C) *_R g' <=_R g) (p0 : 0_R <=_R m0) (pm : m0 <=_R m) (pC : ((1_R +_R 1_R) +_R C) *_R m0 <=_R m) ;
+Schema step_of_values (X W z X1 W1 z1 : Vec) (Z s h : Real) (Z0 : 0_R <=_R Z) (Zw : Z <=_R sqnorm W) (s0 : 0_R <=_R s) (h0 : 0_R <=_R h) (t1 : s +_R h <=_R 1_R) (a : A X z) (b : H X W) (a1 : A X1 z1) (b1 : H X1 W1)
+    (px : n X <=_R m0) (pw : n W <=_R m0) (px1 : n X1 <=_R m0) (pw1 : n W1 <=_R m0) (slope : IsNear Reals N (h *_R g) X1 (X - complex h \Scaling W)) (short : IsNear Reals N (h *_R m) X1 X) (small : IsNear Reals N g' X1 X) (wsmall : IsNear Reals N g' W1 W)
+    : energyAt E C Z (s +_R h) X1 z1 <=_R energyAt E C Z s X z +_R h *_R energyError Reals C (m *_R g) :=
+  (pair_step E n nq A H lA lH sA pA C C0 pair X W z X1 z1 Z s h g m Z0 Zw a b a1 s0 h0 t1 g0 (fle_trans p0 pm) (transport (v. n v <=_R h *_R g) (step_error_turned h X1 X W) slope) short (fle_trans small gg) (fle_trans px pm) (fle_trans pw pm)
+    (fle_trans (value_size nq lA lH sA pA C0 pair p0 a b px pw) pC) (fle_trans (value_size nq lA lH sA pA C0 pair p0 a1 b1 px1 pw1) pC)
+    (fle_trans (energy_value_gap nq lA lH sA pA C0 pair g0' a b a1 b1 small wsmall) gC)) ;
+Section (x w : Vec) (b : H x w) (px : n x <=_R m0) (pw : n w <=_R m0) (p1 : 1_R +_R n w <=_R m) (T s h : Real) (T1 : T <=_R 1_R) (s0 : 0_R <=_R s) (h0 : 0_R <=_R h) (sT : s +_R h <=_R T) (k : IsShortStep Reals N S x w g g' h) ;
+Schema graph_kept (r : Real) (r0 : 0_R <=_R r) (u v : Vec) (q : H u v) : H ((S r) u) ((S r) v) := (generated_keeps_graph Reals N (x. y. H x y) S gS r r0 u v q) ;
+Schema orbit_size_kept (v : Vec) (r : Real) (r0 : 0_R <=_R r) (kv : n v <=_R m0) : n ((S r) v) <=_R m0 := (orbit_size_falls lA lH sA pA C0 pair gS r0 kv) ;
+Schema kept_slope : IsNear Reals N (h *_R g) ((S s) ((S h) x)) ((S s) x - complex h \Scaling (S s) w) := (moved_step_slope Reals N S x w g g' lS cS s s0 h h0 k) ;
+Schema kept_short : IsNear Reals N (h *_R m) ((S s) ((S h) x)) ((S s) x) := (moved_step_short lS cS s0 h0 k g1 p1) ;
+Schema kept_small : IsNear Reals N g' ((S s) ((S h) x)) ((S s) x) := (moved_step_small lS cS s0 h0 k) ;
+Schema kept_value : IsNear Reals N g' ((S s) ((S h) w)) ((S s) w) := (moved_value_small lS cS s0 h0 k) ;
+Schema orbit_step_energy (z z1 : Vec) (a : A ((S s) x) z) (a1 : A ((S s) ((S h) x)) z1)
+    : energyAt E C (sqnorm ((S T) w)) (s +_R h) ((S s) ((S h) x)) z1 <=_R energyAt E C (sqnorm ((S T) w)) s ((S s) x) z +_R h *_R energyError Reals C (m *_R g) :=
+  (step_of_values lA lH sA pA C0 pair gS g0 g1 g0' gg gC p0 pm pC square_nonneg
+    (later_values_smaller lA lH sA pA C0 pair gS s0 (fle_trans (fle_add_nonneg Reals s h h0) sT)) s0 h0 (fle_trans sT T1) a (graph_kept lA lH sA pA C0 pair gS g0 g1 g0' gg gC p0 pm pC b px pw p1 T1 s0 h0 sT k s0 b) a1 (graph_kept lA lH sA pA C0 pair gS g0 g1 g0' gg gC p0 pm pC b px pw p1 T1 s0 h0 sT k s0 (graph_kept lA lH sA pA C0 pair gS g0 g1 g0' gg gC p0 pm pC b px pw p1 T1 s0 h0 sT k h0 b))
+    (orbit_size_kept lA lH sA pA C0 pair gS g0 g1 g0' gg gC p0 pm pC b px pw p1 T1 s0 h0 sT k s0 px) (orbit_size_kept lA lH sA pA C0 pair gS g0 g1 g0' gg gC p0 pm pC b px pw p1 T1 s0 h0 sT k s0 pw) (orbit_size_kept lA lH sA pA C0 pair gS g0 g1 g0' gg gC p0 pm pC b px pw p1 T1 s0 h0 sT k s0 (orbit_size_kept lA lH sA pA C0 pair gS g0 g1 g0' gg gC p0 pm pC b px pw p1 T1 s0 h0 sT k h0 px)) (orbit_size_kept lA lH sA pA C0 pair gS g0 g1 g0' gg gC p0 pm pC b px pw p1 T1 s0 h0 sT k s0 (orbit_size_kept lA lH sA pA C0 pair gS g0 g1 g0' gg gC p0 pm pC b px pw p1 T1 s0 h0 sT k h0 pw)) (kept_slope lA lH sA pA C0 pair gS g0 g1 g0' gg gC p0 pm pC b px pw p1 T1 s0 h0 sT k)
+    (kept_short lA lH sA pA C0 pair gS g0 g1 g0' gg gC p0 pm pC b px pw p1 T1 s0 h0 sT k) (kept_small lA lH sA pA C0 pair gS g0 g1 g0' gg gC p0 pm pC b px pw p1 T1 s0 h0 sT k) (kept_value lA lH sA pA C0 pair gS g0 g1 g0' gg gC p0 pm pC b px pw p1 T1 s0 h0 sT k)) ;
+End ;
+End ;
+# The energy for Z = |H S(T) x|^2 grows at most by (t - s) e from s to t, for s <= t <= T.
+# Example: A x = x and H x = 2 x on E = C, with e = 0.
+# Counterexample: s > t.
+abbrevFm EnergyFalls (x w : Vec) (T e s t : Real) := Both (s <=_R t) (Forall (s0 : 0_R <=_R s) (tT : t <=_R T) (z z1 : Vec) (a : A ((S s) x) z) (a1 : A ((S t) x) z1) ->
+  energyAt E C (sqnorm ((S T) w)) t ((S t) x) z1 <=_R energyAt E C (sqnorm ((S T) w)) s ((S s) x) z +_R (t -_R s) *_R e) ;
+let Falls := (EnergyFalls E n nq A H lA lH sA pA C C0 pair S gS) ;
+Schema energy_step_bounded (x w : Vec) (b : H x w) (T g g' m0 m e s h t : Real) (T1 : T <=_R 1_R) (h0 : 0_R <=_R h) (et : s +_R h =_R t) (eh : t -_R s =_R h) (k : IsShortStep Reals N S x w g g' h)
+    (g0 : 0_R <=_R g) (g1 : g <=_R 1_R) (g0' : 0_R <=_R g') (gg : g' <=_R g) (gC : ((1_R +_R 1_R) +_R C) *_R g' <=_R g) (p0 : 0_R <=_R m0) (px : n x <=_R m0) (pw : n w <=_R m0) (pm : m0 <=_R m) (pC : ((1_R +_R 1_R) +_R C) *_R m0 <=_R m) (p1 : 1_R +_R n w <=_R m)
+    (err : energyError Reals C (m *_R g) <=_R e) (s0 : 0_R <=_R s) (tT : t <=_R T) (z z1 : Vec) (a : A ((S s) x) z) (a1 : A ((S t) x) z1)
+    : energyAt E C (sqnorm ((S T) w)) t ((S t) x) z1 <=_R energyAt E C (sqnorm ((S T) w)) s ((S s) x) z +_R (t -_R s) *_R e :=
+  ((fn (sp : (S s) ((S h) x) = (S t) x) => transport (r. energyAt E C (sqnorm ((S T) w)) t ((S t) x) z1 <=_R energyAt E C (sqnorm ((S T) w)) s ((S s) x) z +_R r *_R e) (eq_sym eh)
+      (transport (v. energyAt E C (sqnorm ((S T) w)) t v z1 <=_R energyAt E C (sqnorm ((S T) w)) s ((S s) x) z +_R h *_R e) sp
+        (transport (r. energyAt E C (sqnorm ((S T) w)) r ((S s) ((S h) x)) z1 <=_R energyAt E C (sqnorm ((S T) w)) s ((S s) x) z +_R h *_R e) et
+          (fle_trans (orbit_step_energy lA lH sA pA C0 pair gS g0 g1 g0' gg gC p0 pm pC b px pw p1 T1 s0 h0 (fle_trans (fle_of_eq et) tT) k a (transport (v. A v z1) (eq_sym sp) a1))
+            (fle_add_both (fle_refl Reals (energyAt E C (sqnorm ((S T) w)) s ((S s) x) z)) (fmul_le Reals (energyError Reals C (m *_R g)) e h h0 err))))))
+    (eq_trans (eq_sym ((snd sS) s h s0 h0 x)) (eq_map (r. (S r) x) et))) ;
+Section (x w : Vec) (b : H x w) (T e : Real) (T1 : T <=_R 1_R) (m0 m : Real) (p0 : 0_R <=_R m0) (px : n x <=_R m0) (pw : n w <=_R m0) (pm : m0 <=_R m) (pC : ((1_R +_R 1_R) +_R C) *_R m0 <=_R m) (p1 : 1_R +_R n w <=_R m) ;
+Schema energy_step_falls (g r : Real) (gp : pos E g) (g1 : g <=_R 1_R) (err : energyError Reals C (m *_R g) <=_R e) (rp : pos E r) (rg : ((1_R +_R 1_R) +_R C) *_R r <=_R g) (s t : Real) (st : s <=_R t) (k : IsShortStep Reals N S x w g r (t -_R s)) : EnergyFalls E n nq A H lA lH sA pA C C0 pair S gS x w T e s t :=
+  (both st (fn (s0 : 0_R <=_R s) (tT : t <=_R T) (z z1 : Vec) (a : A ((S s) x) z) (a1 : A ((S t) x) z1) =>
+    energy_step_bounded lA lH sA pA C0 pair gS b T1 (fsub_nonneg st) (time_later Reals s t) refl k
+      (fst gp) g1 (fst rp) (fle_trans (below_larger_factor Reals C r C0 (fst rp)) rg) rg p0 px pw pm pC p1 err s0 tT a a1)) ;
+Schema energy_steps_within (g r : Real) (gp : pos E g) (g1 : g <=_R 1_R) (err : energyError Reals C (m *_R g) <=_R e) (rp : pos E r) (rg : ((1_R +_R 1_R) +_R C) *_R r <=_R g)
+    : (Exists (d : Real) * Both (pos E d) (Forall (s t : Real) (st : s <=_R t) (i : t -_R s <=_R d) -> EnergyFalls E n nq A H lA lH sA pA C C0 pair S gS x w T e s t)) :=
+  (exists_elim (d. a. exists_intro d (both (fst a) (fn (s t : Real) (st : s <=_R t) (i : t -_R s <=_R d) =>
+      energy_step_falls b T1 p0 px pw pm pC p1 gp g1 err rp rg st ((snd a) (t -_R s) (fsub_nonneg st) i))))
+    (short_steps_exist (fst (snd (snd (snd gS)))) ((fst (snd (snd (snd (snd gS))))) x w b) gp rp)) ;
+Schema energy_steps_for_size (e0 : pos E e) : (Exists (d : Real) * Both (pos E d) (Forall (s t : Real) (st : s <=_R t) (i : t -_R s <=_R d) -> EnergyFalls E n nq A H lA lH sA pA C C0 pair S gS x w T e s t)) :=
+  (exists_elim (g. gb. exists_elim (r. rb. energy_steps_within E n nq A H lA lH sA pA C C0 pair S gS x w b T e T1 m0 m p0 px pw pm pC p1 g r (fst gb) (fst (snd gb)) (fle_trans (fle_of_eq (step_error_linear (energyFactor Reals C) C m g)) (snd (snd gb))) (fst rb) (snd (snd rb)))
+      (step_factor_small (fadd_nonneg Reals (1_R +_R 1_R) C (fadd_nonneg (fst (fzero_lt_one Reals)) (fst (fzero_lt_one Reals))) C0) (fst gb)))
+    (step_factor_small (step_error_nonneg Reals C m C0 (fle_trans p0 pm)) e0)) ;
+End ;
+Schema energy_steps_small (x w : Vec) (b : H x w) (T e : Real) (T1 : T <=_R 1_R) (e0 : pos E e) : (Exists (d : Real) * Both (pos E d) (Forall (s t : Real) (st : s <=_R t) (i : t -_R s <=_R d) -> EnergyFalls E n nq A H lA lH sA pA C C0 pair S gS x w T e s t)) :=
+  ((fn (one : 0_R <=_R 1_R) => (fn (w1 : 0_R <=_R 1_R +_R n w) => (fn (p0 : 0_R <=_R (1_R +_R n w) +_R n x) =>
+      (fn (pm : (1_R +_R n w) +_R n x <=_R ((1_R +_R 1_R) +_R C) *_R ((1_R +_R n w) +_R n x)) => (fn (p1 : 1_R +_R n w <=_R (1_R +_R n w) +_R n x) =>
+        energy_steps_for_size b T1 p0 (fle_trans (fle_add_nonneg w1) (fle_of_eq (sum_turned Reals (n x) (1_R +_R n w))))
+          (fle_trans (fle_trans (fle_add_nonneg one) (fle_of_eq (sum_turned Reals (n w) 1_R))) p1) pm fle_refl (fle_trans p1 pm) e0)
+      (fle_add_nonneg Reals (1_R +_R n w) (n x) (snd (nq x)))) (below_larger_factor Reals C ((1_R +_R n w) +_R n x) C0 p0))
+      (fadd_nonneg Reals (1_R +_R n w) (n x) w1 (snd (nq x)))) (fadd_nonneg Reals 1_R (n w) one (snd (nq w)))) (fst (fzero_lt_one Reals))) ;
+# The steps joined.
+Section (em : ExcludedMiddle) (complete : SupremumLaw Reals) (x w : Vec) (b : H x w) (T e : Real) (T0 : 0_R <=_R T) (T1 : T <=_R 1_R) ;
+Schema energy_falls_transitive : TransitiveRelation Reals (s. t. EnergyFalls E n nq A H lA lH sA pA C C0 pair S gS x w T e s t) :=
+  (fn (r s t : Real) (h : EnergyFalls E n nq A H lA lH sA pA C C0 pair S gS x w T e r s) (k : EnergyFalls E n nq A H lA lH sA pA C C0 pair S gS x w T e s t) => both (fle_trans (fst h) (fst k))
+    (fn (r0 : 0_R <=_R r) (tT : t <=_R T) (z z1 : Vec) (a : A ((S r) x) z) (a1 : A ((S t) x) z1) =>
+      exists_elim (y. i. gaps_joined Reals (energyAt E C (sqnorm ((S T) w)) r ((S r) x) z) (energyAt E C (sqnorm ((S T) w)) s ((S s) x) y) (energyAt E C (sqnorm ((S T) w)) t ((S t) x) z1) r s t e
+          ((snd h) r0 (fle_trans (fst k) tT) z y a i) ((snd k) (fle_trans r0 (fst h)) tT y z1 i a1))
+        ((fst pair) ((S s) x) ((S s) w) (generated_keeps_graph Reals N (x. y. H x y) S gS s (fle_trans r0 (fst h)) x w b)))) ;
+Schema energy_falls_along (e0 : pos E e) : EnergyFalls E n nq A H lA lH sA pA C C0 pair S gS x w T e 0_R T :=
+  (exists_elim (d. a. interval_chain em complete T0 (energy_falls_transitive lA lH sA pA C0 pair gS em complete b e T0 T1)
+      (fn (s : Real) (s0 : 0_R <=_R s) (sT : s <=_R T) => exists_intro d (both (fst a) (fn (t : Real) (o : flt Reals (fabs Reals (t -_R s)) d) =>
+        both (fn (l : s <=_R t) => (snd a) s t l (fle_trans fle_abs (fst o)))
+          (fn (l : t <=_R s) => (snd a) t s l (fle_trans (fle_trans fle_abs (fle_of_eq (gap_size_turned Reals s t))) (fst o)))))))
+    (energy_steps_small lA lH sA pA C0 pair gS b T1 e0)) ;
+Schema last_energy (d : Real) (d0 : pos E d) (e1 : e =_R d) : (T *_R T) *_R sqnorm ((S T) w) <=_R energyFactor Reals C *_R sqnorm x +_R d :=
+  (exists_elim (z. a. exists_elim (z1. a1. transport (v. (T *_R T) *_R sqnorm ((S T) w) <=_R energyFactor Reals C *_R sqnorm v +_R d) ((fst sS) x)
+        (end_numbers Reals (energyFactor Reals C) C (sqnorm ((S 0_R) x)) (sqnorm ((S T) x)) (Cross E ((S 0_R) x) z) (Cross E ((S T) x) z1) T (sqnorm ((S T) w)) d (energy_factor_nonneg C0) C0 (square_nonneg E ((S T) x)) (pA ((S T) x) z1 a1) T0 T1 (fst d0)
+          (transport (r. energyAt E C (sqnorm ((S T) w)) T ((S T) x) z1 <=_R energyAt E C (sqnorm ((S T) w)) 0_R ((S 0_R) x) z +_R (T -_R 0_R) *_R r) e1
+            ((snd (energy_falls_along lA lH sA pA C0 pair gS em complete b T0 T1 (transport (r. pos E r) (eq_sym e1) d0))) fle_refl fle_refl z z1 a a1))))
+      ((fst pair) ((S T) x) ((S T) w) (generated_keeps_graph Reals N (x. y. H x y) S gS T T0 x w b)))
+    ((fst pair) ((S 0_R) x) ((S 0_R) w) (generated_keeps_graph Reals N (x. y. H x y) S gS 0_R fle_refl x w b))) ;
+End ;
+Section (em : ExcludedMiddle) (complete : SupremumLaw Reals) (x w : Vec) (b : H x w) (T : Real) (T0 : pos E T) (T1 : T <=_R 1_R) ;
+Schema square_of_speed : (T *_R T) *_R sqnorm ((S T) w) <=_R energyFactor Reals C *_R sqnorm x :=
+  (fle_with_room (fn (d : Real) (d0 : pos E d) => last_energy lA lH sA pA C0 pair gS em complete b (fst T0) T1 d0 (refl d))) ;
+# |H S(T) x| <= (1 + F)/T |x| for x in the domain of H, where F is the factor of the energy
+Schema speed_bounded : (finv Reals (1_R +_R energyFactor Reals C) *_R T) *_R n ((S T) w) <=_R n x :=
+  ((fn (F0 : 0_R <=_R energyFactor Reals C) => factor_moved_left (one_more_positive Reals (energyFactor Reals C) F0)
+      (root_of_bound (fst (one_more_positive Reals (energyFactor Reals C) F0)) (snd (nq x))
+        (square_of_speed lA lH sA pA C0 pair gS em complete b T0 T1) (factor_below_square Reals (energyFactor Reals C) (sqnorm x) F0 (square_nonneg x)) (fst (nq ((S T) w))) (fst (nq x))))
+    (energy_factor_nonneg Reals C C0)) ;
+End ;
+Section (em : ExcludedMiddle) (hs : HilbertSpace E) (cc : CountableChoice (Path (RealField E) (normedFrom E n nq))) (uc : UniqueChoice (Sigma (t : rel (ring (RealField E))) * Vector E) (Vector E)) ;
+let bb := (hilbert_is_banach E n nq hs) ;
+Schema early_smoothing (T : Real) (T0 : pos E T) (T1 : T <=_R 1_R) (q : Real) (q0 : pos E q) (eq1 : q =_R finv Reals (1_R +_R energyFactor Reals C) *_R T) (v : Vec) : (Exists (y : Vec) * Both (H ((S T) v) y) (q *_R n y <=_R n v)) :=
+  (everywhere_in_graph em (fst hs) bb (vectors_from_paths cc) (generated_combinations em (fst hs) bb cc uc gS)
+    (generated_closed em (fst hs) bb cc uc gS) (generated_domain_dense em (fst hs) bb cc uc gS) (lS T) (cS T (fst T0)) q0 (fn (x y : Vec) (g : H x y) => generated_keeps_graph gS (fst T0) x y g)
+    (fn (x y : Vec) (g : H x y) => transport (r. r *_R n ((S T) y) <=_R n x) (eq_sym eq1) (speed_bounded lA lH sA pA C0 pair gS em (fst hs) g T0 T1)) v) ;
+Schema early_bound (T : Real) (T0 : pos E T) (T1 : T <=_R 1_R) : (Exists (c : Real) * Both (0_R <=_R c) (Forall (v : Vec) -> (Exists (y : Vec) * Both (H ((S T) v) y) (n y <=_R c *_R n v)))) :=
+  ((fn (q0 : pos E (finv Reals (1_R +_R energyFactor Reals C) *_R T)) => exists_intro (finv Reals (finv Reals (1_R +_R energyFactor Reals C) *_R T)) (both (fst (finv_pos q0))
+      (fn (v : Vec) => exists_elim (y. a. exists_intro y (both (fst a) (divide_bound q0 (snd a))))
+        (early_smoothing lA lH sA pA C0 pair gS em hs cc uc T0 T1 q0 refl v))))
+    (fmul_pos (finv_pos (one_more_positive (energy_factor_nonneg Reals C C0))) T0)) ;
+# See the head of the file.
+Schema smoothing_by_energy : IsSmoothing E n nq S H :=
+  (fn (r : Real) (r0 : pos E r) => or_elim (l. early_bound lA lH sA pA C0 pair gS em hs cc uc r0 l)
+    (l. exists_elim (c. a. exists_intro c (both (fst a) (fn (v : Vec) => exists_elim (y. k. exists_intro y (both (transport (u. H u y) (eq_trans (eq_sym ((snd sS) 1_R (r -_R 1_R) (fst (fzero_lt_one Reals)) (fsub_nonneg l) v)) (eq_map (t. (S t) v) (time_later Reals 1_R r))) (fst k))
+            (fle_trans (snd k) (fmul_le (fst a) (orbit_size_falls E n nq A H lA lH sA pA C C0 pair S gS v (r -_R 1_R) (fsub_nonneg l) (n v) fle_refl)))))
+          ((snd a) ((S (r -_R 1_R)) v)))))
+      (early_bound E n nq A H lA lH sA pA C C0 pair S gS em hs cc uc 1_R fzero_lt_one fle_refl))
+    (fle_total Reals r 1_R)) ;
+End ;
+
+End ;
+End ;

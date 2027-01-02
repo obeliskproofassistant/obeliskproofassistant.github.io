@@ -1,0 +1,124 @@
+# texts/functional_analysis/shift_on_l2.obt
+# The shift (U x)(t) = x(t - a) on L^2(K^n): the Fourier transform turns it into the multiplication by e^(-i a v), and for a not 0 its spectrum is the unit circle.
+# From chapter 1 of the author's thesis on Schroedinger operators (#19), proposition "Fourier transform of the shift operator".
+#
+# How to read the names (the letters of the Fourier transform: fourier_on_l2.obt; a v is coordinatePhase K n a v, phase_of_shift.obt):
+#   shiftWave a        the function v -> cos(a v) - i sin(a v) on K^n
+#   IsShiftBy a U      the operator U takes the class of f to that of t -> f(t - a); it is linear and unitary
+# Proved, for the unitary Fourier transform F of fourier_operator_exists:
+# - shift_on_space_multiplies: F (U x) = e^(-i a v) F x for all x of L^2(K^n);
+# - shift_spectrum: if a is not 0, then a number c is in the spectrum of U if and only if |c| = 1.
+# There is such an operator U: power_l2_translation with c = -a.
+use "fourier_on_l2.obt" ;
+use "phase_of_shift.obt" ;
+use "shift_as_multiplier.obt" ;
+use "../integration/wave_spectrum.obt" ;
+
+Section (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
+  (p : (HasRealParts Z rpart ipart join)) (full : (Forall (s t : (rel (ring (cf_reals Z)))) -> Id (rel (ring (cf_reals Z))) (ipart (join s t)) t)) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+# k (e^(i w) (x + i y)) = e^(-i l) (k x + i k y) for w = -l, where c = cos l and s = sin l
+Schema turned_by_wave (k c s x y : Scalar) : join (k * (c * x - (-s) * y)) (k * ((-s) * x + c * y)) =_Z join c (-s) *_Z join (k * x) (k * y) :=
+  (eq_trans (eq_map2 (a. b. join a b) (calc k * (c * x - (-s) * y) = c * (k * x) - (-s) * (k * y) by algebra) (calc k * ((-s) * x + c * y) = c * (k * y) + (-s) * (k * x) by algebra))
+    (eq_sym (eq_trans (join_times p full) (eq_map2 (a. b. join (a * (k * x) - b * (k * y)) (a * (k * y) + b * (k * x))) (join_real_part p c (-s)) (full c (-s)))))) ;
+End ;
+Section (Z : ComplexField) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (Co Si : (Pi (t : rel (ring (cf_reals Z))) -> rel (ring (cf_reals Z)))) (n : Nat) (a : Coordinates (cf_reals Z) n) ;
+open normed_signs (cf_reals Z) ;
+# Example: n = 1 and a = 2: e^(-2 i v).
+abbrevTerm shiftWave : (ComplexFun Z (Coordinates (cf_reals Z) n)) := (fn (v : Coordinates (cf_reals Z) n) => join (Co (coordinatePhase (cf_reals Z) n a v)) (-(Si (coordinatePhase (cf_reals Z) n a v)))) ;
+End ;
+Section (Z : ComplexField) (X : (LargeType 0)) (L : (Pi (f : NumFun (cf_reals Z) X) -> prop)) (I : (Pi (f : NumFun (cf_reals Z) X) -> rel (ring (cf_reals Z))))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (Space : InnerProductSpace) (R : (Pi (f : ComplexFun Z X) (v : Vector Space) -> prop)) (back : (Pi (x : X) -> X)) ;
+# Example: X = K^n and back t = t - a: the shift by a. Counterexample: the same and U x = 2 x.
+abbrevFm IsShiftedBy (U : Operator Space) := (Both (MapsVectors (ComplexFun Z X) (IsL2 Z X L I rpart ipart) (vectors Space) R (pullBy Z X back) U) (Both (IsLinearOperator Space U) (IsUnitaryOperator Space U))) ;
+End ;
+Section (E : InnerProductSpace) (U : Operator E) (l : IsLinearOperator E U) (u : IsUnitaryOperator E U) ;
+Schema unitary_operator_isometric : IsIsometricMap E U := (both l (fn (x : Vector E) => length_from_products (fn (x z : Vector E) => eq_sym ((fst u) x z)))) ;
+End ;
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : SupremumLaw (cf_reals Z)) (cc : CountableChoice (Path (cf_reals Z) (fieldNormed (cf_reals Z))))
+  (us : UniqueChoice (rel (ring (cf_reals Z))) (el (vecs (fieldNormed (cf_reals Z))))) (uo : UniqueChoice (OrderAndTime (cf_reals Z)) (rel (ring (cf_reals Z))))
+  (ud : UniqueChoice (Sigma (t : (rel (ring (cf_reals Z)))) * (rel (ring (cf_reals Z)))) (rel (ring (cf_reals Z))))
+  (U : AbelianGroup) (mU : (Pi (c : rel (ring (cf_reals Z))) (x : el U) -> el U)) (vU : VectorSpaceLaws (cf_reals Z) U (c. x. mU c x)) (eU : (Pi (x : el U) -> Derivatives (cf_reals Z)))
+  (pU : (Pi (n : Nat) -> SizeOn (cf_reals Z) U mU)) (sU : IsSchwartzLine (cf_reals Z) U mU eU pU)
+  (TU D : (Pi (y : el U) -> el U)) (mt : IsMultiplication (cf_reals Z) U mU eU pU (timeChain (cf_reals Z) (rzero (ring (cf_reals Z)))) TU) (dU : IsDifferentiation (cf_reals Z) U mU eU D)
+  (Co Si : (Pi (t : rel (ring (cf_reals Z))) -> rel (ring (cf_reals Z)))) (cs : IsCosineSine (cf_reals Z) Co Si) (h : rel (ring (cf_reals Z))) (qt : IsQuarterTurn (cf_reals Z) Co h)
+  (C S : (Pi (x : el U) -> el U)) (wC : IsTransformWith (cf_reals Z) U mU eU Co C) (wS : IsTransformWith (cf_reals Z) U mU eU Si S)
+  (n : Nat) (V : AbelianGroup) (m : (Pi (c : rel (ring (cf_reals Z))) (x : el V) -> el V)) (vl : VectorSpaceLaws (cf_reals Z) V (c. x. m c x))
+  (ev : (Pi (x : el V) -> WordValues (cf_reals Z) (Coordinates (cf_reals Z) n) Nat)) (p : (Pi (n : Nat) -> SizeOn (cf_reals Z) V m))
+  (ss : IsSchwartzSpaceOn (cf_reals Z) (normedPower (cf_reals Z) n) Nat (axes (cf_reals Z) n) V m ev p)
+  (d : (Pi (i : Nat) (x : el V) -> el V)) (dd : AreDerivativesBy (cf_reals Z) (normedPower (cf_reals Z) n) Nat (axes (cf_reals Z) n) V m ev d) (T : (Pi (i : Nat) (x : el V) -> el V))
+  (pw : (Forall (i : Nat) -> IsProductWith (cf_reals Z) (normedPower (cf_reals Z) n) Nat (axes (cf_reals Z) n) V m ev (coordinateMap (cf_reals Z) n i) (T i)))
+  (I : (Pi (q : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (v : GivesLineValues (cf_reals Z) I) (ci : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (rel (ring (cf_reals Z)))))
+  (cn : (Forall (n : Nat) -> CountableChoice (Pi (i : Nat) -> NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) n)))))) (un : UniqueChoice Nat (rel (ring (cf_reals Z))))
+  (ux : (Forall (n : Nat) -> UniqueChoice (el (vecs (normedPower (cf_reals Z) n))) (rel (ring (cf_reals Z)))))
+  (B : (Pi (x y : el V) -> rel (ring (cf_reals Z)))) (hb : IsSpaceProduct (cf_reals Z) (normedPower (cf_reals Z) n) V ev (powerIntegral (cf_reals Z) I n) B)
+  (P Q : (Pi (s : (Sigma (x : el V) * el V)) -> (Sigma (x : el V) * el V))) (fo : IsFourierTransformOn (cf_reals Z) n V ev U eU C S P Q)
+  (uu : UniqueChoice (Sigma (x : el U) * el U) (rel (ring (cf_reals Z)))) 
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
+  (jp : (HasRealParts Z rpart ipart join)) (full : (Forall (s t : (rel (ring (cf_reals Z)))) -> Id (rel (ring (cf_reals Z))) (ipart (join s t)) t))
+  (ll : L2Laws Z (el (vecs (normedPower (cf_reals Z) n))) (fn (g : NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) n)))) => IsBump (cf_reals Z) (normedPower (cf_reals Z) n) g) (powerIntegral (cf_reals Z) I n) rpart ipart)
+  (G : AbelianGroup) (mG : Scaling (additive (cf_ring Z)) G) (BG : Form G (additive (cf_ring Z)))
+  (QG : Map G (additive (ring (cf_reals Z)))) (R : (Pi (f : ComplexFun Z (el (vecs (normedPower (cf_reals Z) n)))) (v : el G) -> prop))
+  (sL : IsL2Space Z (el (vecs (normedPower (cf_reals Z) n))) (fn (g : NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) n)))) => IsBump (cf_reals Z) (normedPower (cf_reals Z) n) g) (powerIntegral (cf_reals Z) I n) rpart ipart G mG BG QG R)
+  (sl : SpaceLaws Z G mG BG QG) (k : rel (ring (cf_reals Z)))
+  (A : (Pi (c : Coordinates (cf_reals Z) n) (x : el V) -> el V)) (sh : AreShifts (cf_reals Z) (normedPower (cf_reals Z) n) Nat V ev A) (a : Coordinates (cf_reals Z) n)
+  (F W Y : Map G G) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+let E := (normedPower K n) ;
+let Bumps := (fn (g : NumFun K (Vec E)) => IsBump K E g) ;
+let Total := (powerIntegral K I n) ;
+let Simple := (power_simple_integral em Z complete rpart ipart join jp I v n) ;
+let Space := (mkInnerProductSpace Z G mG BG QG sl) ;
+let back := (gneg (vecs E) a) ;
+let Couple := (Sigma (x : el V) * el V) ;
+let wave c := (waveOf Z (Vec E) join V (elementValues K E V ev) c) ;
+let moved := (onBoth K V m (A back)) ;
+let imaged := (factoredPair K V m k P) ;
+let lam := (fn (x : Vec E) => coordinatePhase K n a x) ;
+let Wave := (shiftWave Z join Co Si n a) ;
+let Shifted := (IsShiftedBy Z (Vec E) Bumps Total rpart ipart Space R (fn (t : Vec E) => gadd (vecs E) t back) Y) ;
+let at0 x t := (((ev x) (nil Nat)) t) ;
+Schema shifted_wave_value (c : Couple) (t : Vec E) : (wave c) (gadd (vecs E) t back) =_Z (wave (moved c)) t :=
+  (eq_map2 (x. y. join x y) (eq_sym (sh back (fst c) t)) (eq_sym (sh back (snd c) t))) ;
+Schema moved_class (hU : Shifted) (c : Couple) (x : el G) (i : R (wave c) x) : R (wave (moved c)) (Y x) :=
+  (read_same_function em complete Simple jp full (cn n) un (ux n) bump_products ll sL
+    (l2_same em complete Simple jp (wave_in_l2 em complete Simple jp full (cn n) un (ux n) bump_products ll sL (power_sample em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb) (moved c)) (fn (t : Vec E) => eq_sym (shifted_wave_value em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb fo uu jp full ll sL sl k sh F W Y))) ((fst hU) (wave c) (wave_in_l2 em complete Simple jp full (cn n) un (ux n) bump_products ll sL (power_sample em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb)) x i) (fn (t : Vec E) => shifted_wave_value em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb fo uu jp full ll sL sl k sh F W Y)) ;
+Schema image_value (c : Couple) (t : Vec E) : (wave (imaged c)) t =_Z join (k * at0 (fst (P c)) t) (k * at0 (snd (P c)) t) :=
+  (eq_map2 (x. y. join x y) (space_value_multiple em vl ss k (fst (P c)) t) (space_value_multiple em vl ss k (snd (P c)) t)) ;
+Schema moved_image (c : Couple) (t : Vec E) : (wave (imaged (moved c))) t =_Z (Wave t) *_Z ((wave (imaged c)) t) :=
+  ((fn (co : Co (coordinatePhase K n back t) = Co (lam t)) (si : Si (coordinatePhase K n back t) = -(Si (lam t))) (f : Both (at0 (fst (P (moved c))) t = Co (coordinatePhase K n back t) * at0 (fst (P c)) t - Si (coordinatePhase K n back t) * at0 (snd (P c)) t)
+      (at0 (snd (P (moved c))) t = Si (coordinatePhase K n back t) * at0 (fst (P c)) t + Co (coordinatePhase K n back t) * at0 (snd (P c)) t)) =>
+      eq_trans (image_value em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb fo uu jp full ll sL sl k sh a F W Y (moved c) t) (eq_trans (eq_map2 (x. y. join (k * x) (k * y))
+          (eq_trans (fst f) (eq_map2 (x. y. x * at0 (fst (P c)) t - y * at0 (snd (P c)) t) co si)) (eq_trans (snd f) (eq_map2 (y. x. y * at0 (fst (P c)) t + x * at0 (snd (P c)) t) si co)))
+        (eq_trans (turned_by_wave jp full k (Co (lam t)) (Si (lam t)) (at0 (fst (P c)) t) (at0 (snd (P c)) t)) (eq_map (z. (Wave t) *_Z z) (eq_sym (image_value em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb fo uu jp full ll sL sl k sh a F W Y c t))))))
+    (eq_trans (eq_map (z. Co z) (phase_opposite a t)) ((fst (snd (snd cs))) (lam t)))
+    (eq_trans (eq_map (z. Si z) (phase_opposite a t)) ((fst (snd (snd (snd cs)))) (lam t)))
+    ((fourier_of_shift em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo sh t back) c)) ;
+Schema shift_wave_unit (t : Vec E) : sqabs (Wave t) = 1 :=
+  (eq_trans (square_by_parts jp (Wave t)) (eq_trans (eq_map2 (x. y. x * x + y * y) (join_real_part jp (Co (lam t)) (-(Si (lam t)))) (full (Co (lam t)) (-(Si (lam t)))))
+    (eq_trans (calc Co (lam t) * Co (lam t) + (-(Si (lam t))) * (-(Si (lam t))) = Si (lam t) * Si (lam t) + Co (lam t) * Co (lam t) by algebra) (unit_circle cs (lam t))))) ;
+Schema shift_wave_measurable : HasMeasurableParts em Z complete (Vec E) Bumps Total Simple rpart ipart join jp Wave :=
+  (exists_elim (N. i. wave_measurable em complete jp v full (cn n) un (ux n) cs qt (fst i) (snd i)) (shift_phase_slope a)) ;
+let Graph := (ComplexGraph em Z complete (Vec E) Bumps Total Simple rpart ipart join jp (cn n) un (ux n) (bump_products K E) ll G mG BG QG R sL Wave) ;
+Schema shift_wave_spectrum (hs : HilbertSpace Space) (ug : UniqueChoice (el G) (el G)) (o : Not (Id (Vec E) a (gzero (vecs E)))) (c : rel (cf_ring Z)) :
+  Both (Forall (r : InGraphSpectrum Space Graph c) -> sqabs c = 1) (Forall (e : sqabs c = 1) -> InGraphSpectrum Space Graph c) :=
+  (exists_elim (N. i. wave_multiplier_spectrum em complete jp v full (cn n) un (ux n) cs qt (fst i) (snd i) (fn (t : Scalar) => phase_onto K n a o t) sL hs ug c) (shift_phase_slope a)) ;
+Section (uF : IsUnitaryBetween Space (overOwn Space) F W) (hF : IsFourierOperator Z (Vec E) join V m (elementValues K E V ev) P G R k F) (hU : Shifted) ;
+# See the head of the file.
+Schema shift_on_space_multiplies (x : el G) : Graph (F x) (F (Y x)) :=
+  (moved_everywhere full (power_sample em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb) (power_sample_dense em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux) (fn (c : Scalar) => power_constant_measurable em complete jp v (cn n) un (ux n)) (shift_wave_measurable cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw ci cn un ux hb fo uu full ll sL sl k sh F W Y) (fn (t : Vec E) => shift_wave_unit em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb fo uu jp full ll sL sl k sh F W Y) hF (fn (c : Couple) (x : el G) (i : R (wave c) x) => moved_class em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb fo uu jp full ll sL k sh F W hU i) (fn (c : Couple) (t : Vec E) => moved_image em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb fo uu jp full ll sL sl sh F W Y)
+    (unitary_isometric uF) (unitary_operator_isometric (fst (snd hU)) (snd (snd hU)))) ;
+Schema shift_same_spectrum (c : rel (cf_ring Z)) : Both (Forall (r : InGraphSpectrum Space (fn (x z : el G) => Id (el G) (Y x) z) c) -> InGraphSpectrum Space Graph c)
+    (Forall (r : InGraphSpectrum Space Graph c) -> InGraphSpectrum Space (fn (x z : el G) => Id (el G) (Y x) z) c) :=
+  (moved_spectrum full (power_sample em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb) (power_sample_dense em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux) (fn (c : Scalar) => power_constant_measurable em complete jp v (cn n) un (ux n)) (shift_wave_measurable cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw ci cn un ux hb fo uu full ll sL sl k sh F W Y) (fn (t : Vec E) => shift_wave_unit em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb fo uu jp full ll sL sl k sh F W Y) hF (fn (c : Couple) (x : el G) (i : R (wave c) x) => moved_class em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb fo uu jp full ll sL k sh F W hU i) (fn (c : Couple) (t : Vec E) => moved_image em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb fo uu jp full ll sL sl sh F W Y) uF (unitary_operator_isometric (fst (snd hU)) (snd (snd hU)))) ;
+# See the head of the file.
+Schema shift_spectrum (hs : HilbertSpace Space) (ug : UniqueChoice (el G) (el G)) (o : Not (Id (Vec E) a (gzero (vecs E)))) (c : rel (cf_ring Z)) :
+  Both (Forall (r : InGraphSpectrum Space (fn (x z : el G) => Id (el G) (Y x) z) c) -> sqabs c = 1) (Forall (e : sqabs c = 1) -> InGraphSpectrum Space (fn (x z : el G) => Id (el G) (Y x) z) c) :=
+  ((fn (w : Both (Forall (r : InGraphSpectrum Space Graph c) -> sqabs c = 1) (Forall (e : sqabs c = 1) -> InGraphSpectrum Space Graph c)) =>
+      both (fn (r : InGraphSpectrum Space (fn (x z : el G) => Id (el G) (Y x) z) c) => (fst w) ((fst (shift_same_spectrum em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb fo uu jp full ll sL sh uF hF hU c)) r)) (fn (e : sqabs c = 1) => (snd (shift_same_spectrum em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb fo uu jp full ll sL sh uF hF hU c)) ((snd w) e)))
+    (shift_wave_spectrum cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw ci hb fo uu full k sh F W Y hs ug o)) ;
+End ;
+End ;

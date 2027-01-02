@@ -1,0 +1,145 @@
+# texts/functional_analysis/partial_test_sequences.obt
+# Convergent sequences of test functions in several variables, and distributions as the functionals that keep the limit 0 of sequences.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Propositions 3.38 and 3.40 (iv).
+# The case of one variable is in test_function_sequences.obt, which has the same steps.
+#
+# How to read the names (X, I, move, V, m, ev, p as in partial_distributions.obt; the sets S 0, S 1, ... grow, and are numbered by the natural numbers):
+#   IsNullSequenceOn u      u tends to 0 in the topology of the test functions
+#   KeepsNullSequencesOn L  L (u n) tends to 0 for each such u
+# Proved:
+# - partial_null_sequence_part: if u tends to 0, then all u n are 0 outside of one set S j, and u tends to 0 for the seminorms p;
+#   partial_null_sequence_from_part is the converse (3.38);
+# - partial_distribution_from_sequences: a linear functional that keeps null sequences is a distribution; partial_distribution_keeps_sequences is the converse (3.40).
+#
+# Premises: excluded middle, the supremum law, countable choice and unique choice.
+use "convergent_in_a_part.obt" ;
+use "partial_distributions.obt" ;
+use "metrizable_space.obt" ;
+
+Section (K : OrderedField) (X I : (LargeType 0)) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V))
+  (ev : (Pi (x : el V) -> WordValues K X I)) ;
+open normed_signs K ;
+# Example: for c = (the word 0, t) it is x -> the partial derivative of x by the coordinate 0 at t.
+abbrevTerm readingAt : (Pi (c : WordAndPoint X I) -> SizeOn K V m) := (fn (c : WordAndPoint X I) (x : el V) => ((ev x) (fst c)) (snd c)) ;
+End ;
+Section (X I : (LargeType 0)) (S : (Pi (n : Nat) -> (Pi (t : X) -> prop))) ;
+# Example: X = K^2 and S n = the ball with the radius n around 0: the pairs (a, t) with |t| > n.
+abbrevTerm outsideOfPlaces : (Pi (n : Nat) (c : WordAndPoint X I) -> prop) := (fn (n : Nat) (c : WordAndPoint X I) => Not ((S n) (snd c))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X I : (LargeType 0)) (move : (Pi (i : I) (s : rel (ring K)) (x : X) -> X))
+  (start : X) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x))
+  (ev : (Pi (x : el V) -> WordValues K X I)) (p : (Pi (n : Nat) -> SizeOn K V m)) (lin : IsLinearReading K X I V m ev)
+  (sz : IsWordSize K X I V m ev (flatWeight K X) p) (S : (Pi (n : Nat) -> Sets X)) (inc : (Forall (n i : Nat) (t : X) (s : (S n) t) -> (S (nadd n i)) t))
+  (ts : IsTestSpaceOn K X I move V m ev Nat S) ;
+open normed_signs K ;
+open groups_signs ;
+# Example: u n = x/(n + 1) for a test function x.
+# Counterexample: u n t = x(t - n)/(n + 1), as no compact set contains all these supports.
+abbrevFm IsNullSequenceOn (u : (Pi (n : Nat) -> el V)) := (NetTendsTo Nat afterOrder (el V)
+  (familyOpens K V m (FineSize K V m Nat p Nat (testPartOn K X I V m ev Nat S)) (fineFamily K V m Nat p Nat (testPartOn K X I V m ev Nat S))) u 0_V) ;
+# Example: L x = x(0).
+# Counterexample: on the space of all functions with compact support, a linear functional that is not continuous.
+abbrevFm KeepsNullSequencesOn (L : SizeOn K V m) := (Forall (u : (Pi (n : Nat) -> el V))
+  (h : IsNullSequenceOn em K complete X I move start V m vl ev p lin sz S inc ts u) (e : Scalar) (e0 : 0 < e) -> AfterSome Nat afterOrder
+  (fn (n : Nat) => |L (u n)| < e)) ;
+Schema partial_zero_part_test (n : Nat) (x : el V) (a : ((zeroPart K V m (WordAndPoint X I) (readingAt K X I V m ev) (outsideOfPlaces X I S)) n) x) :
+  ((testPartOn K X I V m ev Nat S) n) x := (fn (k : (List I)) (t : X) (o : Not ((S n) t)) => (a (pair k t)) o) ;
+Schema partial_test_part_zero (n : Nat) (x : el V) (a : ((testPartOn K X I V m ev Nat S) n) x) :
+  ((zeroPart K V m (WordAndPoint X I) (readingAt K X I V m ev) (outsideOfPlaces X I S)) n) x :=
+  (fn (c : WordAndPoint X I) (o : Not ((S n) (snd c))) => ((a (fst c)) (snd c)) o) ;
+Schema partial_fine_for_test (q : SizeOn K V m) (h : IsFineSize K V m Nat p Nat
+  (zeroPart K V m (WordAndPoint X I) (readingAt K X I V m ev) (outsideOfPlaces X I S)) q) : IsFineSize K V m Nat p Nat (testPartOn K X I V m ev Nat S) q :=
+  (both (fst h) (fn (j : Nat) => exists_elim (s. g. exists_elim (C. b. below_on_part_by vl (word_seminorms move start vl lin sz) (fst g) (fst b)
+  (fn (x : el V) (a : ((testPartOn K X I V m ev Nat S) j) x) => ((snd b) x) (partial_test_part_zero em complete start vl lin sz inc ts a))) (snd g))
+  ((snd h) j))) ;
+Schema partial_tends_in_fine_size (u : (Pi (n : Nat) -> el V)) (h : IsNullSequenceOn em K complete X I move start V m vl ev p lin sz S inc ts u)
+  (q : SizeOn K V m) (g : IsFineSize K V m Nat p Nat (testPartOn K X I V m ev Nat S) q) (e : Scalar) (e0 : 0 < e) : AfterSome Nat afterOrder
+  (fn (n : Nat) => q (u n -_V 0_V) < e) := ((seminorms_from_net vl (fine_family vl (word_seminorms move start vl lin sz)) numbers_directed h (pair q g)) e) e0 ;
+Schema partial_null_in_zero_parts (u : (Pi (n : Nat) -> el V)) (h : IsNullSequenceOn em K complete X I move start V m vl ev p lin sz S inc ts u)
+  : NetTendsTo Nat afterOrder (el V) (familyOpens K V m (FineSize K V m Nat p Nat
+  (zeroPart K V m (WordAndPoint X I) (readingAt K X I V m ev) (outsideOfPlaces X I S)))
+  (fineFamily K V m Nat p Nat (zeroPart K V m (WordAndPoint X I) (readingAt K X I V m ev) (outsideOfPlaces X I S)))) u 0_V :=
+  (net_tends_from_seminorms K V m vl (FineSize K V m Nat p Nat (zeroPart K V m (WordAndPoint X I) (readingAt K X I V m ev) (outsideOfPlaces X I S)))
+  (fineFamily K V m Nat p Nat (zeroPart K V m (WordAndPoint X I) (readingAt K X I V m ev) (outsideOfPlaces X I S)))
+  (fine_family vl (word_seminorms move start vl lin sz)) Nat afterOrder numbers_directed u 0_V
+  (fn (i : FineSize K V m Nat p Nat (zeroPart K V m (WordAndPoint X I) (readingAt K X I V m ev) (outsideOfPlaces X I S))) (e : Scalar)
+  (e0 : 0 < e) => partial_tends_in_fine_size h (partial_fine_for_test em complete start vl lin sz inc ts (snd i)) e0)) ;
+Schema partial_values_linear (c : WordAndPoint X I) : IsLinearFunctional K V (c. x. m c x) ((readingAt K X I V m ev) c) :=
+  (both (fn (x y : el V) => word_evaluated_sum move start vl lin sz) (fn (b : Scalar) (x : el V) => word_evaluated_multiple move start vl lin sz)) ;
+Schema partial_test_covered (x : el V) : (Exists (n : Nat) * ((zeroPart K V m (WordAndPoint X I) (readingAt K X I V m ev) (outsideOfPlaces X I S)) n) x) :=
+  (exists_elim (n. a. exists_intro n (partial_test_part_zero em complete start vl lin sz inc ts a)) (snd ((snd (fst ts)) x))) ;
+# Proposition 3.38 of the notes
+Schema partial_null_sequence_part (uc : UniqueChoice (el V) Scalar) (cc : CountableChoice (Sigma (k : Nat) * WordAndPoint X I)) (u : (Pi (n : Nat) -> el V))
+  (h : IsNullSequenceOn em K complete X I move start V m vl ev p lin sz S inc ts u) :
+  (Exists (j : Nat) * Both (Forall (n : Nat) -> ((testPartOn K X I V m ev Nat S) j) (u n)) (NetTendsTo Nat afterOrder (el V) (familyOpens K V m Nat p) u 0_V))
+  := (exists_elim (j. a. exists_intro j (both (fn (n : Nat) => partial_zero_part_test em complete start vl lin sz inc ts (a n))
+  (coarse_nets vl (word_seminorms move start vl lin sz) numbers_directed h)))
+  (null_sequence_in_part em K complete V m vl p (word_seminorms move start vl lin sz) (fn (n i : Nat) (x : el V) => partial_size_grows move start vl lin sz S)
+  (WordAndPoint X I) (readingAt K X I V m ev) (fn (c : WordAndPoint X I) => partial_values_linear em complete start vl lin sz inc ts)
+  (fn (c : WordAndPoint X I) => wordLength I (fst c)) (fn (c : WordAndPoint X I) (x : el V) => word_value_below_size move start vl lin sz
+  (fn (n : Nat) (t : X) => fle_refl)) (outsideOfPlaces X I S) (fn (n i : Nat) (c : WordAndPoint X I) (q : Not ((S (nadd n i)) (snd c)))
+  (s : (S n) (snd c)) => q ((((inc n) i) (snd c)) s)) (fn (x : el V) => partial_test_covered em complete start vl lin sz inc ts) uc cc u
+  (partial_null_in_zero_parts h))) ;
+Schema partial_null_sequence_from_part (u : (Pi (n : Nat) -> el V)) (j : Nat) (a : (Forall (n : Nat) -> ((testPartOn K X I V m ev Nat S) j) (u n)))
+  (h : NetTendsTo Nat afterOrder (el V) (familyOpens K V m Nat p) u 0_V) : IsNullSequenceOn em K complete X I move start V m vl ev p lin sz S inc ts u :=
+  (nets_agree_on_part vl (word_seminorms move start vl lin sz) (partial_test_part_subspace move start vl lin sz) numbers_directed a
+  (fst (partial_test_part_subspace move start vl lin sz S j)) h) ;
+
+# ---- distributions and sequences ----
+Schema partial_distribution_keeps_sequences (L : SizeOn K V m) (h : IsDistributionOn K X I move start V m vl ev p lin sz Nat S L)
+  : KeepsNullSequencesOn em K complete X I move start V m vl ev p lin sz S inc ts L :=
+  (fn (u : (Pi (n : Nat) -> el V)) (i : IsNullSequenceOn em K complete X I move start V m vl ev p lin sz S inc ts u) (e : Scalar)
+  (e0 : 0 < e) => after_implies numbers_directed (partial_tends_in_fine_size i
+  (size_is_fine vl (word_seminorms move start vl lin sz) (fst h) (fn (j : Nat) => fine_functional_below vl (word_seminorms move start vl lin sz) (fst h)
+  (snd h) j)) e0) (fn (n : Nat) (l : |L (u n -_V 0_V)| < e) => transport (z. |L z| < e) (calc u n -_V 0_V =_V u n by algebra) l)) ;
+Schema partial_size_later (n b : Nat) (h : IsAfter n b) (x : el V) : (p n) x <= (p b) x :=
+  (exists_elim (i. e. transport (z. (p n) x <= (p z) x) (eq_sym e) (partial_size_grows move start vl lin sz S)) h) ;
+# if |L x| is not below a multiple of p n on the part j, then L y = 1 or -1 for some y in it with p n y <= w
+# Example: L x = x'(0), n = 0, w = 1/10 and y with y'(0) = 1 and |y| <= 1/10.
+abbrevFm IsLargeAtPlace (j : Nat) (L : SizeOn K V m) (n : Nat) (w : Scalar) (y : el V) :=
+  (Both (((testPartOn K X I V m ev Nat S) j) y) (Both (|L y| = 1) ((p n) y <= w))) ;
+Schema partial_large_from_pos (j : Nat) (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L) (n : Nat) (w : Scalar) (w0 : 0 < w) (x : el V)
+  (a : ((testPartOn K X I V m ev Nat S) j) x) (h : inv w * (p n) x <= |L x|) (L0 : 0 < |L x|)
+  : IsLargeAtPlace em K complete X I move start V m vl ev p lin sz S inc ts j L n w (m (inv (|L x|)) x) :=
+  (both ((snd (snd (partial_test_part_subspace move start vl lin sz S j))) (inv (|L x|)) x a)
+  (both (eq_trans (eq_map (z. |z|) ((snd l) (inv (|L x|)) x)) (calc |inv (|L x|) * L x| = |inv (|L x|)| * |L x| by fabs_mul = inv
+  (|L x|) * |L x| by fabs_of_nonneg (fst (finv_pos L0)) = 1 by finv_left (fpos_ne_zero L0)))
+  (calc (p n) (m (inv (|L x|)) x) = |inv (|L x|)| * (p n) x by ((snd ((word_seminorms move start vl lin sz) n)) (inv (|L x|))) x = inv (|L x|) *
+  (p n) x by fabs_of_nonneg (fst (finv_pos L0)) = 1 * (inv (|L x|) * (p n) x) by algebra = inv w * w * (inv (|L x|) * (p n) x) by sym finv_left
+  (fpos_ne_zero w0) at 1 = w * (inv (|L x|) * (inv w * (p n) x)) by algebra <= w * (inv (|L x|) * |L x|) by fmul_le (fst w0)
+  (fmul_le (fst (finv_pos L0)) h) = w * 1 by finv_left (fpos_ne_zero L0) = w by algebra))) ;
+Schema partial_made_large (j : Nat) (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L) (n : Nat) (w : Scalar) (w0 : 0 < w) (x : el V)
+  (a : ((testPartOn K X I V m ev Nat S) j) x) (h : inv w * (p n) x < |L x|) : IsLargeAtPlace em K complete X I move start V m vl ev p lin sz S inc ts j L n w
+  (m (inv (|L x|)) x) := (partial_large_from_pos l w0 a (fst h) (fle_lt_trans
+  (fmul_nonneg (fst (finv_pos w0)) (partial_test_size_nonneg move start vl lin sz S)) h)) ;
+Schema partial_large_exists (j : Nat) (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L)
+  (no : Not (Exists (n : Nat) * (Exists (C : Scalar) * IsBelowOrderOn K X I move start V m vl ev p lin sz Nat S j L n C))) (n : Nat) (w : Scalar) (w0 : 0 < w)
+  : (Exists (y : el V) * IsLargeAtPlace em K complete X I move start V m vl ev p lin sz S inc ts j L n w y) :=
+  (by_contradiction em (no'. no (exists_intro n (exists_intro (inv w) (both (fst (finv_pos w0))
+  (fn (x : el V) (a : ((testPartOn K X I V m ev Nat S) j) x) => fle_of_not_lt
+  (fn (h : inv w * (p n) x < |L x|) => no' (exists_intro (m (inv (|L x|)) x) (partial_made_large l w0 a h))))))))) ;
+Section (w : (Pi (n : Nat) -> Scalar)) (wt : IsNullWeights K w) (j : Nat) (L : SizeOn K V m) (y : (Pi (n : Nat) -> el V))
+  (h : (Forall (n : Nat) -> IsLargeAtPlace em K complete X I move start V m vl ev p lin sz S inc ts j L n (w n) (y n))) ;
+Schema partial_large_later_small (n N b : Nat) (e : Scalar) (a : (Forall (i : Nat) -> w (nadd N i) <= half * e)) (h1 : IsAfter N b) (h2 : IsAfter n b) : (p n)
+  (y b -_V 0_V) <= half * e := (calc (p n) (y b -_V 0_V) = (p n) (y b) by eq_map (z. (p n) z) (calc y b -_V 0_V =_V y b by algebra) at (p n) (y b -_V 0_V) <=
+  (p b) (y b) by partial_size_later em complete start vl lin sz inc ts h2 <= w b by snd (snd (h b)) <= half * e by exists_elim
+  (i. q. transport (z. w z <= half * e) (eq_sym q) (a i)) h1) ;
+Schema partial_large_are_null : IsNullSequenceOn em K complete X I move start V m vl ev p lin sz S inc ts y :=
+  (partial_null_sequence_from_part (fn (n : Nat) => fst (h n)) (net_tends_from_seminorms K V m vl Nat p
+  (word_seminorms move start vl lin sz) Nat afterOrder numbers_directed y 0_V
+  (fn (n : Nat) (e : Scalar) (e0 : 0 < e) => exists_elim (N. a. exists_intro (nadd N n)
+  (fn (b : Nat) (k : IsAfter (nadd N n) b) => fle_lt_trans (partial_large_later_small wt h a (after_after after_start k)
+  (after_after (exists_intro N nadd_comm) k)) (flt_eq K (half * e) (half * e) (half * e + half * e) e refl fhalf_sum (fabove (fhalf_of_pos e0)))))
+  ((snd wt) (half * e) (fhalf_of_pos e0))))) ;
+Schema partial_large_not_kept (k : KeepsNullSequencesOn em K complete X I move start V m vl ev p lin sz S inc ts L) : False :=
+  (exists_elim (a. i. flt_not_le ((i a) (after_start a zero)) (fle_of_eq (eq_sym (fst (snd (h a)))))) (k y (partial_large_are_null wt h) 1 fzero_lt_one)) ;
+End ;
+# Proposition 3.40 of the notes, from (iv) to (i)
+Schema partial_distribution_from_sequences (cc : CountableChoice (el V)) (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L)
+  (k : KeepsNullSequencesOn em K complete X I move start V m vl ev p lin sz S inc ts L) : IsDistributionOn K X I move start V m vl ev p lin sz Nat S L :=
+  (partial_distribution_from_order l (fn (j : Nat) => by_contradiction em
+  (no. exists_elim (y. h. partial_large_not_kept em K complete X I move start V m vl ev p lin sz S inc ts (fn (n : Nat) => freciprocal K n)
+  (reciprocal_weights em complete) j L y h k) ((cc (fn (n : Nat) (y : el V) => IsLargeAtPlace em K complete X I move start V m vl ev p lin sz S inc ts j L n
+  (freciprocal K n) y)) (fn (n : Nat) => partial_large_exists l no (freciprocal_pos K n)))))) ;
+End ;

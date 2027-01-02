@@ -1,0 +1,128 @@
+# texts/functional_analysis/point_mass_map.obt
+# Simon's criterion needs the weak continuity of the extension: the operator T = 0 on the integrable functions also extends to the map
+#   (S y)(x) = the mass y({a}) of the point a, for all x,
+# which is linear and bounded with the norm 1, but not 0 (chapter 1 of the author's thesis on Schroedinger operators, #19, first example after Simon's theorem).
+# Here the point a is a null set of the integral J, as each point of R is (../integration/point_null.obt).
+#
+# How to read the names (V, ev, V', mu and B are as in measure_dual_pair.obt):
+#   mark                  the function with the value 1 at a and 0 at all other points (IsIndicator)
+#   peak n                a bump that is 1 at a and 0 at the distance of 2/(n + 1) or more from a
+#   IsPointMass S         (S y)(x) is the integral of mark for y, which is y({a})
+# Main statement:
+#   discontinuous_extension   there is such a map S. It is linear, bounded by 1 and extends 0, but it is not continuous for the weak topologies, and S y = 1 if y is the measure of the point a
+#
+# [WHY] The integral of mark is the limit of the y(peak n), as mark is the limit of the peaks. This limit exists for each signed measure y, by dominated convergence, and it is 0 if y has a density.
+# If S were weakly continuous, then T = 0 would have the kernel k(x, y) = (S delta(y))(x) with k(a, a) = 1. But with full support the only kernel of 0 is 0.
+use "simon_criterion.obt" ;
+use "../integration/null_slices.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K))) (cn : CountableChoice Nat) (cv : CountableChoice (el (vecs E))) (a : el (vecs E)) ;
+open normed_signs K ;
+Schema mark_exists : (Exists (mark : NumFun K (Vec E)) * IsIndicator K (Vec E) (fn (x : Vec E) => x =_E a) mark) := (indicator_exists em uc) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K))) (cn : CountableChoice Nat) (cv : CountableChoice (el (vecs E))) (a : el (vecs E)) (mark : NumFun K (el (vecs E))) (im : IsIndicator K (el (vecs E)) (fn (x : el (vecs E)) => Id (el (vecs E)) x a) mark) ;
+open normed_signs K ;
+let OnBumps := (Pi (f : NumFun K (Vec E)) -> Scalar) ;
+let peak n := (spotAt K E (fnat K (succ n)) a) ;
+Schema mark_at_point : mark a = 1 := ((fst (im a)) refl) ;
+Schema peak_at_point (n : Nat) : (peak n) a = 1 :=
+  (spot_one (fnat_succ_pos K n) (calc fnat K (succ n) * |a -_E a|_E = fnat K (succ n) * 0 by self_distance = 0 by algebra <= 1 by fst (fzero_lt_one K))) ;
+Schema peak_within_one (n : Nat) (x : Vec E) : |(peak n) x| <= 1 := (fle_trans (fle_of_eq (fabs_of_nonneg plateau_nonneg)) (plateau_le_one 1 (fnat K (succ n) \Scaling_E (x +_E (-_E a))))) ;
+Schema peaks_end (x : Vec E) (o : Not (x =_E a)) : TendsTo K (fn (n : Nat) => (peak n) x) 0 :=
+  (tends_eventually (eventually_map (n. l. spots_end K E (fn (i : Nat) => a) n zero x (|x -_E a|_E) (fle_trans (fle_of_eq (eq_sym (eq_trans (eq_map (z. |z|) (calc freciprocal K n - 0 = freciprocal K n by algebra)) (fabs_of_nonneg (fst (freciprocal_pos K n)))))) l) fle_refl)
+    ((reciprocals_tend em complete) (half * |x -_E a|_E) (fhalf_of_pos (apart_pos o))))) ;
+Schema peaks_tend (x : Vec E) : TendsTo K (fn (n : Nat) => (peak n) x) (mark x) :=
+  (or_elim (e. transport (z. TendsTo K (fn (n : Nat) => (peak n) z) (mark z)) (eq_sym e) (transport (z. TendsTo K (fn (n : Nat) => (peak n) a) z) (eq_sym (mark_at_point em complete cc un uc cn cv im))
+      (tends_eventually (exists_intro zero (fn (k : Nat) => peak_at_point em complete cc un uc cn cv im (nadd zero k))))))
+    (o. transport (z. TendsTo K (fn (n : Nat) => (peak n) x) z) (eq_sym ((snd (im x)) o)) (peaks_end em complete cc un uc cn cv im o)) (em (x =_E a))) ;
+Schema peaks_test : IsTestSequence K E (fn (n : Nat) => peak n) mark :=
+  (test_sequence_intro K E (fn (n : Nat) => peak n) mark (fn (n : Nat) => spot_bump (fnat_succ_pos K n)) 1 (fn (n : Nat) (x : Vec E) => peak_within_one em complete cc un uc cn cv im n x) (fn (x : Vec E) => peaks_tend em complete cc un uc cn cv im x)) ;
+Schema mass_exists (M : OnBumps) (j : IsSignedMeasure K E M) : (Exists (p : Scalar) * IsMeasureValue K E mark M p) :=
+  (exists_elim (M1. j1. exists_elim (M2. j2. exists_elim (A. i. exists_elim (A'. i'. exists_intro (A - A') (value_from_measures em complete cc un uc (fst (fst j2)) (snd (fst j2)) (snd j2) (fst i) (fst i')))
+    (test_integrals_tend em complete cc un uc (snd (fst j2)) (peaks_test em complete cc un uc cn cv im))) (test_integrals_tend em complete cc un uc (fst (fst j2)) (peaks_test em complete cc un uc cn cv im))) j1) j) ;
+Schema mass_unique (M : OnBumps) (p q : Scalar) (i : IsMeasureValue K E mark M p) (i' : IsMeasureValue K E mark M q) : p = q := (tends_unique (i (fn (n : Nat) => peak n) (peaks_test em complete cc un uc cn cv im)) (i' (fn (n : Nat) => peak n) (peaks_test em complete cc un uc cn cv im))) ;
+Schema mass_of_point (M : OnBumps) (d : (Forall (f : NumFun K (Vec E)) (b : IsBump K E f) -> M f = f a)) (p : Scalar) (i : IsMeasureValue K E mark M p) : p = 1 :=
+  (tends_unique (i (fn (n : Nat) => peak n) (peaks_test em complete cc un uc cn cv im)) (tends_changed K E (fn (n : Nat) => M (peak n)) (fn (n : Nat) => 1) 1 (fn (n : Nat) => eq_trans (d (peak n) ((fst (peaks_test em complete cc un uc cn cv im)) n)) (peak_at_point em complete cc un uc cn cv im n)) (tends_constant 1))) ;
+Section (J : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K))) (w : BumpIntegral K E J) (null : IsNull K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => IsBump K E f) J (fn (x : el (vecs E)) => Id (el (vecs E)) x a)) ;
+let Has f R := (IntegralIs K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) J f R) ;
+Schema peak_products_small (f : NumFun K (Vec E)) (x : Vec E) (n : Nat) : |(peak n) x * f x| <= |f x| :=
+  (calc |(peak n) x * f x| = |(peak n) x| * |f x| by fabs_mul <= 1 * |f x| by fmul_le_right fabs_nonneg (peak_within_one em complete cc un uc cn cv im n x) = |f x| by algebra) ;
+Schema peak_products_end (f : NumFun K (Vec E)) (x : Vec E) (o : Not (x =_E a)) : TendsTo K (fn (n : Nat) => (peak n) x * f x) 0 :=
+  (transport (z. TendsTo K (fn (n : Nat) => (peak n) x * f x) z) (calc 0 * f x = 0 by algebra) (tends_product (peaks_end em complete cc un uc cn cv im o) (tends_constant (f x)))) ;
+Schema mass_of_density (f : NumFun K (Vec E)) (A : Scalar) (i : Has f A) (M : OnBumps) (d : HasDensity K E J M f) (p : Scalar) (v : IsMeasureValue K E mark M p) : p = 0 :=
+  (exists_elim (H. h. exists_elim (G. g. tends_unique (v (fn (n : Nat) => peak n) (peaks_test em complete cc un uc cn cv im))
+      (transport (z. TendsTo K (fn (n : Nat) => M (peak n)) z) (integral_determined em complete w (fst g) (integral_of_zero_function em complete w)) (snd g)))
+    (dominated_convergence em K complete (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) J w cc un uc (fn (n : Nat) (x : Vec E) => (peak n) x * f x) (fn (n : Nat) => M (peak n)) (fn (n : Nat) => d (peak n) ((fst (peaks_test em complete cc un uc cn cv im)) n))
+      (fn (x : Vec E) => x =_E a) null (fn (x : Vec E) => |f x|) H (fst h) (fn (x : Vec E) (o : Not (x =_E a)) (n : Nat) => peak_products_small em complete cc un uc cn cv im w null f x n) (fn (x : Vec E) => 0) (fn (x : Vec E) (o : Not (x =_E a)) => peak_products_end em complete cc un uc cn cv im w null f o)))
+    (integral_is_abs em complete w i)) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K))) (cn : CountableChoice Nat) (cv : CountableChoice (el (vecs E)))
+  (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> NumFun K (el (vecs E))))
+  (V' : AbelianGroup) (m' : (Pi (c : rel (ring K)) (y : el V') -> el V')) (mu : (Pi (y : el V') (f : NumFun K (el (vecs E))) -> rel (ring K)))
+  (vl : VectorSpaceLaws K V (c. x. m c x)) (vl' : VectorSpaceLaws K V' (c. x. m' c x)) (sv : IsBoundedFunctionSpace K E V m ev) (sm : IsSignedMeasureSpace K E V' m' mu)
+  (B : (Pi (x : el V) (y : el V') -> rel (ring K))) (h : IsMeasurePairing K E V ev V' mu B)
+  (a : el (vecs E)) (mark : NumFun K (el (vecs E))) (im : IsIndicator K (el (vecs E)) (fn (x : el (vecs E)) => Id (el (vecs E)) x a) mark) ;
+open normed_signs K ;
+open groups_signs ;
+# See the head of the file.
+# Example: E = R, a = 0, and (S y)(x) = y({0}) for all x.
+# Counterexample: S = 0, as the measure of the point a has the mass 1.
+abbrevFm IsPointMass (S : (Pi (y : el V') -> el V)) := (Forall (y : el V') (x : Vec E) -> IsMeasureValue K E mark (mu y) ((ev (S y)) x)) ;
+Schema mass_map_exists (us : UniqueChoice (el V') (el V)) : (Exists (S : (Pi (y : el V') -> el V)) * IsPointMass em K complete E cc un uc cn cv V m ev V' m' mu vl vl' sv sm B h a mark im S) :=
+  (us (fn (y : el V') (z : el V) => (Forall (x : Vec E) -> IsMeasureValue K E mark (mu y) ((ev z) x))) (fn (y : el V') => exists_elim (p. i. exists_elim (z. e. exists_intro z
+      (both (fn (x : Vec E) => transport (r. IsMeasureValue K E mark (mu y) r) (eq_sym (e x)) i)
+        (fn (z' : el V) (i' : (Forall (x : Vec E) -> IsMeasureValue K E mark (mu y) ((ev z') x))) => element_by_values em complete cc un uc cn cv sv sm h (fn (x : Vec E) => eq_trans (mass_unique em complete cc un uc cn cv im (i' x) i) (eq_sym (e x))))))
+      ((snd (snd (fst sv))) (fn (x : Vec E) => p) (both constant_continuous (exists_intro (|p|) (fn (x : Vec E) => fle_refl)))))
+    (mass_exists em complete cc un uc cn cv im ((fst (snd (fst sm))) y)))) ;
+Section (S : (Pi (y : el V') -> el V)) (s : IsPointMass em K complete E cc un uc cn cv V m ev V' m' mu vl vl' sv sm B h a mark im S) ;
+Schema mass_map_linear : IsLinearToFunctions K E V m ev V' m' mu B S :=
+  (both (fn (y z : el V') => element_by_values em complete cc un uc cn cv sv sm h (fn (x : Vec E) => eq_trans (mass_unique em complete cc un uc cn cv im (s (y +_V' z) x) (fn (g : (Pi (n : Nat) -> NumFun K (Vec E))) (t : IsTestSequence K E g mark) =>
+        tends_changed E (fn (n : Nat) => (fst (fst (fst sm))) y z (g n) ((fst t) n)) (tends_sum (s y x g t) (s z x g t)))) (eq_sym ((fst (fst (fst sv))) (S y) (S z) x))))
+    (fn (c : Scalar) (y : el V') => element_by_values em complete cc un uc cn cv sv sm h (fn (x : Vec E) => eq_trans (mass_unique em complete cc un uc cn cv im (s (m' c y) x) (fn (g : (Pi (n : Nat) -> NumFun K (Vec E))) (t : IsTestSequence K E g mark) =>
+        tends_changed E (fn (n : Nat) => (snd (fst (fst sm))) c y (g n) ((fst t) n)) (tends_multiple c (s y x g t)))) (eq_sym ((snd (fst (fst sv))) c (S y) x))))) ;
+Schema mass_map_below : IsMapBelow K E V m ev V' m' mu B S 1 :=
+  (fn (y : el V') (c : Scalar) (l : IsVariationBelow K E (mu y) c) (x : Vec E) => fle_trans (limit_size_within em complete cc un uc cn cv sv sm h (s y x (fn (n : Nat) => spotAt K E (fnat K (succ n)) a) (peaks_test em complete cc un uc cn cv im))
+    (fn (n : Nat) => l (spotAt K E (fnat K (succ n)) a) ((fst (peaks_test em complete cc un uc cn cv im)) n) 1 (fn (z : Vec E) => peak_within_one em complete cc un uc cn cv im n z))) (fle_of_eq (calc c * 1 = 1 * c by algebra))) ;
+Section (J : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K))) (w : BumpIntegral K E J) (null : IsNull K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => IsBump K E f) J (fn (x : el (vecs E)) => Id (el (vecs E)) x a)) ;
+let Zero := (fn (f : NumFun K (Vec E)) (x : Vec E) => 0) ;
+Schema mass_map_extends : IsExtendedBy K E J Zero V ev V' mu S :=
+  (fn (f : NumFun K (Vec E)) (A : Scalar) (i : IntegralIs K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) J f A) (y : el V') (d : HasDensity K E J (mu y) f) => exists_intro (fn (x : Vec E) => False)
+    (both (null_empty w) (fn (x : Vec E) (o : Not False) => mass_of_density em complete cc un uc cn cv im w null i d (s y x)))) ;
+Schema nothing_is_bounded_kernel : IsBoundedKernel K E E (fn (x y : Vec E) => 0) 0 :=
+  (both (both (fn (x : Vec E) => constant_continuous) (fn (y : Vec E) => constant_continuous K E (fieldNormed K) 0)) (fn (x y : Vec E) => fle_of_eq (fabs_of_nonneg fle_refl))) ;
+Schema zero_kernel_of_zero : IsKernelOf K E J Zero (fn (x y : Vec E) => 0) :=
+  (fn (f : NumFun K (Vec E)) (A : Scalar) (i : IntegralIs K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) J f A) => exists_intro (fn (x : Vec E) => False)
+    (both (null_empty w) (fn (x : Vec E) (o : Not False) => integral_is_same em complete w (integral_of_zero_function em complete w) (fn (y : Vec E) => (calc 0 = 0 * f y by algebra))))) ;
+Schema mass_map_at_point (d : el V') (at_point : (Forall (f : NumFun K (Vec E)) (b : IsBump K E f) -> (mu d) f = f a)) (x : Vec E) : (ev (S d)) x = 1 := (mass_of_point em complete cc un uc cn cv im at_point (s d x)) ;
+Schema mass_map_not_weak (full : HasFullSupport K E J) (zorn : ZornLaw (GraphOn K (pairsOf K V' m'))) (up : UniqueChoice (SumPairs V' V') Scalar) (ud : UniqueChoice (Vec E) (el V')) (uf : UniqueChoice (NumFun K (Vec E)) Scalar)
+  (c : IsWeaklyContinuousMap K E V m ev V' m' mu B S) : False :=
+  (exists_elim (delta. p. (fn (g : Both (Both (IsBoundedKernel K E E (fn (x y : Vec E) => (ev (S (delta y))) x) 1) (IsKernelMap K E V m ev V' m' mu B S (fn (x y : Vec E) => (ev (S (delta y))) x))) (IsKernelOf K E J Zero (fn (x y : Vec E) => (ev (S (delta y))) x))) =>
+      flt_not_le fzero_lt_one (fle_of_eq (eq_trans (eq_sym (mass_map_at_point s w null (p a) a)) (kernel_unique em complete cc un uc cn cv w full uf (fst (fst g)) (nothing_is_bounded_kernel s w null) (snd g) (zero_kernel_of_zero s w null) a a))))
+      (extension_has_kernel em complete cc un uc cn cv vl vl' sv sm h w p zorn up uf (mass_map_linear s) (mass_map_below s) c (mass_map_extends s w null)))
+    (point_elements em complete cc un uc cn cv vl vl' sv sm h ud)) ;
+End ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K))) (cn : CountableChoice Nat) (cv : CountableChoice (el (vecs E)))
+  (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> NumFun K (el (vecs E))))
+  (V' : AbelianGroup) (m' : (Pi (c : rel (ring K)) (y : el V') -> el V')) (mu : (Pi (y : el V') (f : NumFun K (el (vecs E))) -> rel (ring K)))
+  (vl : VectorSpaceLaws K V (c. x. m c x)) (vl' : VectorSpaceLaws K V' (c. x. m' c x)) (sv : IsBoundedFunctionSpace K E V m ev) (sm : IsSignedMeasureSpace K E V' m' mu)
+  (B : (Pi (x : el V) (y : el V') -> rel (ring K))) (h : IsMeasurePairing K E V ev V' mu B)
+  (a : el (vecs E)) (J : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K))) (w : BumpIntegral K E J) (null : IsNull K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => IsBump K E f) J (fn (x : el (vecs E)) => Id (el (vecs E)) x a)) (full : HasFullSupport K E J) ;
+open normed_signs K ;
+open groups_signs ;
+Schema discontinuous_extension (us : UniqueChoice (el V') (el V)) (zorn : ZornLaw (GraphOn K (pairsOf K V' m'))) (up : UniqueChoice (SumPairs V' V') Scalar) (ud : UniqueChoice (Vec E) (el V')) (uf : UniqueChoice (NumFun K (Vec E)) Scalar)
+  : (Exists (S : (Pi (y : el V') -> el V)) * Both (Both (Both (IsLinearToFunctions K E V m ev V' m' mu B S) (IsMapBelow K E V m ev V' m' mu B S 1)) (IsExtendedBy K E J (fn (f : NumFun K (Vec E)) (x : Vec E) => 0) V ev V' mu S))
+    (Both (Not (IsWeaklyContinuousMap K E V m ev V' m' mu B S)) (Forall (d : el V') (at_point : (Forall (f : NumFun K (Vec E)) (b : IsBump K E f) -> (mu d) f = f a)) (x : Vec E) -> (ev (S d)) x = 1))) :=
+  (exists_elim (mark. im. exists_elim (S. s. exists_intro S (both (both (both (mass_map_linear s) (mass_map_below s)) (mass_map_extends s w null))
+      (both (fn (c : IsWeaklyContinuousMap K E V m ev V' m' mu B S) => mass_map_not_weak s w null full zorn up ud uf c) (fn (d : el V') (at_point : (Forall (f : NumFun K (Vec E)) (b : IsBump K E f) -> (mu d) f = f a)) (x : Vec E) => mass_map_at_point s w null at_point x))))
+    (mass_map_exists em complete cc un uc cn cv vl vl' sv sm h im us)) (mark_exists em complete cc un uc cn cv a)) ;
+End ;

@@ -1,0 +1,146 @@
+# texts/functional_analysis/countable_bases.obt
+# Two countable orthonormal bases of the same space have the same cardinality.
+# Prepares E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Definition 2.23, where the dimension of a space is used.
+#
+# How to read the names (A and B are orthonormal bases of the subspace M, F is a relation between vectors; IsMatching is in equal_bases.obt):
+#   IsLinked A B F        some isometry V of the space onto itself, which keeps M, has V y = x for all pairs (x, y) of F, with x in A and y in B
+#   IsNextLink F F'       F' is linked too, contains F, and has a partner for a given vector of A and for a given vector of B
+# Proved:
+# - link_serves_first, link_serves_second: a linked F is part of a linked F' in which a given vector of A, or of B, has a partner;
+# - countable_bases_match: if A and B are countable, there is a one-to-one correspondence between them.
+#
+# [WHY] The partners are found in turn for the vectors of A and of B. For a in A some y in B has <V y, a> ≠ 0, as V takes the basis B to a basis. An isometry that
+# takes V y to a and keeps all vectors orthogonal to both changes no pair of F. So finite and infinite bases need no different proofs, and nothing is counted.
+use "unit_vector_exchange.obt" ;
+use "equal_bases.obt" ;
+use "../common/dependent_choice.obt" ;
+use "../topology/countable_basis.obt" ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+let Set := (Subset (vectors E)) ;
+# Example: M = R^2, A and B two bases, and F the one pair (x, y) with x in A and y in B.
+# Counterexample: F the pairs (x, y) and (x, y') with y ≠ y'.
+abbrevFm IsLinked (M A B : Set) (F : Relation E) := (Exists (V : Op) * (Exists (V' : Op) * Both (IsIsometryPair E M V V')
+  (Forall (x y : Vec) (g : F x y) -> Both (Both (A x) (B y)) (V y = x)))) ;
+# Example: F without pairs, for each F'.
+abbrevFm IsPartOf (F F' : Relation E) := (Forall (x y : Vec) (g : F x y) -> F' x y) ;
+Schema linked_turned (M A B : Set) (F : Relation E) (l : IsLinked E M A B F) : IsLinked E M B A (turnedGraph E F) :=
+  (exists_elim (V. l'. exists_elim (V'. h. exists_intro V' (exists_intro V (both (isometry_pair_turned (fst h))
+    (fn (y x : Vec) (g : F x y) => both (both (snd (fst ((snd h) x y g))) (fst (fst ((snd h) x y g))))
+      (eq_trans (eq_map (z. V' z) (eq_sym (snd ((snd h) x y g)))) ((fst (fst (snd (fst h)))) y)))))) l') l) ;
+Schema linked_single_first (M A B : Set) (F : Relation E) (l : IsLinked E M A B F) (x x' y : Vec) (g : F x y) (g' : F x' y) : x = x' :=
+  (exists_elim (V. l'. exists_elim (V'. h. eq_trans (eq_sym (snd ((snd h) x y g))) (snd ((snd h) x' y g'))) l') l) ;
+Schema linked_single_second (M A B : Set) (F : Relation E) (l : IsLinked E M A B F) (x y y' : Vec) (g : F x y) (g' : F x y') : y = y' :=
+  (linked_single_first E M B A (turnedGraph E F) (linked_turned l) y y' x g g') ;
+Schema nothing_linked (M A B : Set) : IsLinked E M A B (fn (x y : Vec) => False) :=
+  (exists_intro (fn (x : Vec) => x) (exists_intro (fn (x : Vec) => x) (both isometry_pair_same (fn (x y : Vec) (g : False) => false_elim g)))) ;
+Schema unit_from_products (x y : Vec) (h : inner x x =_C inner y y) (n : sqnorm y =_R 1_R) : sqnorm x =_R 1_R :=
+  (eq_trans (creal_injective (eq_trans square_real (eq_trans h (eq_sym (square_real y))))) n) ;
+
+Schema unit_not_null (u : Vec) (n : sqnorm u =_R 1_R) (o : inner u u =_C 0_C) : False :=
+  ((fone_ne_zero Reals) (eq_trans (eq_sym n) (eq_trans (eq_map (z. sqnorm z) (ip_definite o)) (square_zero E)))) ;
+
+# ---- a partner for one vector ----
+Section (em : ExcludedMiddle) (M A B : Set) (s : SubspaceOf E M) (bA : IsBasisIn E M A) (bB : IsBasisIn E M B) ;
+Schema partner_exists (V V' : Op) (h : IsIsometryPair E M V V') (a : Vec) (m : A a) : (Exists (b : Vec) * Both (B b) (inner (V b) a ≠_C 0_C)) :=
+  (by_contradiction em (no.
+    proof
+      have o : (Forall (b : Vec) (c : B b) -> inner b (V' a) =_C 0_C) by (fn (b : Vec) (c : B b) => or_elim (e. eq_trans (eq_sym ((fst h) b a)) e)
+        (d. false_elim (no (exists_intro b (both c d)))) (em (inner (V b) a =_C 0_C)))
+      have z : V' a = 0 by (snd (snd bB)) (V' a) ((snd (snd (snd h))) a ((fst (snd bA)) a m)) o
+      have k : inner a a =_C 0_C by eq_trans (eq_sym (isometry_keeps (isometry_pair_turned h)))
+        (eq_trans (eq_map (r. inner (V' a) r) z) (right_nothing E (V' a)))
+      show False by unit_not_null ((fst (fst bA)) a m) k
+    qed)) ;
+Schema pair_added (V V' : Op) (h : IsIsometryPair E M V V') (F : Relation E) (l : (Forall (x y : Vec) (g : F x y) -> Both (Both (A x) (B y)) (V y = x)))
+  (a b : Vec) (m : A a) (k : B b) (d : inner (V b) a ≠_C 0_C) (no : Not (Exists (y : Vec) * F a y)) : IsLinked E M A B
+    (fn (x y : Vec) => Or (F x y) (Both (x = a) (y = b))) :=
+  proof
+    obtain (W : Op) where w by unit_exchange_exists (unit_from_products (isometry_keeps h) ((fst (fst bB)) b k)) ((fst (fst bA)) a m) em s
+      ((fst (snd (snd h))) b ((fst (snd bB)) b k)) ((fst (snd bA)) a m)
+    obtain (W' : Op) where r by w
+    have old : (Forall (x y : Vec) (g : F x y) -> W (V y) = x) by (fn (x y : Vec) (g : F x y) =>
+      eq_trans (eq_map (z. W z) (snd (l x y g))) ((snd (snd r)) x
+        (transport (z. inner (V b) z =_C 0_C) (snd (l x y g)) (eq_trans (isometry_keeps h) ((snd (fst bB)) b y k (snd (fst (l x y g)))
+          (fn (e : b = y) => d (eq_trans (eq_map (z. inner z a) (eq_trans (eq_map (z. V z) e) (snd (l x y g)))) ((snd (fst bA)) x a (fst (fst (l x y g))) m
+            (fn (e' : x = a) => no (exists_intro y (transport (z. F z y) e' g)))))))))
+        ((snd (fst bA)) a x m (fst (fst (l x y g))) (fn (e' : a = x) => no (exists_intro y (transport (z. F z y) (eq_sym e') g))))))
+    show IsLinked E M A B (fn (x y : Vec) => Or (F x y) (Both (x = a) (y = b))) by
+      exists_intro (fn (x : Vec) => W (V x)) (exists_intro (fn (x : Vec) => V' (W' x)) (both (isometry_pair_after h (fst r))
+        (fn (x y : Vec) (g : Or (F x y) (Both (x = a) (y = b))) => or_elim (g. both (fst (l x y g)) (old x y g))
+          (g. both (both (transport (z. A z) (eq_sym (fst g)) m) (transport (z. B z) (eq_sym (snd g)) k))
+            (eq_trans (eq_map (z. W (V z)) (snd g)) (eq_trans (fst (snd r)) (eq_sym (fst g))))) g)))
+  qed ;
+# See the head of the file.
+Schema link_serves_first (F : Relation E) (l : IsLinked E M A B F) (a : Vec) (m : A a) :
+  (Exists (F' : Relation E) * Both (IsLinked E M A B F') (Both (IsPartOf E F F') (Exists (b : Vec) * F' a b))) :=
+  (or_elim (q. exists_intro F (both l (both (fn (x y : Vec) (g : F x y) => g) q)))
+    (no. exists_elim (V. l'. exists_elim (V'. h. exists_elim (b. k. exists_intro (fn (x y : Vec) => Or (F x y) (Both (x = a) (y = b)))
+        (both (pair_added em s bA bB (fst h) (snd h) m (fst k) (snd k) no)
+          (both (fn (x y : Vec) (g : F x y) => or_left g) (exists_intro b (or_right (both refl refl))))))
+      (partner_exists em s bA bB (fst h) m)) l') l)
+    (em (Exists (y : Vec) * F a y))) ;
+# T has at most one vector
+Schema link_serves_single (F : Relation E) (l : IsLinked E M A B F) (T : Set) (one : (Forall (x y : Vec) (h : T x) (k : T y) -> x = y)) :
+  (Exists (F' : Relation E) * Both (IsLinked E M A B F') (Both (IsPartOf E F F') (Forall (a : Vec) (m : A a) (t : T a) -> (Exists (b : Vec) * F' a b)))) :=
+  (or_elim (q. exists_elim (a. k. exists_elim (F'. h. exists_intro F' (both (fst h) (both (fst (snd h))
+          (fn (x : Vec) (m : A x) (t : T x) => transport (z. (Exists (b : Vec) * F' z b)) (one a x (snd k) t) (snd (snd h))))))
+        (link_serves_first em s bA bB l (fst k))) q)
+    (no. exists_intro F (both l (both (fn (x y : Vec) (g : F x y) => g) (fn (a : Vec) (m : A a) (t : T a) => false_elim (no (exists_intro a (both m t)))))))
+    (em (Exists (a : Vec) * Both (A a) (T a)))) ;
+Schema link_serves_second_single (F : Relation E) (l : IsLinked E M A B F) (T : Set) (one : (Forall (x y : Vec) (h : T x) (k : T y) -> x = y)) :
+  (Exists (F' : Relation E) * Both (IsLinked E M A B F') (Both (IsPartOf E F F') (Forall (b : Vec) (m : B b) (t : T b) -> (Exists (a : Vec) * F' a b)))) :=
+  (exists_elim (G. h. exists_intro (turnedGraph E G) (both (linked_turned (fst h)) (both (fn (x y : Vec) (g : F x y) => (fst (snd h)) y x g) (snd (snd h)))))
+    (link_serves_single em s bB bA (linked_turned l) one)) ;
+End ;
+
+# ---- all vectors in turn ----
+Section (em : ExcludedMiddle) (M A B : Set) (s : SubspaceOf E M) (bA : IsBasisIn E M A) (bB : IsBasisIn E M B)
+  (e e' : (Pi (n : Nat) -> Set)) (nA : Numbering Vec A e) (nB : Numbering Vec B e') ;
+# See the head of the file. n is the number of the two given vectors.
+# Example: F' = F, if the two vectors have partners already.
+abbrevFm IsNextLink (n : Nat) (F F' : Relation E) := (Forall (l : IsLinked E M A B F) -> Both (IsLinked E M A B F') (Both (IsPartOf E F F')
+  (Both (Forall (a : Vec) (m : A a) (t : (e n) a) -> (Exists (b : Vec) * F' a b))
+    (Forall (b : Vec) (m : B b) (t : (e' n) b) -> (Exists (a : Vec) * F' a b))))) ;
+Schema next_link_exists (n : Nat) (F : Relation E) : (Exists (F' : Relation E) * IsNextLink E em M A B s bA bB e e' nA nB n F F') :=
+  (or_elim (l. exists_elim (G. h. exists_elim (H. k. exists_intro H (fn (l : IsLinked E M A B F) => both (fst k)
+    (both (fn (x y : Vec) (g : F x y) => (fst (snd k)) x y ((fst (snd h)) x y g))
+        (both (fn (a : Vec) (m : A a) (t : (e n) a) => exists_elim (b. g. exists_intro b ((fst (snd k)) a b g)) ((snd (snd h)) a m t)) (snd (snd k))))))
+      (link_serves_second_single em s bA bB (fst h) ((fst nB) n))) (link_serves_single em s bA bB l ((fst nA) n)))
+    (no. exists_intro F (fn (l : IsLinked E M A B F) => false_elim (no l)))
+    (em (IsLinked E M A B F))) ;
+Section (S : (Pi (n : Nat) -> Relation E)) (start : IsLinked E M A B (S zero))
+  (next : (Forall (n : Nat) -> IsNextLink E em M A B s bA bB e e' nA nB n (S n) (S (succ n)))) ;
+Schema each_linked (n : Nat) : IsLinked E M A B (S n) := (nat_rec (n. IsLinked E M A B (S n)) start (n. l. fst ((next n) l)) n) ;
+Schema later_contains (n k : Nat) (x y : Vec) (g : ((S n) x) y) : ((S (nadd n k)) x) y :=
+  (nat_rec (k. ((S (nadd n k)) x) y) g (k. h. (fst (snd ((next (nadd n k)) (each_linked start next)))) x y h) k) ;
+Schema later_contains_left (n k : Nat) (x y : Vec) (g : ((S n) x) y) : ((S (nadd k n)) x) y :=
+  (transport (z. ((S z) x) y) (nadd_comm n k) (later_contains start next g)) ;
+Schema union_matches : IsMatching E A B (fn (x y : Vec) => (Exists (n : Nat) * ((S n) x) y)) :=
+  (both (fn (x y : Vec) (r : (Exists (n : Nat) * ((S n) x) y)) => exists_elim
+    (n. g. exists_elim (V. l. exists_elim (V'. h. fst ((snd h) x y g)) l) (each_linked start next n)) r)
+    (both (both (fn (a : Vec) (m : A a) => exists_elim (n. t. exists_elim (b. g. exists_intro b (exists_intro (succ n) g))
+          ((fst (snd (snd ((next n) (each_linked start next))))) a m t)) ((snd nA) a m))
+        (fn (b : Vec) (m : B b) => exists_elim (n. t. exists_elim (a. g. exists_intro a (exists_intro (succ n) g))
+          ((snd (snd (snd ((next n) (each_linked start next))))) b m t)) ((snd nB) b m)))
+      (both (fn (x y y' : Vec) (r : (Exists (n : Nat) * ((S n) x) y)) (r' : (Exists (n : Nat) * ((S n) x) y')) => exists_elim (n. g. exists_elim (k. g'.
+          linked_single_second (each_linked start next (nadd n k))
+            (later_contains start next g) (later_contains_left start next n g')) r') r)
+        (fn (x x' y : Vec) (r : (Exists (n : Nat) * ((S n) x) y)) (r' : (Exists (n : Nat) * ((S n) x') y)) => exists_elim (n. g. exists_elim (k. g'.
+          linked_single_first (each_linked start next (nadd n k))
+            (later_contains start next g) (later_contains_left start next n g')) r') r)))) ;
+End ;
+Schema numbered_bases_match (dc : DependentChoice (NumberedOf (Relation E))) : (Exists (Q : Relation E) * IsMatching E A B Q) :=
+  (exists_elim (S. h. exists_intro (fn (x y : Vec) => (Exists (n : Nat) * ((S n) x) y))
+      (union_matches (transport (F. IsLinked E M A B F) (eq_sym (fst h)) nothing_linked) (snd h)))
+    (numbered_choice dc (fn (n : Nat) (F : Relation E) => next_link_exists em s bA bB nA nB n F)
+      (fn (x y : Vec) => False))) ;
+End ;
+# See the head of the file.
+Schema countable_bases_match (em : ExcludedMiddle) (dc : DependentChoice (NumberedOf (Relation E))) (M A B : Set) (s : SubspaceOf E M) (bA : IsBasisIn E M A)
+  (bB : IsBasisIn E M B)
+  (cA : Countable Vec A) (cB : Countable Vec B) : (Exists (Q : Relation E) * IsMatching E A B Q) :=
+  (exists_elim (e. nA. exists_elim (e'. nB. numbered_bases_match em s bA bB nA nB dc) cB) cA) ;
+End ;

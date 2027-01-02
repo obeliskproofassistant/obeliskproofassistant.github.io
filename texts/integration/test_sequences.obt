@@ -7,6 +7,7 @@
 # Proved:
 # - test_sequence_exists: each bounded continuous f has a test sequence;
 # - test_integrals_tend: for a finite measure f has an integral, and the integrals of the g(n) tend to it;
+# - finite_integral_exists: so each bounded continuous f has an integral for a finite measure;
 # - test_sum, test_multiple, test_constant: sums, multiples, and the constant sequence of a bump;
 # - point_measure_finite, zero_measure_finite: f -> f(a) and f -> 0 are finite measures.
 #
@@ -92,11 +93,15 @@ Schema raised_cut_test : IsTestSequence K E (fn (n : Nat) => cut n) f :=
       (tends_product (raises_tend em complete b s (continuous_is_upper em complete b c x))
         (plateaus_tend em complete x)))) ;
 End ;
-Schema test_from_bound (cc : CountableChoice (Pi (n : Nat) -> NumFun K (Vec E))) (uc : UniqueChoice (Vec E) Scalar)
-  : (Exists (g : (Pi (n : Nat) -> NumFun K (Vec E))) * IsTestSequence K E g f) :=
-  (exists_elim (G. s. exists_intro (fn (n : Nat) => (fn (x : Vec E) => (G n) x * plateau K E (count n) x)) (raised_cut_test em complete c b s))
+Schema test_within_bound (cc : CountableChoice (Pi (n : Nat) -> NumFun K (Vec E))) (uc : UniqueChoice (Vec E) Scalar)
+  : (Exists (g : (Pi (n : Nat) -> NumFun K (Vec E))) * Both (IsTestSequence K E g f) (Forall (n : Nat) (x : Vec E) -> |(g n) x| <= B)) :=
+  (exists_elim (G. s. exists_intro (fn (n : Nat) => (fn (x : Vec E) => (G n) x * plateau K E (count n) x)) (both (raised_cut_test em complete c b s)
+      (fn (n : Nat) (x : Vec E) => below_with_factor em complete c b s (raised_below em complete c b s) plateau_nonneg plateau_le_one)))
     (function_choice K (Vec E) cc (fn (n : Nat) (g : NumFun K (Vec E)) => (Forall (x : Vec E) -> IsSupremum K (t. (IsRaise K E f (count n) x t)) (g x)))
       (fn (n : Nat) => (raise_function b complete uc (ones_nonneg E))))) ;
+Schema test_from_bound (cc : CountableChoice (Pi (n : Nat) -> NumFun K (Vec E))) (uc : UniqueChoice (Vec E) Scalar)
+  : (Exists (g : (Pi (n : Nat) -> NumFun K (Vec E))) * IsTestSequence K E g f) :=
+  (exists_elim (g. s. exists_intro g (fst s)) (test_within_bound em complete c b cc uc)) ;
 End ;
 Schema test_sequence_exists (cc : CountableChoice (Pi (n : Nat) -> NumFun K (Vec E))) (uc : UniqueChoice (Vec E) Scalar) (f : NumFun K (Vec E))
   (h : IsBoundedContinuousMap K E f)
@@ -116,6 +121,9 @@ Schema test_integrals_tend (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) (w : IsFi
       (fn (x : Vec E) (n : Not False) (k : Nat) => transport (z. |(g k) x| <= z) (calc B = B * 1 by algebra) (b k x)) f
         (fn (x : Vec E) (n : Not False) => (snd (snd s)) x))
     (fst (snd s))) (snd w)) ;
+Schema finite_integral_exists (M : (Pi (f : NumFun K (Vec E)) -> Scalar)) (m : IsFiniteMeasure K E M) (f : NumFun K (Vec E)) (c : IsBoundedContinuousMap K E f) :
+  (Exists (a : Scalar) * IntegralIs K (Vec E) Bump M f a) :=
+  (exists_elim (g. s. exists_elim (A. h. exists_intro A (fst h)) (test_integrals_tend em complete cc un uc m s)) (test_sequence_exists em complete cc uc c)) ;
 End ;
 
 # ---- the measure 0 and the measure of one point ----

@@ -1,0 +1,87 @@
+# texts/functional_analysis/bounded_extension.obt
+# A linear relation with a bound between a dense part of a Hilbert space and the space extends to a bounded linear operator on the whole space.
+#
+# How to read the names (closureGraph: essential_selfadjoint.obt; IsGraphInverse E G d S, S is the inverse of the relation G with |S w|^2 <= d |w|^2: selfadjoint_inverse.obt):
+#   G z x      x is one of the given vectors and z is its value. The value comes first, so that the operator is the inverse of G
+# Proved:
+# - closure_values_large: if m |z|^2 <= |x|^2 for the pairs of G, then (m/4) |z|^2 <= |x|^2 for the pairs of its closure;
+# - bounded_extension: if the vectors x are dense, there is a bounded linear operator S on the whole space with S x = z for each pair;
+# - bounds_extend: a law q |x|^2 <= |S x|^2 that holds on a dense set holds for all x, with q/4 in place of q.
+#
+# [WHY] The set of the values of a closed relation with such a bound is closed (large_values_closed), so no sequences are needed.
+use "essential_selfadjoint.obt" ;
+use "selfadjoint_inverse.obt" ;
+use "resolvent_pair.obt" ;
+use "graph_bound.obt" ;
+use "unitary_extension.obt" ;
+use "../analysis/integral.obt" ;
+
+Section (K : OrderedField) ;
+open field_signs K ;
+Schema room (x x' b e : F) (h : x' <= x + x + (b + b)) (be : b <= e) : x' <= x + x + (e + e) := (fle_trans h (fle_add_both fle_refl (fle_add_both be be))) ;
+Schema near_large_step (m e a b z z' x x' : F) (m0 : 0 <= m) (e0 : 0 <= e) (h : z <= z' + z' + (a + a)) (h' : x' <= x + x + (b + b)) (ae : a <= e)
+  (be : b <= e) (k : m * z' <= x') : m * z <= x + x + (x + x) + e * (m + m + (1 + 1 + (1 + 1))) :=
+  (calc m * z <= m * (z' + z' + (a + a)) by fmul_le m0 h = m * z' + m * z' + (m * a + m * a) by algebra
+    <= x' + x' + (m * e + m * e) by fle_add_both (fle_add_both k k) (fle_add_both (fmul_le m0 ae) (fmul_le m0 ae))
+    <= x + x + (e + e) + (x + x + (e + e)) + (m * e + m * e) by fle_add_both (fle_add_both (room h' be) (room h' be)) fle_refl
+    = x + x + (x + x) + e * (m + m + (1 + 1 + (1 + 1))) by algebra) ;
+Schema share_of_four (m z x : F) (h : m * z <= x + x + (x + x)) : half * (half * m) * z <= x :=
+  (calc half * (half * m) * z = half * (half * (m * z)) by algebra <= half * (half * (x + x + (x + x))) by fmul_le (fst (fhalf_pos K))
+    (fmul_le (fst (fhalf_pos K)) h)
+    = half * (x + x) by fhalf_double = x by fhalf_double) ;
+Schema positive_room (m : F) (m0 : 0 <= m) : 0 <= m + m + (1 + 1 + (1 + 1)) :=
+  (fadd_nonneg (fadd_nonneg m0 m0) (fadd_nonneg (fst (ftwo_pos K)) (fst (ftwo_pos K)))) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Set := (Subset (vectors E)) ;
+Schema square_by_near (x x' : Vec) : sqnorm x <=_R doubledSum Reals (sqnorm x') (dsq E x' x) :=
+  (transport (r. sqnorm r <=_R doubledSum Reals (sqnorm x') (dsq E x' x)) (calc x' - (x' - x) = x by algebra) (difference_square_le x' (x' - x))) ;
+Schema closure_values_large (G : Relation E) (m : Real) (k : ValuesLarge E G m) : ValuesLarge E (closureGraph E G) (fhalf Reals *_R (fhalf Reals *_R m)) :=
+  (both (fhalf_of_pos (fhalf_of_pos (fst k))) (fn (z x : Vec) (g : (closureGraph E G) z x) => share_of_four
+    (below_by_small (positive_room (fst (fst k)))
+      (fn (e : Real) (e0 : pos E e) => exists_elim (z'. h. exists_elim (x'. g'. near_large_step (fst (fst k)) (fst e0)
+        (square_by_near z z') (square_by_near x' x) (fst (snd g')) (dsq_near_flip (snd (snd g'))) ((snd k) z' x' (fst g'))) h) (g e e0))))) ;
+Schema value_near_value (S : Operator E) (l : IsLinearOperator E S) (c : Real) (b : OperatorBoundedBy E S c) (y x : Vec) (t e : Real) (h : dsq E y x <=_R t)
+  (k : t *_R c <=_R e) : dsq E (S y) (S x) <=_R e :=
+  (transport (r. sqnorm r <=_R e) (group_hom_sub (v. w. (fst l) v w) y x)
+    (fle_trans ((snd b) (y - x)) (fle_trans (fmul_le (fst b) h) (fle_trans (fle_of_eq (rmul_comm (ring Reals) c t)) k)))) ;
+Schema closed_dense_all (U : Set) (c : ClosedSet E U) (V : Set) (i : Included (vectors E) V U) (d : IsDense E V) (x : Vec) : U x :=
+  ((closure_least c i) x (d x)) ;
+# See the head of the file.
+Schema bounded_extension (c0 : NestedComplete E) (uc : UniqueChoice Vec Vec) (G : Relation E) (l : IsGraphSubspace E G) (m : Real) (k : ValuesLarge E G m)
+  (d : IsDense E (ValuesOf E G)) :
+  (Exists (c : Real) (S : Operator E) * Both (Both (IsLinearOperator E S) (OperatorBoundedBy E S c)) (Forall (z x : Vec) (g : G z x) -> S x = z)) :=
+  proof
+    let A := (closureGraph E G)
+    let m' := (fhalf Reals *_R (fhalf Reals *_R m))
+    let l' := (closure_linear l)
+    let k' := (closure_values_large k)
+    have all : (Forall (x : Vec) -> (ValuesOf E A) x) by (fn (x : Vec) => closed_dense_all (large_values_closed c0 l' closure_is_closed k')
+      (fn (x : Vec) (g : (ValuesOf E G) x) => exists_elim (z. a. exists_intro z (graph_in_closure a)) g) d)
+    obtain (S : Operator E) where i by graph_inverse_exists uc l' k' all
+    show (Exists (c : Real) (S : Operator E) * Both (Both (IsLinearOperator E S) (OperatorBoundedBy E S c)) (Forall (z x : Vec) (g : G z x) -> S x = z)) by
+      exists_intro (finv Reals m') (exists_intro S (both (snd i) (fn (z x : Vec) (g : G z x) => (snd (fst i)) z x (graph_in_closure g))))
+  qed ;
+# Example: S x = 2 x and D = the polynomials in L^2([0, 1]): x in D and v = 2 x.
+# Counterexample: the same with x not in D.
+abbrevTerm operatorOn (S : Operator E) (D : Set) : Relation E := (fn (x v : Vec) => Both (D x) (v = S x)) ;
+Section (S : Operator E) (l : IsLinearOperator E S) (c : Real) (b : OperatorBoundedBy E S c) (D : Set) ;
+Schema pair_near_from (x y : Vec) (e t : Real) (m : D y) (h : dsq E y x <=_R e) (h' : dsq E y x <=_R t) (k : t *_R c <=_R e) : PairNear E (operatorOn E S D) x
+  (S x) e :=
+  (pair_near_by (both m refl) h (value_near_value l b h' k)) ;
+Schema pair_in_closure (d : IsDense E D) (x : Vec) : (closureGraph E (operatorOn E S D)) x (S x) :=
+  (fn (e : Real) (e0 : pos E e) => exists_elim (t. r. exists_elim (o. w. exists_elim
+    (y. a. pair_near_from E S l c b D x y e t (fst a) (fle_trans (snd a) (snd (snd w))) (fle_trans (snd a) (fst (snd w))) (snd (snd r)))
+    (d x o (fst w))) (positive_below_two (fst r) e0)) (small_factor Reals c e (fst b) e0)) ;
+# See the head of the file.
+Schema bounds_extend (d : IsDense E D) (q : Real) (q0 : pos E q) (h : (Forall (x : Vec) (m : D x) -> q *_R sqnorm x <=_R sqnorm (S x))) (x : Vec)
+  : fhalf Reals *_R (fhalf Reals *_R q) *_R sqnorm x <=_R sqnorm (S x) :=
+  proof
+    have k : ValuesLarge E (operatorOn E S D) q by both q0 (fn (z v : Vec) (g : (operatorOn E S D) z v) => transport (r. q *_R sqnorm z <=_R sqnorm r)
+      (eq_sym (snd g)) (h z (fst g)))
+    show fhalf Reals *_R (fhalf Reals *_R q) *_R sqnorm x <=_R sqnorm (S x) by (snd (closure_values_large k)) x (S x) (pair_in_closure l b d)
+  qed ;
+End ;
+End ;

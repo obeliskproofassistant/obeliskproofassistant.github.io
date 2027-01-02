@@ -1,0 +1,119 @@
+# texts/functional_analysis/near_partition.obt
+# A division of 1 into finitely many weights, by a sequence of distances t(0), t(1), ... : only the indices j with a nearly least t(j) have a weight.
+# If t(j) is the distance of x from the points b(j) of a dense sequence, then the sum of h(b(j)) weight(n, j), j <= n, tends to h(x) for each bounded continuous h (kernels_on_metric.obt).
+#
+# How to read the names (t is a sequence of numbers >= 0):
+#   leastOf t n            the least of t(0), ..., t(n)
+#   nearSpot t n j         1 if t(j) is the least one, and 0 if t(j) is at least 1/(n + 1) larger; linear between
+#   spotRemainder s j      the product of the 1 - s(i) for i < j
+#   nearWeight t n j       the spot j times the remainder of the spots before
+# Main statements:
+#   near_weights_total          nearWeight t n 0 + ... + nearWeight t n n = 1
+#   weighted_mean_tends    if the h(j) tend to v where t(j) is small, and some t(j) are as small as one likes, then the means of h with the weights tend to v
+#
+# [WHY] The least one of t(0), ..., t(n) has the spot 1, so nothing remains after n. So there is neither a quotient nor a second limit.
+use "hilbert_space.obt" ;
+use "../integration/measurable_products.obt" ;
+use "../integration/integral_laws.obt" ;
+use "../integration/bump_laws.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Row := (Pi (j : Nat) -> Scalar) ;
+# The smaller one of r and s.
+# Example: r = 3 and s = 1: 1.
+abbrevTerm lesserOf (r s : Scalar) : Scalar := r - max 0 (r - s) ;
+Schema lesser_below_first (r s : Scalar) : lesserOf K r s <= r := (fle_of_sub (transport (z. 0 <= z) (calc max 0 (r - s) = r - (r - max 0 (r - s)) by algebra) (fle_max_left 0 (r - s)))) ;
+Schema lesser_below_second (r s : Scalar) : lesserOf K r s <= s := (fle_of_sub (transport (z. 0 <= z) (calc max 0 (r - s) - (r - s) = s - (r - max 0 (r - s)) by algebra) (fsub_nonneg (fle_max_right 0 (r - s))))) ;
+Schema lesser_is_one (r s : Scalar) : Or (lesserOf K r s = r) (lesserOf K r s = s) :=
+  (or_elim (h. or_left (eq_trans (eq_map (z. r - z) (fmax_left h)) (calc r - 0 = r by algebra))) (h. or_right (eq_trans (eq_map (z. r - z) (fmax_right h)) (calc r - (r - s) = s by algebra))) (fle_total (r - s) 0)) ;
+# See the head of the file.
+# Example: t = 3, 1, 2, ...: 3, 1, 1, ...
+abbrevTerm leastOf (t : (Pi (j : Nat) -> rel (ring K))) (n : Nat) : Scalar := (nat_rec (n. Scalar) (t zero) (n. r. lesserOf K r (t (succ n))) n) ;
+Schema least_falls (t : (Pi (j : Nat) -> rel (ring K))) (n k : Nat) : leastOf K t (nadd n k) <= leastOf K t n := (nat_rec (k. leastOf K t (nadd n k) <= leastOf K t n) fle_refl (k. h. fle_trans (lesser_below_first (leastOf K t (nadd n k)) (t (succ (nadd n k)))) h) k) ;
+Schema least_below_all (t : (Pi (j : Nat) -> rel (ring K))) (n : Nat) : leastOf K t n <= t n :=
+  (nat_rec (n. leastOf K t n <= t n) fle_refl (n. h. lesser_below_second (leastOf K t n) (t (succ n))) n) ;
+Schema least_reached (t : (Pi (j : Nat) -> rel (ring K))) (n : Nat) : (Exists (j i : Nat) * Both (Id Nat (nadd (succ j) i) (succ n)) (leastOf K t n = t j)) :=
+  (nat_rec (n. (Exists (j i : Nat) * Both (Id Nat (nadd (succ j) i) (succ n)) (leastOf K t n = t j))) (exists_intro zero (exists_intro zero (both refl refl)))
+    (n. h. or_elim (e. exists_elim (j. a. exists_elim (i. q. exists_intro j (exists_intro (succ i) (both (eq_map (z. succ z) (fst q)) (eq_trans e (snd q))))) a) h)
+      (e. exists_intro (succ n) (exists_intro zero (both refl e))) (lesser_is_one (leastOf K t n) (t (succ n)))) n) ;
+# 1 - c r, or 0 if this is negative; 1 if r <= 0
+# Example: c = 2 and r = 1/4: 1/2.
+abbrevTerm fallingSpot (c r : Scalar) : Scalar := (max 0 (1 - c * max 0 r)) ;
+Schema falling_nonneg (c r : Scalar) : 0 <= fallingSpot K c r := (fle_max_left 0 (1 - c * max 0 r)) ;
+Schema falling_at_most_one (c r : Scalar) (c0 : 0 <= c) : fallingSpot K c r <= 1 :=
+  (fmax_le (fst (fzero_lt_one K)) (fle_of_sub (transport (z. 0 <= z) (calc c * max 0 r = 1 - (1 - c * max 0 r) by algebra) (fmul_nonneg c0 (fle_max_left 0 r))))) ;
+Schema falling_at_zero (c r : Scalar) (h : r <= 0) : fallingSpot K c r = 1 :=
+  (eq_trans (eq_map (z. max 0 (1 - c * z)) (fmax_left h)) (eq_trans (fmax_right (fle_trans (fst (fzero_lt_one K)) (fle_of_eq (calc 1 = 1 - c * 0 by algebra)))) (calc 1 - c * 0 = 1 by algebra))) ;
+Schema falling_far (c r : Scalar) (c0 : 0 <= c) (h : 1 <= c * r) : fallingSpot K c r = 0 :=
+  (fmax_left (fle_of_sub (transport (z. 0 <= z) (calc c * max 0 r - 1 = 0 - (1 - c * max 0 r) by algebra) (fsub_nonneg (fle_trans h (fmul_le c0 (fle_max_right 0 r))))))) ;
+# See the head of the file.
+# Example: t = 3, 1, 2, ... and n = 1: the spots of 0 and 1 are 0 and 1, since 3 - 1 >= 1/2.
+abbrevTerm nearSpot (t : (Pi (j : Nat) -> rel (ring K))) (n : Nat) (j : Nat) : Scalar := (fallingSpot K (fnat K (succ n)) (t j - leastOf K t n)) ;
+# Example: s = 1/2, 1/2, ... : 1, 1/2, 1/4, ...
+abbrevTerm spotRemainder (s : Row) (j : Nat) : Scalar := (nat_rec (j. Scalar) 1 (j. r. r * (1 - s j)) j) ;
+# Example: t = 3, 1, 2, ... and n = 1: 0, 1, 0, ...
+abbrevTerm nearWeight (t : (Pi (j : Nat) -> rel (ring K))) (n : Nat) (j : Nat) : Scalar := (spotRemainder K (fn (i : Nat) => nearSpot K t n i) j * nearSpot K t n j) ;
+Schema part_and_rest (p s : Scalar) : p * (1 - s) = p - p * s := (calc p * (1 - s) = p - p * s by algebra) ;
+Schema remainder_and_sum (s : Row) (k : Nat) : psum K (fn (j : Nat) => spotRemainder K s j * s j) k = 1 - spotRemainder K s k :=
+  (nat_rec (k. psum K (fn (j : Nat) => spotRemainder K s j * s j) k = 1 - spotRemainder K s k) (calc 0 = 1 - 1 by algebra)
+    (k. h. eq_trans (eq_map (z. z + spotRemainder K s k * s k) h) (calc (1 - spotRemainder K s k) + spotRemainder K s k * s k = 1 - spotRemainder K s k * (1 - s k) by algebra)) k) ;
+Schema no_weight_remains (s : Row) (j i : Nat) (h : s j = 1) : spotRemainder K s (nadd (succ j) i) = 0 :=
+  (nat_rec (i. spotRemainder K s (nadd (succ j) i) = 0) (eq_trans (eq_map (z. spotRemainder K s j * (1 - z)) h) (calc spotRemainder K s j * (1 - 1) = 0 by algebra))
+    (i. q. eq_trans (eq_map (z. z * (1 - s (nadd (succ j) i))) q) (calc 0 * (1 - s (nadd (succ j) i)) = 0 by algebra)) i) ;
+Schema remainder_nonnegative (s : Row) (h : (Forall (j : Nat) -> s j <= 1)) (k : Nat) : 0 <= spotRemainder K s k :=
+  (nat_rec (k. 0 <= spotRemainder K s k) (fst (fzero_lt_one K)) (k. q. fmul_nonneg q (fsub_nonneg (h k))) k) ;
+Schema remainder_at_most_one (s : Row) (h : (Forall (j : Nat) -> Both (0 <= s j) (s j <= 1))) (k : Nat) : spotRemainder K s k <= 1 :=
+  (fle_of_sub (transport (z. 0 <= z) (remainder_and_sum s k) (psum_nonneg (fn (j : Nat) => fmul_nonneg (remainder_nonnegative (fn (j : Nat) => snd (h j)) j) (fst (h j)))))) ;
+Section (t : (Pi (j : Nat) -> rel (ring K))) (n : Nat) ;
+Schema near_spot_nonneg (j : Nat) : 0 <= nearSpot K t n j := (falling_nonneg (fnat K (succ n)) (t j - leastOf K t n)) ;
+Schema near_spot_at_most (j : Nat) : nearSpot K t n j <= 1 := (falling_at_most_one (t j - leastOf K t n) (fst (fnat_succ_pos K n))) ;
+Schema near_weight_nonneg (j : Nat) : 0 <= nearWeight K t n j := (fmul_nonneg (remainder_nonnegative (fn (j : Nat) => near_spot_at_most t n j) j) (near_spot_nonneg t n j)) ;
+Schema near_weights_total : psum K (fn (j : Nat) => nearWeight K t n j) (succ n) = 1 :=
+  (exists_elim (j. a. exists_elim (i. q. eq_trans (remainder_and_sum (fn (i : Nat) => nearSpot K t n i) (succ n)) (eq_trans (eq_map (z. 1 - z)
+      (transport (z. spotRemainder K (fn (i : Nat) => nearSpot K t n i) z = 0) (fst q) (no_weight_remains (falling_at_zero (fnat K (succ n)) (fle_of_eq (eq_trans (eq_map (z. t j - z) (snd q)) (calc t j - t j = 0 by algebra)))))))
+      (calc 1 - 0 = 1 by algebra))) a) (least_reached t n)) ;
+Schema weight_at_most_one (j : Nat) : nearWeight K t n j <= 1 :=
+  (fle_trans (fle_of_sub (transport (z. 0 <= z) (part_and_rest (spotRemainder K (fn (i : Nat) => nearSpot K t n i) j) (nearSpot K t n j))
+      (fmul_nonneg (remainder_nonnegative (fn (j : Nat) => near_spot_at_most t n j) j) (fsub_nonneg (near_spot_at_most t n j))))) (remainder_at_most_one (fn (i : Nat) => both (near_spot_nonneg t n i) (near_spot_at_most t n i)) j)) ;
+Schema weight_far (r : Scalar) (j : Nat) (l : leastOf K t n + freciprocal K n <= r) (h : r <= t j) : nearWeight K t n j = 0 :=
+  (eq_trans (eq_map (z. spotRemainder K (fn (i : Nat) => nearSpot K t n i) j * z) (falling_far (fst (fnat_succ_pos K n)) (fle_trans (fle_of_eq (eq_sym (finv_right (fpos_ne_zero (fnat_succ_pos K n))))) (fmul_le (fst (fnat_succ_pos K n)) (fle_of_sub (transport (z. 0 <= z)
+      (calc t j - (leastOf K t n + freciprocal K n) = (t j - leastOf K t n) - freciprocal K n by algebra) (fsub_nonneg (fle_trans l h)))))))) (calc spotRemainder K (fn (i : Nat) => nearSpot K t n i) j * 0 = 0 by algebra)) ;
+Section (h : Row) ;
+# the mean of the numbers h(0), ..., h(n) with these weights
+let mean := (psum K (fn (j : Nat) => h j * nearWeight K t n j) (succ n)) ;
+Schema weighted_mean_below (D : Scalar) (l : (Forall (j : Nat) -> |h j| <= D)) : |mean| <= D :=
+  (fle_trans (psum_major (fn (j : Nat) => (calc |h j * nearWeight K t n j| = |h j| * |nearWeight K t n j| by fabs_mul
+      = |h j| * nearWeight K t n j by fabs_of_nonneg (near_weight_nonneg t n j) <= D * nearWeight K t n j by fmul_le_right (near_weight_nonneg t n j) (l j))))
+    (fle_of_eq (eq_trans (psum_multiple D (fn (j : Nat) => nearWeight K t n j) (succ n)) (eq_trans (eq_map (z. D * z) (near_weights_total t n)) (calc D * 1 = D by algebra))))) ;
+End ;
+Schema weighted_mean_moved (h : Row) (v : Scalar) : psum K (fn (j : Nat) => (h j - v) * nearWeight K t n j) (succ n) = psum K (fn (j : Nat) => h j * nearWeight K t n j) (succ n) - v :=
+  (eq_trans (psum_same (fn (j : Nat) => (calc (h j - v) * nearWeight K t n j = h j * nearWeight K t n j + (-v) * nearWeight K t n j by algebra)))
+    (eq_trans (psum_sum K (fn (j : Nat) => h j * nearWeight K t n j) (fn (j : Nat) => (-v) * nearWeight K t n j) (succ n)) (eq_trans (eq_map (z. psum K (fn (j : Nat) => h j * nearWeight K t n j) (succ n) + z)
+        (eq_trans (psum_multiple (-v) (fn (j : Nat) => nearWeight K t n j) (succ n)) (eq_map (z. (-v) * z) (near_weights_total t n)))) (calc psum K (fn (j : Nat) => h j * nearWeight K t n j) (succ n) + (-v) * 1 = psum K (fn (j : Nat) => h j * nearWeight K t n j) (succ n) - v by algebra)))) ;
+Schema near_mean_within (h : Row) (v e r : Scalar) (e0 : 0 <= e) (c : (Forall (j : Nat) (l : t j <= r) -> |h j - v| <= e)) (l : leastOf K t n + freciprocal K n <= r) : |psum K (fn (j : Nat) => h j * nearWeight K t n j) (succ n) - v| <= e :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (eq_sym (weighted_mean_moved t n h v)))) (fle_trans (psum_major (fn (j : Nat) => or_elim
+      (q. (calc |(h j - v) * nearWeight K t n j| = |h j - v| * |nearWeight K t n j| by fabs_mul = |h j - v| * nearWeight K t n j by fabs_of_nonneg (near_weight_nonneg t n j) <= e * nearWeight K t n j by fmul_le_right (near_weight_nonneg t n j) (c j q)))
+      (q. transport (z. |(h j - v) * z| <= e * z) (eq_sym (weight_far l q)) (fle_of_eq (eq_trans (eq_map (z. |z|) (calc (h j - v) * 0 = 0 by algebra)) (eq_trans fabs_zero (calc 0 = e * 0 by algebra))))) (fle_total (t j) r)))
+    (fle_of_eq (eq_trans (psum_multiple e (fn (j : Nat) => nearWeight K t n j) (succ n)) (eq_trans (eq_map (z. e * z) (near_weights_total t n)) (calc e * 1 = e by algebra)))))) ;
+End ;
+Schema weighted_mean_tends (em : ExcludedMiddle) (complete : SupremumLaw K) (t h : Row) (v : Scalar) (small : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (j : Nat) * t j <= e))) (c : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (r : Scalar) * Both (0 < r) (Forall (j : Nat) (l : t j <= r) -> |h j - v| <= e))))
+  : TendsTo K (fn (n : Nat) => psum K (fn (j : Nat) => h j * nearWeight K t n j) (succ n)) v :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_elim (r. q. exists_elim (j. a. eventually_map (n. Both (leastOf K t n <= half * r) (freciprocal K n <= half * r)) (n. |psum K (fn (j : Nat) => h j * nearWeight K t n j) (succ n) - v| <= e)
+        (n. l. near_mean_within (fst e0) (snd q) (fle_trans (fle_add_both (fst l) (snd l)) (fle_of_eq fhalf_sum)))
+        (eventually_both (exists_intro j (fn (k : Nat) => fle_trans (least_falls t j k) (fle_trans (least_below_all t j) a))) (freciprocals_vanish em complete (fhalf_of_pos (fst q)))))
+      (small (half * r) (fhalf_of_pos (fst q)))) (c e e0)) ;
+# ---- the weights depend continuously on the distances ----
+Schema tends_max_zero (u : Row) (a : Scalar) (l : TendsTo K u a) : TendsTo K (fn (i : Nat) => max 0 (u i)) (max 0 a) :=
+  (fn (e : Scalar) (e0 : 0 < e) => eventually_map (i. q. fle_trans (max_zero_moves_less (u i) a) q) (l e e0)) ;
+Schema one_less_tends (u : (Pi (j : Nat) -> Scalar)) (a : Scalar) (l : TendsTo K u a) : TendsTo K (fn (i : Nat) => 1 - u i) (1 - a) := (tends_difference (tends_constant K 1) l) ;
+Section (T : (Pi (i : Nat) -> (Pi (j : Nat) -> rel (ring K)))) (t : (Pi (j : Nat) -> rel (ring K))) (l : (Forall (j : Nat) -> TendsTo K (fn (i : Nat) => T i j) (t j))) ;
+Schema least_tends (n : Nat) : TendsTo K (fn (i : Nat) => leastOf K (T i) n) (leastOf K t n) :=
+  (nat_rec (n. TendsTo K (fn (i : Nat) => leastOf K (T i) n) (leastOf K t n)) (l zero) (n. h. tends_difference h (tends_max_zero (tends_difference h (l (succ n))))) n) ;
+Schema spot_tends (n j : Nat) : TendsTo K (fn (i : Nat) => nearSpot K (T i) n j) (nearSpot K t n j) :=
+  (tends_max_zero (one_less_tends (tends_multiple (fnat K (succ n)) (tends_max_zero (tends_difference (l j) (least_tends l n)))))) ;
+Schema remainder_tends (n j : Nat) : TendsTo K (fn (i : Nat) => spotRemainder K (fn (k : Nat) => nearSpot K (T i) n k) j) (spotRemainder K (fn (k : Nat) => nearSpot K t n k) j) :=
+  (nat_rec (j. TendsTo K (fn (i : Nat) => spotRemainder K (fn (k : Nat) => nearSpot K (T i) n k) j) (spotRemainder K (fn (k : Nat) => nearSpot K t n k) j)) (tends_constant K 1) (j. h. tends_product h (one_less_tends (spot_tends l n j))) j) ;
+Schema weight_tends (n j : Nat) : TendsTo K (fn (i : Nat) => nearWeight K (T i) n j) (nearWeight K t n j) := (tends_product (remainder_tends l n j) (spot_tends l n j)) ;
+End ;
+End ;

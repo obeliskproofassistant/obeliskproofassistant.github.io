@@ -1,0 +1,87 @@
+# texts/functional_analysis/mixed_differences.obt
+# A function F >= 0 on a normed space W with an order, all of whose differences with positive steps are >= 0, and with F(w + s 1) = g(s) F(w) for the constants s. Then bounds of all
+# differences of F follow from bounds of F, and if A and B are two linear maps into W, then v -> F(A v) - F(B v) has bounded differences of each order, with constants that are small if one
+# step from A v to B v changes F little. For the Hoelder bound of the kernels along the orbits, in chapter 6 of the author's thesis on Schroedinger operators (#19).
+#
+#   IsAbsolutelyMonotone G   all differences of G with steps in D are >= 0, from each point of W
+#   IsBelowTimes c F G    G and c F - G are absolutely monotone
+#   IsMixed c F G            G is the difference of two such functions
+#   mixed_step               then G(w + h) - G(w) is such a difference too, with a constant c' = c (const |h|)
+#   mixed_gap_below          |G(U + b) - G(U)| <= 2 c (F(U + a) - F(U - a)), if -a <= b <= a
+#   gap_of_maps_flat         the statement about A and B
+#
+# [WHY] A difference F(w + h) - F(w) with a step h of any sign is F((w - e) + (h + e)) - F((w - e) + e) with the constant e = |h|, so a difference of two steps that are positive. So no
+# formula for the derivatives of F is needed.
+use "positive_differences.obt" ;
+use "flat_differences.obt" ;
+use "../analysis/contraction.obt" ;
+
+Section (K : OrderedField) (W : NormedSpace K) (D : (Pi (w : (el (vecs W))) -> prop)) ;
+open normed_signs K ;
+let Fn := (Pi (w : Vec W) -> Scalar) ;
+# All differences of G with steps in D are at least 0, from each point of W.
+# Example: G(w) = e^w on the line, D the numbers >= 0. Counterexample: G(w) = e^(-w).
+abbrevFm IsAbsolutelyMonotone (G : Fn) := (Forall (b : Vec W) (k : Nat) -> HasPositiveDifferences (vecs W) (additive (ring K)) D (fn (x : Scalar) => 0 <= x) k (fn (w : Vec W) => G (b +_W w))) ;
+# G and c F - G are absolutely monotone.
+# Example: F(w) = e^w, G = F and c = 1. Counterexample: F(w) = e^w and G = 2 F, c = 1.
+abbrevFm IsBelowTimes (F : Fn) (c : Scalar) (G : Fn) := Both (IsAbsolutelyMonotone K W D G) (IsAbsolutelyMonotone K W D (fn (w : Vec W) => c * F w - G w)) ;
+# G is a difference of two functions below c F.
+# Example: F(w) = e^w and G = -F, c = 1. Counterexample: F(w) = e^w and G(w) = 1/(1 + w^2), for each c.
+abbrevFm IsMixed (F : Fn) (c : Scalar) (G : Fn) := (Exists (G1 : Fn) * (Exists (G2 : Fn) * Both (Both (IsBelowTimes K W D F c G1) (IsBelowTimes K W D F c G2)) (Forall (w : Vec W) -> G w = G1 w - G2 w))) ;
+Section (s : (Forall (w h : Vec W) (d : D w) (e : D h) -> D (w +_W h))) (z : D 0_W) ;
+Schema monotone_same (G G' : Fn) (e : (Forall (w : Vec W) -> G w = G' w)) (a : IsAbsolutelyMonotone K W D G) : IsAbsolutelyMonotone K W D G' :=
+  (fn (b : Vec W) (k : Nat) => ((positive_if_same (fn (x : Scalar) => 0 <= x) s k) (fn (w : Vec W) => G (b +_W w)) (fn (w : Vec W) => G' (b +_W w)) (fn (w : Vec W) (d : D w) => (e (b +_W w))) (a b k))) ;
+Schema monotone_nonneg (G : Fn) (a : IsAbsolutelyMonotone K W D G) (w : Vec W) : 0 <= G w := (fle_eq refl (eq_map (x. G x) (calc w +_W 0_W =_W w by algebra)) ((a w zero) 0_W z)) ;
+Schema monotone_shifted (G : Fn) (a : IsAbsolutelyMonotone K W D G) (h : Vec W) : IsAbsolutelyMonotone K W D (fn (w : Vec W) => G (w +_W h)) :=
+  (fn (b : Vec W) (k : Nat) => ((positive_if_same (fn (x : Scalar) => 0 <= x) s k) (fn (w : Vec W) => G ((b +_W h) +_W w)) (fn (w : Vec W) => G ((b +_W w) +_W h)) (fn (w : Vec W) (d : D w) => (eq_map (x. G x) (calc (b +_W h) +_W w =_W (b +_W w) +_W h by algebra))) (a (b +_W h) k))) ;
+Schema monotone_stepped (G : Fn) (a : IsAbsolutelyMonotone K W D G) (h : Vec W) (d : D h) : IsAbsolutelyMonotone K W D (fn (w : Vec W) => G (w +_W h) - G w) :=
+  (fn (b : Vec W) (k : Nat) => ((positive_if_same (fn (x : Scalar) => 0 <= x) s k) (fn (w : Vec W) => G (b +_W (w +_W h)) - G (b +_W w)) (fn (w : Vec W) => G ((b +_W w) +_W h) - G (b +_W w))
+    (fn (w : Vec W) (o : D w) => (eq_map (x. G x - G (b +_W w)) (calc b +_W (w +_W h) =_W (b +_W w) +_W h by algebra))) ((snd (a b (succ k))) h d))) ;
+Schema monotone_added (G G' : Fn) (a : IsAbsolutelyMonotone K W D G) (a' : IsAbsolutelyMonotone K W D G') : IsAbsolutelyMonotone K W D (fn (w : Vec W) => G w + G' w) :=
+  (fn (b : Vec W) (k : Nat) => ((positive_sum (vecs W) (additive (ring K)) D (fn (x : Scalar) => 0 <= x) s (fn (x y : Scalar) (c : 0 <= x) (d : 0 <= y) => (fadd_nonneg c d)) k) (fn (w : Vec W) => G (b +_W w)) (fn (w : Vec W) => G' (b +_W w)) (a b k) (a' b k))) ;
+Schema monotone_scaled (c : Scalar) (c0 : 0 <= c) (G : Fn) (a : IsAbsolutelyMonotone K W D G) : IsAbsolutelyMonotone K W D (fn (w : Vec W) => c * G w) :=
+  (fn (b : Vec W) (k : Nat) => ((positive_of_image (vecs W) (additive (ring K)) (additive (ring K)) D s (fn (x : Scalar) => 0 <= x) (fn (x : Scalar) => 0 <= x) (fn (x : Scalar) => c * x) (fn (x y : Scalar) => (calc c * (x + y) = c * x + c * y by algebra)) (fn (x : Scalar) (x0 : 0 <= x) => (fmul_nonneg c0 x0)) k) (fn (w : Vec W) => G (b +_W w)) (a b k))) ;
+Schema monotone_grows (G : Fn) (a : IsAbsolutelyMonotone K W D G) (w h : Vec W) (d : D h) : G w <= G (w +_W h) :=
+  (fle_eq (calc 0 + G w = G w by algebra) (calc G (w +_W h) - G w + G w = G (w +_W h) by algebra) (fle_add_both (monotone_nonneg s z (monotone_stepped s z a d) w) (fle_refl (G w)))) ;
+Section (F : (Pi (w : Vec W) -> Scalar)) (aF : IsAbsolutelyMonotone K W D F) ;
+Schema below_added (c c' : Scalar) (G G' : Fn) (a : IsBelowTimes K W D F c G) (a' : IsBelowTimes K W D F c' G') : IsBelowTimes K W D F (c + c') (fn (w : Vec W) => G w + G' w) :=
+  (both (monotone_added s z (fst a) (fst a')) (monotone_same s z (fn (w : Vec W) => (calc (c * F w - G w) + (c' * F w - G' w) = (c + c') * F w - (G w + G' w) by algebra)) (monotone_added s z (snd a) (snd a')))) ;
+Schema below_larger (c c' : Scalar) (l : c <= c') (G : Fn) (a : IsBelowTimes K W D F c G) : IsBelowTimes K W D F c' G :=
+  (both (fst a) (monotone_same s z (fn (w : Vec W) => (calc (c * F w - G w) + (c' - c) * F w = c' * F w - G w by algebra)) (monotone_added s z (snd a) (monotone_scaled s z (fsub_nonneg l) aF)))) ;
+Schema below_moved_back (c : Scalar) (c0 : 0 <= c) (G : Fn) (a : IsBelowTimes K W D F c G) (e : Vec W) (d : D e) : IsBelowTimes K W D F c (fn (w : Vec W) => G (w +_W (-_W e))) :=
+  (both (monotone_shifted s z (fst a) (-_W e)) (monotone_same s z (fn (w : Vec W) => (eq_trans (eq_map (x. (c * F (w +_W (-_W e)) - G (w +_W (-_W e))) + c * (F x - F (w +_W (-_W e)))) (calc (w +_W (-_W e)) +_W e =_W w by algebra)) (calc (c * F (w +_W (-_W e)) - G (w +_W (-_W e))) + c * (F w - F (w +_W (-_W e))) = c * F w - G (w +_W (-_W e)) by algebra)))
+    (monotone_added s z (monotone_shifted s z (snd a) (-_W e)) (monotone_scaled s z c0 (monotone_shifted s z (monotone_stepped s z aF d) (-_W e)))))) ;
+Schema below_gap_identity (c g f x y u v : Scalar) : (c * (g * f) - u) - (c * f - y) + (u - v) = c * (g - 1) * f - (v - y) := (calc (c * (g * f) - u) - (c * f - y) + (u - v) = c * (g - 1) * f - (v - y) by algebra) ;
+Schema below_stepped (c g : Scalar) (G : Fn) (a : IsBelowTimes K W D F c G) (h e : Vec W) (d : D h) (d' : D (e -_W h)) (x : (Forall (w : Vec W) -> F (w +_W e) = g * F w)) : IsBelowTimes K W D F (c * (g - 1)) (fn (w : Vec W) => G (w +_W h) - G w) :=
+  (both (monotone_stepped s z (fst a) d) (monotone_same s z (fn (w : Vec W) => (eq_trans (eq_map2 (p. r. (c * p - G (w +_W e)) - (c * F w - G w) + (G r - G (w +_W h))) (x w) (calc (w +_W h) +_W (e -_W h) =_W w +_W e by algebra)) (below_gap_identity s z aF c g (F w) 0 (G w) (G (w +_W e)) (G (w +_W h)))))
+    (monotone_added s z (monotone_stepped s z (snd a) (transport (y. D y) (calc h +_W (e -_W h) =_W e by algebra) (s h (e -_W h) d d'))) (monotone_shifted s z (monotone_stepped s z (fst a) d') h)))) ;
+Schema two_step_identity (G1 G2 : Fn) (w h e : Vec W) : (G1 (w +_W h) - G2 (w +_W h)) - (G1 w - G2 w) = ((G1 ((w +_W (h +_W e)) +_W (-_W e)) - G1 (w +_W (-_W e))) + (G2 ((w +_W e) +_W (-_W e)) - G2 (w +_W (-_W e)))) - ((G1 ((w +_W e) +_W (-_W e)) - G1 (w +_W (-_W e))) + (G2 ((w +_W (h +_W e)) +_W (-_W e)) - G2 (w +_W (-_W e)))) :=
+  (eq_trans (calc (G1 (w +_W h) - G2 (w +_W h)) - (G1 w - G2 w) = ((G1 (w +_W h) - G1 (w +_W (-_W e))) + (G2 w - G2 (w +_W (-_W e)))) - ((G1 w - G1 (w +_W (-_W e))) + (G2 (w +_W h) - G2 (w +_W (-_W e)))) by algebra)
+    (eq_map2 (x. y. ((G1 x - G1 (w +_W (-_W e))) + (G2 y - G2 (w +_W (-_W e)))) - ((G1 y - G1 (w +_W (-_W e))) + (G2 x - G2 (w +_W (-_W e))))) (calc w +_W h =_W (w +_W (h +_W e)) +_W (-_W e) by algebra) (calc w =_W (w +_W e) +_W (-_W e) by algebra))) ;
+Schema growth_of_double_step (g : Scalar) (e : Vec W) (x : (Forall (w : Vec W) -> F (w +_W e) = g * F w)) (w : Vec W) : F (w +_W (e +_W e)) = (g * g) * F w :=
+  (eq_trans (eq_map (y. F y) (calc w +_W (e +_W e) =_W (w +_W e) +_W e by algebra)) (eq_trans (x (w +_W e)) (eq_trans (eq_map (y. g * y) (x w)) (calc g * (g * F w) = (g * g) * F w by algebra)))) ;
+Schema mixed_step (c g : Scalar) (c0 : 0 <= c) (G : Fn) (a : IsMixed K W D F c G) (h e : Vec W) (d : D e) (up : D (h +_W e)) (do_ : D (e -_W h)) (x : (Forall (w : Vec W) -> F (w +_W e) = g * F w)) : IsMixed K W D F (c * (g * g - 1) + c * (g * g - 1)) (fn (w : Vec W) => G (w +_W h) - G w) :=
+  (exists_elim (G1. i. (exists_elim (G2. j. (exists_intro (fn (w : Vec W) => (G1 ((w +_W (h +_W e)) +_W (-_W e)) - G1 (w +_W (-_W e))) + (G2 ((w +_W e) +_W (-_W e)) - G2 (w +_W (-_W e)))) (exists_intro (fn (w : Vec W) => (G1 ((w +_W e) +_W (-_W e)) - G1 (w +_W (-_W e))) + (G2 ((w +_W (h +_W e)) +_W (-_W e)) - G2 (w +_W (-_W e))))
+      (both (both
+        (below_added s z aF (below_stepped s z aF (below_moved_back s z aF c0 (fst (fst j)) d) up (transport (y. D y) (calc e -_W h =_W (e +_W e) -_W (h +_W e) by algebra) do_) (fn (w : Vec W) => (growth_of_double_step s z aF x w)))
+          (below_stepped s z aF (below_moved_back s z aF c0 (snd (fst j)) d) d (transport (y. D y) (calc e =_W (e +_W e) -_W e by algebra) d) (fn (w : Vec W) => (growth_of_double_step s z aF x w))))
+        (below_added s z aF (below_stepped s z aF (below_moved_back s z aF c0 (fst (fst j)) d) d (transport (y. D y) (calc e =_W (e +_W e) -_W e by algebra) d) (fn (w : Vec W) => (growth_of_double_step s z aF x w)))
+          (below_stepped s z aF (below_moved_back s z aF c0 (snd (fst j)) d) up (transport (y. D y) (calc e -_W h =_W (e +_W e) -_W (h +_W e) by algebra) do_) (fn (w : Vec W) => (growth_of_double_step s z aF x w)))))
+        (fn (w : Vec W) => (eq_trans (eq_map2 (p. r. p - r) ((snd j) (w +_W h)) ((snd j) w)) (two_step_identity s z aF G1 G2 w h e))))))) i)) a) ;
+Schema gap_between_bounds (p q l m : Scalar) (a : l <= p) (b : p <= m) (a' : l <= q) (b' : q <= m) : |p - q| <= m - l :=
+  (fabs_le (fle_eq refl refl (fle_add_both b (fle_neg a'))) (fle_eq (calc q - p = -(p - q) by algebra) refl (fle_add_both b' (fle_neg a)))) ;
+Schema gap_from_growth (c f f' x y : Scalar) (l : c * f - x <= c * f' - y) : y - x <= c * (f' - f) :=
+  (fle_eq (calc (c * f - x) + (y - c * f) = y - x by algebra) (calc (c * f' - y) + (y - c * f) = c * (f' - f) by algebra) (fle_add_both l (fle_refl (y - c * f)))) ;
+Schema gap_of_below (c : Scalar) (G : Fn) (i : IsBelowTimes K W D F c G) (u a b : Vec W) (d : D a) (up : D (a +_W b)) (do_ : D (a -_W b)) : |G (u +_W b) - G u| <= c * (F ((u -_W a) +_W (a +_W a)) - F (u -_W a)) :=
+  (fle_trans (gap_between_bounds s z aF
+      (fle_trans (monotone_grows s z (fst i) (u -_W a) up) (fle_of_eq (eq_map (x. G x) (calc (u -_W a) +_W (a +_W b) =_W u +_W b by algebra))))
+      (fle_trans (monotone_grows s z (fst i) (u +_W b) do_) (fle_of_eq (eq_map (x. G x) (calc (u +_W b) +_W (a -_W b) =_W (u -_W a) +_W (a +_W a) by algebra))))
+      (fle_trans (monotone_grows s z (fst i) (u -_W a) d) (fle_of_eq (eq_map (x. G x) (calc (u -_W a) +_W a =_W u by algebra))))
+      (fle_trans (monotone_grows s z (fst i) u d) (fle_of_eq (eq_map (x. G x) (calc u +_W a =_W (u -_W a) +_W (a +_W a) by algebra)))))
+    (gap_from_growth s z aF (monotone_grows s z (snd i) (u -_W a) (s a a d d)))) ;
+Schema mixed_gap_below (c : Scalar) (G : Fn) (i : IsMixed K W D F c G) (u a b : Vec W) (d : D a) (up : D (a +_W b)) (do_ : D (a -_W b)) (N : Scalar) (l : c * (F ((u -_W a) +_W (a +_W a)) - F (u -_W a)) <= N) : |G (u +_W b) - G u| <= N + N :=
+  (exists_elim (G1. i1. (exists_elim (G2. j. (fle_trans (fle_of_eq (eq_map (x. |x|) (eq_trans (eq_map2 (p. r. p - r) ((snd j) (u +_W b)) ((snd j) u)) (calc (G1 (u +_W b) - G2 (u +_W b)) - (G1 u - G2 u) = (G1 (u +_W b) - G1 u) + (-(G2 (u +_W b) - G2 u)) by algebra))))
+    (fle_trans fabs_triangle (fle_add_both (fle_trans (gap_of_below s z aF (fst (fst j)) u d up do_) l) (fle_trans (fle_of_eq (fabs_neg (G2 (u +_W b) - G2 u))) (fle_trans (gap_of_below s z aF (snd (fst j)) u d up do_) l)))))) i1)) i) ;
+End ;
+End ;
+End ;

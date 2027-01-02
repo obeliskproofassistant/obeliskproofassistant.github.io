@@ -1,0 +1,132 @@
+# texts/functional_analysis/measures_on_metric.obt
+# Bounded continuous functions and finite measures on a metric space X. X need not be a normed space, as in the other files about measures here.
+#
+# How to read the names (d is the distance, IsMetric of baire.obt; IsSimpleIntegral: ../integration/base.obt):
+#   IsContinuousAtAll d f      f is continuous at each point of X
+#   IsTestOn d f               f is bounded and continuous
+#   IsMeasureOn d M            M is a finite measure, given by the integrals of the bounded continuous functions
+#   IsSignedOn d J             J is the difference of two finite measures
+# Main statements:
+#   continuous_by_sequences    f is continuous if f(u(n)) tends to f(a) whenever u(n) tends to a
+#   measure_in_limit           bounded convergence: M f(n) tends to M f, if the f(n) have one bound and tend to f at each point
+#   signed_in_limit            the same for signed measures
+#
+# [WHY] A finite Borel measure on X is the same as such an M: positive, linear, and with M f(n) -> 0 if the f(n) fall to 0 at each point (theorem of Daniell and Stone, not used here).
+# So M is a map on functions, and no sets have to be measured. The space need not be locally compact.
+use "baire.obt" ;
+use "hilbert_space.obt" ;
+use "../integration/dominated_convergence.obt" ;
+use "../integration/measurable_products.obt" ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (d : (Pi (x y : X) -> rel (ring K))) ;
+open normed_signs K ;
+# For each x and e > 0 there is r > 0 with |f x - f z| <= e for all z with d(x, z) <= r.
+# Example: f(x) = d(x, a) for a fixed point a, with r = e.
+# Counterexample: on R, f(x) = 1 for x > 0 and 0 else.
+abbrevFm IsContinuousAtAll (f : NumFun K X) := (Forall (x : X) (e : Scalar) (e0 : 0 < e) -> (Exists (r : Scalar) * Both (0 < r) (Forall (z : X) (n : (d x) z <= r) -> |f z - f x| <= e))) ;
+# Example: on R, f = cos.
+# Counterexample: on R, f(x) = x, which is not bounded.
+abbrevFm IsTestOn (f : NumFun K X) := (Both (IsContinuousAtAll K X d f) (Exists (D : Scalar) * (Forall (x : X) -> |f x| <= D))) ;
+# Example: M f = f(a) for a fixed point a.
+# Counterexample: the integral on R: it is not defined for f = 1.
+abbrevFm IsMeasureOn (M : (Pi (f : NumFun K X) -> Scalar)) := (IsSimpleIntegral K X (fn (f : NumFun K X) => IsTestOn K X d f) M) ;
+# Example: J f = f(a) - 2 f(b).
+# Counterexample: J f = the product f(a) f(b), as it is not linear.
+abbrevFm IsSignedOn (J : (Pi (f : NumFun K X) -> Scalar)) := (Exists (M N : (Pi (f : NumFun K X) -> Scalar)) * Both (Both (IsMeasureOn K X d M) (IsMeasureOn K X d N)) (Forall (f : NumFun K X) (b : IsTestOn K X d f) -> J f = M f - N f)) ;
+Section (f : NumFun K X) (c : IsContinuousAtAll K X d f) (m : IsMetric K X d) ;
+Schema along_sequence (u : (Pi (n : Nat) -> X)) (a : X) (l : MetricLimit K X d u a) : TendsTo K (fn (n : Nat) => f (u n)) (f a) :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_elim (r. q. exists_elim (N. h. exists_intro N (fn (k : Nat) => (snd q) (u (nadd N k)) (fle_trans (fle_of_eq ((fst (snd m)) a (u (nadd N k)))) (h k)))) (l r (fst q))) (c a e e0)) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (d : (Pi (x y : X) -> rel (ring K))) (m : IsMetric K X d) (cv : CountableChoice X) ;
+open normed_signs K ;
+let Test f := (IsTestOn K X d f) ;
+Schema far_point (f : NumFun K X) (a : X) (e r : Scalar) (r0 : 0 < r) (n : Not (Exists (r : Scalar) * Both (0 < r) (Forall (z : X) (n : (d a) z <= r) -> |f z - f a| <= e)))
+  : (Exists (y : X) * Both ((d a) y <= r) (e <= |f y - f a|)) :=
+  (by_contradiction em (o. n (exists_intro r (both r0 (fn (z : X) (l : (d a) z <= r) => or_elim (h. h) (h. false_elim (o (exists_intro z (both l (fst h))))) (fle_or_lt (|f z - f a|) e)))))) ;
+Schema far_sequence (f : NumFun K X) (a : X) (e : Scalar) (o : Not (Exists (r : Scalar) * Both (0 < r) (Forall (z : X) (n : (d a) z <= r) -> |f z - f a| <= e)))
+  : (Exists (u : (Pi (n : Nat) -> X)) * (Forall (n : Nat) -> Both ((d a) (u n) <= freciprocal K n) (e <= |f (u n) - f a|))) :=
+  (cv (fn (n : Nat) (y : X) => Both ((d a) y <= freciprocal K n) (e <= |f y - f a|)) (fn (i : Nat) => far_point em complete m cv (freciprocal_pos K i) o)) ;
+Schema continuous_by_sequences (f : NumFun K X) (h : (Forall (u : (Pi (n : Nat) -> X)) (a : X) (l : MetricLimit K X d u a) -> TendsTo K (fn (n : Nat) => f (u n)) (f a))) : IsContinuousAtAll K X d f :=
+  (fn (a : X) (e : Scalar) (e0 : 0 < e) => by_contradiction em
+    (n. exists_elim (u. q. exists_elim (N. s. flt_not_le (fhalf_less e0) (fle_trans (snd (q (nadd N zero))) (s zero)))
+        (h u a (fn (r : Scalar) (r0 : 0 < r) => eventually_map (n. freciprocal K n <= r) (n. (d (u n)) a <= r) (n. l. fle_trans (fle_of_eq ((fst (snd m)) (u n) a)) (fle_trans (fst (q n)) l)) (freciprocals_vanish em complete r0))
+          (half * e) (fhalf_of_pos e0)))
+      (far_sequence em complete m cv n))) ;
+# ---- the bounded continuous functions are closed under the usual operations ----
+Schema constant_test (c : Scalar) : Test (fn (x : X) => c) :=
+  (both (continuous_by_sequences em complete m cv (fn (u : (Pi (n : Nat) -> X)) (a : X) (l : MetricLimit K X d u a) => tends_constant c)) (exists_intro (|c|) (fn (x : X) => fle_refl))) ;
+Schema same_test (f g : NumFun K X) (b : Test f) (e : (Forall (x : X) -> f x = g x)) : Test g :=
+  (both (continuous_by_sequences em complete m cv (fn (u : (Pi (n : Nat) -> X)) (a : X) (l : MetricLimit K X d u a) => transport (z. TendsTo K (fn (n : Nat) => g (u n)) z) (e a) (tends_near (along_sequence (fst b) m l) (fn (n : Nat) => e (u n)))))
+    (exists_elim (D. h. exists_intro D (fn (x : X) => transport (z. |z| <= D) (e x) (h x))) (snd b))) ;
+Schema sum_test (f g : NumFun K X) (b : Test f) (c : Test g) : Test (fn (x : X) => f x + g x) :=
+  (both (continuous_by_sequences em complete m cv (fn (u : (Pi (n : Nat) -> X)) (a : X) (l : MetricLimit K X d u a) => tends_sum (along_sequence (fst b) m l) (along_sequence (fst c) m l)))
+    (exists_elim (D. h. exists_elim (D'. h'. exists_intro (D + D') (fn (x : X) => fle_trans fabs_triangle (fle_add_both (h x) (h' x)))) (snd c)) (snd b))) ;
+Schema product_test (f g : NumFun K X) (b : Test f) (c : Test g) : Test (fn (x : X) => f x * g x) :=
+  (both (continuous_by_sequences em complete m cv (fn (u : (Pi (n : Nat) -> X)) (a : X) (l : MetricLimit K X d u a) => tends_product (along_sequence (fst b) m l) (along_sequence (fst c) m l)))
+    (exists_elim (D. h. exists_elim (D'. h'. exists_intro (D * D') (fn (x : X) => (calc |f x * g x| = |f x| * |g x| by fabs_mul <= |f x| * D' by fmul_le fabs_nonneg (h' x) <= D * D' by fmul_le_right (fle_trans fabs_nonneg (h' x)) (h x)))) (snd c)) (snd b))) ;
+Schema multiple_test (c : Scalar) (f : NumFun K X) (b : Test f) : Test (fn (x : X) => c * f x) := (product_test em complete m cv (constant_test em complete m cv c) b) ;
+Schema size_test (f : NumFun K X) (b : Test f) : Test (fn (x : X) => |f x|) :=
+  (both (continuous_by_sequences em complete m cv (fn (u : (Pi (n : Nat) -> X)) (a : X) (l : MetricLimit K X d u a) => tends_abs (along_sequence (fst b) m l)))
+    (exists_elim (D. h. exists_intro D (fn (x : X) => fle_trans (fle_of_eq (fabs_of_nonneg fabs_nonneg)) (h x))) (snd b))) ;
+Schema difference_test (f g : NumFun K X) (b : Test f) (c : Test g) : Test (fn (x : X) => f x - g x) :=
+  (same_test em complete m cv (sum_test em complete m cv b (multiple_test em complete m cv (-1) c)) (fn (x : X) => (calc f x + (-1) * g x = f x - g x by algebra))) ;
+Schema sum_of_tests (F : (Pi (j : Nat) -> NumFun K X)) (b : (Forall (j : Nat) -> Test (F j))) (n : Nat) : Test (fn (x : X) => psum K (fn (j : Nat) => (F j) x) n) :=
+  (nat_rec (n. Test (fn (x : X) => psum K (fn (j : Nat) => (F j) x) n)) (constant_test em complete m cv 0) (n. h. sum_test em complete m cv h (b n)) n) ;
+# the measure of a point
+Schema point_on_metric (a : X) : IsMeasureOn K X d (fn (f : NumFun K X) => f a) :=
+  (both (both (both (constant_test em complete m cv 0) (fn (f g : NumFun K X) (b : Test f) (e : (Forall (x : X) -> f x = g x)) => both (same_test em complete m cv b e) (e a)))
+      (both (fn (f g : NumFun K X) (b : Test f) (c : Test g) => both (sum_test em complete m cv b c) refl) (fn (c : Scalar) (f : NumFun K X) (b : Test f) => both (multiple_test em complete m cv c b) refl)))
+    (both (fn (f : NumFun K X) (b : Test f) => size_test em complete m cv b) (both (fn (f : NumFun K X) (b : Test f) (p : (Forall (x : X) -> 0 <= f x)) => p a)
+      (fn (s : (Pi (n : Nat) -> NumFun K X)) (h : (Forall (n : Nat) -> Test (s n))) (z : FallsToZero K X s) (e : Scalar) (e0 : 0 < e) => (snd z) a e e0)))) ;
+# no measure at all: 0 times the value at a
+Schema nothing_on_metric (a : X) : IsMeasureOn K X d (fn (f : NumFun K X) => 0 * f a) :=
+  (both (both (both (constant_test em complete m cv 0) (fn (f g : NumFun K X) (b : Test f) (e : (Forall (x : X) -> f x = g x)) => both (same_test em complete m cv b e) (eq_map (z. 0 * z) (e a))))
+      (both (fn (f g : NumFun K X) (b : Test f) (c : Test g) => both (sum_test em complete m cv b c) (calc 0 * (f a + g a) = 0 * f a + 0 * g a by algebra)) (fn (c : Scalar) (f : NumFun K X) (b : Test f) => both (multiple_test em complete m cv c b) (calc 0 * (c * f a) = c * (0 * f a) by algebra))))
+    (both (fn (f : NumFun K X) (b : Test f) => size_test em complete m cv b) (both (fn (f : NumFun K X) (b : Test f) (p : (Forall (x : X) -> 0 <= f x)) => fle_of_eq (calc 0 = 0 * f a by algebra))
+      (fn (s : (Pi (n : Nat) -> NumFun K X)) (h : (Forall (n : Nat) -> Test (s n))) (z : FallsToZero K X s) (e : Scalar) (e0 : 0 < e) => exists_intro zero (fle_trans (fle_of_eq (calc 0 * (s zero) a = 0 by algebra)) (fst e0)))))) ;
+
+Section (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) ;
+let Maps := (Pi (f : NumFun K X) -> Scalar) ;
+Section (M : (Pi (f : NumFun K X) -> rel (ring K))) (w : IsMeasureOn K X d M) ;
+Schema measure_sum (f g : NumFun K X) (b : Test f) (c : Test g) : M (fn (x : X) => f x + g x) = M f + M g := (snd ((fst (snd (fst w))) f g b c)) ;
+Schema measure_multiple (c : Scalar) (f : NumFun K X) (b : Test f) : M (fn (x : X) => c * f x) = c * M f := (snd ((snd (snd (fst w))) c f b)) ;
+Schema measure_same (f g : NumFun K X) (b : Test f) (e : (Forall (x : X) -> f x = g x)) : M f = M g := (snd ((snd (fst (fst w))) f g b e)) ;
+Schema measure_integral (f : NumFun K X) (b : Test f) : IntegralIs K X (fn (f : NumFun K X) => IsTestOn K X d f) M f (M f) := (integral_is_simple em complete w b) ;
+Schema multiple_of_total (D : Scalar) : IntegralIs K X (fn (f : NumFun K X) => IsTestOn K X d f) M (fn (x : X) => D * 1) (D * M (fn (x : X) => 1)) :=
+  (integral_is_multiple em complete w D (measure_integral em complete m cv cc un uc w (constant_test em complete m cv 1))) ;
+Schema measure_bounded (f : NumFun K X) (b : Test f) (D : Scalar) (l : (Forall (x : X) -> |f x| <= D)) : |M f| <= D * M (fn (x : X) => 1) :=
+  (exists_elim (G. g. fle_trans (snd g) (integral_is_monotone em complete w (fst g) (multiple_of_total em complete m cv cc un uc w D) (fn (x : X) => fle_trans (l x) (fle_of_eq (calc D = D * 1 by algebra)))))
+    (integral_is_abs em complete w (measure_integral em complete m cv cc un uc w b))) ;
+Schema measure_in_limit (F : (Pi (n : Nat) -> NumFun K X)) (b : (Forall (n : Nat) -> Test (F n))) (D : Scalar) (l : (Forall (n : Nat) (x : X) -> |(F n) x| <= D)) (f : NumFun K X) (c : Test f) (t : (Forall (x : X) -> TendsTo K (fn (n : Nat) => (F n) x) (f x)))
+  : TendsTo K (fn (n : Nat) => M (F n)) (M f) :=
+  (exists_elim (G. a. transport (z. TendsTo K (fn (n : Nat) => M (F n)) z) (integral_determined em complete w (fst a) (measure_integral em complete m cv cc un uc w c)) (snd a))
+    (dominated_convergence em K complete X (fn (f : NumFun K X) => IsTestOn K X d f) M w cc un uc F (fn (n : Nat) => M (F n)) (fn (n : Nat) => measure_integral em complete m cv cc un uc w (b n)) (fn (x : X) => False) (null_empty w)
+      (fn (x : X) => D * 1) (D * M (fn (x : X) => 1)) (multiple_of_total em complete m cv cc un uc w D)
+      (fn (x : X) (o : Not False) (n : Nat) => transport (z. |(F n) x| <= z) (calc D = D * 1 by algebra) (l n x)) f (fn (x : X) (o : Not False) => t x))) ;
+End ;
+Section (J : (Pi (f : NumFun K X) -> rel (ring K))) (w : IsSignedOn K X d J) ;
+Schema rests_joined (a b c e : Scalar) : (a + b) - (c + e) = (a - c) + (b - e) := (calc (a + b) - (c + e) = (a - c) + (b - e) by algebra) ;
+Schema signed_sum_on (f g : NumFun K X) (b : Test f) (c : Test g) : J (fn (x : X) => f x + g x) = J f + J g :=
+  (exists_elim (M. a. exists_elim (N. h. (calc J (fn (x : X) => f x + g x) = M (fn (x : X) => f x + g x) - N (fn (x : X) => f x + g x) by (snd h) (fn (x : X) => f x + g x) (sum_test em complete m cv b c)
+    = (M f + M g) - N (fn (x : X) => f x + g x) by measure_sum em complete m cv cc un uc (fst (fst h)) b c = (M f + M g) - (N f + N g) by measure_sum em complete m cv cc un uc (snd (fst h)) b c
+    = (M f - N f) + (M g - N g) by algebra = J f + (M g - N g) by eq_sym ((snd h) f b) = J f + J g by eq_sym ((snd h) g c))) a) w) ;
+Schema signed_multiple_on (c : Scalar) (f : NumFun K X) (b : Test f) : J (fn (x : X) => c * f x) = c * J f :=
+  (exists_elim (M. a. exists_elim (N. h. (calc J (fn (x : X) => c * f x) = M (fn (x : X) => c * f x) - N (fn (x : X) => c * f x) by (snd h) (fn (x : X) => c * f x) (multiple_test em complete m cv c b)
+    = c * M f - N (fn (x : X) => c * f x) by measure_multiple em complete m cv cc un uc (fst (fst h)) c b = c * M f - c * N f by measure_multiple em complete m cv cc un uc (snd (fst h)) c b
+    = c * (M f - N f) by algebra = c * J f by eq_sym ((snd h) f b))) a) w) ;
+Schema signed_same_on (f g : NumFun K X) (b : Test f) (e : (Forall (x : X) -> f x = g x)) : J f = J g :=
+  (exists_elim (M. a. exists_elim (N. h. (eq_trans ((snd h) f b) (eq_trans (eq_map2 (p. q. p - q) (measure_same em complete m cv cc un uc (fst (fst h)) b e) (measure_same em complete m cv cc un uc (snd (fst h)) b e))
+    (eq_sym ((snd h) g (same_test em complete m cv b e)))))) a) w) ;
+Schema signed_in_limit (F : (Pi (n : Nat) -> NumFun K X)) (b : (Forall (n : Nat) -> Test (F n))) (D : Scalar) (l : (Forall (n : Nat) (x : X) -> |(F n) x| <= D)) (f : NumFun K X) (c : Test f) (t : (Forall (x : X) -> TendsTo K (fn (n : Nat) => (F n) x) (f x)))
+  : TendsTo K (fn (n : Nat) => J (F n)) (J f) :=
+  (exists_elim (M. a. exists_elim (N. h. transport (z. TendsTo K (fn (n : Nat) => J (F n)) z) (eq_sym ((snd h) f c)) (tends_near
+      (tends_difference (measure_in_limit em complete m cv cc un uc (fst (fst h)) b l c t) (measure_in_limit em complete m cv cc un uc (snd (fst h)) b l c t)) (fn (n : Nat) => eq_sym ((snd h) (F n) (b n))))) a) w) ;
+Schema signed_bounded : (Exists (V : Scalar) * (Forall (f : NumFun K X) (b : Test f) (D : Scalar) (l : (Forall (x : X) -> |f x| <= D)) -> |J f| <= D * V)) :=
+  (exists_elim (M. a. exists_elim (N. h. exists_intro (M (fn (x : X) => 1) + N (fn (x : X) => 1)) (fn (f : NumFun K X) (b : Test f) (D : Scalar) (l : (Forall (x : X) -> |f x| <= D)) =>
+      (calc |J f| = |M f - N f| by (snd h) f b = |M f + (-1) * N f| by algebra <= |M f| + |(-1) * N f| by fabs_triangle = |M f| + | -(N f)| by algebra
+        <= D * M (fn (x : X) => 1) + D * N (fn (x : X) => 1) by fle_add_both (measure_bounded em complete m cv cc un uc (fst (fst h)) b l) (fle_trans (fle_of_eq (fabs_neg (N f))) (measure_bounded em complete m cv cc un uc (snd (fst h)) b l)) = D * (M (fn (x : X) => 1) + N (fn (x : X) => 1)) by algebra))) a) w) ;
+End ;
+End ;
+End ;

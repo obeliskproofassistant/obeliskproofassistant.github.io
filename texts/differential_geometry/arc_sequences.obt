@@ -14,11 +14,11 @@ use "../common/natural_successor.obt";
 
 Schema sum_zero_first (j : Nat) (k : Nat) (e : (Id Nat (nadd j k) 0)) : (Id Nat j 0) :=
   ((nat_rec (k. (Forall (e : (Id Nat (nadd j k) 0)) -> (Id Nat j 0))) (fn (e : (Id Nat j 0)) => e)
-    (k. h. (fn (e : (Id Nat (succ (nadd j k)) 0)) => (false_elim (Id Nat j 0) ((succ_not_zero (nadd j k)) e)))) k) e) ;
+    (k. h. (fn (e : (Id Nat (succ (nadd j k)) 0)) => (false_elim ((succ_not_zero (nadd j k)) e)))) k) e) ;
 Schema sum_is_succ (j : Nat) (k : Nat) (n : Nat) (e : (Id Nat (nadd j k) (succ n))) (P : prop) (a(e : (Id Nat j (succ n))) : P)
   (b(k : Nat) (e : (Id Nat (nadd j k) n)) : P) : P :=
   ((nat_rec (k. (Forall (e : (Id Nat (nadd j k) (succ n))) -> P)) (fn (e : (Id Nat j (succ n))) => (a e))
-    (k. h. (fn (e : (Id Nat (succ (nadd j k)) (succ n))) => (b k (succ_injective (nadd j k) n e)))) k) e) ;
+    (k. h. (fn (e : (Id Nat (succ (nadd j k)) (succ n))) => (b k (succ_injective e)))) k) e) ;
 
 Section (K : OrderedField) (M : TopSpace) ;
 open normed_signs K ;
@@ -45,15 +45,15 @@ abbrevFm IsLongerData (lo hi : Scalar) (v w : (ArcData K M)) := (IsLongerArc K M
   (snd (snd w))) ;
 
 Schema longer_is_good (lo hi : Scalar) (v w : (ArcData K M)) (h : (IsLongerData K M lo hi v w)) : (IsGoodArc K M lo hi w) :=
-  (both (IsArc K M (fst w) (fst (snd w)) (snd (snd w))) (Both (lo < fst (snd w)) (snd (snd w) < hi)) (fst h)
-    (both (lo < fst (snd w)) (snd (snd w) < hi) (fst (fst (fst (snd h)))) (snd (snd (fst (snd h)))))) ;
+  (both (fst h)
+    (both (fst (fst (fst (snd h)))) (snd (snd (fst (snd h)))))) ;
 Schema data_refl (lo hi : Scalar) (w : (ArcData K M)) (h : (IsGoodArc K M lo hi w)) : (IsLongerData K M lo hi w w) :=
-  (longer_refl K M lo hi (fst w) (fst (snd w)) (snd (snd w)) (fst h) (fst (snd h)) (snd (snd h))) ;
+  (longer_refl (fst h) (fst (snd h)) (snd (snd h))) ;
 Schema data_trans (lo hi : Scalar) (u v w : (ArcData K M)) (h : (IsLongerData K M lo hi u v)) (k : (IsLongerData K M lo hi v w)) : (IsLongerData K M lo hi u w)
   :=
-  (longer_trans K M lo hi (fst u) (fst (snd u)) (snd (snd u)) (fst v) (fst (snd v)) (snd (snd v)) (fst w) (fst (snd w)) (snd (snd w)) h k) ;
+  (longer_trans h k) ;
 Schema data_points (lo hi : Scalar) (v w : (ArcData K M)) (h : (IsLongerData K M lo hi v w)) (p : pt M) (k : ((onArc K M v) p)) : ((onArc K M w) p) :=
-  (longer_points K M lo hi (fst v) (fst (snd v)) (snd (snd v)) (fst w) (fst (snd w)) (snd (snd w)) h p k) ;
+  (longer_points h k) ;
 End ;
 
 Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (M : TopSpace) (hM : Hausdorff M) (uc : UniqueChoice (rel (ring K)) (pt M))
@@ -73,58 +73,49 @@ abbrevFm AbsorbsUpTo (n : Nat) (v w : (ArcData K M)) := (Forall (j k : Nat) (e :
 
 Schema absorb_meeting (j : Nat) (v : (ArcData K M)) (h : (IsGoodArc K M lo hi v)) (t : Scalar) (i : Both (c j < t) (t < d j)) (u : ((onArc K M v) (g j t))) :
   (Exists (w : (ArcData K M)) * Both (IsLongerData K M lo hi v w) (AbsorbsArc em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl j v w)) :=
-  (or_elim (HasLoop K M) (GrowsOver K M lo hi (fst v) (fst (snd v)) (snd (snd v)) (pointsOn K M (g j) (c j) (d j)))
-    (Exists (w : (ArcData K M)) * Both (IsLongerData K M lo hi v w) (AbsorbsArc em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl j v w))
-    (l. (false_elim (Exists (w : (ArcData K M)) * Both (IsLongerData K M lo hi v w)
-      (AbsorbsArc em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl j v w)) (nl l)))
-    (k. (exists_elim (f1. m. (exists_elim (a1. m. (exists_elim (b1. m. (exists_intro
-      (w. Both (IsLongerData K M lo hi v w) (AbsorbsArc em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl j v w)) (arcData K M f1 a1 b1)
-      (both (IsLongerData K M lo hi v (arcData K M f1 a1 b1)) (AbsorbsArc em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl j v
-        (arcData K M f1 a1 b1)) (fst m) (fn (q : (Exists (p : pt M) * Both ((onArc K M v) p) ((pointsOn K M (g j) (c j) (d j)) p))) => (snd m))))) m)) m)) k))
-    (arcs_in_one em K complete M hM uc con lo hi (fst v) (fst (snd v)) (snd (snd v)) (fst h) (fst (snd h)) (snd (snd h)) (g j) (c j) (d j) (G j) t i u)) ;
+  (or_elim
+    (l. (false_elim (nl l)))
+    (k. (exists_elim (f1. m. (exists_elim (a1. m. (exists_elim (b1. m. (exists_intro (arcData K M f1 a1 b1)
+      (both (fst m) (fn (q : (Exists (p : pt M) * Both ((onArc K M v) p) ((pointsOn K M (g j) (c j) (d j)) p))) => (snd m))))) m)) m)) k))
+    (arcs_in_one em complete hM uc con (fst h) (fst (snd h)) (snd (snd h)) (G j) i u)) ;
 Schema absorb_one (j : Nat) (v : (ArcData K M)) (h : (IsGoodArc K M lo hi v)) :
   (Exists (w : (ArcData K M)) * Both (IsLongerData K M lo hi v w) (AbsorbsArc em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl j v w)) :=
-  (or_elim (Exists (p : pt M) * Both ((onArc K M v) p) ((pointsOn K M (g j) (c j) (d j)) p))
-    (Not (Exists (p : pt M) * Both ((onArc K M v) p) ((pointsOn K M (g j) (c j) (d j)) p)))
-    (Exists (w : (ArcData K M)) * Both (IsLongerData K M lo hi v w) (AbsorbsArc em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl j v w))
-    (m. (exists_elim (p. k. (exists_elim (t. i. (absorb_meeting em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl j v h t (fst i)
-      (transport (pt M) (z. ((onArc K M v) z)) p (g j t) (eq_sym (pt M) (g j t) p (snd i)) (fst k)))) (snd k))) m))
-    (n. (exists_intro (w. Both (IsLongerData K M lo hi v w) (AbsorbsArc em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl j v w)) v
-      (both (IsLongerData K M lo hi v v) (AbsorbsArc em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl j v v) (data_refl K M lo hi v h)
+  (or_elim
+    (m. (exists_elim (p. k. (exists_elim (t. i. (absorb_meeting h (fst i)
+      (transport (z. ((onArc K M v) z)) (eq_sym (snd i)) (fst k)))) (snd k))) m))
+    (n. (exists_intro v
+      (both (data_refl h)
       (fn (m : (Exists (p : pt M) * Both ((onArc K M v) p) ((pointsOn K M (g j) (c j) (d j)) p))) =>
-      (false_elim (Forall (p : pt M) (h : ((pointsOn K M (g j) (c j) (d j)) p)) -> ((onArc K M v) p)) (n m))))))
+      (false_elim (n m))))))
     (em (Exists (p : pt M) * Both ((onArc K M v) p) ((pointsOn K M (g j) (c j) (d j)) p)))) ;
 Schema absorbs_later (j : Nat) (u v w : (ArcData K M)) (h : (IsLongerData K M lo hi u v))
   (k : AbsorbsArc em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl j v w) : AbsorbsArc em K complete M hM uc con lo hi (n. g n) (n. c n)
   (n. d n) (n. G n) nl j u w :=
   (fn (m : (Exists (p : pt M) * Both ((onArc K M u) p) ((pointsOn K M (g j) (c j) (d j)) p))) => k
-    (exists_elim (p. i. (exists_intro (p. Both ((onArc K M v) p) ((pointsOn K M (g j) (c j) (d j)) p)) p
-    (both ((onArc K M v) p) ((pointsOn K M (g j) (c j) (d j)) p) (data_points K M lo hi u v h p (fst i)) (snd i)))) m)) ;
+    (exists_elim (p. i. (exists_intro p
+    (both (data_points h (fst i)) (snd i)))) m)) ;
 Schema absorbs_longer (j : Nat) (u v w : (ArcData K M)) (h : (IsLongerData K M lo hi v w))
   (k : AbsorbsArc em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl j u v) : AbsorbsArc em K complete M hM uc con lo hi (n. g n) (n. c n)
   (n. d n) (n. G n) nl j u w :=
   (fn (m : (Exists (p : pt M) * Both ((onArc K M u) p) ((pointsOn K M (g j) (c j) (d j)) p))) (p : pt M) (i : ((pointsOn K M (g j) (c j) (d j)) p)) =>
-    (data_points K M lo hi v w h p (((k m) p) i))) ;
+    (data_points h (((k m) p) i))) ;
 Schema absorb_first (n : Nat) (v : (ArcData K M)) (h : (IsGoodArc K M lo hi v)) :
   (Exists (w : (ArcData K M)) * Both (IsLongerData K M lo hi v w) (AbsorbsUpTo em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl n v w)) :=
   (nat_rec (n. (Exists (w : (ArcData K M)) * Both (IsLongerData K M lo hi v w)
     (AbsorbsUpTo em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl n v w)))
-    (exists_elim (w. i. (exists_intro (w. Both (IsLongerData K M lo hi v w)
-      (AbsorbsUpTo em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl zero v w)) w
-      (both (IsLongerData K M lo hi v w) (AbsorbsUpTo em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl zero v w) (fst i)
-      (fn (j k : Nat) (e : Id Nat (nadd j k) zero) => (transport Nat (z. AbsorbsArc em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n)
-        (n. G n) nl z v w) zero j (eq_sym Nat j zero (sum_zero_first j k e)) (snd i))))))
-        (absorb_one em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl zero v h))
-    (n. q. (exists_elim (w. i. (exists_elim (x. m. (exists_intro (w. Both (IsLongerData K M lo hi v w)
-      (AbsorbsUpTo em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl (succ n) v w)) x
-      (both (IsLongerData K M lo hi v x) (AbsorbsUpTo em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl (succ n) v x)
-      (data_trans K M lo hi v w x (fst i) (fst m))
-      (fn (j k : Nat) (e : Id Nat (nadd j k) (succ n)) => (sum_is_succ j k n e
-        (AbsorbsArc em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl j v x)
-        (r. (transport Nat (z. AbsorbsArc em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl z v x) (succ n) j (eq_sym Nat j (succ n) r)
-          (absorbs_later em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl (succ n) v w x (fst i) (snd m))))
-        (l. r. (absorbs_longer em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl j v w x (fst m) ((((snd i) j) l) r))))))))
-          (absorb_one em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl (succ n) w (longer_is_good K M lo hi v w (fst i))))) q)) n) ;
+    (exists_elim (w. i. (exists_intro w
+      (both (fst i)
+      (fn (j k : Nat) (e : Id Nat (nadd j k) zero) => (transport (z. AbsorbsArc em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n)
+        (n. G n) nl z v w) (eq_sym (sum_zero_first e)) (snd i))))))
+        (absorb_one em complete hM uc con (n. G n) nl zero h))
+    (n. q. (exists_elim (w. i. (exists_elim (x. m. (exists_intro x
+      (both
+      (data_trans (fst i) (fst m))
+      (fn (j k : Nat) (e : Id Nat (nadd j k) (succ n)) => (sum_is_succ e
+        (r. (transport (z. AbsorbsArc em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl z v x) (eq_sym r)
+          (absorbs_later (fst i) (snd m))))
+        (l. r. (absorbs_longer (fst m) ((((snd i) j) l) r))))))))
+          (absorb_one em complete hM uc con (n. G n) nl (succ n) (longer_is_good (fst i))))) q)) n) ;
 
 # The arc w follows the arc v in step n: if v is an arc inside the bounds, then w extends it, and w contains each of g_0, ..., g_n that meets v.
 # Example: M = R, v the interval from 0 to 1, n = 0, g_0 the one from 0.5 to 2 and w the one from 0 to 2.
@@ -133,21 +124,17 @@ abbrevFm IsArcStep (n : Nat) (v w : (ArcData K M)) := (Forall (h : (IsGoodArc K 
   (AbsorbsUpTo em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl n v w)) ;
 Schema arc_step_exists (n : Nat) (v : (ArcData K M)) : (Exists (w : (ArcData K M)) * IsArcStep em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n)
   (n. G n) nl n v w) :=
-  (or_elim (IsGoodArc K M lo hi v) (Not (IsGoodArc K M lo hi v)) (Exists (w : (ArcData K M)) * IsArcStep em K complete M hM uc con lo hi (n. g n) (n. c n)
-    (n. d n) (n. G n) nl n v w)
-    (h. (exists_elim (w. i. (exists_intro (w. IsArcStep em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl n v w) w
-      (fn (k : (IsGoodArc K M lo hi v)) => i))) (absorb_first em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl n v h)))
-    (h. (exists_intro (w. IsArcStep em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl n v w) v
-      (fn (k : (IsGoodArc K M lo hi v)) => (false_elim (Both (IsLongerData K M lo hi v v)
-      (AbsorbsUpTo em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl n v v)) (h k)))))
+  (or_elim
+    (h. (exists_elim (w. i. (exists_intro w
+      (fn (k : (IsGoodArc K M lo hi v)) => i))) (absorb_first em complete hM uc con (n. G n) nl n h)))
+    (h. (exists_intro v
+      (fn (k : (IsGoodArc K M lo hi v)) => (false_elim (h k)))))
     (em (IsGoodArc K M lo hi v))) ;
 Schema arc_sequence (dc : DependentChoice (NumberedOf (ArcData K M))) (v : (ArcData K M)) (h : (IsGoodArc K M lo hi v))
   : (Exists (s : (Pi (n : Nat) -> (ArcData K M))) * Both (IsGoodArc K M lo hi (s zero))
     (Forall (n : Nat) -> IsArcStep em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl n (s n) (s (succ n)))) :=
-  (exists_elim (s. i. (exists_intro (s. Both (IsGoodArc K M lo hi (s zero))
-    (Forall (n : Nat) -> IsArcStep em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl n (s n) (s (succ n)))) s
-      (both (IsGoodArc K M lo hi (s zero)) (Forall (n : Nat) -> IsArcStep em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl n (s n)
-        (s (succ n))) (transport (ArcData K M) (z. (IsGoodArc K M lo hi z)) v (s zero) (eq_sym (ArcData K M) (s zero) v (fst i)) h) (snd i))))
-    (numbered_choice (ArcData K M) dc (n. v. w. IsArcStep em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl n v w)
-      (fn (n : Nat) (v : (ArcData K M)) => (arc_step_exists em K complete M hM uc con lo hi (n. g n) (n. c n) (n. d n) (n. G n) nl n v)) v)) ;
+  (exists_elim (s. i. (exists_intro s
+      (both (transport (z. (IsGoodArc K M lo hi z)) (eq_sym (fst i)) h) (snd i))))
+    (numbered_choice dc
+      (fn (n : Nat) (v : (ArcData K M)) => (arc_step_exists em complete hM uc con lo hi (n. G n) nl n v)) v)) ;
 End ;

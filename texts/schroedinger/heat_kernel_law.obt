@@ -1,0 +1,48 @@
+# texts/schroedinger/heat_kernel_law.obt
+# The law g(r) * g(t) = g(r + t) for the heat kernels g(t)(z) = the product of the e^(-z_j^2/(4t)) / a(t) on K^n, with the convolution *, where a(t) is the integral of
+# e^(-y^2/(4t)) on the line. For the theorem on bounded continuous start values of the heat equation in chapter 2 of the author's thesis on Schroedinger operators (#19).
+#
+#   heat_kernel_law        the law on the line
+#   heat_kernel_power_law  the law on K^n (IsConvolution, two_time_convolution.obt)
+use "two_time_convolution.obt" ;
+use "gauss_time_steps.obt" ;
+use "heat_kernel_slopes.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema shares_of_time (r t ir it is Q : Scalar) (e1 : ir * r = 1) (e2 : it * t = 1) (e3 : is * (r + t) = 1) : (is * r) * (ir * Q + it * Q) = it * Q :=
+  (eq_trans (calc (is * r) * (ir * Q + it * Q) = is * ((ir * r) * Q) + is * (r * (it * Q)) by algebra) (eq_trans (eq_map (z. is * (z * Q) + is * (r * (it * Q))) (eq_trans e1 (eq_sym e2)))
+    (eq_trans (calc is * ((it * t) * Q) + is * (r * (it * Q)) = (is * (r + t)) * (it * Q) by algebra) (eq_trans (eq_map (z. z * (it * Q)) e3) (calc 1 * (it * Q) = it * Q by algebra))))) ;
+Schema share_of_earlier (r ir is Q : Scalar) (e1 : ir * r = 1) : (is * r) * (ir * Q) = is * Q :=
+  (eq_trans (calc (is * r) * (ir * Q) = (ir * r) * (is * Q) by algebra) (eq_trans (eq_map (z. z * (is * Q)) e1) (calc 1 * (is * Q) = is * Q by algebra))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (rel (ring K)) (rel (ring K)))
+  (cn : (Forall (n : Nat) -> CountableChoice (Pi (i : Nat) -> NumFun K (el (vecs (normedPower K n)))))) (ux : (Forall (n : Nat) -> UniqueChoice (el (vecs (normedPower K n))) (rel (ring K))))
+  (a : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ja : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) -> (IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d (heatRate K t)) (a t))))
+  (cp : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (rel (ring K)) (rel (ring K))))) (uq2 : UniqueChoice (XYPairs (rel (ring K)) (rel (ring K))) (rel (ring K)))
+  (up2 : UniqueChoice (rel (ring K)) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
+let Total f R := (IntegralIs K Scalar Bump I f R) ;
+let q t := (gaussWeight K d (a t) (heatRate K t)) ;
+Schema mass_not_zero (t : Scalar) (t0 : 0 < t) : a t ≠ 0 := (fpos_ne_zero (mass_is_positive em complete i v cc un uc cn ux ja t0)) ;
+Schema mass_at_rate (m : Scalar) (m0 : 0 < m) : Total (bell K d m) (a (heatRate K m)) := (transport (z. Total (bell K d z) (a (heatRate K m))) (rate_undone_twice m0) (ja (heatRate K m) (heat_rate_positive m0))) ;
+Schema heat_kernel_law (r t : Scalar) (r0 : 0 < r) (t0 : 0 < t) : IsConvolution K Line I (q r) (q t) (q (r + t)) :=
+  ((fn (rt : 0 < r + t) => ((fn (e : (inv (r + t) * r) * (heatRate K r + heatRate K t) = heatRate K t) (e' : (inv (r + t) * r) * heatRate K r = heatRate K (r + t)) =>
+      (transport (z. IsConvolution K Line I (q r) (q t) (gaussWeight K d (a (r + t)) z)) e'
+        (line_convolution em complete i v cp un uc uq2 up2 (heat_rate_positive r0) (heat_rate_positive t0)
+          (fmul_nonneg (fst (finv_pos rt)) (fst r0)) e (ja r r0) (ja t t0) (mass_at_rate em complete i v cc un uc cn ux ja cp uq2 up2 (fadd_pos_right (fst (heat_rate_positive r0)) (heat_rate_positive t0)))
+          (transport (z. Total (bell K d z) (a (r + t))) (eq_sym e') (ja (r + t) rt)) (mass_not_zero em complete i v cc un uc cn ux ja cp uq2 up2 r0) (mass_not_zero em complete i v cc un uc cn ux ja cp uq2 up2 t0) (mass_not_zero em complete i v cc un uc cn ux ja cp uq2 up2 rt))))
+      (shares_of_time (finv_left (fpos_ne_zero r0)) (finv_left (fpos_ne_zero t0)) (finv_left (fpos_ne_zero rt)))
+      (share_of_earlier (finv_left (fpos_ne_zero r0))))) (fadd_pos_right (fst r0) t0)) ;
+Schema heat_kernel_above_zero (t : Scalar) (t0 : 0 < t) (y : Scalar) : 0 <= (q t) y := (fmul_nonneg (fst (finv_pos (mass_is_positive em complete i v cc un uc cn ux ja t0))) (bell_nonneg i (fst (heat_rate_positive t0)))) ;
+Schema heat_kernel_below (t : Scalar) (t0 : 0 < t) (y : Scalar) : |(q t) y| <= inv (a t) := (fle_trans (fle_of_eq (fabs_of_nonneg (heat_kernel_above_zero em complete i v cc un uc cn ux ja cp uq2 up2 t0)))
+  (fle_trans (fmul_le (fst (finv_pos (mass_is_positive em complete i v cc un uc cn ux ja t0))) (bell_le_one i y (fst (heat_rate_positive t0)))) (fle_of_eq (calc inv (a t) * 1 = inv (a t) by algebra)))) ;
+Schema heat_kernel_is_continuous (t : Scalar) (t0 : 0 < t) : IsContinuousMap K Line Line (q t) := (multiple_continuous (inv (a t)) (bell_at_rate_continuous em complete i v cc un uc cn ux ja t0)) ;
+Schema heat_kernel_power_law (r t : Scalar) (r0 : 0 < r) (t0 : 0 < t) (n : Nat) : IsConvolution K (normedPower K n) (powerIntegral K I n) (powerWeight K (q r) n) (powerWeight K (q t) n) (powerWeight K (q (r + t)) n) :=
+  (power_convolution em complete (line_integral_laws em complete v) un (fn (y : Scalar) => heat_kernel_above_zero em complete i v cc un uc cn ux ja cp uq2 up2 r0) (fn (y : Scalar) => heat_kernel_above_zero em complete i v cc un uc cn ux ja cp uq2 up2 t0)
+    (fn (y : Scalar) => heat_kernel_below em complete i v cc un uc cn ux ja cp uq2 up2 r0 y) (fn (y : Scalar) => heat_kernel_below em complete i v cc un uc cn ux ja cp uq2 up2 t0 y) (heat_kernel_is_continuous em complete i v cc un uc cn ux ja cp uq2 up2 r0) (heat_kernel_is_continuous em complete i v cc un uc cn ux ja cp uq2 up2 t0) (heat_kernel_law em complete i v cc un uc cn ux ja cp uq2 up2 r0 t0) cn ux) ;
+End ;

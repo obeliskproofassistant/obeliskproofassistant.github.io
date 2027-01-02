@@ -26,11 +26,11 @@ open normed_signs K ;
 
 Schema weighted_constant_smooth (D : Sets (Vec H)) (q : Fun K H (fieldNormed K)) (sq : IsSmooth K H (fieldNormed K) D q) (a c : Scalar) : IsSmooth K H
   (fieldNormed K) D (fn (x : Vec H) => a + (q x) * c) :=
-  (smooth_sum K H (fieldNormed K) D (constantMap K H (fieldNormed K) a) (timesMap K H (fieldNormed K) q (constantMap K H (fieldNormed K) c))
-    (smooth_constant K H (fieldNormed K) D a) (smooth_times K H (fieldNormed K) D q (constantMap K H (fieldNormed K) c) sq
+  (smooth_sum
+    (smooth_constant K H (fieldNormed K) D a) (smooth_times sq
     (smooth_constant K H (fieldNormed K) D c))) ;
 Schema pair_parts_same (E F : NormedSpace K) (a a' : Vec E) (b b' : Vec F) (e : a =_E a') (d : b =_F b') : Id (PairOf K E F) (vpair K E F a b)
-  (vpair K E F a' b') := (sum_pair_eq (vecs E) (vecs F) (vpair K E F a b) (vpair K E F a' b') e d) ;
+  (vpair K E F a' b') := (sum_pair_eq e d) ;
 
 End ;
 
@@ -43,45 +43,25 @@ open normed_signs K ;
 
 # ---- the metric A + q(x) B ----
 Schema warped_linear : FormLinear K (normedProduct K E F) D (fn (x v w : Vec (normedProduct K E F)) => sumForm K E F A B (q x) v w) :=
-  (fn (x : Vec (normedProduct K E F)) (i : D x) => (both (Forall (w : Vec (normedProduct K E F)) -> IsLinear K (normedProduct K E F) (fieldNormed K)
-    (fn (v : Vec (normedProduct K E F)) => sumForm K E F A B (q x) v w))
-    (Forall (v : Vec (normedProduct K E F)) -> IsLinear K (normedProduct K E F) (fieldNormed K)
-    (fn (w : Vec (normedProduct K E F)) => sumForm K E F A B (q x) v w))
-    (fn (w : Vec (normedProduct K E F)) => (sum_form_left K E F hE hF A B mA mB (q x) w))
-      (fn (v : Vec (normedProduct K E F)) => (sum_form_right K E F hE hF A B mA mB (q x) v)))) ;
+  (fn (x : Vec (normedProduct K E F)) (i : D x) => (both
+    (fn (w : Vec (normedProduct K E F)) => (sum_form_left hE hF mA mB))
+      (fn (v : Vec (normedProduct K E F)) => (sum_form_right hE hF mA mB)))) ;
 Schema warped_smooth (sq : IsSmooth K (normedProduct K E F) (fieldNormed K) D q) : FormSmooth K (normedProduct K E F) D
   (fn (x v w : Vec (normedProduct K E F)) => sumForm K E F A B (q x) v w) :=
-  (fn (v w : Vec (normedProduct K E F)) => (weighted_constant_smooth K (normedProduct K E F) D q sq ((A (fst v)) (fst w)) ((B (snd v)) (snd w)))) ;
+  (fn (v w : Vec (normedProduct K E F)) => (weighted_constant_smooth sq)) ;
 Schema warped_symmetric : FormSymmetric K (normedProduct K E F) D (fn (x v w : Vec (normedProduct K E F)) => sumForm K E F A B (q x) v w) :=
-  (fn (x : Vec (normedProduct K E F)) (i : D x) (v w : Vec (normedProduct K E F)) => (sum_form_symmetric K E F hE hF A B mA mB (q x) v w)) ;
-Schema warped_first_same (s : Scalar) (a b : Vec (normedProduct K E F))
-  (h : (Forall (w : Vec (normedProduct K E F)) -> sumForm K E F A B s a w = sumForm K E F A B s b w)) : fst a =_E fst b :=
-    (((((snd (snd mA)) (fst a)) (refl (fst a)) (fst a)) (fst b))
-      (fn (w : Vec E) => (eq_trans Scalar ((A (fst a)) w) (sumForm K E F A B s a (vpair K E F w 0_F)) ((A (fst b)) w)
-          (eq_sym Scalar (sumForm K E F A B s a (vpair K E F w 0_F)) ((A (fst a)) w) (only_first K E F hE hF A B mA mB s (fst a) w (snd a)))
-          (eq_trans Scalar (sumForm K E F A B s a (vpair K E F w 0_F)) (sumForm K E F A B s b (vpair K E F w 0_F)) ((A (fst b)) w) (h (vpair K E F w 0_F))
-            (only_first K E F hE hF A B mA mB s (fst b) w (snd b)))))) ;
-Schema warped_second_same (s : Scalar) (s0 : s ≠ 0) (a b : Vec (normedProduct K E F))
-  (h : (Forall (w : Vec (normedProduct K E F)) -> sumForm K E F A B s a w = sumForm K E F A B s b w)) : snd a =_F snd b :=
-  (((((snd (snd mB)) (snd a)) (refl (snd a)) (snd a)) (snd b))
-    (fn (w : Vec F) => (fmul_cancel K s ((B (snd a)) w) ((B (snd b)) w) s0 (second_scaled_same K E F hE hF A B mA mB s a b h w)))) ;
+  (fn (x : Vec (normedProduct K E F)) (i : D x) (v w : Vec (normedProduct K E F)) => (sum_form_symmetric hE hF mA mB)) ;
 Schema warped_separates : FormSeparates K (normedProduct K E F) D (fn (x v w : Vec (normedProduct K E F)) => sumForm K E F A B (q x) v w) :=
   (fn (x : Vec (normedProduct K E F)) (i : D x) (a b : Vec (normedProduct K E F))
     (h : (Forall (w : Vec (normedProduct K E F)) -> sumForm K E F A B (q x) a w = sumForm K E F A B (q x) b w)) =>
-    (sum_pair_eq (vecs E) (vecs F) a b (warped_first_same K E F hE hF A B mA mB q D nz (q x) a b h)
-      (warped_second_same K E F hE hF A B mA mB q D nz (q x) ((nz x) i) a b h))) ;
+    (sum_separates hE hF mA mB ((nz x) i) h)) ;
 Schema warped_is_metric (sq : IsSmooth K (normedProduct K E F) (fieldNormed K) D q) : IsMetric K (normedProduct K E F) D
   (fn (x v w : Vec (normedProduct K E F)) => sumForm K E F A B (q x) v w) :=
-  (both (Both (FormLinear K (normedProduct K E F) D (fn (x v w : Vec (normedProduct K E F)) => sumForm K E F A B (q x) v w))
-    (FormSmooth K (normedProduct K E F) D (fn (x v w : Vec (normedProduct K E F)) => sumForm K E F A B (q x) v w)))
-    (Both (FormSymmetric K (normedProduct K E F) D (fn (x v w : Vec (normedProduct K E F)) => sumForm K E F A B (q x) v w))
-    (FormSeparates K (normedProduct K E F) D (fn (x v w : Vec (normedProduct K E F)) => sumForm K E F A B (q x) v w)))
-    (both (FormLinear K (normedProduct K E F) D (fn (x v w : Vec (normedProduct K E F)) => sumForm K E F A B (q x) v w))
-      (FormSmooth K (normedProduct K E F) D (fn (x v w : Vec (normedProduct K E F)) => sumForm K E F A B (q x) v w))
-      (warped_linear K E F hE hF A B mA mB q D nz) (warped_smooth K E F hE hF A B mA mB q D nz sq))
-    (both (FormSymmetric K (normedProduct K E F) D (fn (x v w : Vec (normedProduct K E F)) => sumForm K E F A B (q x) v w))
-      (FormSeparates K (normedProduct K E F) D (fn (x v w : Vec (normedProduct K E F)) => sumForm K E F A B (q x) v w))
-      (warped_symmetric K E F hE hF A B mA mB q D nz) (warped_separates K E F hE hF A B mA mB q D nz))) ;
+  (both
+    (both
+      (warped_linear hE hF mA mB nz) (warped_smooth hE hF mA mB nz sq))
+    (both
+      (warped_symmetric hE hF mA mB nz) (warped_separates hE hF mA mB nz))) ;
 
 End ;
 
@@ -101,10 +81,10 @@ Section (K : OrderedField) (E F : NormedSpace K) (A : (Pi (v w : (el (vecs E))) 
 open normed_signs K ;
 
 Schema warped_first_part (x u v : PairOf K E F) : fst (warpedSymbols K E F A B q g x u v) =_E scaled E (-((B (snd u)) (snd v))) (g x) :=
-  (refl (scaled E (-((B (snd u)) (snd v))) (g x))) ;
+  refl ;
 Schema warped_second_part (x u v : PairOf K E F) : snd (warpedSymbols K E F A B q g x u v) =_F scaled F (inv (q x))
   (gadd (vecs F) (scaled F ((A (fst u)) (g x)) (snd v)) (scaled F ((A (fst v)) (g x)) (snd u))) :=
-  (refl (scaled F (inv (q x)) (gadd (vecs F) (scaled F ((A (fst u)) (g x)) (snd v)) (scaled F ((A (fst v)) (g x)) (snd u))))) ;
+  refl ;
 
 End ;
 
@@ -112,15 +92,15 @@ Section (K : OrderedField) (H : NormedSpace K) ;
 open normed_signs K ;
 
 Schema affine_slope (a c r : Scalar) : HasSlopeAt K (fieldNormed K) (fn (r : Scalar) => a + r * c) r (0 + (1 * c + r * 0)) :=
-  (slope_plus K (fieldNormed K) (finite_like_field K) (fn (r : Scalar) => a) (fn (r : Scalar) => r * c) r 0 (1 * c + r * 0)
+  (slope_plus finite_like_field
     (constant_slope K (fieldNormed K) a r)
-    (slope_stretched K (fieldNormed K) (finite_like_field K) (fn (r : Scalar) => r) (fn (r : Scalar) => c) r 1 0 (own_slope K r)
+    (slope_stretched finite_like_field (own_slope r)
       (constant_slope K (fieldNormed K) c r))) ;
 Schema affine_derivative (f L : Fun K H (fieldNormed K)) (x : Vec H) (a c : Scalar) (d : IsDerivative K H (fieldNormed K) f x L)
   (b : Bounded K H (fieldNormed K) L) : IsDerivative K H (fieldNormed K) (fn (y : Vec H) => a + (f y) * c) x
   (fn (u : Vec H) => L u * (0 + (1 * c + (f x) * 0))) :=
-  (map_derivative_chain K H (fieldNormed K) (fieldNormed K) (fn (r : Scalar) => a + r * c) f x (multiples K (fieldNormed K) (0 + (1 * c + (f x) * 0))) L
-    (affine_slope K H a c (f x)) d (snd (multiples_bounded_map K (fieldNormed K) (0 + (1 * c + (f x) * 0)))) b) ;
+  (map_derivative_chain
+    (affine_slope H a c (f x)) d (snd (line_bounded_linear K (fieldNormed K) (0 + (1 * c + (f x) * 0)))) b) ;
 
 End ;
 
@@ -135,148 +115,111 @@ open normed_signs K ;
 
 # ---- the connection of A + q(x) B ----
 Schema mixed_left (t a b : Scalar) (v u w : Vec F) : (B (scaled F t (gadd (vecs F) (scaled F a v) (scaled F b u)))) w = t * (a * ((B v) w) + b * ((B u) w)) :=
-  (eq_trans Scalar ((B (scaled F t (gadd (vecs F) (scaled F a v) (scaled F b u)))) w) (t * ((B (gadd (vecs F) (scaled F a v) (scaled F b u))) w))
-    (t * (a * ((B v) w) + b * ((B u) w)))
-    (((snd (metric_linear_left K F (allPoints K F) (fn (x : Vec F) => B) mB w (refl w) w)) t) (gadd (vecs F) (scaled F a v) (scaled F b u)))
-    (eq_map Scalar Scalar (z. t * z) ((B (gadd (vecs F) (scaled F a v) (scaled F b u))) w) (a * ((B v) w) + b * ((B u) w))
-      (eq_trans Scalar ((B (gadd (vecs F) (scaled F a v) (scaled F b u))) w) ((B (scaled F a v)) w + (B (scaled F b u)) w) (a * ((B v) w) + b * ((B u) w))
-        (((fst (metric_linear_left K F (allPoints K F) (fn (x : Vec F) => B) mB w (refl w) w)) (scaled F a v)) (scaled F b u))
-        (eq_map2 Scalar Scalar Scalar (y. z. y + z) ((B (scaled F a v)) w) (a * ((B v) w)) ((B (scaled F b u)) w) (b * ((B u) w))
-          (((snd (metric_linear_left K F (allPoints K F) (fn (x : Vec F) => B) mB w (refl w) w)) a) v)
-          (((snd (metric_linear_left K F (allPoints K F) (fn (x : Vec F) => B) mB w (refl w) w)) b) u))))) ;
+  (eq_trans
+    (((snd (metric_linear_left K F (allPoints K F) (fn (x : Vec F) => B) mB w refl w)) t) (gadd (vecs F) (scaled F a v) (scaled F b u)))
+    (eq_map (z. t * z)
+      (eq_trans
+        (((fst (metric_linear_left K F (allPoints K F) (fn (x : Vec F) => B) mB w refl w)) (scaled F a v)) (scaled F b u))
+        (eq_map2 (y. z. y + z)
+          (((snd (metric_linear_left K F (allPoints K F) (fn (x : Vec F) => B) mB w refl w)) a) v)
+          (((snd (metric_linear_left K F (allPoints K F) (fn (x : Vec F) => B) mB w refl w)) b) u))))) ;
 Schema mixed_right (t a b : Scalar) (v u w : Vec F) : (B w) (scaled F t (gadd (vecs F) (scaled F a v) (scaled F b u))) = t * (a * ((B w) v) + b * ((B w) u)) :=
-  (eq_trans Scalar ((B w) (scaled F t (gadd (vecs F) (scaled F a v) (scaled F b u)))) (t * ((B w) (gadd (vecs F) (scaled F a v) (scaled F b u))))
-    (t * (a * ((B w) v) + b * ((B w) u)))
-    (((snd (metric_linear_right K F (allPoints K F) (fn (x : Vec F) => B) mB w (refl w) w)) t) (gadd (vecs F) (scaled F a v) (scaled F b u)))
-    (eq_map Scalar Scalar (z. t * z) ((B w) (gadd (vecs F) (scaled F a v) (scaled F b u))) (a * ((B w) v) + b * ((B w) u))
-      (eq_trans Scalar ((B w) (gadd (vecs F) (scaled F a v) (scaled F b u))) ((B w) (scaled F a v) + (B w) (scaled F b u)) (a * ((B w) v) + b * ((B w) u))
-        (((fst (metric_linear_right K F (allPoints K F) (fn (x : Vec F) => B) mB w (refl w) w)) (scaled F a v)) (scaled F b u))
-        (eq_map2 Scalar Scalar Scalar (y. z. y + z) ((B w) (scaled F a v)) (a * ((B w) v)) ((B w) (scaled F b u)) (b * ((B w) u))
-          (((snd (metric_linear_right K F (allPoints K F) (fn (x : Vec F) => B) mB w (refl w) w)) a) v)
-          (((snd (metric_linear_right K F (allPoints K F) (fn (x : Vec F) => B) mB w (refl w) w)) b) u))))) ;
-Schema first_form_swap (u v : Vec E) : (A u) v = (A v) u := (metric_symmetric K E (allPoints K E) (fn (x : Vec E) => A) mA u (refl u) u v) ;
-Schema second_form_swap (u v : Vec F) : (B u) v = (B v) u := (metric_symmetric K F (allPoints K F) (fn (x : Vec F) => B) mB u (refl u) u v) ;
+  (eq_trans
+    (((snd (metric_linear_right K F (allPoints K F) (fn (x : Vec F) => B) mB w refl w)) t) (gadd (vecs F) (scaled F a v) (scaled F b u)))
+    (eq_map (z. t * z)
+      (eq_trans
+        (((fst (metric_linear_right K F (allPoints K F) (fn (x : Vec F) => B) mB w refl w)) (scaled F a v)) (scaled F b u))
+        (eq_map2 (y. z. y + z)
+          (((snd (metric_linear_right K F (allPoints K F) (fn (x : Vec F) => B) mB w refl w)) a) v)
+          (((snd (metric_linear_right K F (allPoints K F) (fn (x : Vec F) => B) mB w refl w)) b) u))))) ;
+Schema first_form_swap (u v : Vec E) : (A u) v = (A v) u := (metric_symmetric K E (allPoints K E) (fn (x : Vec E) => A) mA u refl u v) ;
+Schema second_form_swap (u v : Vec F) : (B u) v = (B v) u := (metric_symmetric K F (allPoints K F) (fn (x : Vec F) => B) mB u refl u v) ;
 Schema warped_numbers (s t m c n u v w : Scalar) (e : s * t = 1) : (u + u) * (0 + (1 * c + s * 0)) = (-m) * w + s * (t * (u * c + v * n)) +
   ((-n) * v + s * (t * (u * c + w * m))) :=
-  (eq_sym Scalar ((-m) * w + s * (t * (u * c + v * n)) + ((-n) * v + s * (t * (u * c + w * m)))) ((u + u) * (0 + (1 * c + s * 0)))
-    (eq_trans Scalar ((-m) * w + s * (t * (u * c + v * n)) + ((-n) * v + s * (t * (u * c + w * m))))
-    ((-m) * w + (s * t) * (u * c + v * n) + ((-n) * v + (s * t) * (u * c + w * m))) ((u + u) * (0 + (1 * c + s * 0)))
+  (eq_sym
+    (eq_trans
     (calc (-m) * w + s * (t * (u * c + v * n)) + ((-n) * v + s * (t * (u * c + w * m))) = (-m) * w + (s * t) * (u * c + v * n) +
     ((-n) * v + (s * t) * (u * c + w * m)) by algebra)
-    (eq_trans Scalar ((-m) * w + (s * t) * (u * c + v * n) + ((-n) * v + (s * t) * (u * c + w * m)))
-      ((-m) * w + 1 * (u * c + v * n) + ((-n) * v + 1 * (u * c + w * m))) ((u + u) * (0 + (1 * c + s * 0)))
-      (eq_map Scalar Scalar (z. (-m) * w + z * (u * c + v * n) + ((-n) * v + z * (u * c + w * m))) (s * t) 1 e)
+    (eq_trans
+      (eq_map (z. (-m) * w + z * (u * c + v * n) + ((-n) * v + z * (u * c + w * m))) e)
       (calc (-m) * w + 1 * (u * c + v * n) + ((-n) * v + 1 * (u * c + w * m)) = (u + u) * (0 + (1 * c + s * 0)) by algebra)))) ;
 Schema scaled_first (n : Scalar) (y w1 : Vec E) : (A (scaled E n y)) w1 = n * ((A w1) y) :=
-  (eq_trans Scalar ((A (scaled E n y)) w1) (n * ((A y) w1)) (n * ((A w1) y))
-    (((snd (metric_linear_left K E (allPoints K E) (fn (x : Vec E) => A) mA w1 (refl w1) w1)) n) y)
-    (eq_map Scalar Scalar (z. n * z) ((A y) w1) ((A w1) y) (first_form_swap K E F hE hF A B mA mB q g D sl nz y w1))) ;
+  (eq_trans
+    (((snd (metric_linear_left K E (allPoints K E) (fn (x : Vec E) => A) mA w1 refl w1)) n) y)
+    (eq_map (z. n * z) (first_form_swap hE hF mA mB sl nz y w1))) ;
 Schema warped_change (s t : Scalar) (y u1 v1 w1 : Vec E) (u2 v2 w2 : Vec F) (e : s * t = 1) : (((A u1) y) + ((A u1) y)) * (0 + (1 * ((B v2) w2) + s * 0)) =
   (A (scaled E (-((B u2) v2)) y)) w1 + s * ((B (scaled F t (gadd (vecs F) (scaled F ((A u1) y) v2) (scaled F ((A v1) y) u2)))) w2) +
   ((A v1) (scaled E (-((B u2) w2)) y) + s * ((B v2) (scaled F t (gadd (vecs F) (scaled F ((A u1) y) w2) (scaled F ((A w1) y) u2))))) :=
-  (eq_trans Scalar ((((A u1) y) + ((A u1) y)) * (0 + (1 * ((B v2) w2) + s * 0)))
-    ((-((B u2) v2)) * ((A w1) y) + s * (t * (((A u1) y) * ((B v2) w2) + ((A v1) y) * ((B u2) w2))) +
-    ((-((B u2) w2)) * ((A v1) y) + s * (t * (((A u1) y) * ((B v2) w2) + ((A w1) y) * ((B u2) v2)))))
-    ((A (scaled E (-((B u2) v2)) y)) w1 + s * ((B (scaled F t (gadd (vecs F) (scaled F ((A u1) y) v2) (scaled F ((A v1) y) u2)))) w2) +
-    ((A v1) (scaled E (-((B u2) w2)) y) + s * ((B v2) (scaled F t (gadd (vecs F) (scaled F ((A u1) y) w2) (scaled F ((A w1) y) u2))))))
-    (warped_numbers K E F hE hF A B mA mB q g D sl nz s t ((B u2) v2) ((B v2) w2) ((B u2) w2) ((A u1) y) ((A v1) y) ((A w1) y) e)
-    (eq_sym Scalar ((A (scaled E (-((B u2) v2)) y)) w1 + s * ((B (scaled F t (gadd (vecs F) (scaled F ((A u1) y) v2) (scaled F ((A v1) y) u2)))) w2) +
-      ((A v1) (scaled E (-((B u2) w2)) y) + s * ((B v2) (scaled F t (gadd (vecs F) (scaled F ((A u1) y) w2) (scaled F ((A w1) y) u2))))))
-      ((-((B u2) v2)) * ((A w1) y) + s * (t * (((A u1) y) * ((B v2) w2) + ((A v1) y) * ((B u2) w2))) +
-      ((-((B u2) w2)) * ((A v1) y) + s * (t * (((A u1) y) * ((B v2) w2) + ((A w1) y) * ((B u2) v2)))))
-      (eq_map2 Scalar Scalar Scalar (p. r. p + r) ((A (scaled E (-((B u2) v2)) y)) w1 + s *
-        ((B (scaled F t (gadd (vecs F) (scaled F ((A u1) y) v2) (scaled F ((A v1) y) u2)))) w2))
-        ((-((B u2) v2)) * ((A w1) y) + s * (t * (((A u1) y) * ((B v2) w2) + ((A v1) y) * ((B u2) w2))))
-        ((A v1) (scaled E (-((B u2) w2)) y) + s * ((B v2) (scaled F t (gadd (vecs F) (scaled F ((A u1) y) w2) (scaled F ((A w1) y) u2)))))
-        ((-((B u2) w2)) * ((A v1) y) + s * (t * (((A u1) y) * ((B v2) w2) + ((A w1) y) * ((B u2) v2))))
-        (eq_map2 Scalar Scalar Scalar (p. r. p + s * r) ((A (scaled E (-((B u2) v2)) y)) w1) ((-((B u2) v2)) * ((A w1) y))
-          ((B (scaled F t (gadd (vecs F) (scaled F ((A u1) y) v2) (scaled F ((A v1) y) u2)))) w2) (t * (((A u1) y) * ((B v2) w2) + ((A v1) y) * ((B u2) w2)))
-          (scaled_first K E F hE hF A B mA mB q g D sl nz (-((B u2) v2)) y w1) (mixed_left K E F hE hF A B mA mB q g D sl nz t ((A u1) y) ((A v1) y) v2 u2 w2))
-        (eq_map2 Scalar Scalar Scalar (p. r. p + s * r) ((A v1) (scaled E (-((B u2) w2)) y)) ((-((B u2) w2)) * ((A v1) y))
-          ((B v2) (scaled F t (gadd (vecs F) (scaled F ((A u1) y) w2) (scaled F ((A w1) y) u2)))) (t * (((A u1) y) * ((B v2) w2) + ((A w1) y) * ((B u2) v2)))
-          (((snd (metric_linear_right K E (allPoints K E) (fn (x : Vec E) => A) mA v1 (refl v1) v1)) (-((B u2) w2))) y)
-          (eq_trans Scalar ((B v2) (scaled F t (gadd (vecs F) (scaled F ((A u1) y) w2) (scaled F ((A w1) y) u2))))
-            (t * (((A u1) y) * ((B v2) w2) + ((A w1) y) * ((B v2) u2))) (t * (((A u1) y) * ((B v2) w2) + ((A w1) y) * ((B u2) v2)))
-            (mixed_right K E F hE hF A B mA mB q g D sl nz t ((A u1) y) ((A w1) y) w2 u2 v2)
-            (eq_map Scalar Scalar (z. t * (((A u1) y) * ((B v2) w2) + ((A w1) y) * z)) ((B v2) u2) ((B u2) v2)
-              (second_form_swap K E F hE hF A B mA mB q g D sl nz v2 u2))))))) ;
+  (eq_trans
+    (warped_numbers hE hF mA mB sl nz e)
+    (eq_sym
+      (eq_map2 (p. r. p + r)
+        (eq_map2 (p. r. p + s * r)
+          (scaled_first hE hF mA mB sl nz (-((B u2) v2)) y w1) (mixed_left hE hF mA mB sl nz t ((A u1) y) ((A v1) y) v2 u2 w2))
+        (eq_map2 (p. r. p + s * r)
+          (((snd (metric_linear_right K E (allPoints K E) (fn (x : Vec E) => A) mA v1 refl v1)) (-((B u2) w2))) y)
+          (eq_trans
+            (mixed_right hE hF mA mB sl nz t ((A u1) y) ((A w1) y) w2 u2 v2)
+            (eq_map (z. t * (((A u1) y) * ((B v2) w2) + ((A w1) y) * z))
+              (second_form_swap hE hF mA mB sl nz v2 u2))))))) ;
 Schema warped_symbols_swap (t : Scalar) (y u1 v1 : Vec E) (u2 v2 : Vec F) : Id (PairOf K E F)
   (vpair K E F (scaled E (-((B u2) v2)) y) (scaled F t (gadd (vecs F) (scaled F ((A u1) y) v2) (scaled F ((A v1) y) u2))))
   (vpair K E F (scaled E (-((B v2) u2)) y) (scaled F t (gadd (vecs F) (scaled F ((A v1) y) u2) (scaled F ((A u1) y) v2)))) :=
-  (pair_parts_same K E E F (scaled E (-((B u2) v2)) y) (scaled E (-((B v2) u2)) y)
-    (scaled F t (gadd (vecs F) (scaled F ((A u1) y) v2) (scaled F ((A v1) y) u2)))
-    (scaled F t (gadd (vecs F) (scaled F ((A v1) y) u2) (scaled F ((A u1) y) v2)))
-    (eq_map Scalar (Vec E) (z. scaled E (-z) y) ((B u2) v2) ((B v2) u2) (second_form_swap K E F hE hF A B mA mB q g D sl nz u2 v2))
-    (eq_map (Vec F) (Vec F) (z. scaled F t z) (gadd (vecs F) (scaled F ((A u1) y) v2) (scaled F ((A v1) y) u2))
-      (gadd (vecs F) (scaled F ((A v1) y) u2) (scaled F ((A u1) y) v2)) (gcomm (vecs F) (scaled F ((A u1) y) v2) (scaled F ((A v1) y) u2)))) ;
+  (pair_parts_same E
+    (eq_map (z. scaled E (-z) y) (second_form_swap hE hF mA mB sl nz u2 v2))
+    (eq_map (z. scaled F t z) (gcomm (scaled F ((A u1) y) v2) (scaled F ((A v1) y) u2)))) ;
 Schema warped_torsion_free : IsTorsionFree K (normedProduct K E F) D (fn (x u v : Vec (normedProduct K E F)) => warpedSymbols K E F A B q g x u v) :=
   (fn (x : Vec (normedProduct K E F)) (i : D x) (u v : Vec (normedProduct K E F)) =>
-    (warped_symbols_swap K E F hE hF A B mA mB q g D sl nz (inv (q x)) (g x) (fst u) (fst v) (snd u) (snd v))) ;
+    (warped_symbols_swap hE hF mA mB sl nz (inv (q x)) (g x) (fst u) (fst v) (snd u) (snd v))) ;
 Schema first_part_form (y : Vec E) : IsLinear K (normedProduct K E F) (fieldNormed K) (fn (u : Vec (normedProduct K E F)) => (A (fst u)) y) :=
-  (linear_compose K (normedProduct K E F) E (fieldNormed K) (fn (u : Vec E) => (A u) y) (firstMap K E F)
-  (metric_linear_left K E (allPoints K E) (fn (x : Vec E) => A) mA y (refl y) y) (first_linear K E F)) ;
+  (linear_compose
+  (metric_linear_left K E (allPoints K E) (fn (x : Vec E) => A) mA y refl y) (first_linear E F)) ;
 Schema half_gradient_bounded (y : Vec E) : Bounded K (normedProduct K E F) (fieldNormed K)
   (fn (u : Vec (normedProduct K E F)) => (A (fst u)) y + (A (fst u)) y) :=
-  ((((fst (snd (finite_like_product K E F hE hF))) (fieldNormed K)) (fn (u : Vec (normedProduct K E F)) => (A (fst u)) y + (A (fst u)) y))
-    (linear_sum K (normedProduct K E F) (fn (u : Vec (normedProduct K E F)) => (A (fst u)) y) (first_part_form K E F hE hF A B mA mB q g D sl nz y)
-    (fn (u : Vec (normedProduct K E F)) => (A (fst u)) y) (first_part_form K E F hE hF A B mA mB q g D sl nz y))) ;
+  ((((fst (snd (finite_like_product hE hF))) (fieldNormed K)) (fn (u : Vec (normedProduct K E F)) => (A (fst u)) y + (A (fst u)) y))
+    (linear_sum (first_part_form hE hF mA mB sl nz y) (first_part_form hE hF mA mB sl nz y))) ;
 Schema form_from_left (s : Scalar) (a : Vec E) (b : Vec F) (w : PairOf K E F) : (A a) (fst w) + s * ((B b) (snd w)) = sumForm K E F A B s (vpair K E F a b) w
-  := (refl ((A a) (fst w) + s * ((B b) (snd w)))) ;
+  := refl ;
 Schema form_from_right (s : Scalar) (a : Vec E) (b : Vec F) (v : PairOf K E F) : (A (fst v)) a + s * ((B (snd v)) b) = sumForm K E F A B s v (vpair K E F a b)
-  := (refl ((A (fst v)) a + s * ((B (snd v)) b))) ;
+  := refl ;
 Schema forms_from_parts (s z : Scalar) (a a' : Vec E) (b b' : Vec F) (v w : PairOf K E F)
   (e : z = (A a) (fst w) + s * ((B b) (snd w)) + ((A (fst v)) a' + s * ((B (snd v)) b'))) : z = sumForm K E F A B s (vpair K E F a b) w + sumForm K E F A B s v
   (vpair K E F a' b') :=
-  (eq_trans Scalar z ((A a) (fst w) + s * ((B b) (snd w)) + ((A (fst v)) a' + s * ((B (snd v)) b')))
-    (sumForm K E F A B s (vpair K E F a b) w + sumForm K E F A B s v (vpair K E F a' b')) e
-    (eq_map2 Scalar Scalar Scalar (p. r. p + r) ((A a) (fst w) + s * ((B b) (snd w))) (sumForm K E F A B s (vpair K E F a b) w)
-      ((A (fst v)) a' + s * ((B (snd v)) b')) (sumForm K E F A B s v (vpair K E F a' b')) (form_from_left K E F hE hF A B mA mB q g D sl nz s a b w)
-      (form_from_right K E F hE hF A B mA mB q g D sl nz s a' b' v))) ;
+  (eq_trans e
+    (eq_map2 (p. r. p + r) (form_from_left hE hF mA mB sl nz s a b w)
+      (form_from_right hE hF mA mB sl nz s a' b' v))) ;
 Schema warped_change_pairs (s t : Scalar) (y : Vec E) (e : s * t = 1) (u v w : PairOf K E F) : ((A (fst u)) y + (A (fst u)) y) *
   (0 + (1 * ((B (snd v)) (snd w)) + s * 0))
     = sumForm K E F A B s (vpair K E F (scaled E (-((B (snd u)) (snd v))) y)
       (scaled F t (gadd (vecs F) (scaled F ((A (fst u)) y) (snd v)) (scaled F ((A (fst v)) y) (snd u))))) w + sumForm K E F A B s v
       (vpair K E F (scaled E (-((B (snd u)) (snd w))) y) (scaled F t (gadd (vecs F) (scaled F ((A (fst u)) y) (snd w)) (scaled F ((A (fst w)) y) (snd u))))) :=
-  (forms_from_parts K E F hE hF A B mA mB q g D sl nz s (((A (fst u)) y + (A (fst u)) y) * (0 + (1 * ((B (snd v)) (snd w)) + s * 0)))
-    (scaled E (-((B (snd u)) (snd v))) y) (scaled E (-((B (snd u)) (snd w))) y)
-    (scaled F t (gadd (vecs F) (scaled F ((A (fst u)) y) (snd v)) (scaled F ((A (fst v)) y) (snd u))))
-    (scaled F t (gadd (vecs F) (scaled F ((A (fst u)) y) (snd w)) (scaled F ((A (fst w)) y) (snd u)))) v w
-    (warped_change K E F hE hF A B mA mB q g D sl nz s t y (fst u) (fst v) (fst w) (snd u) (snd v) (snd w) e)) ;
+  (forms_from_parts hE hF mA mB sl nz
+    (warped_change hE hF mA mB sl nz e)) ;
 Schema warped_change_at (x : PairOf K E F) (i : D x) (v w u : PairOf K E F) :
   (((A (fst u)) (g x) + (A (fst u)) (g x)) * (0 + (1 * ((B (snd v)) (snd w)) + (q x) * 0))) = sumForm K E F A B (q x)
   (warpedSymbols K E F A B q g x u v) w + sumForm K E F A B (q x) v (warpedSymbols K E F A B q g x u w) :=
-  (warped_change_pairs K E F hE hF A B mA mB q g D sl nz (q x) (inv (q x)) (g x) (finv_right K (q x) ((nz x) i)) u v w) ;
+  (warped_change_pairs hE hF mA mB sl nz (finv_right ((nz x) i))) ;
 Schema warped_derivative_at (x : Vec (normedProduct K E F)) (i : D x) (a c : Scalar) : IsDerivative K (normedProduct K E F) (fieldNormed K)
   (fn (y : Vec (normedProduct K E F)) => a + (q y) * c) x (fn (u : Vec (normedProduct K E F)) => ((A (fst u)) (g x) + (A (fst u)) (g x)) *
   (0 + (1 * c + (q x) * 0))) :=
-  (affine_derivative K (normedProduct K E F) q (fn (u : Vec (normedProduct K E F)) => (A (fst u)) (g x) + (A (fst u)) (g x)) x a c ((sl x) i)
-    (half_gradient_bounded K E F hE hF A B mA mB q g D sl nz (g x))) ;
+  (affine_derivative a c ((sl x) i)
+    (half_gradient_bounded hE hF mA mB sl nz (g x))) ;
 Schema warped_rate (x : Vec (normedProduct K E F)) (i : D x) (v w : Vec (normedProduct K E F)) : IsDerivative K (normedProduct K E F) (fieldNormed K)
   (fn (y : Vec (normedProduct K E F)) => sumForm K E F A B (q y) v w) x
   (fn (u : Vec (normedProduct K E F)) => sumForm K E F A B (q x) (warpedSymbols K E F A B q g x u v) w + sumForm K E F A B (q x) v
   (warpedSymbols K E F A B q g x u w)) :=
-  (derivative_other_map K (normedProduct K E F) (fn (y : Vec (normedProduct K E F)) => sumForm K E F A B (q y) v w) x
-    (fn (u : Vec (normedProduct K E F)) => (((A (fst u)) (g x) + (A (fst u)) (g x)) * (0 + (1 * ((B (snd v)) (snd w)) + (q x) * 0))))
-    (fn (u : Vec (normedProduct K E F)) => sumForm K E F A B (q x) (warpedSymbols K E F A B q g x u v) w + sumForm K E F A B (q x) v
-    (warpedSymbols K E F A B q g x u w))
-    (fn (u : Vec (normedProduct K E F)) => (warped_change_at K E F hE hF A B mA mB q g D sl nz x i v w u))
-      (warped_derivative_at K E F hE hF A B mA mB q g D sl nz x i ((A (fst v)) (fst w)) ((B (snd v)) (snd w)))) ;
+  (derivative_other_map
+    (fn (u : Vec (normedProduct K E F)) => (warped_change_at hE hF mA mB sl nz i))
+      (warped_derivative_at hE hF mA mB sl nz i ((A (fst v)) (fst w)) ((B (snd v)) (snd w)))) ;
 Schema warped_metric_connection : IsMetricConnection K (normedProduct K E F) D (fn (x v w : Vec (normedProduct K E F)) => sumForm K E F A B (q x) v w)
   (fn (x u v : Vec (normedProduct K E F)) => warpedSymbols K E F A B q g x u v) :=
-  (fn (x : Vec (normedProduct K E F)) (i : D x) (v w : Vec (normedProduct K E F)) => (warped_rate K E F hE hF A B mA mB q g D sl nz x i v w)) ;
-Schema warped_metric_here (sq : IsSmooth K (normedProduct K E F) (fieldNormed K) D q) : IsMetric K (normedProduct K E F) D
-  (fn (x v w : Vec (normedProduct K E F)) => sumForm K E F A B (q x) v w) := (warped_is_metric K E F hE hF A B mA mB q D nz sq) ;
+  (fn (x : Vec (normedProduct K E F)) (i : D x) (v w : Vec (normedProduct K E F)) => (warped_rate hE hF mA mB sl nz i)) ;
 Schema warped_levi_civita (sq : IsSmooth K (normedProduct K E F) (fieldNormed K) D q) : LeviCivitaIn K (normedProduct K E F) D
   (fn (x v w : Vec (normedProduct K E F)) => sumForm K E F A B (q x) v w) (fn (x u v : Vec (normedProduct K E F)) => warpedSymbols K E F A B q g x u v) :=
-  (both (IsMetric K (normedProduct K E F) D (fn (x v w : Vec (normedProduct K E F)) => sumForm K E F A B (q x) v w))
-    (Both (IsTorsionFree K (normedProduct K E F) D (fn (x u v : Vec (normedProduct K E F)) => warpedSymbols K E F A B q g x u v))
-    (IsMetricConnection K (normedProduct K E F) D (fn (x v w : Vec (normedProduct K E F)) => sumForm K E F A B (q x) v w)
-    (fn (x u v : Vec (normedProduct K E F)) => warpedSymbols K E F A B q g x u v)))
-    (warped_metric_here K E F hE hF A B mA mB q g D sl nz sq)
-    (both (IsTorsionFree K (normedProduct K E F) D (fn (x u v : Vec (normedProduct K E F)) => warpedSymbols K E F A B q g x u v))
-      (IsMetricConnection K (normedProduct K E F) D (fn (x v w : Vec (normedProduct K E F)) => sumForm K E F A B (q x) v w)
-      (fn (x u v : Vec (normedProduct K E F)) => warpedSymbols K E F A B q g x u v)) (warped_torsion_free K E F hE hF A B mA mB q g D sl nz)
-      (warped_metric_connection K E F hE hF A B mA mB q g D sl nz))) ;
+  (both
+    (warped_is_metric hE hF mA mB nz sq)
+    (both (warped_torsion_free hE hF mA mB sl nz)
+      (warped_metric_connection hE hF mA mB sl nz))) ;
 
 End ;
 
@@ -286,12 +229,11 @@ open normed_signs K ;
 # ---- polar coordinates of the plane ----
 Schema polar_is_flat (r c s v1 v2 w1 w2 : Scalar) (e : c * c + s * s = 1) : (c * v1 - r * s * v2) * (c * w1 - r * s * w2) + (s * v1 + r * c * v2) *
   (s * w1 + r * c * w2) = v1 * w1 + v2 * w2 * (r * r) :=
-  (eq_trans Scalar ((c * v1 - r * s * v2) * (c * w1 - r * s * w2) + (s * v1 + r * c * v2) * (s * w1 + r * c * w2))
-    ((c * c + s * s) * (v1 * w1 + v2 * w2 * (r * r))) (v1 * w1 + v2 * w2 * (r * r))
+  (eq_trans
     (calc (c * v1 - r * s * v2) * (c * w1 - r * s * w2) + (s * v1 + r * c * v2) * (s * w1 + r * c * w2) = (c * c + s * s) *
       (v1 * w1 + v2 * w2 * (r * r)) by algebra)
-    (eq_trans Scalar ((c * c + s * s) * (v1 * w1 + v2 * w2 * (r * r))) (1 * (v1 * w1 + v2 * w2 * (r * r))) (v1 * w1 + v2 * w2 * (r * r))
-      (eq_map Scalar Scalar (z. z * (v1 * w1 + v2 * w2 * (r * r))) (c * c + s * s) 1 e)
+    (eq_trans
+      (eq_map (z. z * (v1 * w1 + v2 * w2 * (r * r))) e)
       (calc 1 * (v1 * w1 + v2 * w2 * (r * r)) = v1 * w1 + v2 * w2 * (r * r) by algebra))) ;
 # r at the point (r, phi)
 # Example: 2 at (2, 0).
@@ -314,116 +256,104 @@ abbrevTerm polarSymbols (x u v : Vec (numberPlane K)) : Vec (numberPlane K) := w
 # Counterexample: (0, 0), where the form v_1 w_1 + r^2 v_2 w_2 is degenerate.
 abbrevTerm polarDomain : Sets (PairOf K (fieldNormed K) (fieldNormed K)) := (fn (x : PairOf K (fieldNormed K) (fieldNormed K)) => 0 < fst x) ;
 Schema radius_square_slope (r : Scalar) : HasSlopeAt K (fieldNormed K) (fn (r : Scalar) => r * r) r (r + r) :=
-  (slope_value K (fieldNormed K) (fn (r : Scalar) => r * r) r (1 * r + r * 1) (r + r)
-    (slope_stretched K (fieldNormed K) (finite_like_field K) (fn (r : Scalar) => r) (fn (r : Scalar) => r) r 1 1 (own_slope K r) (own_slope K r))
+  (slope_value
+    (slope_stretched finite_like_field (own_slope r) (own_slope r))
     (calc 1 * r + r * 1 = r + r by algebra)) ;
 Schema radius_smooth (S : Sets (PairOf K (fieldNormed K) (fieldNormed K))) : IsSmooth K (numberPlane K) (fieldNormed K) S
-  (firstMap K (fieldNormed K) (fieldNormed K)) := (smooth_linear K (numberPlane K) (fieldNormed K) S (firstMap K (fieldNormed K) (fieldNormed K))
-  (first_bounded_linear K (fieldNormed K) (fieldNormed K))) ;
+  (firstMap K (fieldNormed K) (fieldNormed K)) := (smooth_linear
+  first_bounded_linear) ;
 Schema radius_square_derivative (r : Scalar) : IsDerivative K (fieldNormed K) (fieldNormed K) (fn (r : Scalar) => r * r) r (fn (u : Scalar) => u * r + u * r) :=
-  (derivative_other_map K (fieldNormed K) (fn (r : Scalar) => r * r) r (multiples K (fieldNormed K) (r + r)) (fn (u : Scalar) => u * r + u * r)
-    (fn (u : Scalar) => (calc u * (r + r) = u * r + u * r by algebra)) (radius_square_slope K r)) ;
+  (derivative_other_map
+    (fn (u : Scalar) => (calc u * (r + r) = u * r + u * r by algebra)) (radius_square_slope r)) ;
 Schema product_metric_here : IsMetric K (fieldNormed K) (allPoints K (fieldNormed K)) (fn (x : Scalar) => (fn (a b : Scalar) => a * b)) :=
-  (product_is_metric K) ;
+  product_is_metric ;
 Schema radius_square_on_pairs (x : PairOf K (fieldNormed K) (fieldNormed K)) : IsDerivative K (numberPlane K) (fieldNormed K)
   (fn (y : PairOf K (fieldNormed K) (fieldNormed K)) => fst y * fst y) x (fn (u : PairOf K (fieldNormed K) (fieldNormed K)) => fst u * fst x + fst u * fst x) :=
   (map_derivative_chain K (numberPlane K) (fieldNormed K) (fieldNormed K) (fn (r : Scalar) => r * r) (firstMap K (fieldNormed K) (fieldNormed K)) x
-    (fn (u : Scalar) => u * fst x + u * fst x) (firstMap K (fieldNormed K) (fieldNormed K)) (radius_square_derivative K (fst x))
-    (map_derivative_linear K (numberPlane K) (fieldNormed K) (firstMap K (fieldNormed K) (fieldNormed K))
-      (fst (first_bounded_linear K (fieldNormed K) (fieldNormed K))) x)
-    (((linear_bounded_field K (fieldNormed K)) (fn (u : Scalar) => u * fst x + u * fst x))
-      (linear_sum K (fieldNormed K) (fn (u : Scalar) => u * fst x) (metric_linear_left K (fieldNormed K) (allPoints K (fieldNormed K))
-      (fn (x a b : Scalar) => a * b) (product_is_metric K) 0 (refl 0) (fst x)) (fn (u : Scalar) => u * fst x)
-      (metric_linear_left K (fieldNormed K) (allPoints K (fieldNormed K)) (fn (x a b : Scalar) => a * b) (product_is_metric K) 0 (refl 0) (fst x))))
-    (snd (first_bounded_linear K (fieldNormed K) (fieldNormed K)))) ;
+    (fn (u : Scalar) => u * fst x + u * fst x) (firstMap K (fieldNormed K) (fieldNormed K)) radius_square_derivative
+    (map_derivative_linear
+      (fst (first_bounded_linear (fieldNormed K) (fieldNormed K))))
+    (((linear_bounded_field (fieldNormed K)) (fn (u : Scalar) => u * fst x + u * fst x))
+      (linear_sum (metric_linear_left K (fieldNormed K) (allPoints K (fieldNormed K))
+      (fn (x a b : Scalar) => a * b) product_is_metric 0 refl (fst x))
+      (metric_linear_left K (fieldNormed K) (allPoints K (fieldNormed K)) (fn (x a b : Scalar) => a * b) product_is_metric 0 refl (fst x))))
+    (snd (first_bounded_linear (fieldNormed K) (fieldNormed K)))) ;
 Schema polar_nonzero (x : (PairOf K (fieldNormed K) (fieldNormed K))) (i : (polarDomain K) x) : fst x * fst x ≠ 0 :=
-  (fpos_ne_zero K (fst x * fst x) (fmul_pos K (fst x) (fst x) i i)) ;
+  (fpos_ne_zero (fmul_pos i i)) ;
 Schema polar_smooth : IsSmooth K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K) (polarDomain K) (squaredRadius K) :=
-  (smooth_times K (numberPlane K) (fieldNormed K) (polarDomain K) (firstMap K (fieldNormed K) (fieldNormed K)) (firstMap K (fieldNormed K) (fieldNormed K))
-  (radius_smooth K (polarDomain K)) (radius_smooth K (polarDomain K))) ;
+  (smooth_times
+  (radius_smooth (polarDomain K)) (radius_smooth (polarDomain K))) ;
 Schema polar_is_metric : IsMetric K (numberPlane K) (polarDomain K) (fn (x v w : Vec (numberPlane K)) => polarForm K x v w) :=
-  (warped_is_metric K (fieldNormed K) (fieldNormed K) (finite_like_field K) (finite_like_field K) (fn (a b : Scalar) => a * b) (fn (a b : Scalar) => a * b)
-  (product_metric_here K) (product_metric_here K) (squaredRadius K) (polarDomain K)
-  (fn (x : (PairOf K (fieldNormed K) (fieldNormed K))) (i : (polarDomain K) x) => (polar_nonzero K x i)) (polar_smooth K)) ;
+  (warped_is_metric finite_like_field finite_like_field
+  (product_metric_here K) (product_metric_here K)
+  (fn (x : (PairOf K (fieldNormed K) (fieldNormed K))) (i : (polarDomain K) x) => (polar_nonzero i)) polar_smooth) ;
 Schema polar_torsion_free : IsTorsionFree K (numberPlane K) (polarDomain K) (fn (x u v : Vec (numberPlane K)) => polarSymbols K x u v) :=
-  (warped_torsion_free K (fieldNormed K) (fieldNormed K) (finite_like_field K) (finite_like_field K) (fn (a b : Scalar) => a * b) (fn (a b : Scalar) => a * b)
-  (product_metric_here K) (product_metric_here K) (squaredRadius K) (radiusOf K) (polarDomain K)
-  (fn (x : (PairOf K (fieldNormed K) (fieldNormed K))) (i : (polarDomain K) x) => (radius_square_on_pairs K x))
-  (fn (x : (PairOf K (fieldNormed K) (fieldNormed K))) (i : (polarDomain K) x) => (polar_nonzero K x i))) ;
+  (warped_torsion_free finite_like_field finite_like_field
+  (product_metric_here K) (product_metric_here K)
+  (fn (x : (PairOf K (fieldNormed K) (fieldNormed K))) (i : (polarDomain K) x) => (radius_square_on_pairs x))
+  (fn (x : (PairOf K (fieldNormed K) (fieldNormed K))) (i : (polarDomain K) x) => (polar_nonzero i))) ;
 Schema polar_metric_connection : IsMetricConnection K (normedProduct K (fieldNormed K) (fieldNormed K)) (polarDomain K)
   (fn (x v w : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => sumForm K (fieldNormed K) (fieldNormed K) (fn (a b : Scalar) => a * b)
   (fn (a b : Scalar) => a * b) ((squaredRadius K) x) v w) (fn (x u v : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => warpedSymbols K
   (fieldNormed K) (fieldNormed K) (fn (a b : Scalar) => a * b) (fn (a b : Scalar) => a * b) (squaredRadius K) (radiusOf K) x u v) :=
-  (warped_metric_connection K (fieldNormed K) (fieldNormed K) (finite_like_field K) (finite_like_field K) (fn (a b : Scalar) => a * b)
-  (fn (a b : Scalar) => a * b) (product_metric_here K) (product_metric_here K) (squaredRadius K) (radiusOf K) (polarDomain K)
-  (fn (x : (PairOf K (fieldNormed K) (fieldNormed K))) (i : (polarDomain K) x) => (radius_square_on_pairs K x))
-  (fn (x : (PairOf K (fieldNormed K) (fieldNormed K))) (i : (polarDomain K) x) => (polar_nonzero K x i))) ;
+  (warped_metric_connection finite_like_field finite_like_field (product_metric_here K) (product_metric_here K)
+  (fn (x : (PairOf K (fieldNormed K) (fieldNormed K))) (i : (polarDomain K) x) => (radius_square_on_pairs x))
+  (fn (x : (PairOf K (fieldNormed K) (fieldNormed K))) (i : (polarDomain K) x) => (polar_nonzero i))) ;
 Schema polar_levi_civita : LeviCivitaIn K (numberPlane K) (polarDomain K) (fn (x v w : Vec (numberPlane K)) => polarForm K x v w)
   (fn (x u v : Vec (numberPlane K)) => polarSymbols K x u v) :=
-  (both (IsMetric K (numberPlane K) (polarDomain K) (fn (x v w : Vec (numberPlane K)) => polarForm K x v w))
-    (Both (IsTorsionFree K (numberPlane K) (polarDomain K) (fn (x u v : Vec (numberPlane K)) => polarSymbols K x u v))
-    (IsMetricConnection K (numberPlane K) (polarDomain K) (fn (x v w : Vec (numberPlane K)) => polarForm K x v w)
-    (fn (x u v : Vec (numberPlane K)) => polarSymbols K x u v))) (polar_is_metric K)
-    (both (IsTorsionFree K (numberPlane K) (polarDomain K) (fn (x u v : Vec (numberPlane K)) => polarSymbols K x u v))
-      (IsMetricConnection K (numberPlane K) (polarDomain K) (fn (x v w : Vec (numberPlane K)) => polarForm K x v w)
-      (fn (x u v : Vec (numberPlane K)) => polarSymbols K x u v)) (polar_torsion_free K) (polar_metric_connection K))) ;
+  (both polar_is_metric
+    (both polar_torsion_free polar_metric_connection)) ;
 # the symbols in the form of the notes
 Schema second_symbol_number (r u1 u2 v1 v2 : Scalar) (c : 0 < r) : r * (inv (r * r) * (u1 * r * v2 + v1 * r * u2)) = u1 * v2 + v1 * u2 :=
-  (eq_trans Scalar (r * (inv (r * r) * (u1 * r * v2 + v1 * r * u2))) (r * r * inv (r * r) * (u1 * v2 + v1 * u2)) (u1 * v2 + v1 * u2)
+  (eq_trans
     (calc r * (inv (r * r) * (u1 * r * v2 + v1 * r * u2)) = r * r * inv (r * r) * (u1 * v2 + v1 * u2) by algebra)
-    (eq_trans Scalar (r * r * inv (r * r) * (u1 * v2 + v1 * u2)) (1 * (u1 * v2 + v1 * u2)) (u1 * v2 + v1 * u2)
-      (eq_map Scalar Scalar (z. z * (u1 * v2 + v1 * u2)) (r * r * inv (r * r)) 1 (finv_right K (r * r) (fpos_ne_zero K (r * r) (fmul_pos K r r c c))))
+    (eq_trans
+      (eq_map (z. z * (u1 * v2 + v1 * u2)) (finv_right (fpos_ne_zero (fmul_pos c c))))
       (calc 1 * (u1 * v2 + v1 * u2) = u1 * v2 + v1 * u2 by algebra))) ;
 Schema first_symbol_number (r a b : Scalar) : scaled (fieldNormed K) (-(a * b)) r = -(r * (a * b)) := (calc (-(a * b)) * r = -(r * (a * b)) by algebra) ;
 Schema second_symbol_scaled (i r a b c d : Scalar) : scaled (fieldNormed K) i
   (gadd (vecs (fieldNormed K)) (scaled (fieldNormed K) (a * r) b) (scaled (fieldNormed K) (c * r) d)) = i * (a * r * b + c * r * d) :=
-  (refl (i * (a * r * b + c * r * d))) ;
+  refl ;
 Schema polar_symbols_first (x u v : PairOf K (fieldNormed K) (fieldNormed K)) : fst (polarSymbols K x u v) = -(fst x * (snd u * snd v)) :=
-  (eq_trans Scalar (fst (polarSymbols K x u v)) (scaled (fieldNormed K) (-(snd u * snd v)) ((radiusOf K) x)) (-(fst x * (snd u * snd v)))
-    (warped_first_part K (fieldNormed K) (fieldNormed K) (fn (a b : Scalar) => a * b) (fn (a b : Scalar) => a * b) (squaredRadius K) (radiusOf K) x u v)
-    (first_symbol_number K (fst x) (snd u) (snd v))) ;
+  (eq_trans
+    (warped_first_part (fn (a b : Scalar) => a * b) (fn (a b : Scalar) => a * b) (squaredRadius K) (radiusOf K) x u v)
+    first_symbol_number) ;
 Schema polar_symbols_value (x u v : PairOf K (fieldNormed K) (fieldNormed K)) : snd (polarSymbols K x u v) = inv (fst x * fst x) *
   (fst u * fst x * snd v + fst v * fst x * snd u) :=
-  (eq_trans Scalar (snd (polarSymbols K x u v)) (scaled (fieldNormed K) (inv ((squaredRadius K) x))
-    (gadd (vecs (fieldNormed K)) (scaled (fieldNormed K) (fst u * ((radiusOf K) x)) (snd v)) (scaled (fieldNormed K) (fst v * ((radiusOf K) x)) (snd u))))
-    (inv (fst x * fst x) * (fst u * fst x * snd v + fst v * fst x * snd u))
-    (warped_second_part K (fieldNormed K) (fieldNormed K) (fn (a b : Scalar) => a * b) (fn (a b : Scalar) => a * b) (squaredRadius K) (radiusOf K) x u v)
-    (second_symbol_scaled K (inv (fst x * fst x)) (fst x) (fst u) (snd v) (fst v) (snd u))) ;
+  (eq_trans
+    (warped_second_part (fn (a b : Scalar) => a * b) (fn (a b : Scalar) => a * b) (squaredRadius K) (radiusOf K) x u v)
+    second_symbol_scaled) ;
 Schema polar_symbols_second (x u v : PairOf K (fieldNormed K) (fieldNormed K)) (c : 0 < fst x) : fst x * snd
   (polarSymbols K x u v) = fst u * snd v + fst v * snd u :=
-  (eq_trans Scalar (fst x * snd (polarSymbols K x u v)) (fst x * (inv (fst x * fst x) * (fst u * fst x * snd v + fst v * fst x * snd u)))
-    (fst u * snd v + fst v * snd u) (eq_map Scalar Scalar (z. fst x * z) (snd (polarSymbols K x u v))
-    (inv (fst x * fst x) * (fst u * fst x * snd v + fst v * fst x * snd u)) (polar_symbols_value K x u v))
-    (second_symbol_number K (fst x) (fst u) (snd u) (fst v) (snd v) c)) ;
+  (eq_trans (eq_map (z. fst x * z) (polar_symbols_value x u v))
+    (second_symbol_number c)) ;
 Schema no_second_part (s r : Scalar) : inv s * (0 * r * 1 + 0 * r * 1) = 0 := (calc inv s * (0 * r * 1 + 0 * r * 1) = 0 by algebra) ;
 Schema unit_first (r : Scalar) : -(r * (1 * 1)) = -r := (calc -(r * (1 * 1)) = -r by algebra) ;
 Schema circle_acceleration_first (x : PairOf K (fieldNormed K) (fieldNormed K)) : fst
   (polarSymbols K x (vpair K (fieldNormed K) (fieldNormed K) 0 1) (vpair K (fieldNormed K) (fieldNormed K) 0 1)) = -(fst x) :=
-  (eq_trans Scalar (fst (polarSymbols K x (vpair K (fieldNormed K) (fieldNormed K) 0 1) (vpair K (fieldNormed K) (fieldNormed K) 0 1))) (-(fst x * (1 * 1)))
-    (-(fst x)) (polar_symbols_first K x (vpair K (fieldNormed K) (fieldNormed K) 0 1) (vpair K (fieldNormed K) (fieldNormed K) 0 1)) (unit_first K (fst x))) ;
+  (eq_trans (polar_symbols_first x (vpair K (fieldNormed K) (fieldNormed K) 0 1) (vpair K (fieldNormed K) (fieldNormed K) 0 1)) unit_first) ;
 Schema circle_acceleration_second (x : PairOf K (fieldNormed K) (fieldNormed K)) : snd
   (polarSymbols K x (vpair K (fieldNormed K) (fieldNormed K) 0 1) (vpair K (fieldNormed K) (fieldNormed K) 0 1)) = 0 :=
-  (eq_trans Scalar (snd (polarSymbols K x (vpair K (fieldNormed K) (fieldNormed K) 0 1) (vpair K (fieldNormed K) (fieldNormed K) 0 1)))
-    (inv (fst x * fst x) * (0 * fst x * 1 + 0 * fst x * 1)) (0) (polar_symbols_value K x (vpair K (fieldNormed K) (fieldNormed K) 0 1)
-    (vpair K (fieldNormed K) (fieldNormed K) 0 1)) (no_second_part K (fst x * fst x) (fst x))) ;
+  (eq_trans (polar_symbols_value x (vpair K (fieldNormed K) (fieldNormed K) 0 1)
+    (vpair K (fieldNormed K) (fieldNormed K) 0 1)) no_second_part) ;
 
 # ---- curves in polar coordinates ----
 Schema through_slope (f R : Path K (fieldNormed K)) (t m n : Scalar) (d : HasSlopeAt K (fieldNormed K) f (R t) n) (e : HasSlopeAt K (fieldNormed K) R t m)
   : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => f (R t)) t (m * n) :=
-  (slope_through K (fieldNormed K) (fieldNormed K) f R t (multiples K (fieldNormed K) n) d (snd (multiples_bounded_map K (fieldNormed K) n)) m e) ;
+  (slope_through d (snd (line_bounded_linear K (fieldNormed K) n)) e) ;
 Schema polar_velocity_first (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (R P : Path K (fieldNormed K)) (t r1 p1 : Scalar)
   (dr : HasSlopeAt K (fieldNormed K) R t r1) (dp : HasSlopeAt K (fieldNormed K) P t p1) : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => R t * Co (P t)) t
   (Co (P t) * r1 - R t * Si (P t) * p1) :=
-  (slope_value K (fieldNormed K) (fn (t : Scalar) => R t * Co (P t)) t (r1 * Co (P t) + R t * (p1 * (-Si (P t)))) (Co (P t) * r1 - R t * Si (P t) * p1)
-    (slope_stretched K (fieldNormed K) (finite_like_field K) R (fn (t : Scalar) => Co (P t)) t r1 (p1 * (-Si (P t))) dr
-      (through_slope K Co P t p1 (-Si (P t)) (cosine_slope K Co Si cs (P t)) dp))
+  (slope_value
+    (slope_stretched finite_like_field dr
+      (through_slope (cosine_slope cs (P t)) dp))
     (calc r1 * Co (P t) + R t * (p1 * (-Si (P t))) = Co (P t) * r1 - R t * Si (P t) * p1 by algebra)) ;
 Schema polar_velocity_second (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (R P : Path K (fieldNormed K)) (t r1 p1 : Scalar)
   (dr : HasSlopeAt K (fieldNormed K) R t r1) (dp : HasSlopeAt K (fieldNormed K) P t p1) : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => R t * Si (P t)) t
   (Si (P t) * r1 + R t * Co (P t) * p1) :=
-  (slope_value K (fieldNormed K) (fn (t : Scalar) => R t * Si (P t)) t (r1 * Si (P t) + R t * (p1 * Co (P t))) (Si (P t) * r1 + R t * Co (P t) * p1)
-    (slope_stretched K (fieldNormed K) (finite_like_field K) R (fn (t : Scalar) => Si (P t)) t r1 (p1 * Co (P t)) dr
-      (through_slope K Si P t p1 (Co (P t)) (sine_slope K Co Si cs (P t)) dp))
+  (slope_value
+    (slope_stretched finite_like_field dr
+      (through_slope (sine_slope cs (P t)) dp))
     (calc r1 * Si (P t) + R t * (p1 * Co (P t)) = Si (P t) * r1 + R t * Co (P t) * p1 by algebra)) ;
 
 End ;

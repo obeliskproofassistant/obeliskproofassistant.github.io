@@ -1,0 +1,196 @@
+# texts/functional_analysis/complex_criterion_on_metric.obt
+# Simon's criterion for complex kernels (B. Simon, Schroedinger semigroups, Theorem A.1.3; chapter 1 of the author's thesis on Schroedinger operators, #19) on a metric space X with a dense
+# sequence: a complex operator on the integrable functions has a bounded kernel that is continuous in each variable if and only if it extends to the finite measures, with the same bound.
+# For real functions: criterion_on_metric.obt. For normed spaces: complex_simon_criterion.obt, with the same steps.
+#
+# A complex linear operator is given by its values T f + i T' f on the real functions f, with two real operators T and T'. Its kernel is k + i l, and its extension to the real signed
+# measures y is S y + i S' y. All bounds are bounds of squares: |a + i b|^2 = a^2 + b^2.
+#
+# How to read the names:
+#   IsPairKernelOn k l C          k and l are bounded and continuous in each variable, and |k + i l| <= C
+#   IsPairNormBelow T T' C        |T f + i T' f| <= C times the integral of |f|, outside of a null set, for each real integrable f
+#   IsPairMapBelow S S' C         |(S y)(x) + i (S' y)(x)| <= C c for each measure y with a total variation of at most c
+#   PairExtendsTo S S' C          S and S' are linear and continuous for the weak topologies, extend T and T', and have this bound
+#   IsComplexVariationOn M N c    the total variation of M + i N is at most c
+#   IsComplexBoundOn S S' C       |(S + i S')(y + i z)| <= C c for all measures y and z, if c is a bound for the total variation of y + i z
+# Main statements:
+#   pair_to_extension, pair_to_kernel       the two directions of the criterion, with the same bound C
+#   pair_norm_below_kernel                  |k + i l| <= C implies |T + i T'| <= C
+#   pair_kernel_below_norm                  with full support |T + i T'| <= c implies |k(x, y) + i l(x, y)| <= c for all x and y
+#   complex_values_below                    the bound holds for complex integrable functions f + i g, too
+#   extension_below_on_complex              each extension has the same bound C on the complex measures
+# There is only one kernel if J has full support, and only one extension: one_kernel_only and one_extension_only for the two parts.
+#
+# [WHY] The bounds of pairs follow from those of the real operators r T + s T', see pairs_by_directions.obt.
+use "criterion_on_metric.obt" ;
+use "pairs_by_directions.obt" ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (d : (Pi (x y : X) -> rel (ring K))) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: X = R, k(x, y) = cos(x y), l(x, y) = sin(x y) and C = 1.
+# Counterexample: the same with C = 1/2.
+abbrevFm IsPairKernelOn (k l : (Pi (x y : X) -> Scalar)) (C : Scalar) := (Both (Both (IsKernelOn K X d k C) (IsKernelOn K X d l C)) (Forall (x y : X) -> (k x) y * (k x) y + (l x) y * (l x) y <= C * C)) ;
+# See the head of the file.
+# Example: M f = N f = f(a) and c = 3/2: the value is (1 + i) (f + i g)(a), and |1 + i| = sqrt(2).
+# Counterexample: the same with c = 1.
+abbrevFm IsComplexVariationOn (M N : (Pi (f : NumFun K X) -> Scalar)) (c : Scalar) := (Forall (f g : NumFun K X) (b : IsTestOn K X d f) (b' : IsTestOn K X d g) (D : Scalar) (D0 : 0 <= D) (l : (Forall (x : X) -> f x * f x + g x * g x <= D * D)) ->
+  (M f - N g) * (M f - N g) + (M g + N f) * (M g + N f) <= (c * D) * (c * D)) ;
+Section (V : AbelianGroup) (ev : (Pi (x : el V) -> NumFun K X)) (V' : AbelianGroup) (mu : (Pi (y : el V') (f : NumFun K X) -> rel (ring K))) (S S' : (Pi (y : el V') -> el V)) ;
+# See the head of the file.
+# Example: (S y)(x) = y(1), S' = 0 and C = 1.
+# Counterexample: S = S' with (S y)(x) = y(1), and C = 1.
+abbrevFm IsPairMapBelow (C : Scalar) := (Forall (y : el V') (c : Scalar) (v : IsVariationOn K X d (mu y) c) (x : X) -> (ev (S y)) x * (ev (S y)) x + (ev (S' y)) x * (ev (S' y)) x <= (C * c) * (C * c)) ;
+# See the head of the file.
+# Example: S = S' = 0. Counterexample: C = 0 and S not 0.
+abbrevFm IsComplexBoundOn (C : Scalar) := (Forall (y z : el V') (c : Scalar) (v : IsComplexVariationOn K X d (mu y) (mu z) c) (x : X) ->
+  ((ev (S y)) x - (ev (S' z)) x) * ((ev (S y)) x - (ev (S' z)) x) + ((ev (S' y)) x + (ev (S z)) x) * ((ev (S' y)) x + (ev (S z)) x) <= (C * c) * (C * c)) ;
+End ;
+End ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (d : (Pi (x y : X) -> rel (ring K))) (L : (Pi (f : NumFun K X) -> prop)) (J : (Pi (f : NumFun K X) -> rel (ring K))) (T T' : (Pi (f : NumFun K X) -> NumFun K X)) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: T f = the integral of f, T' f = 0 and C = 1.
+# Counterexample: T f = T' f = the integral of f with C = 1, if J is the integral on R: 1 + i has the norm sqrt(2).
+abbrevFm IsPairNormBelow (C : Scalar) := (Forall (f : NumFun K X) (A H : Scalar) (a : IntegralIs K X L J f A) (h : IntegralIs K X L J (fn (x : X) => |f x|) H) -> (Exists (N : (Pi (x : X) -> prop)) *
+  Both (IsNull K X L J N) (Forall (x : X) (o : Not (N x)) -> (T f) x * (T f) x + (T' f) x * (T' f) x <= (C * H) * (C * H)))) ;
+# There are a kernel k of T and a kernel l of T' with |k + i l| <= C, continuous in each variable.
+# Example: as above, with k = 1 and l = 0.
+# Counterexample: the same with C = 1/2, if J is the integral on R.
+abbrevFm HasPairKernel (C : Scalar) := (Exists (k l : (Pi (x y : X) -> Scalar)) * Both (IsPairKernelOn K X d k l C) (Both (IsKernelFor K X d L J T k) (IsKernelFor K X d L J T' l))) ;
+# See the head of the file.
+# Example: T f = the integral of f, T' = 0, (S y)(x) = y(1), S' = 0 and C = 1.
+# Counterexample: the same with S' = S.
+abbrevFm PairExtendsTo (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> NumFun K X))
+  (V' : AbelianGroup) (m' : (Pi (c : rel (ring K)) (y : el V') -> el V')) (mu : (Pi (y : el V') (f : NumFun K X) -> rel (ring K))) (C : Scalar) (S S' : (Pi (y : el V') -> el V)) :=
+  (Both (Both (Both (IsLinearMapOn K X d V m ev V' m' mu S) (IsWeaklyContinuousOn K X d V m ev V' m' mu S)) (Both (IsLinearMapOn K X d V m ev V' m' mu S') (IsWeaklyContinuousOn K X d V m ev V' m' mu S')))
+    (Both (Both (IsExtensionTo K X d L J T V ev V' mu S) (IsExtensionTo K X d L J T' V ev V' mu S')) (IsPairMapBelow K X d V ev V' mu S S' C))) ;
+End ;
+
+# ---- integrals of pairs ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (d : (Pi (x y : X) -> rel (ring K))) (L : (Pi (f : NumFun K X) -> prop)) (J : (Pi (f : NumFun K X) -> rel (ring K))) (w : IsSimpleIntegral K X L J) ;
+open normed_signs K ;
+let Has f R := (IntegralIs K X L J f R) ;
+# |u + i v| <= C g gives |the integral of u + i v| <= C times the integral of g.
+Schema pair_integral_on (C : Scalar) (C0 : 0 <= C) (u v g : NumFun K X) (P Q G : Scalar) (p : Has u P) (q : Has v Q) (i : Has g G) (g0 : (Forall (x : X) -> 0 <= g x))
+  (b : (Forall (x : X) -> u x * u x + v x * v x <= (C * g x) * (C * g x))) : P * P + Q * Q <= (C * G) * (C * G) :=
+  (below_by_directions complete (fn (r s t : Scalar) (t0 : 0 <= t) (e : t * t = r * r + s * s) => exists_elim (W. z. fle_trans (snd z)
+      (integral_is_monotone em complete w (fst z) (integral_is_multiple em complete w t (integral_is_multiple em complete w C i)) (fn (x : X) => direction_below t0 (fmul_nonneg C0 (g0 x)) e (b x))))
+    (integral_is_abs em complete w (integral_is_sum em complete w (integral_is_multiple em complete w r p) (integral_is_multiple em complete w s q))))) ;
+Section (k l : (Pi (x y : X) -> Scalar)) (C : Scalar) (C0 : 0 <= C) (n : (Forall (x y : X) -> (k x) y * (k x) y + (l x) y * (l x) y <= C * C)) ;
+Schema real_values_below (x : X) (f : NumFun K X) (P Q H : Scalar) (p : Has (fn (y : X) => (k x) y * f y) P) (q : Has (fn (y : X) => (l x) y * f y) Q) (i : Has (fn (y : X) => |f y|) H) : P * P + Q * Q <= (C * H) * (C * H) :=
+  (pair_integral_on em complete d w C0 p q i (fn (y : X) => fabs_nonneg) (fn (y : X) =>
+    (calc ((k x) y * f y) * ((k x) y * f y) + ((l x) y * f y) * ((l x) y * f y) = ((k x) y * (k x) y + (l x) y * (l x) y) * (f y * f y) by algebra
+      <= (C * |f y|) * (C * |f y|) by product_of_squares_below fsquare_nonneg (n x y) (fle_of_eq (eq_sym fabs_square))))) ;
+# (k + i l)(f + i g) = (k f - l g) + i (k g + l f). If |f + i g| <= r with an integrable r, then the image of f + i g is at most C times the integral of r.
+Schema complex_values_below (x : X) (f g r : NumFun K X) (P Q H : Scalar) (p : Has (fn (y : X) => (k x) y * f y - (l x) y * g y) P) (q : Has (fn (y : X) => (k x) y * g y + (l x) y * f y) Q) (i : Has r H)
+  (r0 : (Forall (y : X) -> 0 <= r y)) (b : (Forall (y : X) -> f y * f y + g y * g y <= r y * r y)) : P * P + Q * Q <= (C * H) * (C * H) :=
+  (pair_integral_on em complete d w C0 p q i r0 (fn (y : X) =>
+    (calc ((k x) y * f y - (l x) y * g y) * ((k x) y * f y - (l x) y * g y) + ((k x) y * g y + (l x) y * f y) * ((k x) y * g y + (l x) y * f y) = ((k x) y * (k x) y + (l x) y * (l x) y) * (f y * f y + g y * g y) by algebra
+      <= (C * r y) * (C * r y) by product_of_squares_below (fadd_nonneg fsquare_nonneg fsquare_nonneg) (n x y) (b y)))) ;
+Schema pair_norm_below_kernel (T T' : (Pi (f : NumFun K X) -> NumFun K X)) (t : IsKernelFor K X d L J T k) (t' : IsKernelFor K X d L J T' l) : IsPairNormBelow K X d L J T T' C :=
+  (fn (f : NumFun K X) (A H : Scalar) (a : Has f A) (i : Has (fn (x : X) => |f x|) H) => exists_elim (N. z. exists_elim (N'. z'. exists_intro (fn (x : X) => Or (N x) (N' x)) (both (null_or w (fst z) (fst z'))
+    (fn (x : X) (o : Not (Or (N x) (N' x))) => real_values_below em complete d w C0 n ((snd z) x (fn (c : N x) => o (or_left c))) ((snd z') x (fn (c : N' x) => o (or_right c))) i))) (t' f A a)) (t f A a)) ;
+End ;
+End ;
+
+# ---- the criterion ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (d : (Pi (x y : X) -> rel (ring K))) (m0 : IsMetric K X d) (cv : CountableChoice X)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K)))
+  (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> NumFun K X))
+  (V' : AbelianGroup) (m' : (Pi (c : rel (ring K)) (y : el V') -> el V')) (mu : (Pi (y : el V') (f : NumFun K X) -> rel (ring K)))
+  (vl : VectorSpaceLaws K V (c. x. m c x)) (vl' : VectorSpaceLaws K V' (c. x. m' c x)) (sv : IsTestElements K X d V m ev V' m' mu) (sm : IsSignedElements K X d V m ev V' m' mu) ;
+open normed_signs K ;
+open groups_signs ;
+let Test f := (IsTestOn K X d f) ;
+Schema variation_nonneg_on (M : (Pi (f : NumFun K X) -> Scalar)) (c : Scalar) (v : IsVariationOn K X d M c) : 0 <= c :=
+  (calc 0 <= |M (fn (x : X) => 0)| by fabs_nonneg <= c * 1 by v (fn (x : X) => 0) (constant_test em complete m0 cv 0) 1 (fn (x : X) => fle_trans (fle_of_eq (fabs_of_nonneg fle_refl)) (fst (fzero_lt_one K))) = c by algebra) ;
+Schema mixed_value_on (f g : NumFun K X) (b : Test f) (b' : Test g) (y : el V') (r s : Scalar) : (mu y) (fn (x : X) => r * f x + s * g x) = r * (mu y) f + s * (mu y) g :=
+  (eq_trans (signed_sum_on em complete m0 cv cc un uc (measure_of em complete m0 cv cc un uc vl vl' sv sm y) (multiple_test em complete m0 cv r b) (multiple_test em complete m0 cv s b'))
+    (eq_map2 (p. q. p + q) (signed_multiple_on em complete m0 cv cc un uc (measure_of em complete m0 cv cc un uc vl vl' sv sm y) r b) (signed_multiple_on em complete m0 cv cc un uc (measure_of em complete m0 cv cc un uc vl vl' sv sm y) s b'))) ;
+# a pair of tests below C has a pair of integrals below C c
+Schema pair_values_by_variation (f g : NumFun K X) (b : Test f) (b' : Test g) (C : Scalar) (C0 : 0 <= C) (n : (Forall (x : X) -> f x * f x + g x * g x <= C * C)) (y : el V') (c : Scalar) (v : IsVariationOn K X d (mu y) c)
+  : (mu y) f * (mu y) f + (mu y) g * (mu y) g <= (C * c) * (C * c) :=
+  (below_by_directions complete (fn (r s p : Scalar) (p0 : 0 <= p) (e : p * p = r * r + s * s) => transport (z. |z| <= p * (C * c)) (mixed_value_on em complete m0 cv cc un uc vl vl' sv sm b b' y r s)
+    (fle_trans (v (fn (x : X) => r * f x + s * g x) (sum_test em complete m0 cv (multiple_test em complete m0 cv r b) (multiple_test em complete m0 cv s b')) (p * C) (fn (x : X) => direction_below p0 C0 e (n x)))
+      (fle_of_eq (calc c * (p * C) = p * (C * c) by algebra))))) ;
+Section (S S' : (Pi (y : el V') -> el V)) (C : Scalar) (C0 : 0 <= C) ;
+Schema pair_maps_by_kernels (k l : (Pi (x y : X) -> Scalar)) (q : IsPairKernelOn K X d k l C) (s : IsKernelMapOn K X d V m ev V' m' mu S k) (s' : IsKernelMapOn K X d V m ev V' m' mu S' l) : IsPairMapBelow K X d V ev V' mu S S' C :=
+  (fn (y : el V') (c : Scalar) (v : IsVariationOn K X d (mu y) c) (x : X) => transport (z. z * z + (ev (S' y)) x * (ev (S' y)) x <= (C * c) * (C * c)) (eq_sym (s y x)) (transport (z. (mu y) (k x) * (mu y) (k x) + z * z <= (C * c) * (C * c)) (eq_sym (s' y x))
+    (pair_values_by_variation em complete m0 cv cc un uc vl vl' sv sm (row_test_on (fst (fst q)) x) (row_test_on (snd (fst q)) x) C0 ((snd q) x) v))) ;
+Schema complex_bound_by_kernels (k l : (Pi (x y : X) -> Scalar)) (q : IsPairKernelOn K X d k l C) (s : IsKernelMapOn K X d V m ev V' m' mu S k) (s' : IsKernelMapOn K X d V m ev V' m' mu S' l) : IsComplexBoundOn K X d V ev V' mu S S' C :=
+  (fn (y z : el V') (c : Scalar) (v : IsComplexVariationOn K X d (mu y) (mu z) c) (x : X) => (calc ((ev (S y)) x - (ev (S' z)) x) * ((ev (S y)) x - (ev (S' z)) x) + ((ev (S' y)) x + (ev (S z)) x) * ((ev (S' y)) x + (ev (S z)) x)
+      = ((mu y) (k x) - (mu z) (l x)) * ((mu y) (k x) - (mu z) (l x)) + ((mu y) (l x) + (mu z) (k x)) * ((mu y) (l x) + (mu z) (k x))
+        by eq_map2 (p. q. p * p + q * q) (eq_map2 (p. q. p - q) (s y x) (s' z x)) (eq_map2 (p. q. p + q) (s' y x) (s z x))
+      <= (c * C) * (c * C) by v (k x) (l x) (row_test_on (fst (fst q)) x) (row_test_on (snd (fst q)) x) C C0 ((snd q) x)
+      = (C * c) * (C * c) by algebra)) ;
+Schema first_map_below_on (b : IsPairMapBelow K X d V ev V' mu S S' C) : IsMapBelowOn K X d V m ev V' m' mu S C :=
+  (fn (y : el V') (c : Scalar) (v : IsVariationOn K X d (mu y) c) (x : X) => first_of_pair_below (fmul_nonneg C0 (variation_nonneg_on em complete m0 cv cc un uc vl vl' sv sm v)) (b y c v x)) ;
+Schema second_map_below_on (b : IsPairMapBelow K X d V ev V' mu S S' C) : IsMapBelowOn K X d V m ev V' m' mu S' C :=
+  (fn (y : el V') (c : Scalar) (v : IsVariationOn K X d (mu y) c) (x : X) => second_of_pair_below (fmul_nonneg C0 (variation_nonneg_on em complete m0 cv cc un uc vl vl' sv sm v)) (b y c v x)) ;
+End ;
+Section (L : (Pi (f : NumFun K X) -> prop)) (base : IsTestBase K X d L) (J : (Pi (f : NumFun K X) -> rel (ring K))) (w : IsSimpleIntegral K X L J) (T T' : (Pi (f : NumFun K X) -> NumFun K X)) (C : rel (ring K)) (C0 : fle K (rzero (ring K)) C) ;
+let Extends S S' := (PairExtendsTo K X d L J T T' V m ev V' m' mu C S S') ;
+let Kernels := (HasPairKernel K X d L J T T' C) ;
+Schema pair_to_extension (points : (Pi (j : Nat) -> X)) (dense : IsDenseOn K X d points) (us : UniqueChoice (el V') (el V)) (t : Kernels) : (Exists (S S' : (Pi (y : el V') -> el V)) * Extends S S') :=
+  (exists_elim (k. t1. exists_elim (l. a. exists_elim (S. b. exists_elim (S'. b'. exists_intro S (exists_intro S'
+      (both (both (both (snd (fst b)) (snd (snd b))) (both (snd (fst b')) (snd (snd b'))))
+        (both (both (extends_by_kernel em complete m0 cv cc un uc base w vl vl' sv sm (fst (fst (fst a))) (fst (fst b)) (fst (snd a))) (extends_by_kernel em complete m0 cv cc un uc base w vl vl' sv sm (snd (fst (fst a))) (fst (fst b')) (snd (snd a))))
+          (pair_maps_by_kernels em complete m0 cv cc un uc vl vl' sv sm C0 (fst a) (fst (fst b)) (fst (fst b')))))))
+    (map_of_kernel_on em complete m0 cv cc un uc vl vl' sv sm (snd (fst (fst a))) dense us)) (map_of_kernel_on em complete m0 cv cc un uc vl vl' sv sm (fst (fst (fst a))) dense us)) t1) t) ;
+Section (zorn : ZornLaw (GraphOn K (pairsOf K V' m'))) (up : UniqueChoice (SumPairs V' V') (rel (ring K))) (uf : UniqueChoice (NumFun K X) (rel (ring K))) ;
+let kern S delta := (fn (x y : X) => (ev (S (delta y))) x) ;
+Section (delta : (Pi (a : X) -> el V')) (at_points : (Forall (a : X) (f : NumFun K X) (b : IsTestOn K X d f) -> Id (rel (ring K)) ((mu (delta a)) f) (f a))) (S S' : (Pi (y : el V') -> el V)) (e : PairExtendsTo K X d L J T T' V m ev V' m' mu C S S') ;
+Schema pair_at_points (x y : X) : (ev (S (delta y))) x * (ev (S (delta y))) x + (ev (S' (delta y))) x * (ev (S' (delta y))) x <= C * C :=
+  (fle_trans ((snd (snd e)) (delta y) 1 (point_has_variation em complete m0 cv cc un uc vl vl' sv sm S at_points y) x) (fle_of_eq (calc (C * 1) * (C * 1) = C * C by algebra))) ;
+Schema kernels_of_extension : Both (Both (IsPairKernelOn K X d (kern S delta) (kern S' delta) C) (Both (IsKernelFor K X d L J T (kern S delta)) (IsKernelFor K X d L J T' (kern S' delta))))
+    (Both (IsKernelMapOn K X d V m ev V' m' mu S (kern S delta)) (IsKernelMapOn K X d V m ev V' m' mu S' (kern S' delta))) :=
+  ((fn (g : Both (Both (IsKernelOn K X d (kern S delta) C) (IsKernelMapOn K X d V m ev V' m' mu S (kern S delta))) (IsKernelFor K X d L J T (kern S delta)))
+      (g' : Both (Both (IsKernelOn K X d (kern S' delta) C) (IsKernelMapOn K X d V m ev V' m' mu S' (kern S' delta))) (IsKernelFor K X d L J T' (kern S' delta))) =>
+      both (both (both (both (fst (fst g)) (fst (fst g'))) (fn (x y : X) => pair_at_points em complete m0 cv cc un uc vl vl' sv sm base w C0 zorn up uf at_points e x y)) (both (snd g) (snd g'))) (both (snd (fst g)) (snd (fst g'))))
+    (kernel_in_extension em complete m0 cv cc un uc base w vl vl' sv sm at_points zorn up uf (fst (fst (fst e))) (first_map_below_on em complete m0 cv cc un uc vl vl' sv sm C0 (snd (snd e))) (snd (fst (fst e))) (fst (fst (snd e))))
+    (kernel_in_extension em complete m0 cv cc un uc base w vl vl' sv sm at_points zorn up uf (fst (snd (fst e))) (second_map_below_on em complete m0 cv cc un uc vl vl' sv sm C0 (snd (snd e))) (snd (snd (fst e))) (snd (fst (snd e))))) ;
+Schema complex_bound_at : IsComplexBoundOn K X d V ev V' mu S S' C :=
+  ((fn (g : Both (Both (IsPairKernelOn K X d (kern S delta) (kern S' delta) C) (Both (IsKernelFor K X d L J T (kern S delta)) (IsKernelFor K X d L J T' (kern S' delta))))
+    (Both (IsKernelMapOn K X d V m ev V' m' mu S (kern S delta)) (IsKernelMapOn K X d V m ev V' m' mu S' (kern S' delta)))) => complex_bound_by_kernels em complete m0 cv cc un uc vl vl' sv sm C0 (fst (fst g)) (fst (snd g)) (snd (snd g)))
+    (kernels_of_extension em complete m0 cv cc un uc vl vl' sv sm base w C0 zorn up uf at_points e)) ;
+Schema pair_kernel_found : Kernels :=
+  ((fn (g : Both (Both (IsPairKernelOn K X d (kern S delta) (kern S' delta) C) (Both (IsKernelFor K X d L J T (kern S delta)) (IsKernelFor K X d L J T' (kern S' delta))))
+    (Both (IsKernelMapOn K X d V m ev V' m' mu S (kern S delta)) (IsKernelMapOn K X d V m ev V' m' mu S' (kern S' delta)))) => exists_intro (kern S delta) (exists_intro (kern S' delta) (fst g)))
+    (kernels_of_extension em complete m0 cv cc un uc vl vl' sv sm base w C0 zorn up uf at_points e)) ;
+End ;
+Schema pair_to_kernel (ud : UniqueChoice X (el V')) (t : (Exists (S S' : (Pi (y : el V') -> el V)) * Extends S S')) : Kernels :=
+  (exists_elim (delta. p. exists_elim (S. t1. exists_elim (S'. e. pair_kernel_found em complete m0 cv cc un uc vl vl' sv sm base w C0 zorn up uf p e) t1) t) (point_elements_on em complete m0 cv cc un uc vl vl' sv sm ud)) ;
+Schema extension_below_on_complex (ud : UniqueChoice X (el V')) (S S' : (Pi (y : el V') -> el V)) (e : Extends S S') : IsComplexBoundOn K X d V ev V' mu S S' C :=
+  (exists_elim (delta. p. complex_bound_at em complete m0 cv cc un uc vl vl' sv sm base w C0 zorn up uf p e) (point_elements_on em complete m0 cv cc un uc vl vl' sv sm ud)) ;
+End ;
+End ;
+End ;
+
+# ---- the norm of the kernel is the norm of the operator ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (d : (Pi (x y : X) -> rel (ring K))) (m0 : IsMetric K X d) (cv : CountableChoice X)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K)))
+  (L : (Pi (f : NumFun K X) -> prop)) (base : IsTestBase K X d L) (J : (Pi (f : NumFun K X) -> rel (ring K))) (w : IsSimpleIntegral K X L J) (T T' : (Pi (f : NumFun K X) -> NumFun K X)) (full : IsFullOn K X d L J) (uf : UniqueChoice (NumFun K X) (rel (ring K)))
+  (k l : (Pi (x y : X) -> rel (ring K))) (C : (rel (ring K))) (q : IsKernelOn K X d k C) (q' : IsKernelOn K X d l C) (t : IsKernelFor K X d L J T k) (t' : IsKernelFor K X d L J T' l) ;
+open normed_signs K ;
+let Has f R := (IntegralIs K X L J f R) ;
+Section (r s : (rel (ring K))) ;
+let Mix := (fn (f : NumFun K X) (x : X) => r * (T f) x + s * (T' f) x) ;
+let Comb := (fn (x y : X) => r * (k x) y + s * (l x) y) ;
+Schema mixed_kernel_on : IsKernelOn K X d Comb (|r| * C + |s| * C) :=
+  (both (both (fn (x : X) => fst (sum_test em complete m0 cv (multiple_test em complete m0 cv r (row_test_on q x)) (multiple_test em complete m0 cv s (row_test_on q' x))))
+      (fn (y : X) => fst (sum_test em complete m0 cv (multiple_test em complete m0 cv r (column_test_on q y)) (multiple_test em complete m0 cv s (column_test_on q' y)))))
+    (fn (x y : X) => (calc |r * (k x) y + s * (l x) y| <= |r * (k x) y| + |s * (l x) y| by fabs_triangle <= |r| * C + |s| * C by fle_add_both (fle_trans (fle_of_eq (fabs_mul r ((k x) y))) (fmul_le fabs_nonneg ((snd q) x y))) (fle_trans (fle_of_eq (fabs_mul s ((l x) y))) (fmul_le fabs_nonneg ((snd q') x y)))))) ;
+Schema mixed_kernel_for : IsKernelFor K X d L J Mix Comb :=
+  (fn (f : NumFun K X) (A : Scalar) (a : Has f A) => exists_elim (N. z. exists_elim (N'. z'. exists_intro (fn (x : X) => Or (N x) (N' x)) (both (null_or w (fst z) (fst z'))
+    (fn (x : X) (o : Not (Or (N x) (N' x))) => integral_is_same em complete w (integral_is_sum em complete w (integral_is_multiple em complete w r ((snd z) x (fn (c : N x) => o (or_left c)))) (integral_is_multiple em complete w s ((snd z') x (fn (c : N' x) => o (or_right c)))))
+      (fn (y : X) => (calc r * ((k x) y * f y) + s * ((l x) y * f y) = (r * (k x) y + s * (l x) y) * f y by algebra))))) (t' f A a)) (t f A a)) ;
+Schema mixed_norm_below (c p : Scalar) (c0 : 0 <= c) (b : IsPairNormBelow K X d L J T T' c) (p0 : 0 <= p) (e : p * p = r * r + s * s) : IsNormFromL1Below K X d L J Mix (p * c) :=
+  (fn (f : NumFun K X) (A H : Scalar) (a : Has f A) (i : Has (fn (x : X) => |f x|) H) => exists_elim (N. z. exists_intro N (both (fst z) (fn (x : X) (o : Not (N x)) =>
+    fle_trans (direction_below p0 (fmul_nonneg c0 (integral_is_nonneg em complete w i (fn (x : X) => fabs_nonneg))) e ((snd z) x o)) (fle_of_eq (calc p * (c * H) = (p * c) * H by algebra))))) (b f A H a i)) ;
+End ;
+Schema pair_kernel_below_norm (c : Scalar) (c0 : 0 <= c) (b : IsPairNormBelow K X d L J T T' c) (x y : X) : (k x) y * (k x) y + (l x) y * (l x) y <= c * c :=
+  (below_by_directions complete (fn (r s p : Scalar) (p0 : 0 <= p) (e : p * p = r * r + s * s) =>
+    kernel_below_norm em complete m0 cv cc un uc base w full uf (mixed_kernel_on em complete m0 cv cc un uc base w full uf q q' t t' r s) (mixed_kernel_for em complete m0 cv cc un uc base w full uf q q' t t' r s) (mixed_norm_below em complete m0 cv cc un uc base w full uf q q' t t' c0 b p0 e) x y)) ;
+End ;

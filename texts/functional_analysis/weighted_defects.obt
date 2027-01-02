@@ -1,0 +1,261 @@
+# texts/functional_analysis/weighted_defects.obt
+# The defect vectors of i d/dt, described by the integral of a weight times a function.
+# For Example 2.25 of E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020).
+#
+# How to read the names (IsFunctionModel, IsSlopeRelation, derivativeGraph: function_vectors.obt; HasNoDefect: essential_selfadjoint.obt):
+#   IsWeightTotal D r J    J is linear, and J h = 0 exactly for the functions h = f' - r f with D f f', as for J h = I(e h) and e(t) = e^(-r t)
+#   HasSmallUnits J        there are functions k with J k = 1 and I(k k) as small as we like
+#   IsBoundedTotal J c     (J h)^2 <= c I(h h) for all h
+# Proved, for the operator T : f -> i f' and s = i r:
+# - no_defect_from_small_units: with small units, T* w = conj(s) w only for w = 0;
+# - defects_proportional: any two solutions of T* w = conj(s) w are multiples of one vector;
+# - defect_from_bounded_total: if J is bounded and not 0, and the space is complete, then T* w = conj(s) w for some w ≠ 0.
+use "function_vectors.obt" ;
+use "../integration/simple.obt" ;
+
+Section (E : InnerProductSpace) (X : (LargeType 0)) (L : (Pi (f : (Pi (t : X) -> (el (Rx E)))) -> prop))
+  (I : (Pi (f : (Pi (t : X) -> (el (Rx E)))) -> (el (Rx E)))) ;
+open inner_signs E ;
+let RealFun := (Pi (t : X) -> Real) ;
+# Example: X the line, D f f' says that f has the continuous derivative f' and compact support, r = 1 and J h = the integral of e^(-t) h(t).
+# Counterexample: the same X, D and r, and J h = the integral of h.
+abbrevFm IsWeightTotal (D : (Pi (f f' : RealFun) -> prop)) (r : Real) (J : (Pi (f : RealFun) -> Real)) := (Both
+  (Both (Forall (f g : RealFun) (h : L f) (k : L g) (a : Real) -> J (fn (t : X) => f t +_R a *_R g t) =_R J f +_R a *_R J g)
+    (Forall (f f' : RealFun) (d : D f f') -> J (fn (t : X) => f' t +_R (-_R r) *_R f t) =_R 0_R))
+  (Forall (h : RealFun) (l : L h) (z : J h =_R 0_R) -> (Exists (f f' : RealFun) * Both (D f f') (Forall (t : X) -> f' t +_R (-_R r) *_R f t =_R h t)))) ;
+# Example: X = ]0, ∞[, J h = the integral of e^t h(t), and k a hump far to the right.
+# Counterexample: X = ]0, ∞[ and J h = the integral of e^(-t) h(t).
+abbrevFm HasSmallUnits (J : (Pi (f : RealFun) -> Real)) := (Forall (e : Real) (e0 : pos E e) ->
+  (Exists (k : RealFun) * Both (L k) (Both (J k =_R 1_R) (I (fn (t : X) => k t *_R k t) <=_R e)))) ;
+# Example: X = ]0, ∞[, J h = the integral of e^(-t) h(t), and c = 1.
+# Counterexample: X = ]0, ∞[ and J h = the integral of e^t h(t), for each c.
+abbrevFm IsBoundedTotal (J : (Pi (f : RealFun) -> Real)) (c : Real) := (Forall (h : RealFun) (l : L h) -> J h *_R J h <=_R c *_R I
+  (fn (t : X) => h t *_R h t)) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema unit_removed (a : Scalar) : a + (-a) * 1 = 0 := (calc a + (-a) * 1 = 0 by algebra) ;
+Schema same_square_gap (g : Scalar) : (g + (-1) * g) * (g + (-1) * g) = 0 := (calc (g + (-1) * g) * (g + (-1) * g) = 0 by algebra) ;
+Schema minus_one_left : 0 + (-1) * 1 = -1 := (calc 0 + (-1) * 1 = -1 by algebra) ;
+Schema one_from_minus : 1 = (-1) * (-1) := (calc 1 = (-1) * (-1) by algebra) ;
+Schema above_by_nonneg (a b : Scalar) (h : 0 <= a) : b <= a + b := (calc b = 0 + b by algebra <= a + b by fle_add h) ;
+Schema minus_squared (a : Scalar) : (-a) * (-a) = a * a := (calc (-a) * (-a) = a * a by algebra) ;
+End ;
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+Schema products_cancel (p q j : F) : q * (j * p) - p * (j * q) = 0 := (calc q * (j * p) - p * (j * q) = 0 by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+Schema difference_taken_back (a b : Vec) : b = a - (a - b) := (calc b = a - (a - b) by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) (X : (LargeType 0)) (L : (Pi (f : (Pi (t : X) -> (el (Rx E)))) -> prop))
+  (I : (Pi (f : (Pi (t : X) -> (el (Rx E)))) -> (el (Rx E))))
+  (i : (el (additive (cf_ring (field_of E))))) (im : IsImaginaryNumber E i) ;
+open inner_signs E ;
+let RealFun := (Pi (t : X) -> Real) ;
+let Sq f := (fn (t : X) => f t *_R f t) ;
+Section (cl : IsSimpleIntegral Reals X L I) (pr : SimpleProducts Reals X L) (V : (Pi (f : (Pi (t : X) -> (el (Rx E)))) -> (el (vectors E))))
+  (v : IsFunctionModel E X L I i im V)
+  (D : (Pi (f f' : (Pi (t : X) -> (el (Rx E)))) -> prop)) (d : IsSlopeRelation E X L I i im D)
+  (r : rel (ring (cf_reals (field_of E)))) (J : (Pi (f : (Pi (t : X) -> (el (Rx E)))) -> (el (Rx E)))) (j : IsWeightTotal E X L I D r J) ;
+let G := (derivativeGraph E X L I i im cl pr V v D d) ;
+let s := (i *_C complex r) ;
+let In f f' g := ((fst (fst d)) f f' g) ;
+let addL := (fst (snd (fst cl))) ;
+let mulL := (snd (snd (fst cl))) ;
+let slopeMinus f f' := (fn (t : X) => f' t +_R (-_R r) *_R f t) ;
+Schema combined_in (f g : RealFun) (h : L f) (k : L g) (a : Real) : L (fn (t : X) => f t +_R a *_R g t) :=
+  (fst (addL f (fn (t : X) => a *_R g t) h (fst (mulL a g k)))) ;
+Schema defect_value_in (f f' : RealFun) (b : D f f') : L (slopeMinus f f') := (combined_in cl pr v d j (snd (In f f' b)) (fst (In f f' b))) ;
+# Equal functions have equal vectors.
+Schema model_same (f g : RealFun) (h : L f) (k : L g) (e : (Forall (t : X) -> f t =_R g t)) : V f = V g :=
+  proof
+    let Gap := (fn (t : X) => (f t +_R (-_R 1_R) *_R g t) *_R (f t +_R (-_R 1_R) *_R g t))
+    let same := (snd (fst (fst cl)))
+    have z : (Forall (t : X) -> 0_R =_R Gap t) by (fn (t : X) => eq_sym
+      (eq_trans (eq_map (x. (x +_R (-_R 1_R) *_R g t) *_R (x +_R (-_R 1_R) *_R g t)) (e t)) (same_square_gap Reals (g t))))
+    show V f = V g by dsq_definite (eq_trans (model_distance cl pr v h k)
+      (eq_trans (eq_sym (snd (same (fn (t : X) => 0_R) Gap (fst (fst (fst cl))) z))) (simple_zero_value cl)))
+  qed ;
+Section (w : Vec) ;
+Schema defect_on_kernel (a : (AdjointGraph E G) w (conj s \Scaling w)) (h : RealFun) (l : L h) (z : J h =_R 0_R) : inner w (V h) =_C 0_C :=
+  proof
+    obtain (f : RealFun) where p1 by (snd j) h l z
+    obtain (f' : RealFun) where p by p1
+    show inner w (V h) =_C 0_C by eq_trans (eq_map (x. inner w x) (eq_sym (model_same cl pr v d j (defect_value_in cl pr v d j (fst p)) l (snd p))))
+      (defect_on_functions a (fst p))
+  qed ;
+Schema zero_from_functions (a : (Forall (h : RealFun) (l : L h) -> inner w (V h) =_C 0_C)) : w = 0 :=
+  proof
+    let U := (fn (y : Vec) => (Exists (f g : RealFun) * Both (Both (L f) (L g)) (y = V f + i \Scaling V g)))
+    have o : (PerpOf E U) w by (fn (y : Vec) (b : U y) => exists_elim (f. q. exists_elim (g. q. eq_trans (eq_map (x. inner w x) (snd q))
+      (calc inner w (V f + i \Scaling V g) =_C inner w (V f) +_C inner w (i \Scaling V g) by ip_add_right
+        =_C inner w (V f) +_C i *_C inner w (V g) by ip_scale_right =_C 0_C +_C i *_C inner w (V g) by a f (fst (fst q))
+        =_C 0_C +_C i *_C 0_C by a g (snd (fst q)) =_C 0_C +_C 0_C by ring_mul_zero (cf_ring (field_of E)) i =_C 0_C by algebra)) q) b)
+    have n : IsDense E U by (fn (x : Vec) (e : Real) (p : pos E e) => exists_elim (f. q. exists_elim (g. q. exists_intro (V f + i \Scaling V g)
+      (both (exists_intro f (exists_intro g (both (fst q) refl))) (snd q))) q) ((snd (snd v)) x e p))
+    show w = 0 by dense_perp_zero n o
+  qed ;
+End ;
+# A defect vector is determined by its product with one vector V k with J k = 1.
+Section (k : (Pi (t : X) -> (el (Rx E)))) (hk : L k) (u : Id (el (Rx E)) (J k) 1_R) ;
+Schema defect_on_all (w : Vec) (a : (AdjointGraph E G) w (conj s \Scaling w)) (h : RealFun) (l : L h) : inner w (V h) =_C complex (J h) *_C inner w (V k) :=
+  proof
+    let c := (-_R J h)
+    let q := (fn (t : X) => h t +_R c *_R k t)
+    have z : J q =_R 0_R by eq_trans ((fst (fst j)) h k l hk c) (eq_trans (eq_map (x. J h +_R c *_R x) u) (unit_removed Reals (J h)))
+    have e : inner w (V h - complex (J h) \Scaling V k) =_C 0_C by eq_trans
+      (eq_map (x. inner w x) (eq_sym (eq_trans (model_combined cl pr v l hk c) (eq_map (x. V h + x) (scale_real_neg (J h) (V k))))))
+      (defect_on_kernel j a (combined_in cl pr v d j l hk) z)
+    have f : inner w (V h) -_C inner w (complex (J h) \Scaling V k) =_C 0_C by eq_trans (eq_sym (inner_sub_right w (V h) (complex (J h) \Scaling V k))) e
+    show inner w (V h) =_C complex (J h) *_C inner w (V k) by eq_trans (group_sub_zero f) ip_scale_right
+  qed ;
+Schema defects_proportional (w w' : Vec) (a : (AdjointGraph E G) w (conj s \Scaling w)) (b : (AdjointGraph E G) w' (conj s \Scaling w')) : conj
+  (inner w' (V k)) \Scaling w = conj (inner w (V k)) \Scaling w' :=
+  proof
+    let p := (inner w (V k))
+    let p' := (inner w' (V k))
+    have z : (Forall (h : RealFun) (l : L h) -> inner (conj p' \Scaling w - conj p \Scaling w') (V h) =_C 0_C) by (fn (h : RealFun) (l : L h) =>
+      eq_trans (inner_sub_left (conj p' \Scaling w) (conj p \Scaling w') (V h)) (eq_trans (eq_map2 (x. y. x -_C y)
+        (eq_trans (conj_scale_moves p' w (V h)) (eq_trans (ip_scale_right p' w (V h)) (eq_map (x. p' *_C x) (defect_on_all j hk u a l))))
+        (eq_trans (conj_scale_moves p w' (V h)) (eq_trans (ip_scale_right p w' (V h)) (eq_map (x. p *_C x) (defect_on_all j hk u b l)))))
+        (products_cancel (cf_ring (field_of E)) p p' (complex (J h)))))
+    show conj p' \Scaling w = conj p \Scaling w' by group_sub_zero (zero_from_functions cl pr v d j z)
+  qed ;
+Schema defect_not_perpendicular (w : Vec) (a : (AdjointGraph E G) w (conj s \Scaling w)) (z : inner w (V k) =_C 0_C) : w = 0 :=
+  (zero_from_functions cl pr v d j (fn (h : RealFun) (l : L h) => eq_trans (defect_on_all j hk u a l)
+    (eq_trans (eq_map (x. complex (J h) *_C x) z) (ring_mul_zero (cf_ring (field_of E)) (complex (J h)))))) ;
+End ;
+# The vectors V h with J h = 0 come near each V h, if there are small units.
+let NearZero := (fn (y : Vec) => (Exists (h : RealFun) * Both (Both (L h) (J h =_R 0_R)) (y = V h))) ;
+Schema unit_in_kernel (h k : RealFun) (l : L h) (m : L k) (u : J k =_R 1_R) : NearZero (V (fn (t : X) => h t +_R (-_R J h) *_R k t)) :=
+  (exists_intro (fn (t : X) => h t +_R (-_R J h) *_R k t) (both (both (combined_in cl pr v d j l m)
+    (eq_trans ((fst (fst j)) h k l m (-_R J h)) (eq_trans (eq_map (x. J h +_R (-_R J h) *_R x) u) (unit_removed Reals (J h))))) refl)) ;
+Schema unit_near (h k : RealFun) (l : L h) (m : L k) : dsq E (V (fn (t : X) => h t +_R (-_R J h) *_R k t)) (V h) =_R J h *_R J h *_R I (Sq k) :=
+  proof
+    let c := (-_R J h)
+    have e : V (fn (t : X) => h t +_R c *_R k t) - V h = complex c \Scaling V k by (calc V (fn (t : X) => h t +_R c *_R k t) - V h
+      = V h + complex c \Scaling V k - V h by model_combined cl pr v l m = complex c \Scaling V k by algebra)
+    show dsq E (V (fn (t : X) => h t +_R c *_R k t)) (V h) =_R J h *_R J h *_R I (Sq k) by eq_trans (eq_map (x. sqnorm x) e)
+      (eq_trans square_scale (eq_map2 (x. y. x *_R y) (eq_trans (modulus_of_real c) (minus_squared Reals (J h))) (model_square cl pr v m)))
+  qed ;
+Schema kernel_near (u : HasSmallUnits E X L I J) (h : RealFun) (l : L h) : (Closure E NearZero) (V h) :=
+  proof
+    take e p
+    obtain (x : Real) where x1 by small_factor (fsquare_nonneg Reals (J h)) p
+    obtain (k : RealFun) where q by u x (fst x1)
+    show (Exists (y : Vec) * PointNear E NearZero (V h) e y) by exists_intro (V (fn (t : X) => h t +_R (-_R J h) *_R k t))
+      (both (unit_in_kernel cl pr v d j l (fst q) (fst (snd q)))
+        (fle_trans (fle_of_eq (unit_near cl pr v d j l (fst q)))
+          (fle_trans (fmul_le (fsquare_nonneg Reals (J h)) (snd (snd q)))
+            (fle_trans (fle_of_eq (rmul_comm (J h *_R J h) x)) (snd (snd x1))))))
+  qed ;
+# See the head of the file.
+Schema no_defect_from_small_units (u : HasSmallUnits E X L I J) : HasNoDefect E G s :=
+  (fn (w : Vec) (a : (AdjointGraph E G) w (conj s \Scaling w)) => zero_from_functions cl pr v d j (fn (h : RealFun) (l : L h) =>
+    ((perp_closure E NearZero) w (fn (y : Vec) (b : NearZero y) => exists_elim (g. q. eq_trans (eq_map (x. inner w x) (snd q))
+      (defect_on_kernel j a (fst (fst q)) (snd (fst q)))) b)) (V h) (kernel_near cl pr v d j u l))) ;
+# ---- a bounded total ----
+Schema model_product_swapped (f g : RealFun) (h : L f) (k : L g) : inner (V f) (V g) =_C inner (V g) (V f) :=
+  proof
+    let same := (snd (fst (fst cl)))
+    have e : I (fn (t : X) => f t *_R g t) =_R I (fn (t : X) => g t *_R f t) by snd
+      (same (fn (t : X) => f t *_R g t) (fn (t : X) => g t *_R f t) (pr f h g k) (fn (t : X) => rmul_comm))
+    show inner (V f) (V g) =_C inner (V g) (V f) by eq_trans (model_product cl pr v h k)
+      (eq_trans (eq_map (x. complex x) e) (eq_sym (model_product cl pr v k h)))
+  qed ;
+let pv f g := (functionVector E X L I i im cl pr V v f g) ;
+Schema second_part_smaller (a b k : RealFun) (ha : L a) (hb : L b) (hk : L k) : sqnorm (V (fn (t : X) => b t +_R (-_R 1_R) *_R k t)) <=_R sqnorm
+  (pv a b - i \Scaling V k) :=
+  proof
+    let q := (fn (t : X) => b t +_R (-_R 1_R) *_R k t)
+    have hq : L q by combined_in cl pr v d j hb hk
+    have e : pv a b - i \Scaling V k = V a + i \Scaling V q by (calc V a + i \Scaling V b - i \Scaling V k = V a + (i \Scaling V b - i \Scaling V k) by algebra
+      = V a + i \Scaling (V b - V k) by sym scale_difference_of_vectors E i (V b) (V k) = V a + i \Scaling
+        (V b + complex (-_R 1_R) \Scaling V k) by sym opposite_by_minus_one
+      = V a + i \Scaling V q by sym model_combined cl pr v hb hk)
+    have n : sqnorm (pv a b - i \Scaling V k) =_R sqnorm (V a) +_R sqnorm (V q) by eq_trans (eq_map (x. sqnorm x) e)
+      (length_with_parts im (model_product_swapped cl pr v d j ha hq))
+    show sqnorm (V q) <=_R sqnorm (pv a b - i \Scaling V k) by fle_trans (above_by_nonneg Reals (sqnorm (V a)) (sqnorm (V q)) (square_nonneg E (V a)))
+      (fle_of_eq (eq_sym n))
+  qed ;
+Schema far_from_unit (c : Real) (c0 : 0_R <=_R c) (n : IsBoundedTotal E X L I J c) (a b k : RealFun) (ha : L a) (hb : L b) (z : J b =_R 0_R) (hk : L k)
+  (u : J k =_R 1_R) :
+  1_R <=_R c *_R sqnorm (pv a b - i \Scaling V k) :=
+  proof
+    let q := (fn (t : X) => b t +_R (-_R 1_R) *_R k t)
+    have hq : L q by combined_in cl pr v d j hb hk
+    have e : J q =_R -_R 1_R by eq_trans ((fst (fst j)) b k hb hk (-_R 1_R)) (eq_trans (eq_map2 (x. y. x +_R (-_R 1_R) *_R y) z u) (minus_one_left Reals))
+    have one : 1_R =_R J q *_R J q by eq_trans (one_from_minus Reals) (eq_sym (eq_map2 (x. y. x *_R y) e e))
+    show 1_R <=_R c *_R sqnorm (pv a b - i \Scaling V k) by fle_trans (fle_of_eq Reals 1_R (J q *_R J q) one) (fle_trans (n q hq)
+      (fle_trans (fle_of_eq (eq_map (x. c *_R x) (eq_sym (model_square cl pr v hq))))
+        (fmul_le Reals (sqnorm (V q)) (sqnorm (pv a b - i \Scaling V k)) c c0 (second_part_smaller cl pr v d j ha hb hk))))
+  qed ;
+Schema turned_shift (x x' : Vec) : i \Scaling (s \Scaling x - i \Scaling x') = x' + complex (-_R r) \Scaling x :=
+  proof
+    let y := (complex r \Scaling x)
+    have e : i \Scaling (s \Scaling x) = - y by eq_trans (eq_map (z. i \Scaling z) (eq_sym (scale_product i (complex r) x)))
+      (eq_trans (imaginary_twice im) (opposite_by_minus_one y))
+    show i \Scaling (s \Scaling x - i \Scaling x') = x' + complex (-_R r) \Scaling x by eq_trans (imaginary_twice_removed im (s \Scaling x) x')
+      (eq_trans (eq_map (z. z + x') e) (eq_trans gcomm (eq_map (z. x' + z) (eq_sym (scale_real_neg r x)))))
+  qed ;
+abbrevFm IsTurnedValue (y : Vec) := (Exists (a b : RealFun) * Both (Both (L a) (L b)) (Both (J b =_R 0_R) (i \Scaling y = pv a b))) ;
+Schema value_turned (y : Vec) (h : (ValuesOf E (ShiftedGraph E G s)) y) : IsTurnedValue E X L I i im cl pr V v D d r J j y :=
+  proof
+    obtain (x : Vec) where g by h
+    obtain (x' : Vec) where p by g
+    obtain (f : RealFun) where q1 by fst p
+    obtain (g : RealFun) where q2 by q1
+    obtain (f' : RealFun) where q3 by q2
+    obtain (g' : RealFun) where q by q3
+    let df := (fst (fst q))
+    let dg := (snd (fst q))
+    have e1 : y = s \Scaling x - i \Scaling x' by eq_trans difference_taken_back (eq_map (z. s \Scaling x - z) (snd p))
+    have e2 : x' + complex (-_R r) \Scaling x = pv f' g' + pv (fn (t : X) => (-_R r) *_R f t) (fn (t : X) => (-_R r) *_R g t) by eq_map2 (z. w. z + w)
+      (snd (snd q))
+      (eq_trans (eq_map (z. complex (-_R r) \Scaling z) (fst (snd q))) (function_vector_multiple cl pr v (-_R r) (fst (In f f' df)) (fst (In g g' dg))))
+    have e3 : pv f' g' + pv (fn (t : X) => (-_R r) *_R f t) (fn (t : X) => (-_R r) *_R g t) = pv (slopeMinus f f') (slopeMinus g g') by
+      function_vector_sum cl pr v (snd (In f f' df)) (snd (In g g' dg))
+        (fst (mulL (-_R r) f (fst (In f f' df)))) (fst (mulL (-_R r) g (fst (In g g' dg))))
+    show IsTurnedValue E X L I i im cl pr V v D d r J j y by exists_intro (slopeMinus f f')
+      (exists_intro (slopeMinus g g') (both (both (defect_value_in cl pr v d j df) (defect_value_in cl pr v d j dg))
+      (both ((snd (fst j)) g g' dg) (eq_trans (eq_map (z. i \Scaling z) e1) (eq_trans (turned_shift cl pr v d j) (eq_trans e2 e3))))))
+  qed ;
+Schema size_when_turned (x y : Vec) : sqnorm (i \Scaling x - i \Scaling y) =_R dsq E x y :=
+  (eq_trans (eq_map (z. sqnorm z) (eq_sym (scale_difference_of_vectors i x y))) (eq_trans square_scale
+    (eq_trans (eq_map (z. z *_R sqnorm (x - y)) (square_of_imaginary im)) (rone_left (ring Reals) (sqnorm (x - y)))))) ;
+Schema value_far_from_unit (c : Real) (c0 : 0_R <=_R c) (n : IsBoundedTotal E X L I J c) (k : RealFun) (hk : L k) (u : J k =_R 1_R) (y : Vec)
+  (h : (ValuesOf E (ShiftedGraph E G s)) y) :
+  1_R <=_R c *_R dsq E y (V k) :=
+  proof
+    obtain (a : RealFun) where q1 by value_turned j h
+    obtain (b : RealFun) where q by q1
+    have e : sqnorm (pv a b - i \Scaling V k) =_R dsq E y (V k) by eq_trans (eq_map (z. sqnorm (z - i \Scaling V k)) (eq_sym (snd (snd q))))
+      (size_when_turned cl pr v d j)
+    show 1_R <=_R c *_R dsq E y (V k) by fle_trans (far_from_unit cl pr v d j c0 n (fst (fst q)) (snd (fst q)) (fst (snd q)) hk u)
+      (fle_of_eq (eq_map (z. c *_R z) e))
+  qed ;
+Schema values_not_dense (c : Real) (c0 : 0_R <=_R c) (n : IsBoundedTotal E X L I J c) (k : RealFun) (hk : L k) (u : J k =_R 1_R)
+  (q : IsDense E (ValuesOf E (ShiftedGraph E G s))) : False :=
+  proof
+    obtain (x : Real) where x1 by small_factor Reals c (fhalf Reals *_R 1_R) c0 (fhalf_of_pos fzero_lt_one)
+    obtain (y : Vec) where p by q (V k) x (fst x1)
+    have l : 1_R <=_R fhalf Reals *_R 1_R by fle_trans (value_far_from_unit j c0 n hk u (fst p)) (fle_trans (fmul_le c0 (snd p))
+      (fle_trans (fle_of_eq (rmul_comm c x)) (snd (snd x1))))
+    show False by flt_not_le (fhalf_less fzero_lt_one) l
+  qed ;
+# See the head of the file.
+Schema defect_from_bounded_total (em : ExcludedMiddle) (hs : HilbertSpace E)
+  (sp : (Forall (z : Complex) -> (Exists (a b : Real) * z =_C complex a +_C complex b *_C i)))
+  (c : Real) (c0 : 0_R <=_R c) (n : IsBoundedTotal E X L I J c) (k : RealFun) (hk : L k) (u : J k =_R 1_R) :
+    (Exists (w : Vec) * Both ((AdjointGraph E G) w (conj s \Scaling w)) (w ≠ 0)) :=
+  (by_contradiction em (o. values_not_dense j c0 n hk u
+    (dense_from_defect em E hs G (slope_graph_subspace sp) s (fn (w : Vec) (a : (AdjointGraph E G) w (conj s \Scaling w)) =>
+      by_contradiction em (m. o (exists_intro w (both a m))))))) ;
+End ;
+End ;

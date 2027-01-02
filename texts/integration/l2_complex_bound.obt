@@ -1,0 +1,167 @@
+# texts/integration/l2_complex_bound.obt
+# When the multiplication A by a measurable complex function W on L^2 is bounded, and when it is self-adjoint.
+# From chapter 1 of the author's thesis on Schroedinger operators (#19), theorem "Spectrum of a multiplication operator".
+#
+#   complex_domain_whole       if |W|^2 <= C outside of a null set, then A f is defined for each f in L^2
+#   complex_bound_exact        |A f|^2 <= C |f|^2 for all f in the domain, if and only if |W|^2 <= C outside of a null set; so the norm of A is the essential supremum of |W|
+#   complex_selfadjoint_exact  A is self-adjoint, if and only if W = conj(W) outside of a null set, so if and only if W is real there
+#
+# If |A f|^2 <= C |f|^2 for all f and d > 0, take f that is 0 where |W|^2 <= C + d. Then (C + d) |f|^2 <= |A f|^2 <= C |f|^2, so f = 0, and |W|^2 <= C + d almost everywhere.
+# Letters and premises: as in l2_complex_multiplier.obt.
+use "l2_complex_spectrum.obt";
+use "sign_function.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# 1 for v > c, and 0 for v <= c
+# Example: aboveLevel 2 5 = 1 and aboveLevel 2 2 = 0.
+abbrevTerm aboveLevel (c v : Scalar) : Scalar := signOf K (max 0 (v - c)) ;
+Schema above_level_zero (c v : Scalar) (h : v <= c) : aboveLevel K c v = 0 :=
+  (sign_of_zero (fmax_left (fle_trans (fle_of_eq (calc v - c = v + (-c) by algebra)) (fle_trans (fle_add (-c) h) (fle_of_eq (calc c + (-c) = 0 by algebra)))))) ;
+Schema above_level_one (c v : Scalar) (h : c < v) : aboveLevel K c v = 1 :=
+  (sign_of_pos (flt_eq refl (eq_sym (fmax_right (fst (fsub_pos h)))) (fsub_pos h))) ;
+Schema above_level_not_zero (c v : Scalar) (h : c < v) (e : aboveLevel K c v = 0) : False := ((fpos_ne_zero (fzero_lt_one K)) (eq_trans (eq_sym (above_level_one h)) e)) ;
+Schema above_level_large (c v b : Scalar) (b0 : 0 <= b) : c * (aboveLevel K c v * aboveLevel K c v * b) <= v * (aboveLevel K c v * aboveLevel K c v * b) :=
+  (or_elim (h. (fmul_le_right (fmul_nonneg fsquare_nonneg b0) h))
+    (h. (fle_of_eq (transport (y. c * (y * y * b) = v * (y * y * b)) (eq_sym (above_level_zero (fst h))) (calc c * (0 * 0 * b) = v * (0 * 0 * b) by algebra)))) (fle_or_lt c v)) ;
+Schema zero_if_larger (c d y z : Scalar) (d0 : 0 < d) (y0 : 0 <= y) (h : (c + d) * y <= z) (k : z <= c * y) : y = 0 :=
+  (or_elim (l. (fle_antisym l y0))
+    (l. (false_elim ((snd (fle_lt_trans K (d * y) 0 (d * y) (fle_trans (fle_of_eq (calc d * y = (c + d) * y + (-(c * y)) by algebra)) (fle_trans (fle_add (-(c * y)) (fle_trans h k)) (fle_of_eq (calc c * y + (-(c * y)) = 0 by algebra)))) (fmul_pos d0 l))) refl)))
+    (fle_or_lt y 0)) ;
+Schema half_below_twice (y : Scalar) (y0 : 0 < y) : y < y + y := (flt_eq (calc 0 + y = y by algebra) refl (flt_add y y0)) ;
+Schema level_between (c v r : Scalar) (h : c < v) (k : r <= half * (v - c)) : c + r < v :=
+  (flt_eq (calc r + c = c + r by algebra) (eq_trans (eq_map (y. y + c) (fhalf_sum (v - c))) (calc v - c + c = v by algebra))
+    (flt_add c (fle_lt_trans k (half_below_twice (fmul_pos (fhalf_pos K) (fsub_pos h)))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) ;
+open l2_signs Z X L I rpart ipart ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+Section (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X))))
+  (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z)))))
+  (pr : (SimpleProducts (cf_reals Z) X L)) (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup)
+  (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z))))
+  (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop))
+  (s : (IsL2Space Z X L I rpart ipart G m B Q R)) ;
+let Vec := (el G) ;
+let Mul V := (mulReal Z X V) ;
+let MulC W := (mulComplex Z X W) ;
+let Meas f := (IsMeasurable K X L I f) ;
+let Parts f := (HasMeasurableParts em Z complete X L I w rpart ipart join p f) ;
+let Size W := (partsSize em Z complete X L I w rpart ipart join p W) ;
+
+let Graph W := (ComplexGraph em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W) ;
+Schema complex_factor_cancels (z u v : Complex) (n : (Not (z =_Z 0_Z))) (e : u *_Z z =_Z v *_Z z) : u =_Z v :=
+  (real_factor_cancels em Z complete X L I w rpart ipart join p (sqabs z) (fn (o : (sqabs z) = 0) => (n (zero_by_parts p (eq_trans (eq_sym (square_by_parts p)) o)))) u v
+    (eq_trans (eq_map (y. y *_Z u) (fst ((snd (snd (snd (snd (snd (complex_laws Z)))))) z))) (eq_trans (calc ((conj z) *_Z z) *_Z u =_Z (conj z) *_Z (u *_Z z) by algebra)
+      (eq_trans (eq_map (y. (conj z) *_Z y) e) (eq_trans (calc (conj z) *_Z (v *_Z z) =_Z ((conj z) *_Z z) *_Z v by algebra) (eq_map (y. y *_Z v) (eq_sym (fst ((snd (snd (snd (snd (snd (complex_laws Z)))))) z))))))))) ;
+# W f only depends on W outside of a null set
+Schema complex_graph_same (V W : Fun) (e : ((Same V) W)) (x z : Vec) (g : ((Graph V) x z)) : ((Graph W) x z) :=
+  (exists_elim (f. i. (complex_multiplier_pair (fst (fst i)) (snd (fst i))
+    (null_subset e (fn (x : X) (n : (Not (Id Number ((MulC V f) x) ((MulC W f) x)))) (o : (Id Number (V x) (W x))) => (n (eq_map (y. y *_Z (f x)) o)))) (fst (snd i)) (snd (snd i)))) g) ;
+
+# ---- bounded ----
+Section (W : Fun) (mW : (Parts W)) (C : Scalar) (null : (IsNull K X L I (fn (x : X) => C < (sqabs (W x))))) ;
+Schema complex_product_below (f : Fun) (x : X) (n : (Not (C < (sqabs (W x))))) : (sqabs ((MulC W f) x)) <= C * (sqabs (f x)) :=
+  (fle_trans (fle_of_eq (product_square_size em complete w p)) (fmul_le_right (square_nonneg_parts p (f x)) (fle_of_not_lt n))) ;
+Schema complex_product_in (f : Fun) (a : (InL2 f)) : (InL2 (MulC W f)) :=
+  (l2_dominated em Z complete X L I w rpart ipart join p cc un uc pr f a C (fn (x : X) => C < (sqabs (W x))) null (MulC W f) (product_parts_measurable cc un uc pr mW (l2_parts_measurable cc un uc pr a)) (fn (x : X) (n : (Not (C < (sqabs (W x))))) => (complex_product_below cc un uc pr l s mW null n))) ;
+Schema complex_domain_whole (y : Vec) : (Exists (z : Vec) * ((Graph W) y z)) :=
+  (exists_elim (f. i. (exists_elim (z. j. (exists_intro z (exists_intro f (both (both (fst i) (complex_product_in cc un uc pr l s mW null (fst i))) (both (snd i) j)))))
+    (function_has_class em complete w p cc un uc pr l s (complex_product_in cc un uc pr l s mW null (fst i))))) (class_has_function em complete w p cc un uc pr l s y)) ;
+Schema complex_bound_holds (y z : Vec) (g : ((Graph W) y z)) : (Q z) <= C * (Q y) :=
+  (exists_elim (f. i. (square_below_pointwise em complete w p cc un uc pr l s (fst (fst i)) (snd (fst i)) (fst (snd i)) (snd (snd i)) null (fn (x : X) (n : (Not (C < (sqabs (W x))))) => (complex_product_below cc un uc pr l s mW null n)))) g) ;
+End ;
+
+# ---- the bound is exact ----
+Section (co : (Forall (c : (rel (ring (cf_reals Z)))) -> (IsMeasurable (cf_reals Z) X L I (fn (x : X) => c)))) (q : (SpaceLaws Z G m B Q)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+Section (W : (ComplexFun Z X)) (mW : (HasMeasurableParts em Z complete X L I w rpart ipart join p W)) (C : (rel (ring (cf_reals Z)))) (bound : (Forall (y z : (el G)) (g : ((ComplexGraph em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W) y z)) -> (fle (cf_reals Z) (Q z) (rmul (ring (cf_reals Z)) C (Q y))))) ;
+Section (d : (rel (ring (cf_reals Z)))) (d0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) d)) (N : (rel (ring (cf_reals Z)))) (N0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) N)) (f : (ComplexFun Z X)) (a : ((IsL2 Z X L I rpart ipart) f)) ;
+let Above := (fn (x : X) => (aboveLevel K (C + d) (sqabs (W x)))) ;
+let Cut := (fn (x : X) => (cut K N ((Size W) x))) ;
+Schema level_measurable_at : (Meas Above) :=
+  (sign_of_measurable em complete w cc un uc (co 1) (measurable_max em complete w cc un uc (co 0)
+    (measurable_difference em complete w cc un uc (square_size_measurable cc un uc pr mW) (co (C + d))))) ;
+Schema levelled_in (g : Fun) (b : (InL2 g)) : (InL2 ((Mul Above) g)) :=
+  (l2_multiplied_in em Z complete X L I w rpart ipart join p Above (fn (x : X) => False) (null_empty w) cc un uc pr (level_measurable_at co q mW bound d0 N0 a) 1 (fn (x : X) (n : (Not False)) => (sign_of_bounded em)) g b) ;
+let inC := (size_cut_in em Z complete X L I w rpart ipart join p cc un uc pr co W mW N N0 f a) ;
+let inP := (levelled_in em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s co q W mW C bound d d0 N N0 f a (MulC W ((Mul Cut) f)) (cut_complex_in em Z complete X L I w rpart ipart join p cc un uc pr co W mW N N0 f a)) ;
+Schema levelled_same : ((Same ((Mul Above) (MulC W ((Mul Cut) f)))) (MulC W ((Mul Above) ((Mul Cut) f)))) :=
+  (same_everywhere w (fn (x : X) => ring_mul_left_comm)) ;
+Schema levelled_size (x : X) : (C + d) * (sqabs (((Mul Above) ((Mul Cut) f)) x)) = (C + d) * ((Above x) * (Above x) * (sqabs (((Mul Cut) f) x))) :=
+  (eq_map (y. (C + d) * y) (real_times_square p (Above x) (((Mul Cut) f) x))) ;
+Schema levelled_product_size (x : X) : (sqabs (W x)) * ((Above x) * (Above x) * (sqabs (((Mul Cut) f) x))) = (sqabs ((MulC W ((Mul Above) ((Mul Cut) f))) x)) :=
+  (eq_trans (eq_map (y. (sqabs (W x)) * y) (eq_sym (real_times_square p (Above x) (((Mul Cut) f) x)))) (eq_sym (product_square_size em complete w p))) ;
+Schema levelled_large (x : X) : (C + d) * (sqabs (((Mul Above) ((Mul Cut) f)) x)) <= (sqabs ((MulC W ((Mul Above) ((Mul Cut) f))) x)) :=
+  (fle_trans (fle_of_eq (levelled_size co q mW bound d0 N0 a x))
+    (fle_trans (above_level_large (square_nonneg_parts p))
+      (fle_of_eq (levelled_product_size co q mW bound d0 N0 a x)))) ;
+Schema levelled_in_domain : (InL2 (MulC W ((Mul Above) ((Mul Cut) f)))) := (l2_same_outside em complete w p inP (levelled_same co q mW bound d0 N0 a)) ;
+Schema levelled_zero (y z : Vec) (u : ((R ((Mul Above) ((Mul Cut) f))) y)) (v : ((R (MulC W ((Mul Above) ((Mul Cut) f)))) z)) : (Id Vec y (gzero G)) :=
+  (square_definite Space y (zero_if_larger d0 (fst ((snd (snd s)) ((Mul Above) ((Mul Cut) f)) (levelled_in co q mW bound d0 N0 a inC) y u))
+    (square_above_pointwise em complete w p cc un uc pr l s (levelled_in co q mW bound d0 N0 a inC) (levelled_in_domain co q mW bound d0 N0 a) u v (null_empty w) (fn (x : X) (n : (Not False)) => (levelled_large co q mW bound d0 N0 a)))
+    (bound y z (exists_intro ((Mul Above) ((Mul Cut) f)) (both (both (levelled_in co q mW bound d0 N0 a inC) (levelled_in_domain co q mW bound d0 N0 a)) (both u v)))))) ;
+Schema levelled_function_zero : ((Same ((Mul Above) ((Mul Cut) f))) Zero) :=
+  (exists_elim (y. u. (exists_elim (z. v. (zero_function em complete w p cc un uc pr l s (levelled_in co q mW bound d0 N0 a inC) (transport (r. ((R ((Mul Above) ((Mul Cut) f))) r)) (levelled_zero co q mW bound d0 N0 a u v) u)))
+    (function_has_class em complete w p cc un uc pr l s (levelled_in_domain co q mW bound d0 N0 a)))) (function_has_class em complete w p cc un uc pr l s (levelled_in co q mW bound d0 N0 a inC))) ;
+let Part := (fn (x : X) => (Both (Both ((C + d) < (sqabs (W x))) (|(Size W) x| < N)) (Not (f x =_Z 0_Z)))) ;
+Schema levelled_part_zero (x : X) (h : (Part x)) (o : (((Mul Above) ((Mul Cut) f)) x) =_Z 0_Z) : False :=
+  ((snd h) (real_factor_cancels em complete w p (cut_not_zero (snd (fst h)))
+    (eq_trans (real_factor_cancels em complete w p (fn (o' : (Above x) = 0) => (above_level_not_zero (fst (fst h)) o')) (eq_trans o (eq_sym (ring_mul_zero (cf_ring Z) (complex (Above x)))))) (eq_sym ring_mul_zero)))) ;
+Schema levelled_part_null : (IsNull K X L I Part) :=
+  (null_subset (levelled_function_zero co q mW bound d0 N0 a) (fn (x : X) (h : (Part x)) (o : (Id Number (((Mul Above) ((Mul Cut) f)) x) (Zero x))) => (levelled_part_zero co q mW bound d0 N0 a h o))) ;
+End ;
+let PartAt d f n := (fn (x : X) => (Both (Both ((C + d) < (sqabs (W x))) (|(Size W) x| < (fnat K n))) (Not (f x =_Z 0_Z)))) ;
+Schema levelled_seen (d : Scalar) (d0 : 0 < d) (f : Fun) (a : (InL2 f)) : (IsNull K X L I (fn (x : X) => (Both ((C + d) < (sqabs (W x))) (Not (f x =_Z 0_Z))))) :=
+  (null_subset (null_union em K complete X L I w cc (fn (n : Nat) => (PartAt d f n)) (fn (n : Nat) => (levelled_part_null co q mW bound d0 fnat_nonneg a))) (fn (x : X) (h : (Both ((C + d) < (sqabs (W x))) (Not (f x =_Z 0_Z)))) =>
+      (exists_elim (n. k. (exists_intro n (both (both (fst h) k) (snd h)))) (archimedean em (mkCompleteOrderedField K complete) (|(Size W) x|))))) ;
+Schema bound_nearly (seen : (SeenBySquares em Z complete X L I w rpart ipart join p)) (d : Scalar) (d0 : 0 < d) : (IsNull K X L I (fn (x : X) => (C + d) < (sqabs (W x)))) :=
+  (seen (fn (x : X) => (C + d) < (sqabs (W x))) (fn (f : Fun) (a : (InL2 f)) => (levelled_seen co q mW bound d0 a))) ;
+Schema complex_bound_needed (seen : (SeenBySquares em Z complete X L I w rpart ipart join p)) : (IsNull K X L I (fn (x : X) => C < (sqabs (W x)))) :=
+  (null_subset (null_union em K complete X L I w cc (fn (n : Nat) (x : X) => ((C + (freciprocal K n)) < (sqabs (W x)))) (fn (n : Nat) => (bound_nearly co q mW bound seen (finv_pos (fnat_succ_pos K n))))) (fn (x : X) (h : C < (sqabs (W x))) =>
+      (exists_elim (n. k. (exists_intro (nadd n zero) (level_between h (k zero))))
+        (freciprocals_vanish em K complete (half * (rsub (ring K) (sqabs (W x)) C)) (fmul_pos fhalf_pos (fsub_pos h)))))) ;
+End ;
+# |A f|^2 <= C |f|^2 on the domain, if and only if |W|^2 <= C outside of a null set
+Schema complex_bound_exact (W : Fun) (mW : (Parts W)) (seen : (SeenBySquares em Z complete X L I w rpart ipart join p)) (C : Scalar) :
+    (Both (Forall (b : (Forall (y z : Vec) (g : ((Graph W) y z)) -> (Q z) <= C * (Q y))) -> (IsNull K X L I (fn (x : X) => C < (sqabs (W x)))))
+      (Forall (null : (IsNull K X L I (fn (x : X) => C < (sqabs (W x))))) (y z : Vec) (g : ((Graph W) y z)) -> (Q z) <= C * (Q y))) :=
+  (both (fn (b : (Forall (y z : Vec) (g : ((Graph W) y z)) -> (Q z) <= C * (Q y))) => (complex_bound_needed co q mW b seen))
+    (fn (null : (IsNull K X L I (fn (x : X) => C < (sqabs (W x))))) (y z : Vec) (g : ((Graph W) y z)) => (complex_bound_holds mW null g))) ;
+
+# ---- self-adjoint ----
+Section (W : Fun) (mW : (Parts W)) ;
+let U := (fn (x : X) => (conj (W x))) ;
+let graphs := (conjugate_graph_pair em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s co q W mW) ;
+Schema complex_selfadjoint_if (e : ((Same U) W)) : (SelfAdjointGraph Space (Graph W)) :=
+  (both (fn (x z : Vec) (g : ((Graph W) x z)) => ((fst graphs) x z (complex_graph_same (functions_same_flip em complete w p e) g)))
+    (fn (y v : Vec) (a : ((AdjointGraph Space (Graph W)) y v)) => (complex_graph_same e ((snd graphs) y v a)))) ;
+Section (a : (SelfAdjointGraph Space (Graph W))) (f : (ComplexFun Z X)) (i : ((IsL2 Z X L I rpart ipart) f)) ;
+let CutAt n := (fn (x : X) => (cut K (fnat K n) ((Size W) x))) ;
+let CutF n := ((Mul (CutAt n)) f) ;
+Schema real_on_cut (n : Nat) : ((Same (MulC W (CutF n))) (MulC U (CutF n))) :=
+  (exists_elim (y. j. (exists_elim (z. k. (complex_adjoint_same co q (conjugate_function cc un uc pr l s co q mW) mW
+      ((fst a) y z (exists_intro (CutF n) (both (both (size_cut_in cc un uc pr co mW fnat_nonneg i) (cut_complex_in cc un uc pr co mW fnat_nonneg i)) (both j k)))) (size_cut_in cc un uc pr co mW fnat_nonneg i) (cut_complex_in cc un uc pr co mW fnat_nonneg i) j k))
+    (function_has_class em complete w p cc un uc pr l s (cut_complex_in cc un uc pr co mW (fnat_nonneg K n) i)))) (function_has_class em complete w p cc un uc pr l s (size_cut_in cc un uc pr co mW (fnat_nonneg K n) i))) ;
+Schema real_at_point (n : Nat) (x : X) (k : |(Size W) x| < (fnat K n)) (z : (Not (f x =_Z 0_Z))) (o : ((MulC W (CutF n)) x) =_Z ((MulC U (CutF n)) x)) : (U x) =_Z (W x) :=
+  (complex_factor_cancels em complete w p cc un uc pr l s z (real_factor_cancels em complete w p (cut_not_zero k)
+    (eq_trans ring_mul_left_comm (eq_trans (eq_sym o) (ring_mul_left_comm (W x) (complex ((CutAt n) x)) (f x)))))) ;
+Schema real_where_seen : (IsNull K X L I (fn (x : X) => (Both (Not ((U x) =_Z (W x))) (Not (f x =_Z 0_Z))))) :=
+  (null_subset (null_union em K complete X L I w cc (fn (n : Nat) (x : X) => (Not (((MulC W (CutF n)) x) =_Z ((MulC U (CutF n)) x)))) (fn (n : Nat) => (real_on_cut co mW a i n))) (fn (x : X) (h : (Both (Not ((U x) =_Z (W x))) (Not (f x =_Z 0_Z)))) =>
+      (exists_elim (n. k. (exists_intro n (fn (o : ((MulC W (CutF n)) x) =_Z ((MulC U (CutF n)) x)) => ((fst h) (real_at_point co mW a i k (snd h) o)))))
+        (archimedean em (mkCompleteOrderedField K complete) (|(Size W) x|))))) ;
+End ;
+# A is self-adjoint, if and only if conj(W) = W outside of a null set
+Schema complex_selfadjoint_exact (seen : (SeenBySquares em Z complete X L I w rpart ipart join p)) : (Both (Forall (a : (SelfAdjointGraph Space (Graph W))) -> ((Same U) W)) (Forall (e : ((Same U) W)) -> (SelfAdjointGraph Space (Graph W)))) :=
+  (both (fn (a : (SelfAdjointGraph Space (Graph W))) => (seen (fn (x : X) => (Not ((U x) =_Z (W x)))) (fn (f : Fun) (i : (InL2 f)) => (real_where_seen co mW a i)))) (fn (e : ((Same U) W)) => (complex_selfadjoint_if co mW e))) ;
+End ;
+End ;
+End ;
+End ;

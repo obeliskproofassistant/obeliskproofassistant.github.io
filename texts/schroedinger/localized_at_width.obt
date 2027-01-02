@@ -1,0 +1,140 @@
+# texts/schroedinger/localized_at_width.obt
+# Lemma dynamic_spectral_localization with its use: let S be a bounded symmetric operator on L^2(E) with a real kernel, |ker(x + z, x)| <= k w(z), l a number of its spectrum, and chi a cut-off for q with the rate G
+# (stretched_cut_offs.obt; q = 1/R^2 for the width R). Let M be the integral of w s, s the squared length, and b0^2 = k^2 G q M. Then for each e > 0 there are a vector v and a place a with
+#   |S u - l u| <= (b0 + e) |u|   and   u not 0,   for u = chi(a + .) v.
+# For S = e^(-tH) this is k = e^(Mt), M = 2 r t, so b0 = e^(Mt) (2 r t G)^(1/2) / R: the number B_t / R in chapter 5 of the author's thesis on Schroedinger operators (#19).
+#
+#   error_choice           (1 + t) Y + (1 + 1/t) c (V R) < (b0 + e)^2 V for b0^2 = c R, some t > 0 and all Y <= e1^2 V with some e1 > 0
+#   bump_uniform           a Lipschitz function is uniformly continuous
+#   localized_at_width     the statement
+use "continuous_start.obt" ;
+use "stretched_cut_offs.obt" ;
+use "uniform_kernel.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema error_regrouped (t c V R g : Scalar) (e : c * R = g * g) : ((1 + inv t) * c) * (V * R) = (g * g + inv t * (g * g)) * V :=
+  (eq_trans (calc ((1 + inv t) * c) * (V * R) = (c * R + inv t * (c * R)) * V by algebra) (eq_map (y. (y + inv t * y) * V) e)) ;
+Schema square_sum_above (g e : Scalar) (g0 : 0 <= g) (e0 : 0 < e) : g * g + e * e <= (g + e) * (g + e) :=
+  (fle_trans (fle_add_nonneg (fadd_nonneg (fmul_nonneg g0 (fst e0)) (fmul_nonneg g0 (fst e0)))) (fle_of_eq (calc (g * g + e * e) + (g * e + g * e) = (g + e) * (g + e) by algebra))) ;
+Schema quarter_shares (x y g e : Scalar) (e0 : 0 < e) (a : x <= half * (half * (e * e))) (c : y <= half * (half * (e * e))) : x + (g + y) < g + e * e :=
+  (flt_eq (calc g + (x + y) = x + (g + y) by algebra) refl
+    (flt_add_left g (fle_lt_trans (fle_trans (fle_add_both a c) (fle_of_eq (fhalf_sum K (half * (e * e))))) (fhalf_less (fmul_pos e0 e0))))) ;
+Schema first_share (t d2 e V Y : Scalar) (t0 : 0 < t) (V0 : 0 < V) (o : SmallFactor K (1 + t) e d2) (y : Y <= (d2 * d2) * V) : (1 + t) * Y <= e * V :=
+  (fle_trans (fmul_le (fst (fadd_pos_right (fst (fzero_lt_one K)) t0)) y) (fle_trans (fle_of_eq (calc (1 + t) * ((d2 * d2) * V) = (d2 * (d2 * (1 + t))) * V by algebra))
+    (fmul_le_right (fst V0) (fle_trans (fle_trans (fmul_le_right (fmul_nonneg (fst (fst o)) (fst (fadd_pos_right (fst (fzero_lt_one K)) t0))) (fst (snd o))) (fle_of_eq rone_left)) (snd (snd o)))))) ;
+let Small e := (half * (half * (e * e))) ;
+Schema quarter_share_positive (e : Scalar) (e0 : 0 < e) : 0 < Small e := (fhalf_of_pos (fhalf_of_pos (fmul_pos e0 e0))) ;
+Schema choice_below (t d2 e V Y g : Scalar) (e0 : 0 < e) (g0 : 0 <= g) (t0 : 0 < t) (V0 : 0 < V) (o : SmallFactor K (1 + t) (Small e) d2) (y : Y <= (d2 * d2) * V) (i : inv t * (g * g) <= Small e) : (1 + t) * Y + (g * g + inv t * (g * g)) * V < ((g + e) * (g + e)) * V :=
+  (fle_lt_trans (fle_trans (fle_add_both (first_share t0 V0 o y) fle_refl) (fle_of_eq (calc (Small e) * V + (g * g + inv t * (g * g)) * V = (Small e + (g * g + inv t * (g * g))) * V by algebra)))
+    (flt_eq (calc V * (Small e + (g * g + inv t * (g * g))) = (Small e + (g * g + inv t * (g * g))) * V by algebra) (calc V * ((g + e) * (g + e)) = ((g + e) * (g + e)) * V by algebra) (fmul_lt_left V0 (flt_le_trans (quarter_shares e0 fle_refl i) (square_sum_above g0 e0))))) ;
+# t and e1 are good for the error g + e: see error_choice at the head of the file.
+# Example: g = 0, c = 0, e = 1, t = 1 and e1 = 1/2: 2 Y < V for Y <= V/4. Counterexample: e1 = 1 for these numbers.
+abbrevFm IsErrorChoice (c R g e t e1 : Scalar) := (Both (Both (0 < t) (0 < e1)) (Forall (V Y : Scalar) (V0 : 0 < V) (y : Y <= (e1 * e1) * V) -> (1 + t) * Y + ((1 + inv t) * c) * (V * R) < ((g + e) * (g + e)) * V)) ;
+Schema error_choice (c R g e : Scalar) (e0 : 0 < e) (g0 : 0 <= g) (h : c * R = g * g) : (Exists (t e1 : Scalar) * IsErrorChoice K c R g e t e1) :=
+  (exists_elim (d. o. (exists_elim (e1. o1. (exists_intro (inv d) (exists_intro e1 (both (both (finv_pos (fst o)) (fst o1))
+      (fn (V Y : Scalar) (V0 : 0 < V) (y : Y <= (e1 * e1) * V) => (transport (z. (1 + inv d) * Y + z < ((g + e) * (g + e)) * V) (eq_sym (error_regrouped (inv d) V h))
+        (choice_below e0 g0 (finv_pos (fst o)) V0 o1 y (fle_trans (fle_of_eq (eq_map (z. z * (g * g)) (inverse_of_inverse (fst o)))) (snd (snd o)))))))))) (small_factor K (1 + inv d) (Small e) (fst (fadd_pos_right (fst (fzero_lt_one K)) (finv_pos (fst o)))) (quarter_share_positive e0))))
+    (small_factor K (g * g) (Small e) fsquare_nonneg (quarter_share_positive e0))) ;
+Schema slow_is_uniform (E : NormedSpace K) (f : NumFun K (Vec E)) (N : Scalar) (N0 : 0 <= N) (o : BumpSlope K E f N) : UniformlyContinuous K E (fieldNormed K) f :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (d. h. (exists_intro d (both (fst h) (fn (x y : Vec E) (a : |y -_E x|_E < d) =>
+      (fle_lt_trans (fle_trans (o y x) (fle_trans (fmul_le N0 (fst a)) (fle_trans (fle_of_eq (calc N * d = d * N by algebra)) (snd (snd h))))) (fhalf_less e0)))))) (small_factor K N (half * e) N0 (fhalf_of_pos e0)))) ;
+Schema bump_uniform (E : NormedSpace K) (f : NumFun K (Vec E)) (p : IsBump K E f) : UniformlyContinuous K E (fieldNormed K) f :=
+  (exists_elim (N. a. (exists_elim (R. b. (slow_is_uniform (fst (fst b)) (fst (snd b)))) a)) p) ;
+End ;
+
+Section (em : ExcludedMiddle)
+  (Z : ComplexField)
+  (complete : (SupremumLaw (cf_reals Z)))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
+  (p : (HasRealParts Z rpart ipart join))
+  (E : NormedSpace (cf_reals Z))
+  (J : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z)))))
+  (w : BumpIntegral (cf_reals Z) E J)
+  (iv : TranslationInvariant (cf_reals Z) E J)
+  (orders : (Forall (f : NumFun (cf_reals Z) (XYPairs (el (vecs E)) (el (vecs E)))) (R : (rel (ring (cf_reals Z)))) (j : (IntegralIs (cf_reals Z) (XYPairs (el (vecs E)) (el (vecs E))) (fn (f : NumFun (cf_reals Z) (XYPairs (el (vecs E)) (el (vecs E)))) => (IsBump (cf_reals Z) (normedProduct (cf_reals Z) E E) f)) (fn (f : NumFun (cf_reals Z) (XYPairs (el (vecs E)) (el (vecs E)))) => (iterated (cf_reals Z) (el (vecs E)) (el (vecs E)) J J f)) f R)) ->
+        (HasIteratedIntegral (cf_reals Z) (el (vecs E)) (el (vecs E)) (fn (f : NumFun (cf_reals Z) (el (vecs E))) => (IsBump (cf_reals Z) E f)) J (fn (f : NumFun (cf_reals Z) (el (vecs E))) => (IsBump (cf_reals Z) E f)) J (swapped (cf_reals Z) (el (vecs E)) (el (vecs E)) f) R)))
+  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (XYPairs (el (vecs E)) (el (vecs E)))))))
+  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E))))))
+  (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
+  (ux : (UniqueChoice (el (vecs E)) (rel (ring (cf_reals Z)))))
+  (uq : (UniqueChoice (XYPairs (el (vecs E)) (el (vecs E))) (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup)
+  (m : (Scaling (additive (cf_ring Z)) G))
+  (B : (Form G (additive (cf_ring Z))))
+  (Q : (Map G (additive (ring (cf_reals Z)))))
+  (R : (Pi (f : (ComplexFun Z (el (vecs E)))) (v : (el G)) -> prop))
+  (s : (IsL2Space Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart G m B Q R))
+  (q : (SpaceLaws Z G m B Q))
+  (l : (L2Laws Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart))
+  (n : (Map G (additive (ring (cf_reals Z)))))
+  (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
+  (V : (Pi (c : (el (vecs E))) -> (Map G G)))
+  (jV : (AreTranslations Z E J rpart ipart G R V))
+  (cn : (CountableChoice Nat))
+  (cv : (CountableChoice (el G)))
+  (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (uv : UniqueChoice (el G) (rel (cf_ring Z))) (uw : UniqueChoice (el G) (el G)) ;
+let K := (cf_reals Z) ;
+let X := (el (vecs E)) ;
+let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) ;
+open l2_signs Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart ;
+open normed_signs (cf_reals Z) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let H := (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) ;
+let Integral f c := (IntegralIs K X Bump J f c) ;
+let moves := (fn (f : NumFun K X) (r : Scalar) (j : Integral f r) (c : X) => (pulled_integral K X X Bump J Bump J (fn (z : X) => z +_E c) w (iv c) f r j)) ;
+let Has := (fn (f : NumFun K X) (r : Scalar) => Integral f r) ;
+Section (S : (Map G G)) (ra : (Pi (x : (el (vecs E))) -> (el G))) (ker : (Pi (y x : (el (vecs E))) -> (rel (cf_ring Z)))) (real : (Forall (y x : (el (vecs E))) -> (Id (rel (ring (cf_reals Z))) (ipart (ker y x)) (rzero (ring (cf_reals Z)))))) (acts : ActsByKernel Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart G B R S ra ker)
+  (wt : (NumFun (cf_reals Z) (el (vecs E)))) (wt0 : (Forall (x : (el (vecs E))) -> 0 <= wt x)) (Cw : (rel (ring (cf_reals Z)))) (wtb : (Forall (x : (el (vecs E))) -> |wt x| <= Cw)) (wtc : IsContinuousMap (cf_reals Z) E (fieldNormed (cf_reals Z)) wt) (wt1 : Has wt 1)
+  (even : (Forall (z : (el (vecs E))) -> wt (-_E z) = wt z)) (mirrored : (Forall (g : (NumFun (cf_reals Z) (el (vecs E)))) (R : (rel (ring (cf_reals Z)))) (j : Has g R) -> Has (fn (z : X) => g (-_E z)) R))
+  (k : (rel (ring (cf_reals Z)))) (k0 : 0 < k) (db : (Forall (x z : (el (vecs E))) -> |rpart (ker (x +_E z) x)| <= k * wt z))
+  (s9 : (NumFun (cf_reals Z) (el (vecs E)))) (M9 : (rel (ring (cf_reals Z)))) (jM : Has (fn (z : X) => wt z * s9 z) M9) (q9 G9 : (rel (ring (cf_reals Z)))) (chi : (NumFun (cf_reals Z) (el (vecs E)))) (h : (IsCutShape (cf_reals Z) E J s9 q9 G9 chi)) ;
+let N := (normedFrom Space n nq) ;
+let sq9 := (fn (x : X) => chi x * chi x) ;
+let N9 := (J sq9) ;
+let isSimple := (fn (f : NumFun K X) (a : IsBump K E f) => (integral_is_simple em K complete X Bump J w f a)) ;
+Schema cut_off_is_bump : IsBump K E chi := (fst (fst h)) ;
+Schema cut_square_is_bump : IsBump K E sq9 := (bump_product_is_bump (fst (fst h)) (fst (fst h))) ;
+Schema cut_at_most_one (x : X) : |chi x| <= 1 := ((snd (fst h)) x) ;
+Schema weight_row_measurable (x : X) : IsMeasurable K X Bump J (fn (y : X) => wt (y -_E x)) :=
+  (continuous_measurable em K complete E (fn (y : X) => wt (y -_E x)) Cw (fn (y : X) => wtb (y -_E x)) J w cp un ux (translate_continuous wtc)) ;
+Schema cut_average_exists (f : NumFun K X) (a : IsBump K E f) (b : (Forall (x : X) -> |f x| <= 1)) : (Exists (v1 : NumFun K X) * (IsMovingAverage em K complete E J w moves wt f v1)) :=
+  (moving_average_exists wt0 wt1 cp un ux (fn (x : X) => weight_row_measurable em complete p w iv orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts wt0 wtb wtc wt1 even mirrored k0 db jM h)
+    (continuous_measurable em complete b w cp un ux (bump_continuous_map a)) b (fst (fzero_lt_one K))) ;
+Schema cut_square_at_most_one (x : X) : |sq9 x| <= 1 :=
+  (fle_trans (fle_of_eq fabs_mul) (fle_trans (fmul_le (fabs_nonneg (chi x)) ((snd (fst h)) x)) (fle_trans (fle_of_eq (calc |chi x| * 1 = |chi x| by algebra)) ((snd (fst h)) x)))) ;
+let e9 := (fn (z : X) => J (fn (x : X) => (chi (x +_E z) - chi x) * (chi (x +_E z) - chi x))) ;
+Schema cut_gap_total (z : X) : Has (fn (x : X) => (chi (x +_E z) - chi x) * (chi (x +_E z) - chi x)) (e9 z) :=
+  (isSimple (fn (x : X) => (chi (x +_E z) - chi x) * (chi (x +_E z) - chi x)) (difference_square_bump em complete w (bump_translated (fst (fst h)) z) (fst (fst h)))) ;
+let IsGoodClass C f v := (Both (Both (InL2 f) (R f v)) (HasGoodParts Z rpart ipart E C f)) ;
+let PlaceFor l1 th v := (Exists (a : X) * HasNearCut Z rpart ipart E J G m B Q R q n nq S l1 th v chi a) ;
+Schema localized_with_averages (l1 : Scalar) (a1 a2 : NumFun K X) (h1 : (IsMovingAverage em K complete E J w moves wt chi a1)) (h2 : (IsMovingAverage em K complete E J w moves wt sq9 a2)) (v : (el G)) (Cf Cg : Scalar) (f g : Fun) (hf : IsGoodClass Cf f v) (hg : IsGoodClass Cg g ((S v) -_N l1 \Scaling_N v)) (t th : Scalar) (t0 : 0 < t)
+    (less : (1 + t) * (Q ((S v) -_N l1 \Scaling_N v)) + ((1 + inv t) * (k * k)) * ((Q v) * ((G9 * q9) * M9)) < th * (Q v)) : PlaceFor l1 th v :=
+  (localized_near em Z complete rpart ipart join p E J w iv orders cc cp un ux uq G m B Q R s q l n nq V jV cn cv hE uv uw S ra ker real acts chi (fn (x : X) => (snd (fst h)) x) (bump_continuous_map (fst (fst h))) (J (fn (x : X) => |chi x|)) (isSimple (fn (x : X) => |chi x|) (simple_abs K X Bump J w chi (fst (fst h)))) wt wt0 Cw wtb wtc wt1 even mirrored k k0 db a1 a2 h1 h2
+    f (fst (fst hf)) v (snd (fst hf)) Cf (fst (fst (snd hf))) (snd (fst (snd hf))) (fst (snd (snd hf))) (snd (snd (snd hf))) l1 (bump_uniform (fst (fst h))) (bump_uniform (cut_square_is_bump em complete p w iv orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts wt0 wtb wtc wt1 even mirrored k0 db jM h))
+    g (fst (fst hg)) ((S v) -_N l1 \Scaling_N v) (snd (fst hg)) Cg (fst (fst (snd hg))) (snd (fst (snd hg))) (fst (snd (snd hg))) (snd (snd (snd hg))) refl
+    s9 e9 (G9 * q9) N9 M9 (isSimple sq9 (cut_square_is_bump em complete p w iv orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts wt0 wtb wtc wt1 even mirrored k0 db jM h)) (fst (snd (snd h))) jM (fn (z : X) => cut_gap_total em complete p w iv orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts wt0 wtb wtc wt1 even mirrored k0 db jM h) (snd (snd (snd h))) t t0 th less) ;
+Section (lS : (IsLinearOperator (mkInnerProductSpace Z G m B Q q) S)) (c0 : (rel (ring (cf_reals Z)))) (bS : (OperatorBoundedBy (mkInnerProductSpace Z G m B Q q) S c0)) (sS : (SelfAdjoint (mkInnerProductSpace Z G m B Q q) S))
+  (l1 : (rel (ring (cf_reals Z)))) (z1 : (InSpectrumOf (mkInnerProductSpace Z G m B Q q) S (creal (mkInnerProductSpace Z G m B Q q) l1)))
+  (rc : IsContinuousMap (cf_reals Z) E (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) ra) (Cr : (rel (ring (cf_reals Z)))) (rb : (Forall (x : (el (vecs E))) -> n (ra x) <= Cr))
+  (b0 : (rel (ring (cf_reals Z)))) (b00 : 0 <= b0) (root : (k * k) * ((G9 * q9) * M9) = b0 * b0) ;
+let HasGood v := (Exists (C : Scalar) (f : Fun) * IsGoodClass C f v) ;
+let gapV v := ((S v) -_N l1 \Scaling_N v) ;
+let NearV e v := (Both (0 < n v) (n (gapV v) <= e * n v)) ;
+let Placed e := (Exists (v : (el G)) * PlaceFor l1 ((b0 + e) * (b0 + e)) v) ;
+Schema size_squared_is (v : (el G)) : n v * n v = Q v := (fst (nq v)) ;
+Schema size_square_positive (e : Scalar) (v : (el G)) (o : NearV e v) : 0 < Q v := (transport (z. 0 < z) (size_squared_is em complete p w iv orders cc cp un ux uq s l jV cn cv hE uv uw real acts wt0 wtb wtc wt1 even mirrored k0 db jM h lS bS sS z1 rc rb b00 root v) (fmul_pos (fst o) (fst o))) ;
+Schema eigen_gap_square (e : Scalar) (v : (el G)) (o : NearV e v) : Q (gapV v) <= (e * e) * Q v :=
+  (fle_eq (size_squared_is em complete p w iv orders cc cp un ux uq s l jV cn cv hE uv uw real acts wt0 wtb wtc wt1 even mirrored k0 db jM h lS bS sS z1 rc rb b00 root) (eq_trans (calc (e * n v) * (e * n v) = (e * e) * (n v * n v) by algebra) (eq_map (z. (e * e) * z) (size_squared_is em complete p w iv orders cc cp un ux uq s l jV cn cv hE uv uw real acts wt0 wtb wtc wt1 even mirrored k0 db jM h lS bS sS z1 rc rb b00 root v)))
+    (fsquare_le (snd (nq (gapV v))) (snd o))) ;
+Schema place_with_averages (e t e1 : Scalar) (o : IsErrorChoice K (k * k) ((G9 * q9) * M9) b0 e t e1) (v : (el G)) (near : NearV e1 v) (Cf Cg : Scalar) (f g : Fun) (hf : IsGoodClass Cf f v) (hg : IsGoodClass Cg g (gapV v)) : PlaceFor l1 ((b0 + e) * (b0 + e)) v :=
+  (exists_elim (a1. h1. (exists_elim (a2. h2. (localized_with_averages p orders cc cp un ux uq s l jV cn cv hE uv uw real acts wt0 wtb wtc wt1 even mirrored k0 db jM h h1 h2 hf hg (fst (fst o)) ((snd o) (Q v) (Q (gapV v)) (size_square_positive em complete p w iv orders cc cp un ux uq s l jV cn cv hE uv uw real acts wt0 wtb wtc wt1 even mirrored k0 db jM h lS bS sS z1 rc rb b00 root near) (eigen_gap_square em complete p w iv orders cc cp un ux uq s l jV cn cv hE uv uw real acts wt0 wtb wtc wt1 even mirrored k0 db jM h lS bS sS z1 rc rb b00 root near))))
+      (cut_average_exists em complete p w iv orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts wt0 wtb wtc wt1 even mirrored k0 db jM h (cut_square_is_bump em complete p w iv orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts wt0 wtb wtc wt1 even mirrored k0 db jM h) (fn (x : X) => cut_square_at_most_one em complete p w iv orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts wt0 wtb wtc wt1 even mirrored k0 db jM h)))) (cut_average_exists em complete p w iv orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts wt0 wtb wtc wt1 even mirrored k0 db jM h (fst (fst h)) (snd (fst h)))) ;
+Schema place_from_start (e t e1 : Scalar) (o : IsErrorChoice K (k * k) ((G9 * q9) * M9) b0 e t e1) (v : (el G)) (j : Both (NearV e1 v) (Both (HasGood v) (HasGood (gapV v)))) : Placed e :=
+  (exists_elim (Cf. u. (exists_elim (f. hf. (exists_elim (Cg. u1. (exists_elim (g. hg. (exists_intro v (place_with_averages em complete p w iv orders cc cp un ux uq s l jV cn cv hE uv uw real acts wt0 wtb wtc wt1 even mirrored k0 db jM h lS bS sS z1 rc rb b00 root o (fst j) hf hg))) u1)) (snd (snd j)))) u)) (fst (snd j))) ;
+Schema localized_at_width (e : Scalar) (e0 : 0 < e) : Placed e :=
+  (exists_elim (t. u. (exists_elim (e1. o. (exists_elim (v. j. (place_from_start em complete p w iv orders cc cp un ux uq s l jV cn cv hE uv uw real acts wt0 wtb wtc wt1 even mirrored k0 db jM h lS bS sS z1 rc rb b00 root o j)) (continuous_start em complete p w cp un ux s l hE uw lS bS sS z1 acts rc rb (snd (fst o))))) u)) (error_choice e0 b00 root)) ;
+End ;
+End ;
+End ;

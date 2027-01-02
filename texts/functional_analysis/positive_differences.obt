@@ -1,0 +1,70 @@
+# texts/functional_analysis/positive_differences.obt
+# Absolutely monotone maps q between abelian groups: q(w) and all its differences with steps in a part D are positive. On the line, with D the numbers >= 0, these are the functions whose
+# derivatives of each order are >= 0, such as the exponential function (S. Bernstein). For the Hoelder bound of the derivatives along the orbits, in chapter 6 of the author's thesis on
+# Schroedinger operators (#19): the kernel of e^(-t(-L + w)) is such a function of w for steps w <= 0, and that bounds its differences of each order by one difference.
+#
+#   HasPositiveDifferences D C n q   q(w) is in C for w in D, and so are its differences up to the order n with steps in D
+#   positive_if_same, positive_sum, positive_of_image, positive_shifted, positive_lower, positive_of_constant   the rules
+#   positive_of_product              w -> L(w)(q(w)) is such a map if q is and L(w) is additive in w and keeps the positive elements
+use "difference_degree.obt" ;
+
+Section (W V : AbelianGroup) (D : (Pi (w : el W) -> prop)) (C : (Pi (x : el V) -> prop)) ;
+open groups_signs ;
+let Map := (Pi (w : el W) -> el V) ;
+# See the head of the file.
+# Example: q(w) = w^2 on the numbers, D and C the numbers >= 0, each n. Counterexample: q(w) = 1/(1 + w), the same D and C, n = 1.
+abbrevFm HasPositiveDifferences (n : Nat) (q : Map) := ((nat_rec (k. (Pi (q : Map) -> prop)) (fn (q : Map) => (Forall (w : el W) (d : D w) -> C (q w)))
+  (k. R. (fn (q : Map) => Both (Forall (w : el W) (d : D w) -> C (q w)) (Forall (h : el W) (d : D h) -> R (fn (w : el W) => q (w +_W h) -_V q w)))) n) q) ;
+Schema positive_values (n : Nat) : (Forall (q : Map) (h : HasPositiveDifferences W V D C n q) (w : el W) (d : D w) -> C (q w)) :=
+  (nat_rec (n. (Forall (q : Map) (h : HasPositiveDifferences W V D C n q) (w : el W) (d : D w) -> C (q w))) (fn (q : Map) (h : HasPositiveDifferences W V D C 0 q) => h)
+    (n. i. (fn (q : Map) (h : HasPositiveDifferences W V D C (succ n) q) => (fst h))) n) ;
+Schema positive_lower (n : Nat) : (Forall (q : Map) (h : HasPositiveDifferences W V D C (succ n) q) -> HasPositiveDifferences W V D C n q) :=
+  (nat_rec (n. (Forall (q : Map) (h : HasPositiveDifferences W V D C (succ n) q) -> HasPositiveDifferences W V D C n q)) (fn (q : Map) (h : HasPositiveDifferences W V D C (succ 0) q) => (fst h))
+    (n. i. (fn (q : Map) (h : HasPositiveDifferences W V D C (succ (succ n)) q) => (both (fst h) (fn (a : el W) (d : D a) => (i (fn (w : el W) => q (w +_W a) -_V q w) ((snd h) a d)))))) n) ;
+Section (s : (Forall (w h : el W) (d : D w) (e : D h) -> D (gadd W w h))) ;
+Schema positive_if_same (n : Nat) : (Forall (q q' : Map) (e : (Forall (w : el W) (d : D w) -> q w =_V q' w)) (h : HasPositiveDifferences W V D C n q) -> HasPositiveDifferences W V D C n q') :=
+  (nat_rec (n. (Forall (q q' : Map) (e : (Forall (w : el W) (d : D w) -> q w =_V q' w)) (h : HasPositiveDifferences W V D C n q) -> HasPositiveDifferences W V D C n q'))
+    (fn (q q' : Map) (e : (Forall (w : el W) (d : D w) -> q w =_V q' w)) (h : HasPositiveDifferences W V D C 0 q) (w : el W) (d : D w) => (transport (z. C z) (e w d) (h w d)))
+    (n. i. (fn (q q' : Map) (e : (Forall (w : el W) (d : D w) -> q w =_V q' w)) (h : HasPositiveDifferences W V D C (succ n) q) => (both (fn (w : el W) (d : D w) => (transport (z. C z) (e w d) ((fst h) w d))) (fn (a : el W) (d : D a) =>
+      (i (fn (w : el W) => q (w +_W a) -_V q w) (fn (w : el W) => q' (w +_W a) -_V q' w) (fn (w : el W) (c : D w) => (eq_map2 (x. y. x -_V y) (e (w +_W a) (s w a c d)) (e w c))) ((snd h) a d)))))) n) ;
+Schema positive_shifted (b : el W) (o : D b) (n : Nat) : (Forall (q : Map) (h : HasPositiveDifferences W V D C n q) -> HasPositiveDifferences W V D C n (fn (w : el W) => q (w +_W b))) :=
+  (nat_rec (n. (Forall (q : Map) (h : HasPositiveDifferences W V D C n q) -> HasPositiveDifferences W V D C n (fn (w : el W) => q (w +_W b))))
+    (fn (q : Map) (h : HasPositiveDifferences W V D C 0 q) (w : el W) (d : D w) => (h (w +_W b) (s w b d o)))
+    (n. i. (fn (q : Map) (h : HasPositiveDifferences W V D C (succ n) q) => (both (fn (w : el W) (d : D w) => ((fst h) (w +_W b) (s w b d o))) (fn (a : el W) (d : D a) =>
+      ((positive_if_same C s n) (fn (w : el W) => q ((w +_W b) +_W a) -_V q (w +_W b)) (fn (w : el W) => q ((w +_W a) +_W b) -_V q (w +_W b))
+        (fn (w : el W) (c : D w) => (eq_map (z. q z -_V q (w +_W b)) (shifted_twice V D w b a))) (i (fn (w : el W) => q (w +_W a) -_V q w) ((snd h) a d))))))) n) ;
+Section (sC : (Forall (x y : el V) (c : C x) (d : C y) -> C (gadd V x y))) ;
+Schema positive_sum (n : Nat) : (Forall (q q' : Map) (h : HasPositiveDifferences W V D C n q) (h' : HasPositiveDifferences W V D C n q') -> HasPositiveDifferences W V D C n (fn (w : el W) => q w +_V q' w)) :=
+  (nat_rec (n. (Forall (q q' : Map) (h : HasPositiveDifferences W V D C n q) (h' : HasPositiveDifferences W V D C n q') -> HasPositiveDifferences W V D C n (fn (w : el W) => q w +_V q' w)))
+    (fn (q q' : Map) (h : HasPositiveDifferences W V D C 0 q) (h' : HasPositiveDifferences W V D C 0 q') (w : el W) (d : D w) => (sC (q w) (q' w) (h w d) (h' w d)))
+    (n. i. (fn (q q' : Map) (h : HasPositiveDifferences W V D C (succ n) q) (h' : HasPositiveDifferences W V D C (succ n) q') => (both (fn (w : el W) (d : D w) => (sC (q w) (q' w) ((fst h) w d) ((fst h') w d))) (fn (a : el W) (d : D a) =>
+      ((positive_if_same C s n) (fn (w : el W) => (q (w +_W a) -_V q w) +_V (q' (w +_W a) -_V q' w)) (fn (w : el W) => (q (w +_W a) +_V q' (w +_W a)) -_V (q w +_V q' w))
+        (fn (w : el W) (c : D w) => (eq_sym (step_of_sum D))) (i (fn (w : el W) => q (w +_W a) -_V q w) (fn (w : el W) => q' (w +_W a) -_V q' w) ((snd h) a d) ((snd h') a d))))))) n) ;
+End ;
+Schema positive_of_zero (c0 : C 0_V) (n : Nat) : HasPositiveDifferences W V D C n (fn (w : el W) => 0_V) :=
+  (nat_rec (n. HasPositiveDifferences W V D C n (fn (w : el W) => 0_V)) (fn (w : el W) (d : D w) => c0)
+    (n. i. (both (fn (w : el W) (d : D w) => c0) (fn (a : el W) (d : D a) => ((positive_if_same C s n) (fn (w : el W) => 0_V) (fn (w : el W) => 0_V -_V 0_V) (fn (w : el W) (c : D w) => (calc 0_V =_V 0_V -_V 0_V by algebra)) i)))) n) ;
+Schema positive_of_constant (c0 : C 0_V) (v : el V) (cv : C v) (n : Nat) : HasPositiveDifferences W V D C n (fn (w : el W) => v) :=
+  (nat_rec (n. HasPositiveDifferences W V D C n (fn (w : el W) => v)) (fn (w : el W) (d : D w) => cv)
+    (n. i. (both (fn (w : el W) (d : D w) => cv) (fn (a : el W) (d : D a) => ((positive_if_same C s n) (fn (w : el W) => 0_V) (fn (w : el W) => v -_V v) (fn (w : el W) (c : D w) => (calc 0_V =_V v -_V v by algebra)) (positive_of_zero s c0))))) n) ;
+End ;
+End ;
+
+Section (W V U : AbelianGroup) (D : (Pi (w : el W) -> prop)) (s : (Forall (w h : el W) (d : D w) (e : D h) -> D (gadd W w h))) (C : (Pi (x : el V) -> prop)) (C' : (Pi (x : el U) -> prop)) ;
+open groups_signs ;
+let Map := (Pi (w : el W) -> el V) ;
+Schema positive_of_image (L : (Pi (x : el V) -> el U)) (l : IsAdditiveMap V U L) (k : (Forall (x : el V) (c : C x) -> C' (L x))) (n : Nat) : (Forall (q : Map) (h : HasPositiveDifferences W V D C n q) -> HasPositiveDifferences W U D C' n (fn (w : el W) => L (q w))) :=
+  (nat_rec (n. (Forall (q : Map) (h : HasPositiveDifferences W V D C n q) -> HasPositiveDifferences W U D C' n (fn (w : el W) => L (q w))))
+    (fn (q : Map) (h : HasPositiveDifferences W V D C 0 q) (w : el W) (d : D w) => (k (q w) (h w d)))
+    (n. i. (fn (q : Map) (h : HasPositiveDifferences W V D C (succ n) q) => (both (fn (w : el W) (d : D w) => (k (q w) ((fst h) w d))) (fn (a : el W) (d : D a) =>
+      ((positive_if_same C' s n) (fn (w : el W) => L (q (w +_W a) -_V q w)) (fn (w : el W) => L (q (w +_W a)) -_U L (q w)) (fn (w : el W) (c : D w) => (additive_difference l)) (i (fn (w : el W) => q (w +_W a) -_V q w) ((snd h) a d))))))) n) ;
+Section (sC : (Forall (x y : el U) (c : C' x) (d : C' y) -> C' (gadd U x y))) (M : (Pi (w : el W) (x : el V) -> el U)) (m : (Forall (w : el W) (d : D w) -> IsAdditiveMap V U (M w))) (p : (Forall (w h : el W) (d : D w) (e : D h) (x : el V) -> Id (el U) ((M (gadd W w h)) x) (gadd U ((M w) x) ((M h) x)))) (k : (Forall (w : el W) (d : D w) (x : el V) (c : C x) -> C' ((M w) x))) ;
+Schema positive_of_product (n : Nat) : (Forall (q : Map) (h : HasPositiveDifferences W V D C n q) -> HasPositiveDifferences W U D C' n (fn (w : el W) => (M w) (q w))) :=
+  (nat_rec (n. (Forall (q : Map) (h : HasPositiveDifferences W V D C n q) -> HasPositiveDifferences W U D C' n (fn (w : el W) => (M w) (q w))))
+    (fn (q : Map) (h : HasPositiveDifferences W V D C 0 q) (w : el W) (d : D w) => (k w d (q w) (h w d)))
+    (n. i. (fn (q : Map) (h : HasPositiveDifferences W V D C (succ n) q) => (both (fn (w : el W) (d : D w) => (k w d (q w) ((fst h) w d))) (fn (a : el W) (d : D a) =>
+      ((positive_if_same C' s n) (fn (w : el W) => (M w) (q (w +_W a) -_V q w) +_U (M a) (q (w +_W a))) (fn (w : el W) => (M (w +_W a)) (q (w +_W a)) -_U (M w) (q w)) (fn (w : el W) (c : D w) => (difference_of_product s m p d c))
+        ((positive_sum s sC n) (fn (w : el W) => (M w) (q (w +_W a) -_V q w)) (fn (w : el W) => (M a) (q (w +_W a))) (i (fn (w : el W) => q (w +_W a) -_V q w) ((snd h) a d))
+          ((positive_of_image s (m a d) (k a d) n) (fn (w : el W) => q (w +_W a)) ((positive_shifted C s d n) q ((positive_lower D C n) q h))))))))) n) ;
+End ;
+End ;

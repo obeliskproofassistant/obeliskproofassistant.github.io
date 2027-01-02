@@ -5,9 +5,12 @@
 #
 #   orbit_potentials_near       |V_w(u) - V_z(u)| <= L C dist(w, z) (1 + |u|)
 #   reduced_kernel_lipschitz    |k_t(w, y) - k_t(z, y)| <= t e^(Mt) L C dist(w, z) (1 + |y| + r (h/2 + t/(4h))) g_t(0 - y) for each h > 0
+#   reduced_kernel_sharp        |k_t(w, y) - k_t(z, y)| <= e^(Mt) L C dist(w, z) (t (1 + |y|/2) + r T) g_t(0 - y), the constant of the thesis, where T is the integral of the root of 2 s (t - s)/t
+#   reduced_kernel_constant     the same with the value T = (pi sqrt(2)/8) t^(3/2)
 #
 # [WHY] The laws of an action and of a distance are not among the premises: the proof does not use them.
-use "dynamic_kernel.obt";
+use "sharp_dynamic_kernel.obt";
+use "../integration/half_circle_integral.obt" ;
 
 Section (em : ExcludedMiddle) (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
   (r : Nat) (J : (Pi (f : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (v : GivesLineValues (cf_reals Z) J) (complete : (SupremumLaw (cf_reals Z)))
@@ -53,13 +56,28 @@ let X := (el (vecs F)) ;
 let gauss t := (powerWeight K (gaussWeight K d (a t) (heatRate K t)) r) ;
 let less x y := (gadd (vecs F) x (gneg (vecs F) y)) ;
 Schema orbit_potentials_near (u : (Vec F)) : |pot' u - pot u| <= (L1 * (C1 * dist z2 z1)) * (1 + |u|_F) :=
-  (fle_eq K (|v1 ((act u) z2) - v1 ((act u) z1)|) (|pot' u - pot u|) (L1 * ((C1 * (1 + |u|_F)) * dist z2 z1)) ((L1 * (C1 * dist z2 z1)) * (1 + |u|_F))
-    (eq_map2 Scalar Scalar Scalar (a. b. |a - b|) (v1 ((act u) z2)) (pot' u) (v1 ((act u) z1)) (pot u) (eq_sym Scalar (pot' u) (v1 ((act u) z2)) (pw u)) (eq_sym Scalar (pot u) (v1 ((act u) z1)) (pz u)))
+  (fle_eq
+    (eq_map2 (a. b. |a - b|) (eq_sym (pw u)) (eq_sym (pz u)))
     (calc L1 * ((C1 * (1 + |u|_F)) * dist z2 z1) = (L1 * (C1 * dist z2 z1)) * (1 + |u|_F) by algebra)
-    (fle_trans K (|v1 ((act u) z2) - v1 ((act u) z1)|) (L1 * dist ((act u) z2) ((act u) z1)) (L1 * ((C1 * (1 + |u|_F)) * dist z2 z1)) (lv ((act u) z2) ((act u) z1)) (fmul_le K (dist ((act u) z2) ((act u) z1)) ((C1 * (1 + |u|_F)) * dist z2 z1) L1 L0 (la u z2 z1)))) ;
+    (fle_trans (lv ((act u) z2) ((act u) z1)) (fmul_le L0 (la u z2 z1)))) ;
 Schema reduced_kernel_lipschitz (c0 : 0 <= (L1 * (C1 * dist z2 z1))) (hh : Scalar) (hh0 : 0 < hh) (t : Scalar) (t0 : 0 < t) (y : (Vec F)) :
     |rpart (kernelOf Z X G B kk' t (gzero (vecs F)) y) - rpart (kernelOf Z X G B kk t (gzero (vecs F)) y)| <= t * inv (dm t) * (L1 * (C1 * dist z2 z1)) * (1 + (|y|_F + (half * hh + half * (inv hh * (half * t))) * fnat K r)) * (gauss t) (less (gzero (vecs F)) y) :=
-  (dynamic_kernel_lipschitz em Z rpart ipart join p r J v complete cp un uc G m B Q R s q hE n nq d i cc cl ux uq up V jV D h cns uxs pot T null mV M b W jW M0 dm im cq ut uv S gS pot' T' null' mV' b' W' jW' S' gS' ur a ja rho rows kk kk' fam fam' 1 (L1 * (C1 * dist z2 z1)) c0 (fn (x : X) => False) (null_empty K X (fn (f : (NumFun (cf_reals Z) (el (vecs F)))) => (IsBump (cf_reals Z) F f)) Whole simple) (fn (x : X) (o : (Not False)) => (orbit_potentials_near em Z rpart ipart join p r J v complete cp un uc G m B Q R s q hE n nq d i cc cl ux uq up V jV D h cns uxs pot T null mV M b W jW M0 dm im cq ut uv S gS pot' T' null' mV' b' W' jW' S' gS' ur a ja rho rows kk kk' fam fam' Om dist act v1 z1 z2 pz pw L1 C1 L0 lv la x)) hh hh0 t t0 (gzero (vecs F)) y (|y|_F)
-    (transport Scalar (z. z <= |y|_F) 0 (|(gzero (vecs F))|_F) (eq_sym Scalar (|(gzero (vecs F))|_F) 0 (norm_zero K F)) (norm_nonneg K F y)) (fle_refl K (|y|_F))) ;
+  (dynamic_kernel_lipschitz em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ja rows fam fam' c0 (null_empty simple) (fn (x : X) (o : (Not False)) => (orbit_potentials_near em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ja rows fam fam' pz pw L0 lv la)) hh0 t0
+    (transport (z. z <= |y|_F) (eq_sym (norm_zero F)) norm_nonneg) fle_refl) ;
+# The constant of the thesis: qq(s)^2 >= 2 s (t - s)/t, and T9 is the integral of qq (sharp_dynamic_kernel.obt).
+Schema zero_start_total (e z t1 f1 w : Scalar) (o : z = 0) : t1 * (f1 + half * (z + e)) + w = t1 * (f1 + half * e) + w := (eq_trans (eq_map (y. t1 * (f1 + half * (y + e)) + w) o) (calc t1 * (f1 + half * (0 + e)) + w = t1 * (f1 + half * e) + w by algebra)) ;
+Schema reduced_kernel_sharp (c0 : 0 <= (L1 * (C1 * dist z2 z1))) (t : Scalar) (t0 : 0 < t) (y : (Vec F)) (qq : (Pi (s : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (T9 : (rel (ring (cf_reals Z)))) (cT : CurveContinuous (cf_reals Z) (fieldNormed (cf_reals Z)) qq (rzero (ring (cf_reals Z))) t) (iT : IsCurveIntegral (cf_reals Z) (fieldNormed (cf_reals Z)) qq (rzero (ring (cf_reals Z))) t T9) (qn : (Forall (s : (rel (ring (cf_reals Z)))) (s0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) s)) (l : (fle (cf_reals Z) s t)) -> (fle (cf_reals Z) (rzero (ring (cf_reals Z))) (qq s)))) (qv : (Forall (s : (rel (ring (cf_reals Z)))) (s0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) s)) (l : (flt (cf_reals Z) s t)) -> (fle (cf_reals Z) (rmul (ring (cf_reals Z)) (radd (ring (cf_reals Z)) (rmul (ring (cf_reals Z)) s (rsub (ring (cf_reals Z)) t s)) (rmul (ring (cf_reals Z)) s (rsub (ring (cf_reals Z)) t s))) (finv (cf_reals Z) t)) (rmul (ring (cf_reals Z)) (qq s) (qq s))))) :
+    |rpart (kernelOf Z X G B kk' t (gzero (vecs F)) y) - rpart (kernelOf Z X G B kk t (gzero (vecs F)) y)| <= inv (dm t) * (((L1 * (C1 * dist z2 z1)) * (t * (1 + half * |y|_F) + fnat K r * T9)) * (gauss t) (less (gzero (vecs F)) y)) :=
+  (transport (z. |rpart (kernelOf Z X G B kk' t (gzero (vecs F)) y) - rpart (kernelOf Z X G B kk t (gzero (vecs F)) y)| <= inv (dm t) * (((L1 * (C1 * dist z2 z1)) * z) * (gauss t) (less (gzero (vecs F)) y))) (zero_start_total em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ja rows fam fam' pz pw L0 lv la (|y|_F) t 1 (fnat K r * T9) (norm_zero F))
+    (dynamic_kernel_sharp em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ja rows fam fam' c0 (null_empty simple) (fn (x : X) (o : (Not False)) => (orbit_potentials_near em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ja rows fam fam' pz pw L0 lv la)) (fst (fzero_lt_one K)) t0 cT iT qn qv)) ;
+# The same with the value of T: Co and Si are cosine and sine, h8 is pi/2 and c8 is the root of t/2, so T = (t/2) c8 h8 = (pi sqrt(2)/8) t^(3/2).
+Schema reduced_kernel_constant (c0 : 0 <= (L1 * (C1 * dist z2 z1))) (t : Scalar) (t0 : 0 < t) (y : (Vec F)) (Co Si : (Pi (x : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (h8 : (rel (ring (cf_reals Z)))) (ip : IsPiFor (cf_reals Z) Co Si h8)
+    (c8 : (rel (ring (cf_reals Z)))) (r0 : 0 <= c8) (rr : c8 * c8 = half * t) :
+    |rpart (kernelOf Z X G B kk' t (gzero (vecs F)) y) - rpart (kernelOf Z X G B kk t (gzero (vecs F)) y)| <= inv (dm t) * (((L1 * (C1 * dist z2 z1)) * (t * (1 + half * |y|_F) + fnat K r * (half * (t * (c8 * h8))))) * (gauss t) (less (gzero (vecs F)) y)) :=
+  (exists_elim (qq. a8. exists_elim (T9. j8. transport (z. |rpart (kernelOf Z X G B kk' t (gzero (vecs F)) y) - rpart (kernelOf Z X G B kk t (gzero (vecs F)) y)| <= inv (dm t) * (((L1 * (C1 * dist z2 z1)) * (t * (1 + half * |y|_F) + fnat K r * z)) * (gauss t) (less (gzero (vecs F)) y)))
+      (half_circle_integral em complete ip t0 r0 rr (fst j8) (snd (snd j8)))
+      (reduced_kernel_sharp em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ja rows fam fam' pz pw L0 lv la c0 t0 (fst (snd j8)) (snd (snd j8))
+        (fn (s8 : Scalar) (s0 : 0 <= s8) (l : s8 <= t) => fst ((fst j8) s8 s0 l)) (fn (s8 : Scalar) (s0 : 0 < s8) (l : s8 < t) => fle_of_eq (eq_sym (snd ((fst j8) s8 (fst s0) (fst l)))))))
+    a8) (half_circle_with_integral em complete t0 ux (choice_of_first_terms cl))) ;
 End ;
 End ;

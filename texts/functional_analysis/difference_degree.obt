@@ -1,0 +1,83 @@
+# texts/functional_analysis/difference_degree.obt
+# Maps of finite degree between abelian groups, by differences (Fréchet, Mazur and Orlicz): q has a degree below 0 if it is 0, and a degree below n + 1 if each difference w -> q(w + h) - q(w) has a degree below n.
+# On the real line these are, for continuous q, the polynomials of a degree < n. A continuous q with q(r w) = r^m q(w) for all numbers r and a degree below m + 1 is a form of degree m: q(w) = B(w, ..., w) for a map B that is linear in each of its m places.
+#
+#   HasDegreeBelow D n q   the definition above, for w and h in a part D of the group that is closed under sums
+#   degree_same, degree_sum, degree_of_image, degree_shifted, degree_larger   the rules
+#   degree_of_product      if L(w) is additive in w and each L(w) is additive, then w -> L(w)(q(w)) has a degree below n + 1 for each q of a degree below n
+# Here D consists of the bounded measurable functions in the use for Schroedinger operators (degree_of_coefficients.obt).
+use "../common/abelian_group.obt" ;
+
+Section (W V : AbelianGroup) (D : (Pi (w : el W) -> prop)) ;
+open groups_signs ;
+let Map := (Pi (w : el W) -> el V) ;
+# w -> q(w + h) - q(w)
+# Example: q(w) = w^2 on the numbers: 2 w h + h^2.
+abbrevTerm differenceAlong (q : Map) (h : el W) : Map := (fn (w : el W) => q (w +_W h) -_V q w) ;
+# See the head of the file.
+# Example: q(w) = w^2 on the numbers, n = 3. Counterexample: the same q and n = 2.
+abbrevFm HasDegreeBelow (n : Nat) (q : Map) := ((nat_rec (k. (Pi (q : Map) -> prop)) (fn (q : Map) => (Forall (w : el W) (d : D w) -> q w =_V 0_V)) (k. R. (fn (q : Map) => (Forall (h : el W) (d : D h) -> R (fn (w : el W) => q (w +_W h) -_V q w)))) n) q) ;
+# Example: the numbers >= 0. Counterexample: the numbers <= 1.
+abbrevFm HasSums := (Forall (w h : el W) (d : D w) (e : D h) -> D (w +_W h)) ;
+Schema step_of_sum (a b c d : el V) : (a +_V b) -_V (c +_V d) =_V (a -_V c) +_V (b -_V d) := (calc (a +_V b) -_V (c +_V d) =_V (a -_V c) +_V (b -_V d) by algebra) ;
+Schema shifted_twice (w a b : el W) : (w +_W a) +_W b =_W (w +_W b) +_W a := (calc (w +_W a) +_W b =_W (w +_W b) +_W a by algebra) ;
+Schema step_with_product (a b c : el V) (d : el V) (e : d =_V b +_V c) (p : el V) : d -_V p =_V (b -_V p) +_V c := (eq_trans (eq_map (z. z -_V p) e) (calc (b +_V c) -_V p =_V (b -_V p) +_V c by algebra)) ;
+Section (s : HasSums W V D) ;
+Schema degree_same (n : Nat) : (Forall (q q' : Map) (e : (Forall (w : el W) (d : D w) -> q w =_V q' w)) (h : HasDegreeBelow W V D n q) -> HasDegreeBelow W V D n q') :=
+  (nat_rec (n. (Forall (q q' : Map) (e : (Forall (w : el W) (d : D w) -> q w =_V q' w)) (h : HasDegreeBelow W V D n q) -> HasDegreeBelow W V D n q'))
+    (fn (q q' : Map) (e : (Forall (w : el W) (d : D w) -> q w =_V q' w)) (h : HasDegreeBelow W V D 0 q) (w : el W) (d : D w) => eq_trans (eq_sym (e w d)) (h w d))
+    (n. i. (fn (q q' : Map) (e : (Forall (w : el W) (d : D w) -> q w =_V q' w)) (h : HasDegreeBelow W V D (succ n) q) (a : el W) (d : D a) =>
+      i (fn (w : el W) => q (w +_W a) -_V q w) (fn (w : el W) => q' (w +_W a) -_V q' w) (fn (w : el W) (c : D w) => eq_map2 (x. y. x -_V y) (e (w +_W a) (s w a c d)) (e w c)) (h a d))) n) ;
+Schema degree_sum (n : Nat) : (Forall (q q' : Map) (h : HasDegreeBelow W V D n q) (h' : HasDegreeBelow W V D n q') -> HasDegreeBelow W V D n (fn (w : el W) => q w +_V q' w)) :=
+  (nat_rec (n. (Forall (q q' : Map) (h : HasDegreeBelow W V D n q) (h' : HasDegreeBelow W V D n q') -> HasDegreeBelow W V D n (fn (w : el W) => q w +_V q' w)))
+    (fn (q q' : Map) (h : HasDegreeBelow W V D 0 q) (h' : HasDegreeBelow W V D 0 q') (w : el W) (d : D w) => eq_trans (eq_map2 (x. y. x +_V y) (h w d) (h' w d)) (calc 0_V +_V 0_V =_V 0_V by algebra))
+    (n. i. (fn (q q' : Map) (h : HasDegreeBelow W V D (succ n) q) (h' : HasDegreeBelow W V D (succ n) q') (a : el W) (d : D a) =>
+      (degree_same s n) (fn (w : el W) => (q (w +_W a) -_V q w) +_V (q' (w +_W a) -_V q' w)) (fn (w : el W) => (q (w +_W a) +_V q' (w +_W a)) -_V (q w +_V q' w))
+        (fn (w : el W) (c : D w) => eq_sym (step_of_sum D)) (i (fn (w : el W) => q (w +_W a) -_V q w) (fn (w : el W) => q' (w +_W a) -_V q' w) (h a d) (h' a d)))) n) ;
+Schema degree_shifted (b : el W) (o : D b) (n : Nat) : (Forall (q : Map) (h : HasDegreeBelow W V D n q) -> HasDegreeBelow W V D n (fn (w : el W) => q (w +_W b))) :=
+  (nat_rec (n. (Forall (q : Map) (h : HasDegreeBelow W V D n q) -> HasDegreeBelow W V D n (fn (w : el W) => q (w +_W b))))
+    (fn (q : Map) (h : HasDegreeBelow W V D 0 q) (w : el W) (d : D w) => h (w +_W b) (s w b d o))
+    (n. i. (fn (q : Map) (h : HasDegreeBelow W V D (succ n) q) (a : el W) (d : D a) =>
+      (degree_same s n) (fn (w : el W) => q ((w +_W b) +_W a) -_V q (w +_W b)) (fn (w : el W) => q ((w +_W a) +_W b) -_V q (w +_W b))
+        (fn (w : el W) (c : D w) => eq_map (z. q z -_V q (w +_W b)) (shifted_twice V D w b a)) (i (fn (w : el W) => q (w +_W a) -_V q w) (h a d)))) n) ;
+Schema degree_larger (n : Nat) : (Forall (q : Map) (h : HasDegreeBelow W V D n q) -> HasDegreeBelow W V D (succ n) q) :=
+  (nat_rec (n. (Forall (q : Map) (h : HasDegreeBelow W V D n q) -> HasDegreeBelow W V D (succ n) q))
+    (fn (q : Map) (h : HasDegreeBelow W V D 0 q) (a : el W) (d : D a) (w : el W) (c : D w) => eq_trans (eq_map2 (x. y. x -_V y) (h (w +_W a) (s w a c d)) (h w c)) (calc 0_V -_V 0_V =_V 0_V by algebra))
+    (n. i. (fn (q : Map) (h : HasDegreeBelow W V D (succ n) q) (a : el W) (d : D a) => i (fn (w : el W) => q (w +_W a) -_V q w) (h a d))) n) ;
+Schema degree_of_constant (v : el V) : HasDegreeBelow W V D (succ 0) (fn (w : el W) => v) := (fn (a : el W) (d : D a) (w : el W) (c : D w) => (calc v -_V v =_V 0_V by algebra)) ;
+End ;
+End ;
+
+Section (V : AbelianGroup) (U : AbelianGroup) ;
+open groups_signs ;
+# L is additive.
+# Example: L x = 2 x. Counterexample: L x = x + 1 on the numbers.
+abbrevFm IsAdditiveMap (L : (Pi (x : el V) -> el U)) := (Forall (x y : el V) -> L (x +_V y) =_U L x +_U L y) ;
+Section (L : (Pi (x : el V) -> el U)) (l : IsAdditiveMap V U L) ;
+Schema additive_at_zero : L 0_V =_U 0_U :=
+  (group_cancel (eq_trans (eq_sym (l 0_V 0_V)) (eq_trans (eq_map (z. L z) (calc 0_V +_V 0_V =_V 0_V by algebra)) (calc L 0_V =_U L 0_V +_U 0_U by algebra)))) ;
+Schema additive_difference (x y : el V) : L (x -_V y) =_U L x -_U L y :=
+  (eq_trans (calc L (x -_V y) =_U (L (x -_V y) +_U L y) -_U L y by algebra) (eq_map (z. z -_U L y) (eq_trans (eq_sym (l (x -_V y) y)) (eq_map (z. L z) (calc (x -_V y) +_V y =_V x by algebra))))) ;
+End ;
+End ;
+
+Section (W V U : AbelianGroup) (D : (Pi (w : el W) -> prop)) (s : (Forall (w h : el W) (d : D w) (e : D h) -> D (gadd W w h))) ;
+open groups_signs ;
+let Map := (Pi (w : el W) -> el V) ;
+Schema degree_of_image (L : (Pi (x : el V) -> el U)) (l : IsAdditiveMap V U L) (n : Nat) : (Forall (q : Map) (h : HasDegreeBelow W V D n q) -> HasDegreeBelow W U D n (fn (w : el W) => L (q w))) :=
+  (nat_rec (n. (Forall (q : Map) (h : HasDegreeBelow W V D n q) -> HasDegreeBelow W U D n (fn (w : el W) => L (q w))))
+    (fn (q : Map) (h : HasDegreeBelow W V D 0 q) (w : el W) (d : D w) => eq_trans (eq_map (z. L z) (h w d)) (additive_at_zero l))
+    (n. i. (fn (q : Map) (h : HasDegreeBelow W V D (succ n) q) (a : el W) (d : D a) =>
+      (degree_same W U D s n) (fn (w : el W) => L (q (w +_W a) -_V q w)) (fn (w : el W) => L (q (w +_W a)) -_U L (q w)) (fn (w : el W) (c : D w) => additive_difference l) (i (fn (w : el W) => q (w +_W a) -_V q w) (h a d)))) n) ;
+Section (M : (Pi (w : el W) (x : el V) -> el U)) (m : (Forall (w : el W) (d : D w) -> IsAdditiveMap V U (M w))) (p : (Forall (w h : el W) (d : D w) (e : D h) (x : el V) -> Id (el U) ((M (gadd W w h)) x) (gadd U ((M w) x) ((M h) x)))) ;
+Schema difference_of_product (q : Map) (a w : el W) (d : D a) (c : D w) : (M w) (q (w +_W a) -_V q w) +_U (M a) (q (w +_W a)) =_U (M (w +_W a)) (q (w +_W a)) -_U (M w) (q w) :=
+  (eq_sym (eq_trans (step_with_product D ((M w) (q w)) (p w a c d (q (w +_W a)))) (eq_map (z. z +_U (M a) (q (w +_W a))) (eq_sym (additive_difference (m w c) (q (w +_W a)) (q w)))))) ;
+Schema degree_of_product (n : Nat) : (Forall (q : Map) (h : HasDegreeBelow W V D n q) -> HasDegreeBelow W U D (succ n) (fn (w : el W) => (M w) (q w))) :=
+  (nat_rec (n. (Forall (q : Map) (h : HasDegreeBelow W V D n q) -> HasDegreeBelow W U D (succ n) (fn (w : el W) => (M w) (q w))))
+    (fn (q : Map) (h : HasDegreeBelow W V D 0 q) => (degree_larger W U D s 0) (fn (w : el W) => (M w) (q w)) (fn (w : el W) (d : D w) => eq_trans (eq_map (z. (M w) z) (h w d)) (additive_at_zero (m w d))))
+    (n. i. (fn (q : Map) (h : HasDegreeBelow W V D (succ n) q) (a : el W) (d : D a) =>
+      (degree_same W U D s (succ n)) (fn (w : el W) => (M w) (q (w +_W a) -_V q w) +_U (M a) (q (w +_W a))) (fn (w : el W) => (M (w +_W a)) (q (w +_W a)) -_U (M w) (q w)) (fn (w : el W) (c : D w) => difference_of_product s m p d c)
+        ((degree_sum W U D s (succ n)) (fn (w : el W) => (M w) (q (w +_W a) -_V q w)) (fn (w : el W) => (M a) (q (w +_W a))) (i (fn (w : el W) => q (w +_W a) -_V q w) (h a d))
+          ((degree_of_image s (m a d) (succ n)) (fn (w : el W) => q (w +_W a)) ((degree_shifted W V D s a d (succ n)) q h))))) n) ;
+End ;
+End ;

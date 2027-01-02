@@ -1,0 +1,164 @@
+# texts/integration/wave_spectrum.obt
+# The multiplication A by the function e^(-i lam(x)) on L^2(K^n), for a function lam that is Lipschitz and takes each number as a value: its spectrum is the unit circle.
+# For the shift by a, whose Fourier transform is this multiplication with lam(x) = a x (#19, chapter 1, proposition "Fourier transform of the shift operator").
+#
+#   waveNumber x                cos(lam(x)) - i sin(lam(x))
+#   angle_of_point                each point (x, y) with x^2 + y^2 = 1 is (cos t, sin t) for some t
+#   near_circle                 a number c with |c|^2 not 1 has a distance e > 0 from all points of the circle
+#   wave_essential_exact        c is in the essential range of the wave, if and only if |c|^2 = 1
+#   wave_multiplier_spectrum    so the spectrum of A is the set of all c with |c|^2 = 1
+#
+# Premise im: Z has numbers that are not real, so join s t has the imaginary part t. Letters and other premises: as in power_complex_multiplier.obt.
+use "ball_not_null.obt";
+use "power_complex_multiplier.obt";
+use "averaged_translates.obt";
+use "../functional_analysis/coordinate_waves_l2.obt";
+use "../functional_analysis/line_factors.obt";
+use "../differential_geometry/intermediate_value.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema gap_identity (x y z t : Scalar) : (x * y + z * t) * (x * y + z * t) + (x * t - z * y) * (x * t - z * y) = (x * x + z * z) * (y * y + t * t) := (calc (x * y + z * t) * (x * y + z * t) + (x * t - z * y) * (x * t - z * y) = (x * x + z * z) * (y * y + t * t) by algebra) ;
+Schema circle_gap_split (a b u w : Scalar) : a * a + b * b - (u * u + w * w) = (a - u) * (a + u) + (b - w) * (b + w) := (calc a * a + b * b - (u * u + w * w) = (a - u) * (a + u) + (b - w) * (b + w) by algebra) ;
+Schema circle_gap_below (a b u w : Scalar) : (a * a + b * b - (u * u + w * w)) * (a * a + b * b - (u * u + w * w)) <= ((a - u) * (a - u) + (b - w) * (b - w)) * ((a + u) * (a + u) + (b + w) * (b + w)) :=
+  (fle_trans (fle_of_eq (eq_map (z. z * z) (circle_gap_split a b u w))) (fle_trans (fle_add_nonneg (((a - u) * (a + u) + (b - w) * (b + w)) * ((a - u) * (a + u) + (b - w) * (b + w))) (fsquare_nonneg ((a - u) * (b + w) - (b - w) * (a + u))))
+    (fle_of_eq (gap_identity (a - u) (a + u) (b - w) (b + w))))) ;
+Schema circle_sum_identity (a b u w : Scalar) : (a + u) * (a + u) + (b + w) * (b + w) + ((a - u) * (a - u) + (b - w) * (b - w)) = (1 + 1) * (a * a + b * b + (u * u + w * w)) :=
+  (calc (a + u) * (a + u) + (b + w) * (b + w) + ((a - u) * (a - u) + (b - w) * (b - w)) = (1 + 1) * (a * a + b * b + (u * u + w * w)) by algebra) ;
+Schema two_squares_nonneg (a b : Scalar) : 0 <= a * a + b * b := (fadd_nonneg fsquare_nonneg fsquare_nonneg) ;
+# (|c|^2 - 1)^2 <= |c - W|^2 M with M = 2 (|c|^2 + 1), if |W| = 1
+Schema circle_gap (a b u w r : Scalar) (h : a * a + b * b = r) (o : u * u + w * w = 1) : (r - 1) * (r - 1) <= ((a - u) * (a - u) + (b - w) * (b - w)) * ((1 + 1) * (r + 1)) :=
+  (transport (z. (z - 1) * (z - 1) <= ((a - u) * (a - u) + (b - w) * (b - w)) * ((1 + 1) * (z + 1))) h
+  (transport (z. (a * a + b * b - z) * (a * a + b * b - z) <= ((a - u) * (a - u) + (b - w) * (b - w)) * ((1 + 1) * (a * a + b * b + z))) o
+    (fle_trans circle_gap_below (fmul_le (two_squares_nonneg (a - u) (b - w))
+        (fle_trans (fle_add_nonneg ((a + u) * (a + u) + (b + w) * (b + w)) (two_squares_nonneg (a - u) (b - w))) (fle_of_eq (circle_sum_identity a b u w))))))) ;
+Schema small_square_factor (M x : Scalar) (M0 : 0 <= M) (x0 : 0 < x) : (Exists (e : Scalar) * Both (0 < e) (e * e * M < x)) :=
+  proof
+    let d := (M * inv x)
+    have d0 : 0 <= d by fmul_nonneg M0 (fst (finv_pos x0))
+    have k : d * (smallEnough K d * smallEnough K d) < 1 by small_enough_factor d0
+    have q : smallEnough K d * smallEnough K d * M = x * (d * (smallEnough K d * smallEnough K d)) by
+      (eq_trans (calc smallEnough K d * smallEnough K d * M = 1 * (smallEnough K d * smallEnough K d * M) by algebra) (eq_trans (eq_map (z. z * (smallEnough K d * smallEnough K d * M)) (eq_sym (finv_right (fpos_ne_zero x0))))
+        (calc x * inv x * (smallEnough K d * smallEnough K d * M) = x * (M * inv x * (smallEnough K d * smallEnough K d)) by algebra)))
+    show (Exists (e : Scalar) * Both (0 < e) (e * e * M < x)) by
+      (exists_intro (smallEnough K d) (both (small_enough_pos d0) (flt_eq (eq_sym q) (calc x * 1 = x by algebra) (fmul_lt_left x0 k))))
+  qed ;
+Schema near_circle (r : Scalar) (r0 : 0 <= r) (n : r ≠ 1) : (Exists (e : Scalar) * Both (0 < e) (Forall (a b u w : Scalar) (h : a * a + b * b = r) (o : u * u + w * w = 1) -> Not ((a - u) * (a - u) + (b - w) * (b - w) < e * e))) :=
+  (exists_elim (e. i. (exists_intro e (both (fst i) (fn (a b u w : Scalar) (h : a * a + b * b = r) (o : u * u + w * w = 1) (l : (a - u) * (a - u) + (b - w) * (b - w) < e * e) =>
+      ((snd (fle_lt_trans (fle_trans (circle_gap h o) (fmul_le_right (fst (fmul_pos (ftwo_pos K) (fadd_pos_right r0 (fzero_lt_one K)))) (fst l))) (snd i))) refl)))))
+    (small_square_factor (fst (fmul_pos (ftwo_pos K) (fadd_pos_right r0 (fzero_lt_one K))))
+      (fpos_of_nonneg (fsquare_nonneg (r - 1)) (fn (e : (r - 1) * (r - 1) = 0) => (n (group_sub_zero (fsquare_zero e))))))) ;
+# a^2 + b^2 < e^2 for |a|, |b| < half e
+Schema two_small_squares (a b e : Scalar) (e0 : 0 < e) (h : |a| < half * e) (k : |b| < half * e) : a * a + b * b < e * e :=
+  (fle_lt_trans
+    (fle_add_both (bounded_square (fst h)) (bounded_square (fst k)))
+    (flt_eq (eq_trans (eq_sym fhalf_sum) (calc half * (half * (e * e)) + half * (half * (e * e)) = half * e * (half * e) + half * e * (half * e) by algebra))
+      fhalf_sum (half_below_twice (fmul_pos (fhalf_pos K) (fmul_pos e0 e0))))) ;
+Schema half_is_smaller (q : Scalar) (q0 : 0 < q) : half * q < q := (flt_eq refl fhalf_sum (half_below_twice (fmul_pos (fhalf_pos K) q0))) ;
+Schema product_zero_cases (em : ExcludedMiddle) (x y : Scalar) (e : x * y = 0) : Or (x = 0) (y = 0) :=
+  (or_elim (o. (or_left o)) (n. (or_right (fmul_cancel n (eq_trans e (calc 0 = x * 0 by algebra))))) (em (x = 0))) ;
+Schema two_radii (a b : Scalar) (a0 : 0 < a) (b0 : 0 < b) : (Exists (r : Scalar) * Both (0 < r) (Both (r < a) (r < b))) :=
+  (exists_elim (q. i. (exists_intro (half * q) (both (fmul_pos fhalf_pos (fst i)) (both (flt_le_trans (half_is_smaller (fst i)) (fst (snd i))) (flt_le_trans (half_is_smaller (fst i)) (snd (snd i)))))))
+    (or_elim (l. (exists_intro a (both a0 (both fle_refl l)))) (l. (exists_intro (r. Both (0 < r) (Both (r <= a) (r <= b))) b (both b0 (both (fst l) fle_refl)))) (fle_or_lt a b))) ;
+Section (em : ExcludedMiddle) (complete : SupremumLaw K) (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (h : Scalar) (q : IsQuarterTurn K Co h) ;
+Schema same_square (x y : Scalar) (e : x * x = y * y) : Or (x = y) (x = -y) :=
+  (or_elim (o. (or_left (group_sub_zero o))) (o. (or_right (group_sub_zero (eq_trans (calc x - (-y) = x + y by algebra) o))))
+    (product_zero_cases K em (x - y) (x + y) (eq_trans (calc (x - y) * (x + y) = x * x - y * y by algebra) (eq_trans (eq_map (z. z - y * y) e) (calc y * y - y * y = 0 by algebra))))) ;
+Schema cosine_at_turn : Co (h + h) = -1 :=
+  (eq_trans ((fst cs) h h) (eq_trans (eq_map (z. z * z - Si h * Si h) (fst (snd q))) (eq_trans (calc 0 * 0 - Si h * Si h = 0 * 0 - (Si h * Si h + 0 * 0) by algebra) (eq_trans (eq_map (z. 0 * 0 - (Si h * Si h + z * z)) (eq_sym (fst (snd q))))
+    (eq_trans (eq_map (z. 0 * 0 - z) (unit_circle cs h)) (calc 0 * 0 - 1 = -1 by algebra)))))) ;
+Schema shifted_cosine_continuous (x s : Scalar) : NormContinuousAt K (fieldNormed K) (fieldNormed K) (fn (t : Scalar) => Co t - x) s :=
+  (exists_elim (D. d. ((slope_is_continuous K (fieldNormed K) (fn (t : Scalar) => Co t - x) D (fst d) (fn (y z : Scalar) => (fle_trans (fle_of_eq (eq_map (u. |u|) (calc Co y - x - (Co z - x) = Co y - Co z by algebra))) ((fst (snd (snd (snd d)))) z y)))) s)) (turning_bound_exists cs)) ;
+Schema cosine_reaches (x : Scalar) (l : x * x <= 1) : (Exists (t : Scalar) * Co t = x) :=
+  (exists_elim (t. i. (exists_intro t (group_sub_zero (snd i))))
+    (intermediate_zero em complete (fadd_nonneg (fst (fst q)) (fst (fst q))) (fn (s : Scalar) (i : 0 <= s) (j : s <= h + h) => (shifted_cosine_continuous em complete cs q x s))
+      (fle_trans (fsub_nonneg (fle_of_square_le (fst (fzero_lt_one K)) (fle_trans l (fle_of_eq (calc 1 = 1 * 1 by algebra))))) (fle_of_eq (eq_map (z. z - x) (eq_sym (cosine_of_zero cs)))))
+      (fle_trans (fle_of_eq (eq_trans (eq_map (z. z - x) (cosine_at_turn em complete cs q)) (calc -1 - x = 1 * (-x) + (-1) by algebra)))
+        (fle_trans (fle_add (-1) (fle_trans (fle_of_eq (calc 1 * (-x) = -x by algebra)) (fle_of_square_le (fst (fzero_lt_one K)) (fle_trans (fle_of_eq (calc (-x) * (-x) = x * x by algebra)) (fle_trans l (fle_of_eq (calc 1 = 1 * 1 by algebra))))))) (fle_of_eq (calc 1 + (-1) = 0 by algebra)))))) ;
+Schema angle_of_point (x y : Scalar) (e : x * x + y * y = 1) : (Exists (t : Scalar) * Both (Co t = x) (Si t = y)) :=
+  (exists_elim (t. i. (or_elim (o. (exists_intro t (both i o)))
+      (o. (exists_intro (-t) (both (eq_trans ((fst (snd (snd cs))) t) i) (eq_trans ((fst (snd (snd (snd cs)))) t) (eq_trans (eq_map (z. -z) o) (calc -(-y) = y by algebra))))))
+      (same_square em complete cs q (eq_trans (eq_trans (calc Si t * Si t = Si t * Si t + Co t * Co t - Co t * Co t by algebra) (eq_map2 (a. b. a - b * b) (unit_circle cs t) i))
+        (eq_trans (eq_map (z. z - x * x) (eq_sym e)) (calc x * x + y * y - x * x = y * y by algebra))))))
+    (cosine_reaches em complete cs q (fle_trans (fle_add_nonneg (x * x) (fsquare_nonneg y)) (fle_of_eq e)))) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (I : (Pi (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) -> (rel (ring (cf_reals Z)))))
+  (v : (GivesLineValues (cf_reals Z) I)) (n : Nat)
+  (im : (Forall (s t : (rel (ring (cf_reals Z)))) -> (Id (rel (ring (cf_reals Z))) (ipart ((join s) t)) t))) ;
+let K := (cf_reals Z) ;
+let Real := (rel (ring K)) ;
+let Number := (rel (cf_ring Z)) ;
+let Space := (normedPower K n) ;
+open power_signs K I n ;
+Section (cc : (CountableChoice (Pi (n' : Nat) -> (NumFun K Points)))) (un : (UniqueChoice Nat (rel (ring K))))
+  (uc : (UniqueChoice Points (rel (ring K)))) ;
+let PowerSimple := (power_simple_integral em Z complete rpart ipart join p I v n) ;
+let Laws := (power_l2_laws em Z complete rpart ipart join p I v n cc un uc) ;
+let Products := (bump_products K (normedPower K n)) ;
+
+
+Section (Co Si : (Pi (x : Real) -> Real)) (cs : IsCosineSine K Co Si) (h : Real) (qt : IsQuarterTurn K Co h) (lam : (NumFun K Points)) (c0 : Real) (c1 : fle K (rzero (ring K)) c0) (sl : BumpSlope K Space lam c0) ;
+open normed_signs K ;
+open complex_signs Z ;
+let Null T := (IsNull K Points Simple Power T) ;
+# Example: n = 1, lam x = x, Co = cos and Si = sin: the function e^(-i x).
+abbrevTerm waveNumber : (ComplexFun Z (el (vecs (normedPower (cf_reals Z) n)))) := (fn (x : Points) => ((join (Co (lam x))) (rneg (ring K) (Si (lam x))))) ;
+let Wave := (waveNumber em Z complete rpart ipart join p I v n im cc un uc Co Si cs h qt lam c0 c1 sl) ;
+Schema wave_real_part (x : Points) : rpart (Wave x) = Co (lam x) := (join_real_part p) ;
+Schema wave_imag_part (x : Points) : ipart (Wave x) = rneg (ring K) (Si (lam x)) := (im (Co (lam x)) (rneg (ring K) (Si (lam x)))) ;
+Schema wave_parts_slopes : (Exists (N : Real) * (Both (0 <= N) (Both (BumpSlope K Space (fn (x : Points) => Co (lam x)) N) (BumpSlope K Space (fn (x : Points) => Si (lam x)) N)))) :=
+  (exists_elim (D. d. (exists_intro (D * c0) (both (fmul_nonneg (fst d) c1) (both (wave_after_coordinate sl (fst d) (fn (x y : Scalar) => (fst (snd (snd (snd d)))) y x))
+    (wave_after_coordinate sl (fst d) (fn (x y : Scalar) => (snd (snd (snd (snd d)))) y x)))))) (turning_bound_exists cs)) ;
+Schema wave_cosine_continuous : IsContinuousMap K Space (fieldNormed K) (fn (x : Points) => Co (lam x)) := (exists_elim (N. a. (slope_is_continuous (fst a) (fst (snd a)))) (wave_parts_slopes em complete p v im cc un uc cs qt c1 sl)) ;
+Schema wave_sine_continuous : IsContinuousMap K Space (fieldNormed K) (fn (x : Points) => Si (lam x)) := (exists_elim (N. a. (slope_is_continuous (fst a) (snd (snd a)))) (wave_parts_slopes em complete p v im cc un uc cs qt c1 sl)) ;
+Schema slope_measured (f : (NumFun K Points)) (b : (Forall (x : Points) -> |f x| <= 1)) (a : (Exists (N : Real) * (Both (0 <= N) (BumpSlope K Space f N)))) : (IsMeasurable K Points Simple Power f) :=
+  (exists_elim (N. i. (lipschitz_measurable em complete (power_integral (line_integral_laws em complete v)) cc un uc (fst i) (snd i) b)) a) ;
+Schema wave_measurable : (HasMeasurableParts em Z complete Points Simple Power PowerSimple rpart ipart join p Wave) :=
+  (both (measurable_same em complete PowerSimple (slope_measured em Z complete rpart ipart join p I v n im cc un uc Co Si cs h qt lam c0 c1 sl (fn (x : Points) => Co (lam x)) (fn (x : Points) => (unit_above (swapped_circle cs (lam x)))) (exists_elim (N. a. (exists_intro N (both (fst a) (fst (snd a))))) (wave_parts_slopes em complete p v im cc un uc cs qt c1 sl))) (fn (x : Points) => (eq_sym wave_real_part)))
+    (measurable_same em complete PowerSimple (measurable_multiple em complete PowerSimple cc un uc (rneg (ring K) (rone (ring K))) (slope_measured em Z complete rpart ipart join p I v n im cc un uc Co Si cs h qt lam c0 c1 sl (fn (x : Points) => Si (lam x)) (fn (x : Points) => (unit_above (unit_circle cs (lam x)))) (exists_elim (N. a. (exists_intro N (both (fst a) (snd (snd a))))) (wave_parts_slopes em complete p v im cc un uc cs qt c1 sl)))) (fn (x : Points) => (eq_trans (calc (rneg (ring K) (rone (ring K))) * Si (lam x) = rneg (ring K) (Si (lam x)) by algebra) (eq_sym wave_imag_part))))) ;
+Schema wave_distance (c : Number) (x : Points) : sqabs (c -_Z (Wave x)) = (rpart c - Co (lam x)) * (rpart c - Co (lam x)) + (ipart c - (rneg (ring K) (Si (lam x)))) * (ipart c - (rneg (ring K) (Si (lam x)))) :=
+  (eq_trans (square_by_parts p) (eq_map2 (y. z. y * y + z * z) (eq_trans (difference_real_part p c (Wave x)) (eq_map (y. rpart c - y) (wave_real_part em complete p v im cc un uc cs qt c1 sl x)))
+    (eq_trans (difference_imag_part p c (Wave x)) (eq_map (y. ipart c - y) (wave_imag_part em complete p v im cc un uc cs qt c1 sl x))))) ;
+Schema wave_on_circle (x : Points) : Co (lam x) * Co (lam x) + (rneg (ring K) (Si (lam x))) * (rneg (ring K) (Si (lam x))) = 1 :=
+  (eq_trans (calc Co (lam x) * Co (lam x) + (rneg (ring K) (Si (lam x))) * (rneg (ring K) (Si (lam x))) = Si (lam x) * Si (lam x) + Co (lam x) * Co (lam x) by algebra) (unit_circle cs)) ;
+let EssentialAt c := (Forall (e : Real) (e0 : 0 < e) -> Not (Null (fn (x : Points) => sqabs (c -_Z (Wave x)) < e * e))) ;
+Schema wave_essential_only (c : Number) (a : EssentialAt c) : sqabs c = 1 :=
+  (or_elim (o. o) (o. (false_elim (exists_elim (e. i. (a e (fst i) (null_subset (null_empty PowerSimple)
+      (fn (x : Points) (l : sqabs (c -_Z (Wave x)) < e * e) => ((snd i) (rpart c) (ipart c) (Co (lam x)) (rneg (ring K) (Si (lam x))) (eq_sym (square_by_parts p)) (wave_on_circle em complete p v im cc un uc cs qt c1 sl)
+        (flt_eq wave_distance refl l))))))
+    (near_circle (square_nonneg_parts p) o)))) (em (sqabs c = 1))) ;
+Schema wave_near_point (c : Number) (x0 x : Points) (e : Real) (e0 : 0 < e) (a : Co (lam x0) = rpart c) (b : Si (lam x0) = rneg (ring K) (ipart c)) (k : |Co (lam x) - Co (lam x0)| < half * e) (l : |Si (lam x) - Si (lam x0)| < half * e) : sqabs (c -_Z (Wave x)) < e * e :=
+  (flt_eq
+    (eq_trans (eq_map2 (y. z. (Co (lam x) - y) * (Co (lam x) - y) + (Si (lam x) - z) * (Si (lam x) - z)) a b)
+      (eq_trans (calc (Co (lam x) - rpart c) * (Co (lam x) - rpart c) + (Si (lam x) - (rneg (ring K) (ipart c))) * (Si (lam x) - (rneg (ring K) (ipart c))) = (rpart c - Co (lam x)) * (rpart c - Co (lam x)) + (ipart c - (rneg (ring K) (Si (lam x)))) * (ipart c - (rneg (ring K) (Si (lam x)))) by algebra) (eq_sym (wave_distance em complete p v im cc un uc cs qt c1 sl c x))))
+    refl (two_small_squares e0 k l)) ;
+Schema wave_ball_large (c : Number) (x0 : Points) (a : Co (lam x0) = rpart c) (b : Si (lam x0) = rneg (ring K) (ipart c)) : EssentialAt c :=
+  (fn (e : Real) (e0 : 0 < e) (null : Null (fn (x : Points) => sqabs (c -_Z (Wave x)) < e * e)) =>
+    (exists_elim (d. i. (exists_elim (d'. j. (exists_elim (r. k. (ball_not_null em K complete I v n cc (fn (x : Points) => sqabs (c -_Z (Wave x)) < e * e) null x0 r (fst k)
+        (fn (x : Points) (l : norm Space (nsub K Space x x0) <= r) => (wave_near_point e0 a b
+          ((snd i) x (fle_lt_trans l (fst (snd k)))) ((snd j) x (fle_lt_trans l (snd (snd k))))))))
+        (two_radii (fst i) (fst j)))) ((wave_sine_continuous em complete p v im cc un uc cs qt c1 sl) x0 (half * e) (fmul_pos fhalf_pos e0)))) ((wave_cosine_continuous em complete p v im cc un uc cs qt c1 sl) x0 (half * e) (fmul_pos fhalf_pos e0)))) ;
+Section (onto : (Forall (t : Real) -> (Exists (x : Points) * (Id Real (lam x) t)))) ;
+Schema wave_essential_all (c : Number) (o : sqabs c = 1) : EssentialAt c :=
+  (exists_elim (t. i. (exists_elim (x0. j. (wave_ball_large (eq_trans (eq_map (z. Co z) j) (fst i)) (eq_trans (eq_map (z. Si z) j) (snd i)))) (onto t)))
+    (angle_of_point em complete cs qt (eq_trans (calc rpart c * rpart c + (rneg (ring K) (ipart c)) * (rneg (ring K) (ipart c)) = rpart c * rpart c + ipart c * ipart c by algebra) (eq_trans (eq_sym (square_by_parts p c)) o)))) ;
+
+Section (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z))))
+  (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z Points)) (v : (el G)) -> prop))
+  (s : (IsL2Space Z Points Simple Power rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q)) ;
+let L2 := (mkInnerProductSpace Z G m B Q q) ;
+let A := (ComplexGraph em Z complete Points Simple Power PowerSimple rpart ipart join p cc un uc Products Laws G m B Q R s Wave) ;
+Schema wave_multiplier_spectrum (hs : (HilbertSpace L2)) (uv : (UniqueChoice (el G) (el G))) (c : Number) :
+    (Both (Forall (n' : (InGraphSpectrum L2 A c)) -> sqabs c = 1) (Forall (o : sqabs c = 1) -> (InGraphSpectrum L2 A c))) :=
+  (both (fn (n' : (InGraphSpectrum L2 A c)) => (wave_essential_only ((fst (power_complex_spectrum cc un uc s (wave_measurable em complete p v im cc un uc cs qt c1 sl) hs uv c)) n')))
+    (fn (o : sqabs c = 1) => ((snd (power_complex_spectrum cc un uc s (wave_measurable em complete p v im cc un uc cs qt c1 sl) hs uv c)) (wave_essential_all em complete p v im cc un uc cs qt c1 sl onto o)))) ;
+End ;
+End ;
+End ;
+End ;
+End ;

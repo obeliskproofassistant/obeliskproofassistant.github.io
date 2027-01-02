@@ -30,19 +30,18 @@ abbrevFm IsLinearBasis (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E
 Schema same_combination (E : NormedSpace K) (m : Nat) (e f : (Pi (i : Nat) -> Vec E)) (c : (Pi (i : Nat) -> Scalar))
   (h : (Forall (i : Nat) (l : IndexBelow i m) -> e i =_E f i)) : combination K E m e c =_E combination K E m f c :=
   ((((sums_below (vecs E) m) (fn (i : Nat) => c i \Scaling_E e i)) (fn (i : Nat) => c i \Scaling_E f i))
-    (fn (i : Nat) (l : IndexBelow i m) => (eq_map (Vec E) (Vec E) (z. c i \Scaling_E z) (e i) (f i) ((h i) l)))) ;
+    (fn (i : Nat) (l : IndexBelow i m) => (eq_map (z. c i \Scaling_E z) ((h i) l)))) ;
 Schema no_combination (E : NormedSpace K) (m : Nat) : (Forall (e : (Pi (i : Nat) -> Vec E)) (c : (Pi (i : Nat) -> Scalar))
   (h : (Forall (i : Nat) (l : IndexBelow i m) -> e i =_E 0_E)) -> combination K E m e c =_E 0_E) :=
   (nat_rec (m. (Forall (e : (Pi (i : Nat) -> Vec E)) (c : (Pi (i : Nat) -> Scalar))
     (h : (Forall (i : Nat) (l : IndexBelow i m) -> e i =_E 0_E)) -> combination K E m e c =_E 0_E))
-    (fn (e : (Pi (i : Nat) -> Vec E)) (c : (Pi (i : Nat) -> Scalar)) (h : (Forall (i : Nat) (l : IndexBelow i zero) -> e i =_E 0_E)) => refl 0_E)
+    (fn (e : (Pi (i : Nat) -> Vec E)) (c : (Pi (i : Nat) -> Scalar)) (h : (Forall (i : Nat) (l : IndexBelow i zero) -> e i =_E 0_E)) => refl)
     (m. r. (fn (e : (Pi (i : Nat) -> Vec E)) (c : (Pi (i : Nat) -> Scalar)) (h : (Forall (i : Nat) (l : IndexBelow i (succ m)) -> e i =_E 0_E)) =>
-      (eq_trans (Vec E) (combination K E m (fn (i : Nat) => e (succ i)) (fn (i : Nat) => c (succ i)) +_E c zero \Scaling_E e zero) (0_E +_E 0_E) 0_E
-        (eq_map2 (Vec E) (Vec E) (Vec E) (x. y. x +_E y) (combination K E m (fn (i : Nat) => e (succ i)) (fn (i : Nat) => c (succ i))) 0_E
-          (c zero \Scaling_E e zero) 0_E
-          (((r (fn (i : Nat) => e (succ i))) (fn (i : Nat) => c (succ i))) (fn (i : Nat) (l : IndexBelow i m) => ((h (succ i)) (below_next i m l))))
-          (eq_trans (Vec E) (c zero \Scaling_E e zero) (c zero \Scaling_E 0_E) 0_E
-            (eq_map (Vec E) (Vec E) (z. c zero \Scaling_E z) (e zero) 0_E ((h zero) (below_first m))) (scaled_zero K E (c zero))))
+      (eq_trans
+        (eq_map2 (x. y. x +_E y)
+          (((r (fn (i : Nat) => e (succ i))) (fn (i : Nat) => c (succ i))) (fn (i : Nat) (l : IndexBelow i m) => ((h (succ i)) (below_next l))))
+          (eq_trans
+            (eq_map (z. c zero \Scaling_E z) ((h zero) below_first)) (scaled_zero E (c zero))))
         (calc 0_E +_E 0_E = 0_E by algebra)))) m) ;
 
 # ---- combinations of solutions ----
@@ -50,17 +49,17 @@ Schema standing_solution (E : NormedSpace K) (hE : FiniteLike K E) (A B : TimeMa
   (la : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> IsLinear K E E (A u))) (lb : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> IsLinear K E E (B u)))
   : IsPairSolution K E A B (fn (t : Scalar) => 0_E) (fn (t : Scalar) => 0_E) a b :=
   (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
-    (both (HasSlopeAt K E (fn (t : Scalar) => 0_E) u (0_E +_E (A u) 0_E)) (HasSlopeAt K E (fn (t : Scalar) => 0_E) u ((B u) 0_E +_E (A u) 0_E))
-      (transport (Vec E) (z. HasSlopeAt K E (fn (t : Scalar) => 0_E) u z) 0_E (0_E +_E (A u) 0_E)
-        (eq_trans (Vec E) 0_E (0_E +_E 0_E) (0_E +_E (A u) 0_E) (calc 0_E = 0_E +_E 0_E by algebra)
-          (eq_map (Vec E) (Vec E) (z. 0_E +_E z) 0_E ((A u) 0_E) (eq_sym (Vec E) ((A u) 0_E) 0_E (linear_zero K E E (A u) (((la u) i) j)))))
-        (constant_slope K E 0_E u))
-      (transport (Vec E) (z. HasSlopeAt K E (fn (t : Scalar) => 0_E) u z) 0_E ((B u) 0_E +_E (A u) 0_E)
-        (eq_trans (Vec E) 0_E (0_E +_E 0_E) ((B u) 0_E +_E (A u) 0_E) (calc 0_E = 0_E +_E 0_E by algebra)
-          (eq_map2 (Vec E) (Vec E) (Vec E) (x. y. x +_E y) 0_E ((B u) 0_E) 0_E ((A u) 0_E)
-            (eq_sym (Vec E) ((B u) 0_E) 0_E (linear_zero K E E (B u) (((lb u) i) j)))
-            (eq_sym (Vec E) ((A u) 0_E) 0_E (linear_zero K E E (A u) (((la u) i) j)))))
-        (constant_slope K E 0_E u)))) ;
+    (both
+      (transport (z. HasSlopeAt K E (fn (t : Scalar) => 0_E) u z)
+        (eq_trans (calc 0_E = 0_E +_E 0_E by algebra)
+          (eq_map (z. 0_E +_E z) (eq_sym (linear_zero (((la u) i) j)))))
+        constant_slope)
+      (transport (z. HasSlopeAt K E (fn (t : Scalar) => 0_E) u z)
+        (eq_trans (calc 0_E = 0_E +_E 0_E by algebra)
+          (eq_map2 (x. y. x +_E y)
+            (eq_sym (linear_zero (((lb u) i) j)))
+            (eq_sym (linear_zero (((la u) i) j)))))
+        constant_slope))) ;
 # Each combination of the m solutions (X(i), P(i)) is a solution.
 # Example: A = 0, B = -1 on R and the solutions (cos, -sin) and (sin, cos), for each m <= 2.
 # Counterexample: J'' = 1, which is not linear: the sum of two solutions is no solution.
@@ -73,18 +72,16 @@ Schema combined_next (E : NormedSpace K) (hE : FiniteLike K E) (A B : TimeMaps K
   (m : Nat) (r : CombinedSolve K E A B a b m) : CombinedSolve K E A B a b (succ m) :=
   (fn (X P : (Pi (i : Nat) -> Path K E)) (c : (Pi (i : Nat) -> Scalar))
     (h : (Forall (i : Nat) (l : IndexBelow i (succ m)) -> IsPairSolution K E A B (X i) (P i) a b)) =>
-    (solution_sum K E hE A B a b la lb (fn (t : Scalar) => combination K E m (fn (i : Nat) => ((fn (i : Nat) => X (succ i)) i) t) (fn (i : Nat) => c (succ i)))
-      (fn (t : Scalar) => combination K E m (fn (i : Nat) => ((fn (i : Nat) => P (succ i)) i) t) (fn (i : Nat) => c (succ i)))
-      (fn (t : Scalar) => c zero \Scaling_E (X zero) t) (fn (t : Scalar) => c zero \Scaling_E (P zero) t)
+    (solution_sum hE la lb
       ((((r (fn (i : Nat) => X (succ i))) (fn (i : Nat) => P (succ i))) (fn (i : Nat) => c (succ i)))
-        (fn (i : Nat) (l : IndexBelow i m) => ((h (succ i)) (below_next i m l))))
-      (solution_multiple K E A B a b la lb (X zero) (P zero) (c zero) ((h zero) (below_first m))))) ;
+        (fn (i : Nat) (l : IndexBelow i m) => ((h (succ i)) (below_next l))))
+      (solution_multiple la lb (c zero) ((h zero) below_first)))) ;
 Schema combined_solutions (E : NormedSpace K) (hE : FiniteLike K E) (A B : TimeMaps K E) (a b : Scalar)
   (la : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> IsLinear K E E (A u))) (lb : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> IsLinear K E E (B u)))
   (m : Nat) : CombinedSolve K E A B a b m :=
   (nat_rec (m. CombinedSolve K E A B a b m) (fn (X P : (Pi (i : Nat) -> Path K E)) (c : (Pi (i : Nat) -> Scalar))
-    (h : (Forall (i : Nat) (l : IndexBelow i zero) -> IsPairSolution K E A B (X i) (P i) a b)) => standing_solution K E hE A B a b la lb)
-    (m. r. combined_next K E hE A B a b la lb m r) m) ;
+    (h : (Forall (i : Nat) (l : IndexBelow i zero) -> IsPairSolution K E A B (X i) (P i) a b)) => standing_solution hE la lb)
+    (m. r. combined_next hE la lb r) m) ;
 
 End ;
 
@@ -99,51 +96,46 @@ open normed_signs K ;
 abbrevFm OtherCoordinates (n : Nat) := (Forall (i j : Nat) (d : Not (Id Nat i j)) -> coordinate K n j (axis K n i) = 0) ;
 Schema other_from_first (n : Nat) (j : Nat) : (Forall (d : Not (Id Nat zero j)) -> coordinate K (succ n) j (axis K (succ n) zero) = 0) :=
   (nat_rec (j. (Forall (d : Not (Id Nat zero j)) -> coordinate K (succ n) j (axis K (succ n) zero) = 0))
-    (fn (d : Not (Id Nat zero zero)) => false_elim (coordinate K (succ n) zero (axis K (succ n) zero) = 0) (d (refl zero)))
-    (j. r. (fn (d : Not (Id Nat zero (succ j))) => linear_zero K (normedPower K n) (fieldNormed K) ((coordinates K n) j) (coordinate_linear K n j))) j) ;
+    (fn (d : Not (Id Nat zero zero)) => false_elim (d refl))
+    (j. r. (fn (d : Not (Id Nat zero (succ j))) => linear_zero (coordinate_linear K n j))) j) ;
 Schema other_from_next (n : Nat) (r : OtherCoordinates K n) (i j : Nat) :
   (Forall (d : Not (Id Nat (succ i) j)) -> coordinate K (succ n) j (axis K (succ n) (succ i)) = 0) :=
   (nat_rec (j. (Forall (d : Not (Id Nat (succ i) j)) -> coordinate K (succ n) j (axis K (succ n) (succ i)) = 0))
-    (fn (d : Not (Id Nat (succ i) zero)) => refl 0)
-    (j. q. (fn (d : Not (Id Nat (succ i) (succ j))) => (((r i) j) (fn (e : Id Nat i j) => d (eq_map Nat Nat (u. succ u) i j e))))) j) ;
+    (fn (d : Not (Id Nat (succ i) zero)) => refl)
+    (j. q. (fn (d : Not (Id Nat (succ i) (succ j))) => (((r i) j) (fn (e : Id Nat i j) => d (eq_map (u. succ u) e))))) j) ;
 Schema other_coordinates_next (n : Nat) (r : OtherCoordinates K n) : OtherCoordinates K (succ n) :=
-  (fn (i j : Nat) => (nat_rec (i. (Forall (d : Not (Id Nat i j)) -> coordinate K (succ n) j (axis K (succ n) i) = 0)) (other_from_first K n j)
-    (i. q. other_from_next K n r i j) i)) ;
+  (fn (i j : Nat) => (nat_rec (i. (Forall (d : Not (Id Nat i j)) -> coordinate K (succ n) j (axis K (succ n) i) = 0)) other_from_first
+    (i. q. other_from_next r) i)) ;
 Schema other_coordinates (n : Nat) : OtherCoordinates K n :=
-  (nat_rec (n. OtherCoordinates K n) (fn (i j : Nat) (d : Not (Id Nat i j)) => refl 0) (n. r. other_coordinates_next K n r) n) ;
+  (nat_rec (n. OtherCoordinates K n) (fn (i j : Nat) (d : Not (Id Nat i j)) => refl) (n. r. other_coordinates_next r) n) ;
 Schema coordinate_of_combination (n : Nat) (c : (Pi (i : Nat) -> Scalar)) (j : Nat) (l : IndexBelow j n) : coordinate K n j
   (combination K (normedPower K n) n (axes K n) c) = c j :=
-  (eq_trans Scalar (coordinate K n j (combination K (normedPower K n) n (axes K n) c))
-    (sumOver Group n (fn (i : Nat) => coordinate K n j (scaled (normedPower K n) (c i) (axis K n i)))) (c j)
-    ((linear_of_sum K (normedPower K n) ((coordinates K n) j) (coordinate_linear K n j) n) (fn (i : Nat) => scaled (normedPower K n) (c i) (axis K n i)))
-    (eq_trans Scalar (sumOver Group n (fn (i : Nat) => coordinate K n j (scaled (normedPower K n) (c i) (axis K n i))))
-      (coordinate K n j (scaled (normedPower K n) (c j) (axis K n j))) (c j)
+  (eq_trans
+    ((linear_of_sum (coordinate_linear K n j) n) (fn (i : Nat) => scaled (normedPower K n) (c i) (axis K n i)))
+    (eq_trans
       (one_term K n j l (fn (i : Nat) => coordinate K n j (scaled (normedPower K n) (c i) (axis K n i)))
         (fn (i : Nat) (l : IndexBelow i n) (d : Not (Id Nat i j)) =>
-          (eq_trans Scalar (coordinate K n j (scaled (normedPower K n) (c i) (axis K n i))) (c i * coordinate K n j (axis K n i)) 0
+          (eq_trans
             (((snd (coordinate_linear K n j)) (c i)) (axis K n i))
-            (eq_trans Scalar (c i * coordinate K n j (axis K n i)) (c i * 0) 0
-              (eq_map Scalar Scalar (z. c i * z) (coordinate K n j (axis K n i)) 0 ((((other_coordinates K n) i) j) d)) (calc c i * 0 = 0 by algebra)))))
-      (eq_trans Scalar (coordinate K n j (scaled (normedPower K n) (c j) (axis K n j))) (c j * coordinate K n j (axis K n j)) (c j)
+            (eq_trans
+              (eq_map (z. c i * z) ((((other_coordinates K n) i) j) d)) (calc c i * 0 = 0 by algebra)))))
+      (eq_trans
         (((snd (coordinate_linear K n j)) (c j)) (axis K n j))
-        (eq_trans Scalar (c j * coordinate K n j (axis K n j)) (c j * 1) (c j)
-          (eq_map Scalar Scalar (z. c j * z) (coordinate K n j (axis K n j)) 1
-            (exists_elim (k. e. (transport Nat (m. OwnCoordinate K m j) (beyond j k) n (eq_sym Nat n (beyond j k) e) (axis_own_coordinate K j k))) l))
+        (eq_trans
+          (eq_map (z. c j * z)
+            (exists_elim (k. e. (transport (m. OwnCoordinate K m j) (eq_sym e) axis_own_coordinate)) l))
             (calc c j * 1 = c j by algebra))))) ;
 Schema unit_vectors_basis (n : Nat) : IsLinearBasis K (normedPower K n) n (axes K n) :=
-  (both (Forall (x : Vec (normedPower K n)) -> (Exists (c : (Pi (i : Nat) -> Scalar)) * Id (Vec (normedPower K n)) x
-    (combination K (normedPower K n) n (axes K n) c)))
-    (Forall (c : (Pi (i : Nat) -> Scalar)) (z : Id (Vec (normedPower K n)) (combination K (normedPower K n) n (axes K n) c) (gzero (vecs (normedPower K n))))
-      (i : Nat) (l : IndexBelow i n) -> c i = 0)
-    (fn (x : Vec (normedPower K n)) => (exists_intro (c. Id (Vec (normedPower K n)) x (combination K (normedPower K n) n (axes K n) c))
+  (both
+    (fn (x : Vec (normedPower K n)) => (exists_intro
       (fn (i : Nat) => ((coordinates K n) i) x) ((snd (standard_frame K n)) x)))
     (fn (c : (Pi (i : Nat) -> Scalar)) (z : Id (Vec (normedPower K n)) (combination K (normedPower K n) n (axes K n) c) (gzero (vecs (normedPower K n))))
       (i : Nat) (l : IndexBelow i n) =>
-      (eq_trans Scalar (c i) (coordinate K n i (combination K (normedPower K n) n (axes K n) c)) 0
-        (eq_sym Scalar (coordinate K n i (combination K (normedPower K n) n (axes K n) c)) (c i) (coordinate_of_combination K n c i l))
-        (eq_trans Scalar (coordinate K n i (combination K (normedPower K n) n (axes K n) c)) (coordinate K n i (gzero (vecs (normedPower K n)))) 0
-          (eq_map (Vec (normedPower K n)) Scalar (z. coordinate K n i z) (combination K (normedPower K n) n (axes K n) c) (gzero (vecs (normedPower K n))) z)
-          (linear_zero K (normedPower K n) (fieldNormed K) ((coordinates K n) i) (coordinate_linear K n i)))))) ;
+      (eq_trans
+        (eq_sym (coordinate_of_combination l))
+        (eq_trans
+          (eq_map (z. coordinate K n i z) z)
+          (linear_zero (coordinate_linear K n i)))))) ;
 
 # ---- a basis of solutions ----
 
@@ -164,25 +156,23 @@ abbrevFm IsFieldBasis (E : NormedSpace K) (A B : TimeMaps K E) (a b : Scalar) (m
 Schema first_values (E : NormedSpace K) (m : Nat) (e f h : (Pi (i : Nat) -> Vec E)) (x y : (Pi (i : Nat) -> Scalar))
   (p : (Forall (i : Nat) (l : IndexBelow i m) -> f i =_E e i)) (q : (Forall (i : Nat) (l : IndexBelow i m) -> h i =_E 0_E))
   : combination K E m f x +_E combination K E m h y =_E combination K E m e x :=
-  (eq_trans (Vec E) (combination K E m f x +_E combination K E m h y) (combination K E m e x +_E 0_E) (combination K E m e x)
-    (eq_map2 (Vec E) (Vec E) (Vec E) (v. w. v +_E w) (combination K E m f x) (combination K E m e x) (combination K E m h y) 0_E
-      (same_combination K E m f e x p) ((((no_combination K E m) h) y) q)) (calc combination K E m e x +_E 0_E = combination K E m e x by algebra)) ;
+  (eq_trans
+    (eq_map2 (v. w. v +_E w)
+      (same_combination x p) ((((no_combination E m) h) y) q)) (calc combination K E m e x +_E 0_E = combination K E m e x by algebra)) ;
 Schema second_values (E : NormedSpace K) (m : Nat) (e f h : (Pi (i : Nat) -> Vec E)) (x y : (Pi (i : Nat) -> Scalar))
   (p : (Forall (i : Nat) (l : IndexBelow i m) -> f i =_E 0_E)) (q : (Forall (i : Nat) (l : IndexBelow i m) -> h i =_E e i))
   : combination K E m f x +_E combination K E m h y =_E combination K E m e y :=
-  (eq_trans (Vec E) (combination K E m f x +_E combination K E m h y) (0_E +_E combination K E m e y) (combination K E m e y)
-    (eq_map2 (Vec E) (Vec E) (Vec E) (v. w. v +_E w) (combination K E m f x) 0_E (combination K E m h y) (combination K E m e y)
-      ((((no_combination K E m) f) x) p) (same_combination K E m h e y q)) (calc 0_E +_E combination K E m e y = combination K E m e y by algebra)) ;
+  (eq_trans
+    (eq_map2 (v. w. v +_E w)
+      ((((no_combination E m) f) x) p) (same_combination y q)) (calc 0_E +_E combination K E m e y = combination K E m e y by algebra)) ;
 Schema both_combined (E : NormedSpace K) (hE : FiniteLike K E) (A B : TimeMaps K E) (a b : Scalar)
   (la : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> IsLinear K E E (A u))) (lb : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> IsLinear K E E (B u)))
   (m : Nat) (X PX Y PY : (Pi (i : Nat) -> Path K E)) (sx : (Forall (i : Nat) (l : IndexBelow i m) -> IsPairSolution K E A B (X i) (PX i) a b))
   (sy : (Forall (i : Nat) (l : IndexBelow i m) -> IsPairSolution K E A B (Y i) (PY i) a b)) (x y : (Pi (i : Nat) -> Scalar))
     : IsPairSolution K E A B (fn (u : Scalar) => combination K E m (fn (i : Nat) => (X i) u) x +_E combination K E m (fn (i : Nat) => (Y i) u) y)
       (fn (u : Scalar) => combination K E m (fn (i : Nat) => (PX i) u) x +_E combination K E m (fn (i : Nat) => (PY i) u) y) a b :=
-  (solution_sum K E hE A B a b la lb (fn (t : Scalar) => combination K E m (fn (i : Nat) => (X i) t) x)
-    (fn (t : Scalar) => combination K E m (fn (i : Nat) => (PX i) t) x) (fn (t : Scalar) => combination K E m (fn (i : Nat) => (Y i) t) y)
-    (fn (t : Scalar) => combination K E m (fn (i : Nat) => (PY i) t) y) ((((((combined_solutions K E hE A B a b la lb m) X) PX) x) sx))
-    ((((((combined_solutions K E hE A B a b la lb m) Y) PY) y) sy))) ;
+  (solution_sum hE la lb ((((((combined_solutions hE la lb m) X) PX) x) sx))
+    ((((((combined_solutions hE la lb m) Y) PY) y) sy))) ;
 Schema each_combined (E : NormedSpace K) (hE : FiniteLike K E) (A B : TimeMaps K E) (a b : Scalar)
   (la : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> IsLinear K E E (A u))) (lb : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> IsLinear K E E (B u)))
   (t0 : Scalar) (l : a <= t0) (l' : t0 <= b) (un : (Forall (J P J' P' : Path K E) (h : IsPairSolution K E A B J P a b) (h' : IsPairSolution K E A B J' P' a b)
@@ -196,24 +186,18 @@ Schema each_combined (E : NormedSpace K) (hE : FiniteLike K E) (A B : TimeMaps K
       (J u =_E combination K E m (fn (i : Nat) => (X i) u) x +_E combination K E m (fn (i : Nat) => (Y i) u) y)
       (P u =_E combination K E m (fn (i : Nat) => (PX i) u) x +_E combination K E m (fn (i : Nat) => (PY i) u) y))) :=
   (exists_elim (x. p. (exists_elim (y. q.
-      (exists_intro (x. (Exists (y : (Pi (i : Nat) -> Scalar)) * (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> Both
-        (J u =_E combination K E m (fn (i : Nat) => (X i) u) x +_E combination K E m (fn (i : Nat) => (Y i) u) y)
-        (P u =_E combination K E m (fn (i : Nat) => (PX i) u) x +_E combination K E m (fn (i : Nat) => (PY i) u) y)))) x
-        (exists_intro (y. (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> Both
-          (J u =_E combination K E m (fn (i : Nat) => (X i) u) x +_E combination K E m (fn (i : Nat) => (Y i) u) y)
-          (P u =_E combination K E m (fn (i : Nat) => (PX i) u) x +_E combination K E m (fn (i : Nat) => (PY i) u) y))) y
+      (exists_intro x
+        (exists_intro y
           (((((((((un J) P) (fn (u : Scalar) => combination K E m (fn (i : Nat) => (X i) u) x +_E combination K E m (fn (i : Nat) => (Y i) u) y))
             (fn (u : Scalar) => combination K E m (fn (i : Nat) => (PX i) u) x +_E combination K E m (fn (i : Nat) => (PY i) u) y)) h)
-            (both_combined K E hE A B a b la lb m X PX Y PY sx sy x y))
-            (eq_trans (Vec E) (J t0) (combination K E m e x) (combination K E m (fn (i : Nat) => (X i) t0) x +_E combination K E m
-              (fn (i : Nat) => (Y i) t0) y) p
-              (eq_sym (Vec E) (combination K E m (fn (i : Nat) => (X i) t0) x +_E combination K E m (fn (i : Nat) => (Y i) t0) y) (combination K E m e x)
-                (first_values K E m e (fn (i : Nat) => (X i) t0) (fn (i : Nat) => (Y i) t0) x y (fn (i : Nat) (l : IndexBelow i m) => fst ((x0 i) l))
+            (both_combined hE la lb sx sy))
+            (eq_trans p
+              (eq_sym
+                (first_values (fn (i : Nat) (l : IndexBelow i m) => fst ((x0 i) l))
                 (fn (i : Nat) (l : IndexBelow i m) => fst ((y0 i) l))))))
-            (eq_trans (Vec E) (P t0) (combination K E m e y) (combination K E m (fn (i : Nat) => (PX i) t0) x +_E combination K E m
-              (fn (i : Nat) => (PY i) t0) y) q
-              (eq_sym (Vec E) (combination K E m (fn (i : Nat) => (PX i) t0) x +_E combination K E m (fn (i : Nat) => (PY i) t0) y) (combination K E m e y)
-                (second_values K E m e (fn (i : Nat) => (PX i) t0) (fn (i : Nat) => (PY i) t0) x y (fn (i : Nat) (l : IndexBelow i m) => snd ((x0 i) l))
+            (eq_trans q
+              (eq_sym
+                (second_values (fn (i : Nat) (l : IndexBelow i m) => snd ((x0 i) l))
                 (fn (i : Nat) (l : IndexBelow i m) => snd ((y0 i) l)))))))))) ((fst be) (P t0)))) ((fst be) (J t0))) ;
 Schema field_basis_from_values (E : NormedSpace K) (hE : FiniteLike K E) (A B : TimeMaps K E) (a b : Scalar)
   (la : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> IsLinear K E E (A u))) (lb : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> IsLinear K E E (B u)))
@@ -224,52 +208,30 @@ Schema field_basis_from_values (E : NormedSpace K) (hE : FiniteLike K E) (A B : 
   (sy : (Forall (i : Nat) (l : IndexBelow i m) -> IsPairSolution K E A B (Y i) (PY i) a b))
     (x0 : (Forall (i : Nat) (l : IndexBelow i m) -> Both ((X i) t0 =_E e i) ((PX i) t0 =_E 0_E)))
       (y0 : (Forall (i : Nat) (l : IndexBelow i m) -> Both ((Y i) t0 =_E 0_E) ((PY i) t0 =_E e i))) : IsFieldBasis K E A B a b m X PX Y PY :=
-  (both (Both (Forall (i : Nat) (l : IndexBelow i m) -> IsPairSolution K E A B (X i) (PX i) a b)
-    (Forall (i : Nat) (l : IndexBelow i m) -> IsPairSolution K E A B (Y i) (PY i) a b))
-    (Both (Forall (J P : Path K E) (h : IsPairSolution K E A B J P a b) ->
-    (Exists (x y : (Pi (i : Nat) -> Scalar)) * (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> Both
-    (J u =_E combination K E m (fn (i : Nat) => (X i) u) x +_E combination K E m (fn (i : Nat) => (Y i) u) y)
-    (P u =_E combination K E m (fn (i : Nat) => (PX i) u) x +_E combination K E m (fn (i : Nat) => (PY i) u) y))))
-    (Forall (x y : (Pi (i : Nat) -> Scalar)) (z : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> Both
-    (combination K E m (fn (i : Nat) => (X i) u) x +_E combination K E m (fn (i : Nat) => (Y i) u) y =_E 0_E)
-    (combination K E m (fn (i : Nat) => (PX i) u) x +_E combination K E m (fn (i : Nat) => (PY i) u) y =_E 0_E))) (i : Nat) (l : IndexBelow i m) -> Both
-    (x i = 0) (y i = 0))) (both (Forall (i : Nat) (l : IndexBelow i m) -> IsPairSolution K E A B (X i) (PX i) a b)
-    (Forall (i : Nat) (l : IndexBelow i m) -> IsPairSolution K E A B (Y i) (PY i) a b) sx sy)
-    (both (Forall (J P : Path K E) (h : IsPairSolution K E A B J P a b) ->
-      (Exists (x y : (Pi (i : Nat) -> Scalar)) * (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> Both
-      (J u =_E combination K E m (fn (i : Nat) => (X i) u) x +_E combination K E m (fn (i : Nat) => (Y i) u) y)
-      (P u =_E combination K E m (fn (i : Nat) => (PX i) u) x +_E combination K E m (fn (i : Nat) => (PY i) u) y))))
-      (Forall (x y : (Pi (i : Nat) -> Scalar)) (z : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> Both
-      (combination K E m (fn (i : Nat) => (X i) u) x +_E combination K E m (fn (i : Nat) => (Y i) u) y =_E 0_E)
-      (combination K E m (fn (i : Nat) => (PX i) u) x +_E combination K E m (fn (i : Nat) => (PY i) u) y =_E 0_E))) (i : Nat) (l : IndexBelow i m) -> Both
-      (x i = 0) (y i = 0))
-      (fn (J P : Path K E) (h : IsPairSolution K E A B J P a b) => each_combined K E hE A B a b la lb t0 l l' un m e be X PX Y PY sx sy x0 y0 J P h)
+  (both (both sx sy)
+    (both
+      (fn (J P : Path K E) (h : IsPairSolution K E A B J P a b) => each_combined hE la lb l l' un be sx sy x0 y0 h)
       (fn (x y : (Pi (i : Nat) -> Scalar)) (z : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> Both
         (combination K E m (fn (i : Nat) => (X i) u) x +_E combination K E m (fn (i : Nat) => (Y i) u) y =_E 0_E)
         (combination K E m (fn (i : Nat) => (PX i) u) x +_E combination K E m (fn (i : Nat) => (PY i) u) y =_E 0_E))) (i : Nat) (k : IndexBelow i m) =>
-        (both (x i = 0) (y i = 0)
-          (((((snd be) x) (eq_trans (Vec E) (combination K E m e x) (combination K E m (fn (i : Nat) => (X i) t0) x +_E combination K E m
-            (fn (i : Nat) => (Y i) t0) y) 0_E
-              (eq_sym (Vec E) (combination K E m (fn (i : Nat) => (X i) t0) x +_E combination K E m (fn (i : Nat) => (Y i) t0) y) (combination K E m e x)
-                (first_values K E m e (fn (i : Nat) => (X i) t0) (fn (i : Nat) => (Y i) t0) x y (fn (i : Nat) (l : IndexBelow i m) => fst ((x0 i) l))
+        (both
+          (((((snd be) x) (eq_trans
+              (eq_sym
+                (first_values (fn (i : Nat) (l : IndexBelow i m) => fst ((x0 i) l))
                 (fn (i : Nat) (l : IndexBelow i m) => fst ((y0 i) l))))
               (fst (((z t0) l) l')))) i) k)
-          (((((snd be) y) (eq_trans (Vec E) (combination K E m e y) (combination K E m (fn (i : Nat) => (PX i) t0) x +_E combination K E m
-            (fn (i : Nat) => (PY i) t0) y) 0_E
-              (eq_sym (Vec E) (combination K E m (fn (i : Nat) => (PX i) t0) x +_E combination K E m (fn (i : Nat) => (PY i) t0) y) (combination K E m e y)
-                (second_values K E m e (fn (i : Nat) => (PX i) t0) (fn (i : Nat) => (PY i) t0) x y (fn (i : Nat) (l : IndexBelow i m) => snd ((x0 i) l))
+          (((((snd be) y) (eq_trans
+              (eq_sym
+                (second_values (fn (i : Nat) (l : IndexBelow i m) => snd ((x0 i) l))
                 (fn (i : Nat) (l : IndexBelow i m) => snd ((y0 i) l))))
               (snd (((z t0) l) l')))) i) k))))) ;
 
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E))
-  (complete : (SupremumLaw K)) (W : (Sets (el (vecs E)))) (T : (Sets (rel (ring K)))) (c : (Path K E))
-  (c' : (Path K E)) (s : (SmoothIn K E W T c c')) (G : (ConnectionMap K E))
-  (GG :
-     (Pi (x : (el (vecs E))) ->
-        (Pi (t : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (el (vecs E)))))))
-  (h : (IsConnectionMap K E W G)) (d : (IsSymbolDerivative K E W G GG)) (tf : (IsTorsionFree K E W G)) ;
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (hE : (FiniteLike K E)) (complete : (SupremumLaw K)) (W : (Sets (el (vecs E))))
+  (T : (Sets (rel (ring K)))) (c : (Path K E)) (c' : (Path K E)) (G : (ConnectionMap K E))
+  (GG : (Pi (x : (el (vecs E))) -> (Pi (t : (el (vecs E))) -> (Pi (u : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (el (vecs E)))))))
+  (cu : IsCurveInChart K E W T c c' G GG) ;
 open normed_signs K ;
 
 # ---- Jacobi fields ----
@@ -277,15 +239,13 @@ Schema fields_with_values (B' : IsBanach K E) (uc : UniqueChoice Scalar (PairOf 
   (inside : TimesInside K T a b) (t0 : Scalar) (l : a <= t0) (l' : t0 <= b) (m : Nat) (j p : (Pi (i : Nat) -> Vec E)) :
   (Exists (X PX : (Pi (i : Nat) -> Path K E)) * (Forall (i : Nat) (k : IndexBelow i m) -> Both (Both ((X i) t0 =_E j i) ((PX i) t0 =_E p i))
   (IsJacobiField K E G GG c c' (X i) (PX i) a b))) :=
-  (exists_elim (X. x. (exists_elim (PX. y. (exists_intro (X. (Exists (PX : (Pi (i : Nat) -> Path K E)) *
-    (Forall (i : Nat) (k : IndexBelow i m) -> Both (Both ((X i) t0 =_E j i) ((PX i) t0 =_E p i)) (IsJacobiField K E G GG c c' (X i) (PX i) a b)))) X
-        (exists_intro (PX. (Forall (i : Nat) (k : IndexBelow i m) -> Both (Both ((X i) t0 =_E j i) ((PX i) t0 =_E p i))
-          (IsJacobiField K E G GG c c' (X i) (PX i) a b))) PX y)))
-      (((choice_below (Path K E) (fn (t : Scalar) => 0_E) m) (fn (i : Nat) (P : Path K E) => Both (Both ((X i) t0 =_E j i) (P t0 =_E p i))
+  (exists_elim (X. x. (exists_elim (PX. y. (exists_intro X
+        (exists_intro PX y)))
+      (((choice_below (fn (t : Scalar) => 0_E) m) (fn (i : Nat) (P : Path K E) => Both (Both ((X i) t0 =_E j i) (P t0 =_E p i))
         (IsJacobiField K E G GG c c' (X i) P a b))) x)))
-    (((choice_below (Path K E) (fn (t : Scalar) => 0_E) m) (fn (i : Nat) (J : Path K E) =>
+    (((choice_below (fn (t : Scalar) => 0_E) m) (fn (i : Nat) (J : Path K E) =>
       (Exists (P : Path K E) * Both (Both (J t0 =_E j i) (P t0 =_E p i)) (IsJacobiField K E G GG c c' J P a b))))
-      (fn (i : Nat) (k : IndexBelow i m) => jacobi_exists em K E hE complete W T c c' s G GG h d tf B' uc a b inside t0 l l' (j i) (p i)))) ;
+      (fn (i : Nat) (k : IndexBelow i m) => jacobi_exists em hE complete cu B' uc inside l l' (j i) (p i)))) ;
 # 3.4.3: a basis of the space E of the chart, of m vectors, gives a basis of 2 m Jacobi fields
 # Example: the geodesic (t, 0) in the plane, m = 2: the fields (1, 0), (0, 1), (t, 0) and (0, t).
 # Counterexample: the same without (t, 0): the field (t, 0) is not a combination of the other three.
@@ -293,19 +253,17 @@ Schema jacobi_field_basis (B' : IsBanach K E) (uc : UniqueChoice Scalar (PairOf 
   (inside : TimesInside K T a b) (t0 : Scalar) (l : a <= t0) (l' : t0 <= b) (m : Nat) (e : (Pi (i : Nat) -> Vec E)) (be : IsLinearBasis K E m e) :
   (Exists (X PX Y PY : (Pi (i : Nat) -> Path K E)) * IsFieldBasis K E (alongCurve K E G c c') (tidalMaps K E G GG c c') a b m X PX Y PY) :=
   (exists_elim (X. x1. (exists_elim (PX. x. (exists_elim (Y. y1. (exists_elim (PY. y.
-      (exists_intro (X. (Exists (PX Y PY : (Pi (i : Nat) -> Path K E)) * IsFieldBasis K E (alongCurve K E G c c') (tidalMaps K E G GG c c') a b m X PX Y PY)) X
-        (exists_intro (PX. (Exists (Y PY : (Pi (i : Nat) -> Path K E)) * IsFieldBasis K E (alongCurve K E G c c')
-        (tidalMaps K E G GG c c') a b m X PX Y PY)) PX (exists_intro (Y.
-        (Exists (PY : (Pi (i : Nat) -> Path K E)) * IsFieldBasis K E (alongCurve K E G c c') (tidalMaps K E G GG c c') a b m X PX Y PY)) Y
-        (exists_intro (PY. IsFieldBasis K E (alongCurve K E G c c') (tidalMaps K E G GG c c') a b m X PX Y PY) PY
-        (field_basis_from_values K E hE (alongCurve K E G c c') (tidalMaps K E G GG c c') a b
-          (christoffel_along_linear K E hE complete W T c c' s G GG h d tf a b inside) (tidal_linear K E hE complete W T c c' s G GG h d tf a b inside) t0 l l'
+      (exists_intro X
+        (exists_intro PX (exists_intro Y
+        (exists_intro PY
+        (field_basis_from_values hE
+          (christoffel_along_linear hE complete cu inside) (tidal_linear hE complete cu inside) l l'
           (fn (J P J' P' : Path K E) (y : IsJacobiField K E G GG c c' J P a b) (y' : IsJacobiField K E G GG c c' J' P' a b) (q : J t0 =_E J' t0)
-            (q' : P t0 =_E P' t0) (u : Scalar) (i : a <= u) (j : u <= b) => jacobi_unique em K E hE complete W T c c' s G GG h d tf J P J' P' a b inside t0 l l' y y' q q' u i j)
-          m e be X PX Y PY (fn (i : Nat) (k : IndexBelow i m) => snd ((x i) k)) (fn (i : Nat) (k : IndexBelow i m) => snd ((y i) k))
+            (q' : P t0 =_E P' t0) (u : Scalar) (i : a <= u) (j : u <= b) => jacobi_unique em hE complete cu inside l l' y y' q q' i j) be
+              (fn (i : Nat) (k : IndexBelow i m) => snd ((x i) k)) (fn (i : Nat) (k : IndexBelow i m) => snd ((y i) k))
             (fn (i : Nat) (k : IndexBelow i m) => fst ((x i) k)) (fn (i : Nat) (k : IndexBelow i m) => fst ((y i) k))))))))
-      y1)) (fields_with_values em K E hE complete W T c c' s G GG h d tf B' uc a b inside t0 l l' m (fn (i : Nat) => 0_E) e))) x1))
-        (fields_with_values em K E hE complete W T c c' s G GG h d tf B' uc a b inside t0 l l' m e (fn (i : Nat) => 0_E))) ;
+      y1)) (fields_with_values em hE complete cu B' uc inside l l' m (fn (i : Nat) => 0_E) e))) x1))
+        (fields_with_values em hE complete cu B' uc inside l l' m e (fn (i : Nat) => 0_E))) ;
 
 End ;
 
@@ -316,14 +274,12 @@ open normed_signs K ;
 # Example: a geodesic of the sphere S^2 has 4 Jacobi fields that form a basis.
 # Counterexample: the fields with the value 0 at t0 have the dimension n only.
 Schema power_field_basis (complete : SupremumLaw K) (n : Nat) (uc : AllUniqueChoice K) (W : Sets (Vec (normedPower K n))) (T : Sets Scalar)
-  (c c' : Path K (normedPower K n)) (s : SmoothIn K (normedPower K n) W T c c') (G : ConnectionMap K (normedPower K n))
-    (GG : (Pi (x t u v : Vec (normedPower K n)) -> Vec (normedPower K n))) (h : IsConnectionMap K (normedPower K n) W G)
-      (d : IsSymbolDerivative K (normedPower K n) W G GG) (tf : IsTorsionFree K (normedPower K n) W G) (a b : Scalar) (inside : TimesInside K T a b)
-      (t0 : Scalar) (l : a <= t0) (l' : t0 <= b)
+    (c c' : Path K (normedPower K n)) (G : ConnectionMap K (normedPower K n)) (GG : (Pi (x t u v : Vec (normedPower K n)) -> Vec (normedPower K n)))
+    (cu : IsCurveInChart K (normedPower K n) W T c c' G GG) (a b : Scalar) (inside : TimesInside K T a b) (t0 : Scalar) (l : a <= t0) (l' : t0 <= b)
     : (Exists (X PX Y PY : (Pi (i : Nat) -> Path K (normedPower K n))) * IsFieldBasis K (normedPower K n) (alongCurve K (normedPower K n) G c c')
       (tidalMaps K (normedPower K n) G GG c c') a b n X PX Y PY) :=
-  (jacobi_field_basis em K (normedPower K n) (finite_like_power K n) complete W T c c' s G GG h d tf (power_banach K complete n)
-    ((uc (fieldNormed K)) (normedProduct K (normedProduct K (normedPower K n) (normedPower K n)) (fieldNormed K))) a b inside t0 l l' n (axes K n)
+  (jacobi_field_basis em finite_like_power complete cu (power_banach complete)
+    ((uc (fieldNormed K)) (normedProduct K (normedProduct K (normedPower K n) (normedPower K n)) (fieldNormed K))) inside l l'
     (unit_vectors_basis K n)) ;
 
 End ;

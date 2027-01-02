@@ -4,34 +4,16 @@
 # [WHY] The exponents are written with + M, because e^(-x) is given for x >= 0 only (IsDecay, scalar_decay.obt).
 # For the bottom of the spectrum in chapter 5 of the author's thesis on Schroedinger operators (#19).
 #
-#   rescaled_decay       t -> e^(-t E0) from t -> e^(-t)
+#   (rescaled_decay, t -> e^(-t E0) from t -> e^(-t), is in rescaled_decay.obt)
 #   multiple_spectrum    c m is in the spectrum of c S, if m is in that of S
 #   raised_resolvent     l + M is in the resolvent set of H + M exactly if l is in that of H
 #   spectral_value_below, spectral_value_reached   the two statements above
 #   spectrum_above       l + M >= 0 for each l in the spectrum of H
 use "spectrum_top_in_time.obt";
+use "../functional_analysis/rescaled_decay.obt" ;
 Section (G : AbelianGroup) ;
 open group_signs G ;
 Schema sum_moved_back (a b w : el G) : a + b - w - b = a - w := (calc a + b - w - b = a - w by algebra) ;
-End ;
-Section (K : OrderedField) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (E0 : (rel (ring K))) (e0 : (fle K (rzero (ring K)) E0)) ;
-open normed_signs K ;
-let Slow := (fn (t : Scalar) => d (t * E0)) ;
-Schema rescaled_time (t : Scalar) (t0 : 0 <= t) : 0 <= t * E0 := (fmul_nonneg K t E0 t0 e0) ;
-Schema rescaled_start : Slow 0 = 1 := (eq_trans Scalar (d (0 * E0)) (d 0) 1 (eq_map Scalar Scalar (z. d z) (0 * E0) 0 (calc 0 * E0 = 0 by algebra)) (fst (fst i))) ;
-Schema rescaled_sum (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) : Slow (s + t) = Slow s * Slow t :=
-  (eq_trans Scalar (d ((s + t) * E0)) (d (s * E0 + t * E0)) (d (s * E0) * d (t * E0)) (eq_map Scalar Scalar (z. d z) ((s + t) * E0) (s * E0 + t * E0) (calc (s + t) * E0 = s * E0 + t * E0 by algebra)) ((snd (fst i)) (s * E0) (t * E0) (rescaled_time K d i E0 e0 s s0) (rescaled_time K d i E0 e0 t t0))) ;
-Schema rescaled_first (t : Scalar) (t0 : 0 <= t) : |Slow t - 1| <= t * E0 :=
-  (transport Scalar (z. |Slow t - 1| <= z) ((t * E0) * 1) (t * E0) (calc (t * E0) * 1 = t * E0 by algebra) ((fst (snd (snd i))) (t * E0) (rescaled_time K d i E0 e0 t t0))) ;
-Schema rescaled_second (t : Scalar) (t0 : 0 <= t) : |Slow t - (1 - t * E0)| <= t * (t * (E0 * E0)) :=
-  (fle_eq K (|Slow t - (1 - (t * E0) * 1)|) (|Slow t - (1 - t * E0)|) ((t * E0) * ((t * E0) * (1 * 1))) (t * (t * (E0 * E0))) (eq_map Scalar Scalar (z. |Slow t - (1 - z)|) ((t * E0) * 1) (t * E0) (calc (t * E0) * 1 = t * E0 by algebra)) (calc (t * E0) * ((t * E0) * (1 * 1)) = t * (t * (E0 * E0)) by algebra)
-    ((snd (snd (snd i))) (t * E0) (rescaled_time K d i E0 e0 t t0))) ;
-Schema rescaled_decay : IsDecay K E0 Slow :=
-  (both (Both (Slow 0 = 1) (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) -> Slow (s + t) = Slow s * Slow t)) (Both (Forall (t : Scalar) (t0 : 0 <= t) -> Both (0 < Slow t) (Slow t <= 1)) (Both (Forall (t : Scalar) (t0 : 0 <= t) -> |Slow t - 1| <= t * E0) (Forall (t : Scalar) (t0 : 0 <= t) -> |Slow t - (1 - t * E0)| <= t * (t * (E0 * E0)))))
-    (both (Slow 0 = 1) (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) -> Slow (s + t) = Slow s * Slow t) (rescaled_start K d i E0 e0) (fn (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) => (rescaled_sum K d i E0 e0 s t s0 t0)))
-    (both (Forall (t : Scalar) (t0 : 0 <= t) -> Both (0 < Slow t) (Slow t <= 1)) (Both (Forall (t : Scalar) (t0 : 0 <= t) -> |Slow t - 1| <= t * E0) (Forall (t : Scalar) (t0 : 0 <= t) -> |Slow t - (1 - t * E0)| <= t * (t * (E0 * E0))))
-      (fn (t : Scalar) (t0 : 0 <= t) => ((fst (snd i)) (t * E0) (rescaled_time K d i E0 e0 t t0)))
-      (both (Forall (t : Scalar) (t0 : 0 <= t) -> |Slow t - 1| <= t * E0) (Forall (t : Scalar) (t0 : 0 <= t) -> |Slow t - (1 - t * E0)| <= t * (t * (E0 * E0))) (fn (t : Scalar) (t0 : 0 <= t) => (rescaled_first K d i E0 e0 t t0)) (fn (t : Scalar) (t0 : 0 <= t) => (rescaled_second K d i E0 e0 t t0))))) ;
 End ;
 Section (K : OrderedField) (N : NormedSpace K) ;
 open normed_signs K ;
@@ -40,7 +22,7 @@ Schema multiple_shift_size (c l : Scalar) (c0 : 0 < c) (x y : Vec N) : |(c * l) 
     (eq_map (Vec N) Scalar (z. |z|_N) ((c * l) \Scaling_N x -_N c \Scaling_N y) (c \Scaling_N (l \Scaling_N x -_N y)) (eq_trans (Vec N) ((c * l) \Scaling_N x -_N c \Scaling_N y) (c \Scaling_N (l \Scaling_N x) -_N c \Scaling_N y) (c \Scaling_N (l \Scaling_N x -_N y)) (eq_map (Vec N) (Vec N) (z. z -_N c \Scaling_N y) ((c * l) \Scaling_N x) (c \Scaling_N (l \Scaling_N x)) (mul_scaled K N c l x)) (eq_sym (Vec N) (c \Scaling_N (l \Scaling_N x -_N y)) (c \Scaling_N (l \Scaling_N x) -_N c \Scaling_N y) (group_hom_sub (vecs N) (vecs N) (z. c \Scaling_N z) (z. w. scaled_add K N c z w) (l \Scaling_N x) y))))
     (eq_trans Scalar (|c \Scaling_N (l \Scaling_N x -_N y)|_N) (|c| * |l \Scaling_N x -_N y|_N) (c * |l \Scaling_N x -_N y|_N) (norm_scaled K N c (l \Scaling_N x -_N y)) (eq_map Scalar Scalar (z. z * |l \Scaling_N x -_N y|_N) (|c|) c (fabs_of_nonneg K c (fst c0))))) ;
 Schema multiple_shift_bound (c l k : Scalar) (c0 : 0 < c) (x y w : Vec N) (e : w =_N c \Scaling_N y) (b : k * |x|_N <= |(c * l) \Scaling_N x -_N w|_N) : (inv c * k) * |x|_N <= |l \Scaling_N x -_N y|_N :=
-  (divided_bound K k c (|x|_N) (|l \Scaling_N x -_N y|_N) c0 (transport Scalar (z. k * |x|_N <= z) (|(c * l) \Scaling_N x -_N w|_N) (c * |l \Scaling_N x -_N y|_N) (eq_trans Scalar (|(c * l) \Scaling_N x -_N w|_N) (|(c * l) \Scaling_N x -_N c \Scaling_N y|_N) (c * |l \Scaling_N x -_N y|_N) (eq_map (Vec N) Scalar (z. |(c * l) \Scaling_N x -_N z|_N) w (c \Scaling_N y) e) (multiple_shift_size K N c l c0 x y)) b)) ;
+  (divided_value_bound K k c (|x|_N) (|l \Scaling_N x -_N y|_N) c0 (transport Scalar (z. k * |x|_N <= z) (|(c * l) \Scaling_N x -_N w|_N) (c * |l \Scaling_N x -_N y|_N) (eq_trans Scalar (|(c * l) \Scaling_N x -_N w|_N) (|(c * l) \Scaling_N x -_N c \Scaling_N y|_N) (c * |l \Scaling_N x -_N y|_N) (eq_map (Vec N) Scalar (z. |(c * l) \Scaling_N x -_N z|_N) w (c \Scaling_N y) e) (multiple_shift_size K N c l c0 x y)) b)) ;
 End ;
 Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) (uc : UniqueChoice (Vector E) (Vector E)) (n : (Map (vectors E) (Rx E))) (nq : NormOf E n) ;
 open normed_signs (RealField E) ;

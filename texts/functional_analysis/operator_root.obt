@@ -46,7 +46,7 @@ Schema scaled_below (r c a s : Scalar) (p : 0 < r) (h : a <= c * s) (k : c <= r 
       (fle_trans K a (c * s) (s * (r * r)) h
         (fle_eq K (s * c) (c * s) (s * (r * r)) (s * (r * r)) (calc s * c = c * s by algebra) (refl (s * (r * r))) (fmul_le K c (r * r) s s0 k))))) ;
 
-Schema half_below (a s : Scalar) (s0 : 0 <= s) (h : a <= s) : half * a <= s :=
+Schema half_of_smaller (a s : Scalar) (s0 : 0 <= s) (h : a <= s) : half * a <= s :=
   (fle_trans K (half * a) (half * (a + s)) s
     (fmul_le K a (a + s) half (fst (fhalf_pos K)) (fle_add_nonneg K a s s0))
     (mean_below K a s s h (fle_refl K s))) ;
@@ -133,7 +133,7 @@ abbrevTerm rootSteps (B : Op) (n : Nat) : Op := (nat_rec (n. Op) (fn (x : Vec) =
 Schema steps_in_cone (B : Op) (n : Nat) : InCone E B (rootSteps E B n) :=
   (nat_rec (n. InCone E B (rootSteps E B n)) (cone_zero E B)
     (n. m. (cone_half E B (fn (x : Vec) => B x + (rootSteps E B n) ((rootSteps E B n) x))
-        (cone_sum E B B (fn (x : Vec) => (rootSteps E B n) ((rootSteps E B n) x)) (cone_itself E B)
+        (operator_cone_sum E B B (fn (x : Vec) => (rootSteps E B n) ((rootSteps E B n) x)) (cone_itself E B)
           (cone_product E B (rootSteps E B n) (rootSteps E B n) m m))))
     n) ;
 
@@ -166,7 +166,7 @@ Schema steps_growing (B : Op) (b : IsPositive E B) (n : Nat) : InCone E B (fn (x
         (cone_half E B
           (fn (x : Vec) => (rootSteps E B (succ n)) (vsub E ((rootSteps E B (succ n)) x) ((rootSteps E B n) x))
             + (rootSteps E B n) (vsub E ((rootSteps E B (succ n)) x) ((rootSteps E B n) x)))
-          (cone_sum E B
+          (operator_cone_sum E B
             (fn (x : Vec) => (rootSteps E B (succ n)) (vsub E ((rootSteps E B (succ n)) x) ((rootSteps E B n) x)))
             (fn (x : Vec) => (rootSteps E B n) (vsub E ((rootSteps E B (succ n)) x) ((rootSteps E B n) x)))
             (cone_product E B (rootSteps E B (succ n)) (fn (x : Vec) => vsub E ((rootSteps E B (succ n)) x) ((rootSteps E B n) x))
@@ -379,7 +379,7 @@ Schema positive_sum_zero (W T : Op) (p : IsPositive E W) (q : IsPositive E T) (c
 
 # <x, y> <= |x|^2 + |y|^2, for the real part of the inner product
 Schema product_by_squares (x y : Vec) : fhalf Reals *_R Cross E x y <=_R sqnorm x +_R sqnorm y :=
-  (half_below Reals (Cross E x y) (sqnorm x +_R sqnorm y) (fadd_nonneg Reals (sqnorm x) (sqnorm y) (square_nonneg E x) (square_nonneg E y))
+  (half_of_smaller Reals (Cross E x y) (sqnorm x +_R sqnorm y) (fadd_nonneg Reals (sqnorm x) (sqnorm y) (square_nonneg E x) (square_nonneg E y))
     (through_one Reals (Cross E x y) (sqnorm x +_R sqnorm y) (sqnorm x +_R sqnorm y)
       (symmetric_polar_bound E (fn (x : Vec) => x) (fst (positive_identity E)) 1_R (fst (fzero_lt_one Reals))
         (form_squares_from_within E (fn (x : Vec) => x) (fst (positive_identity E)) 1_R (identity_within_one E)) x y)
@@ -412,7 +412,7 @@ Schema roots_cancel (A W V : Op) (i : IsPositiveRoot E A W) (v : SymmetricOperat
     = 0                                                        by round_trip E (A x) (W (V x)) ;
 
 # <y, y> = <x, W y> - <x, V y> for this y
-Schema difference_vanishes (W V : Op) (w : SymmetricOperator E W) (v : SymmetricOperator E V) (x : Vec) (h : W (vsub E (W x) (V x)) = 0)
+Schema root_difference_gone (W V : Op) (w : SymmetricOperator E W) (v : SymmetricOperator E V) (x : Vec) (h : W (vsub E (W x) (V x)) = 0)
     (k : V (vsub E (W x) (V x)) = 0) : W x = V x :=
   (group_sub_zero (vectors E) (W x) (V x)
     (ip_definite E (vsub E (W x) (V x))
@@ -427,7 +427,7 @@ Schema difference_vanishes (W V : Op) (w : SymmetricOperator E W) (v : Symmetric
 # A has only one positive root, if one of its roots commutes along A; positive_root_exists gives such a root.
 Schema positive_root_unique (A W V : Op) (i : IsPositiveRoot E A W) (a : CommutesAlong E A W) (j : IsPositiveRoot E A V) (c : Real) (c0 : 0_R <=_R c)
     (k : (Forall (x : Vec) -> formValue E A x <=_R c *_R sqnorm x)) (x : Vec) : W x = V x :=
-  (difference_vanishes E W V (fst (fst i)) (fst (fst j)) x
+  (root_difference_gone E W V (fst (fst i)) (fst (fst j)) x
     (positive_sum_zero E W V (fst i) (fst j) (c +_R 1_R) (fst (next_pos Reals c c0)) (fn (x : Vec) => root_bounded E A W i c k x) (vsub E (W x) (V x))
       (roots_cancel E A W V i (fst (fst j)) (snd j) (a V (fst (fst j)) (root_commutes_with_own_square E A V j)) x))
     (positive_sum_zero E V W (fst j) (fst i) (c +_R 1_R) (fst (next_pos Reals c c0)) (fn (x : Vec) => root_bounded E A V j c k x) (vsub E (W x) (V x))

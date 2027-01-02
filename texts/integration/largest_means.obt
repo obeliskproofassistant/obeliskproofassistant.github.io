@@ -1,0 +1,175 @@
+# texts/integration/largest_means.obt
+# The largest mean over cubes for several maps T(0), ..., T(d - 1) that keep the integral: it has a small integral if the function has one. For the ergodic theorem (#19).
+#
+# How to read the names (h is a function on X):
+#   upperMean T h r C n    the function 2 r + (C/r) lowPart r (excess h T r n), which is above the means of h over 1, ..., n steps of T (maximal_inequality.obt)
+#   cubeSum T d k h        the sum of h over the k^d points T(0)^i(0) ... T(d-1)^i(d-1) x with i(j) < k
+# Proved:
+# - upper_mean_above, upper_mean_total: for 0 <= h <= C, the sum over k steps is at most k times upperMean, if 1 <= k <= n; its integral is at most 2 r + (C/r) (the integral of h);
+# - largest_means: for C and e > 0 there is a > 0: if 0 <= h <= C and the integral of h is at most a, then there are functions M(0) <= M(1) <= ... with integrals of at most e
+#   and cubeSum T d k h <= k^d M(n) for 1 <= k <= n.
+# [WHY] One map after the other: M for d + 1 maps is the upperMean of M for d maps. No covering lemma is needed, and the maps need not commute here.
+use "limited_functions.obt" ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (T : (Pi (x : X) -> X)) ;
+open normed_signs K ;
+Schema low_part_grows (r s s' : Scalar) (l : s <= s') : lowPart K r s <= lowPart K r s' :=
+  (or_elim (o. (or_elim (q. (fle_eq (eq_sym (low_part_low o)) (eq_sym (low_part_low q)) l)) (q. (fle_eq refl (eq_sym (low_part_high q)) (low_part_below r s))) (fle_total s' r)))
+    (o. (fle_eq refl (eq_sym (low_part_high (fle_trans o l))) (low_part_below r s))) (fle_total s r)) ;
+Schema max_grows_here (a c : Scalar) (l : a <= c) : max 0 a <= max 0 c := (fmax_le fle_max_left (fle_trans l fle_max_right)) ;
+Schema excess_of_larger (h h' : NumFun K X) (r : Scalar) (l : (Forall (x : X) -> h x <= h' x)) (n : Nat) : (Forall (x : X) -> (excess K X T h r n) x <= (excess K X T h' r n) x) :=
+  (nat_rec (n. (Forall (x : X) -> (excess K X T h r n) x <= (excess K X T h' r n) x)) (fn (x : X) => fle_refl 0)
+    (n. o. (fn (x : X) => (max_grows_here T (fle_add_both (fle_add (l x)) (o (T x)))))) n) ;
+# See the head of the file.
+# Example: h = 1, r = 1, C = 1: the function 2 for each n.
+abbrevTerm upperMean (h : NumFun K X) (r C : Scalar) (n : Nat) : NumFun K X := (fn (x : X) => r + r + C * inv r * lowPart K r ((excess K X T h r n) x)) ;
+Schema orbit_sum_below (h h' : NumFun K X) (c : Scalar) (l : (Forall (x : X) -> h x <= c * h' x)) (k : Nat) : (Forall (x : X) -> (orbitSum K X T h k) x <= c * (orbitSum K X T h' k) x) :=
+  (nat_rec (k. (Forall (x : X) -> (orbitSum K X T h k) x <= c * (orbitSum K X T h' k) x)) (fn (x : X) => (fle_eq refl (calc 0 = c * 0 by algebra) (fle_refl 0)))
+    (k. o. (fn (x : X) => (fle_eq refl (calc c * h' x + c * (orbitSum K X T h' k) (T x) = c * (h' x + (orbitSum K X T h' k) (T x)) by algebra) (fle_add_both (l x) (o (T x)))))) k) ;
+Schema orbit_sum_nonneg (h : NumFun K X) (h0 : (Forall (x : X) -> 0 <= h x)) (k : Nat) : (Forall (x : X) -> 0 <= (orbitSum K X T h k) x) :=
+  (nat_rec (k. (Forall (x : X) -> 0 <= (orbitSum K X T h k) x)) (fn (x : X) => fle_refl 0) (k. o. (fn (x : X) => (fadd_nonneg (h0 x) (o (T x))))) k) ;
+Schema orbit_sum_bounded (h : NumFun K X) (C : Scalar) (l : (Forall (x : X) -> h x <= C)) (k : Nat) : (Forall (x : X) -> (orbitSum K X T h k) x <= fnat K k * C) :=
+  (nat_rec (k. (Forall (x : X) -> (orbitSum K X T h k) x <= fnat K k * C)) (fn (x : X) => (fle_eq refl (calc 0 = 0 * C by algebra) (fle_refl 0)))
+    (k. o. (fn (x : X) => (fle_eq refl (calc C + fnat K k * C = (fnat K k + 1) * C by algebra) (fle_add_both (l x) (o (T x)))))) k) ;
+Section (r C : (rel (ring K))) (r0 : (flt K (rzero (ring K)) r)) (C0 : (fle K (rzero (ring K)) C)) ;
+let factor_nonneg := (fmul_nonneg K C (inv r) C0 (fst (finv_pos K r r0))) ;
+Schema upper_mean_grows (h h' : NumFun K X) (l : (Forall (x : X) -> h x <= h' x)) (n : Nat) (x : X) : (upperMean K X T h r C n) x <= (upperMean K X T h' r C (succ n)) x :=
+  (fle_add_both (fle_refl (r + r)) (fmul_le factor_nonneg (low_part_grows T
+    (fle_trans ((excess_of_larger T r l n) x) ((excess_grows T h' r n) x))))) ;
+Schema upper_mean_nonneg (h : NumFun K X) (n : Nat) (x : X) : 0 <= (upperMean K X T h r C n) x :=
+  (fadd_nonneg (fadd_nonneg (fst r0) (fst r0)) (fmul_nonneg factor_nonneg (low_part_nonneg (fst r0) ((excess_not_below_zero T h r n) x)))) ;
+Schema upper_mean_bounded (h : NumFun K X) (n : Nat) (x : X) : (upperMean K X T h r C n) x <= r + r + C :=
+  (fle_add_both (fle_refl (r + r)) (fle_eq refl (calc C * inv r * r = C * (inv r * r) by algebra = C * 1 by finv_left (fpos_ne_zero r0) = C by algebra)
+    (fmul_le factor_nonneg (low_part_below r ((excess K X T h r n) x))))) ;
+Schema side_count_nonneg (n : Nat) : 0 <= fnat K n := (nat_rec (k. 0 <= fnat K k) fle_refl (k. o. (fadd_nonneg o (fst (fzero_lt_one K)))) n) ;
+Schema one_below_later (k : Nat) : 1 <= fnat K (succ k) := (calc 1 <= 1 + fnat K k by fle_add_nonneg (side_count_nonneg T r0 C0) = fnat K k + 1 by algebra) ;
+# See the head of the file, with j + k + 1 for n and k + 1 for k.
+Schema upper_mean_above (h : NumFun K X) (l : (Forall (x : X) -> h x <= C)) (j k : Nat) (x : X) : (orbitSum K X T h (succ k)) x <= fnat K (succ k) * (upperMean K X T h r C (nadd j (succ k))) x :=
+  (mean_from_low_part r0 C0 (one_below_later T r0 C0) ((excess_not_below_zero T h r (nadd j (succ k))) x)
+    (((excess_above T h r j) (succ k)) x) ((orbit_sum_bounded T l (succ k)) x)) ;
+End ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# The number k^d.
+# Example: d = 2 and k = 3: 9.
+abbrevTerm cubeSize (d k : Nat) : Scalar := (nat_rec (d. Scalar) 1 (d. s. fnat K k * s) d) ;
+End ;
+Section (K : OrderedField) (X : (LargeType 0)) (T : (Pi (j : Nat) (x : X) -> X)) ;
+open normed_signs K ;
+# The sum of h over the k^d points T(0)^i(0) ... T(d-1)^i(d-1) x, where each i(j) is one of 0, ..., k - 1.
+# Example: d = 2, T(0) x = x + 1, T(1) x = x + s, h = f: the sum of the f(x + i + j s) with i, j < k.
+abbrevTerm cubeSum (d k : Nat) (h : NumFun K X) : NumFun K X := (nat_rec (d. NumFun K X) h (d. s. orbitSum K X (T d) s k) d) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+    (unit : (IntegralIs K X L I (fn (x : X) => (rone (ring K))) (rone (ring K)))) (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (pr : SimpleProducts K X L) ;
+open normed_signs K ;
+let Has := (fn (f : NumFun K X) (t : Scalar) => IntegralIs K X L I f t) ;
+let Lim := (fn (f : NumFun K X) => IsLimitedFunction em K complete X L I w f) ;
+Section (T : (Pi (x : X) -> X)) (keeps : KeepsIntegral em K complete X L I w T) (h : NumFun K X) (l : IsLimitedFunction em K complete X L I w h) (r : (rel (ring K))) ;
+Schema excess_limited (n : Nat) : Lim (excess K X T h r n) :=
+  (nat_rec (n. Lim (excess K X T h r n)) (limited_constant unit)
+    (n. o. (limited_max (limited_constant em complete w unit 0)
+      (limited_sum (limited_difference em K complete X L I w h (fn (x : X) => r) l (limited_constant unit))
+        (limited_moved keeps o)))) n) ;
+Section (n : Nat) ;
+let g := (excess K X T h r n) ;
+let p := (fn (x : X) => lowPart K r (g x)) ;
+Schema excess_part_limited : Lim p := (limited_low unit (excess_limited unit cc un uc pr keeps l)) ;
+Schema excess_energy_limited : Lim (fn (x : X) => lowPartEnergy K r (g x)) :=
+  (limited_difference
+    (limited_product cc un uc pr (limited_sum (excess_limited unit cc un uc pr keeps l r n) (excess_limited unit cc un uc pr keeps l r n)) (excess_part_limited unit cc un uc pr keeps l r n))
+    (limited_product cc un uc pr (excess_part_limited unit cc un uc pr keeps l r n) (excess_part_limited unit cc un uc pr keeps l r n))) ;
+Schema excess_part_total (h0 : (Forall (x : X) -> 0 <= h x)) (r0 : 0 < r) (H : Scalar) (jh : Has h H) : (Exists (t : Scalar) * Both (Has p t) (t <= H)) :=
+  (exists_elim (t. jp. (exists_elim (S. js. (exists_elim (U. ju. (exists_intro t (both jp (maximal_inequality em K complete X L I w T keeps h h0 r r0 n H t S U jh jp js ju))))
+    (fst (excess_energy_limited unit cc un uc pr keeps l r n))))
+    (fst (limited_product em K complete X L I w cc un uc pr p h (excess_part_limited unit cc un uc pr keeps l) l))))
+    (fst (excess_part_limited unit cc un uc pr keeps l r n))) ;
+Schema upper_mean_total (h0 : (Forall (x : X) -> 0 <= h x)) (r0 : 0 < r) (C : Scalar) (C0 : 0 <= C) (H : Scalar) (jh : Has h H) : (Exists (t : Scalar) * Both (Has (upperMean K X T h r C n) t) (t <= r + r + C * inv r * H)) :=
+  (exists_elim (t. o. (exists_intro (r + r + C * inv r * t) (both (integral_is_sum em complete w (total_of_constant em complete w unit (r + r)) (integral_is_multiple em complete w (C * inv r) (fst o)))
+      (fle_add_both (fle_refl (r + r)) (fmul_le (fmul_nonneg C0 (fst (finv_pos r0))) (snd o))))))
+    (excess_part_total unit cc un uc pr keeps l n h0 r0 jh)) ;
+End ;
+End ;
+
+Schema part_below_itself (r s : Scalar) : lowPart K r s <= s := (calc s - max 0 (s - r) <= s - max 0 (s - r) + max 0 (s - r) by fle_add_nonneg fle_max_left = s by algebra) ;
+Schema below_low_part (r s a c : Scalar) (l : a <= c * r) (k : a <= c * s) : a <= c * lowPart K r s :=
+  (or_elim (o. (transport (z. a <= c * z) (eq_sym (low_part_low o)) k)) (o. (transport (z. a <= c * z) (eq_sym (low_part_high o)) l)) (fle_total s r)) ;
+Section (e : (rel (ring K))) (M : (Pi (n : Nat) -> NumFun K X)) ;
+# The functions M(n) have integrals of at most e.
+# Example: X = [0, 1] with the length, M(n) = 1, e = 1. Counterexample: the same M and e = 1/2.
+abbrevFm HaveSmallTotals := (Forall (n : Nat) -> (Exists (t : Scalar) * Both (Has (M n) t) (t <= e))) ;
+End ;
+Section (T : (Pi (j : Nat) (x : X) -> X)) (d : Nat) ;
+Section (h : NumFun K X) (C : (rel (ring K))) (M : (Pi (n : Nat) -> NumFun K X)) ;
+# The functions M(n) are between 0 and C, they grow with n, and M(n) is above the means of h over the cubes with sides 1, ..., n.
+# Example: h = 1, C = 1, M(n) = 1. Counterexample: h = 1, C = 1, M(n) = 0.
+abbrevFm AreAboveMeans := (Both (Forall (n : Nat) (x : X) -> Both (0 <= (M n) x) ((M n) x <= C)) (Both (Forall (n : Nat) (x : X) -> (M n) x <= (M (succ n)) x)
+  (Forall (j k : Nat) (x : X) -> (cubeSum K X T d (succ k) h) x <= cubeSize K d (succ k) * (M (nadd j (succ k))) x))) ;
+End ;
+End ;
+Section (T : (Pi (j : Nat) (x : X) -> X)) (d : Nat) (h : NumFun K X) (C r : (rel (ring K))) (C0 : (fle K (rzero (ring K)) C)) (r0 : (flt K (rzero (ring K)) r)) (M : (Pi (n : Nat) -> NumFun K X)) ;
+let N := (fn (n : Nat) (x : X) => lowPart K C ((upperMean K X (T d) (M n) r C n) x)) ;
+let sums := (fn (b k : Nat) => cubeSum K X T b k h) ;
+let size := (fn (b k : Nat) => cubeSize K b k) ;
+Schema cube_size_nonneg (k b : Nat) : 0 <= size b k := (nat_rec (b. 0 <= size b k) (fst (fzero_lt_one K)) (b. o. (fmul_nonneg (side_count_nonneg (T b) r0 C0) o)) b) ;
+Schema next_above_means (a : AreAboveMeans em K complete X L I w unit cc un uc pr T d h C M) : AreAboveMeans em K complete X L I w unit cc un uc pr T (succ d) h C N :=
+  (both (fn (n : Nat) (x : X) => (both (low_part_nonneg C0 (upper_mean_nonneg r0 C0)) low_part_below))
+    (both (fn (n : Nat) (x : X) => (low_part_grows (T d) (upper_mean_grows r0 C0 ((fst (snd a)) n))))
+      (fn (j k : Nat) (x : X) => (transport (z. (sums (succ d) (succ k)) x <= z) (calc size d (succ k) * (fnat K (succ k) * (N (nadd j (succ k))) x) = fnat K (succ k) * size d (succ k) * (N (nadd j (succ k))) x by algebra)
+        (fle_trans ((orbit_sum_below (T d) (((snd (snd a)) j) k) (succ k)) x)
+          (fmul_le (cube_size_nonneg em complete w unit cc un uc pr T d h C0 r0 M (succ k) d)
+            (below_low_part em complete w unit cc un uc pr
+              ((orbit_sum_bounded (T d) (fn (x : X) => snd (((fst a) (nadd j (succ k))) x)) (succ k)) x)
+              (upper_mean_above r0 C0 (fn (x : X) => snd (((fst a) (nadd j (succ k))) x)))))))))) ;
+End ;
+
+Schema one_more_positive (c : Scalar) (c0 : 0 <= c) : 0 < c + 1 := (flt_le_trans fzero_lt_one (calc 1 <= 1 + c by fle_add_nonneg c0 = c + 1 by algebra)) ;
+Schema below_one_here (c v : Scalar) (v0 : 0 <= v) (e : v * (c + 1) = 1) : c * v <= 1 := (calc c * v <= c * v + v by fle_add_nonneg v0 = v * (c + 1) by algebra = 1 by e) ;
+Schema rate_product (c v q : Scalar) (q0 : 0 <= q) (l : c * v <= 1) : c * (v * q) <= q := (calc c * (v * q) = q * (c * v) by algebra <= q * 1 by fmul_le q0 l = q by algebra) ;
+Schema small_rate_factor (c q : Scalar) (c0 : 0 <= c) (q0 : 0 < q) : (Exists (a : Scalar) * Both (0 < a) (c * a <= q)) :=
+  (exists_intro (inv (c + 1) * q) (both (fmul_pos (finv_pos (one_more_positive em complete w unit cc un uc pr c0)) q0)
+    (rate_product em complete w unit cc un uc pr (fst q0) (below_one_here em complete w unit cc un uc pr (fst (finv_pos (one_more_positive em complete w unit cc un uc pr c0))) (finv_left (fpos_ne_zero (one_more_positive em complete w unit cc un uc pr c0))))))) ;
+Schema rates_from (C r q e : Scalar) (C0 : 0 <= C) (r0 : 0 < r) (q0 : 0 < q) (d : r + r = q) (g : q + q = e) : (Exists (r : Scalar) * Both (0 < r) (Exists (a : Scalar) * Both (0 < a) (r + r + C * inv r * a <= e))) :=
+  (exists_intro r (both r0 (exists_elim (a. o. (exists_intro a (both (fst o) (fle_eq (eq_sym (eq_map (z. z + C * inv r * a) d)) g (fle_add_both (fle_refl q) (snd o))))))
+      (small_rate_factor em complete w unit cc un uc pr (fmul_nonneg C0 (fst (finv_pos r0))) q0)))) ;
+Schema small_rates (C e : Scalar) (C0 : 0 <= C) (e0 : 0 < e) : (Exists (r : Scalar) * Both (0 < r) (Exists (a : Scalar) * Both (0 < a) (r + r + C * inv r * a <= e))) :=
+  (rates_from em complete w unit cc un uc pr C0 (fhalf_of_pos (fhalf_of_pos e0)) (fhalf_of_pos e0) (fhalf_sum (half * e)) (fhalf_sum e)) ;
+Section (T : (Pi (j : Nat) (x : X) -> X)) (keeps : (Forall (j : Nat) -> KeepsIntegral em K complete X L I w (T j))) (C : (rel (ring K))) (C0 : (fle K (rzero (ring K)) C)) (d : Nat) ;
+Schema next_small_totals (r b : Scalar) (r0 : 0 < r) (M : (Pi (n : Nat) -> NumFun K X)) (s : HaveSmallTotals em K complete X L I w unit cc un uc pr b M) (m : (Forall (n : Nat) (x : X) -> Both (0 <= (M n) x) ((M n) x <= C))) :
+    HaveSmallTotals em K complete X L I w unit cc un uc pr (r + r + C * inv r * b) (fn (n : Nat) (x : X) => lowPart K C ((upperMean K X (T d) (M n) r C n) x)) :=
+  (fn (n : Nat) => (exists_elim (t. o. (exists_elim (u. q. (exists_elim (v. j. (exists_intro v (both j (fle_trans
+          (integral_is_monotone em complete w j (fst q) (fn (x : X) => (part_below_itself em complete w unit cc un uc pr)))
+          (fle_trans (snd q) (fle_add_both (fle_refl (r + r)) (fmul_le (fmul_nonneg C0 (fst (finv_pos r0))) (snd o))))))))
+        (fst (limited_low unit C (limited_intro em complete w (fst q) (fadd_nonneg (fadd_nonneg (fst r0) (fst r0)) C0)
+          (fn (x : X) => (transport (z. z <= r + r + C) (eq_sym (fabs_of_nonneg (upper_mean_nonneg (T d) r0 C0 (M n) n x))) (upper_mean_bounded r0 C0))))))))
+      (upper_mean_total unit cc un uc pr (keeps d) (limited_intro em complete w (fst o) C0 (fn (x : X) => (transport (z. z <= C) (eq_sym (fabs_of_nonneg (fst ((m n) x)))) (snd ((m n) x))))) n
+        (fn (x : X) => fst ((m n) x)) r0 C0 (fst o))))
+    (s n))) ;
+End ;
+Section (T : (Pi (j : Nat) (x : X) -> X)) (C : (rel (ring K))) (d : Nat) ;
+# For each e > 0 there is a > 0 such that each h between 0 and C with an integral of at most a has functions M(n) above its means over cubes for d maps, with integrals of at most e.
+# Example: X the circle with the length and T(j) rotations (large_means). Counterexample: X = R with the length, whose total is not 1, d = 1, T(0) x = x + 1 and C = 1:
+# for h = 1 on [0, s] and 0 elsewhere the largest mean is 1/k on [1 - k, 1 - k + s], and the numbers s/k have no bounded sum.
+abbrevFm HasLargeMeans := (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (a : Scalar) * Both (0 < a) (Forall (h : NumFun K X) (h0 : (Forall (x : X) -> 0 <= h x)) (hC : (Forall (x : X) -> h x <= C)) (H : Scalar) (jh : Has h H) (l : H <= a) ->
+  (Exists (M : (Pi (n : Nat) -> NumFun K X)) * Both (HaveSmallTotals em K complete X L I w unit cc un uc pr e M) (AreAboveMeans em K complete X L I w unit cc un uc pr T d h C M))))) ;
+End ;
+Section (T : (Pi (j : Nat) (x : X) -> X)) (keeps : (Forall (j : Nat) -> KeepsIntegral em K complete X L I w (T j))) (C : (rel (ring K))) (C0 : (fle K (rzero (ring K)) C)) ;
+Schema means_of_no_map : HasLargeMeans em K complete X L I w unit cc un uc pr T C zero :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_intro e (both e0 (fn (h : NumFun K X) (h0 : (Forall (x : X) -> 0 <= h x)) (hC : (Forall (x : X) -> h x <= C)) (H : Scalar) (jh : Has h H) (l : H <= e) =>
+    (exists_intro (fn (n : Nat) => h) (both (fn (n : Nat) => (exists_intro H (both jh l)))
+      (both (fn (n : Nat) (x : X) => (both (h0 x) (hC x))) (both (fn (n : Nat) (x : X) => (fle_refl (h x))) (fn (j k : Nat) (x : X) => (fle_eq refl (calc h x = 1 * h x by algebra) (fle_refl (h x)))))))))))) ;
+Schema means_of_next_map (d : Nat) (o : HasLargeMeans em K complete X L I w unit cc un uc pr T C d) : HasLargeMeans em K complete X L I w unit cc un uc pr T C (succ d) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (r. p. (exists_elim (b. q. (exists_elim (a. m. (exists_intro a (both (fst m)
+      (fn (h : NumFun K X) (h0 : (Forall (x : X) -> 0 <= h x)) (hC : (Forall (x : X) -> h x <= C)) (H : Scalar) (jh : Has h H) (l : H <= a) =>
+        (exists_elim (M. v. (exists_intro (fn (n : Nat) (x : X) => lowPart K C ((upperMean K X (T d) (M n) r C n) x))
+          (both (fn (n : Nat) => (exists_elim (t. g. (exists_intro t (both (fst g) (fle_trans (snd g) (snd q))))) ((next_small_totals keeps C0 d (fst p) (fst v) (fst (snd v))) n)))
+            (next_above_means C0 (fst p) (snd v)))))
+          (((((((snd m) h) h0) hC) H) jh) l))))))
+      ((o b) (fst q)))) (snd p))) (small_rates em complete w unit cc un uc pr C0 e0))) ;
+Schema large_means (d : Nat) : HasLargeMeans em K complete X L I w unit cc un uc pr T C d :=
+  (nat_rec (d. HasLargeMeans em K complete X L I w unit cc un uc pr T C d) (means_of_no_map keeps C0) (d. o. (means_of_next_map keeps C0 o)) d) ;
+End ;
+End ;

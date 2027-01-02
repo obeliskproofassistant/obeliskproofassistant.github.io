@@ -1,0 +1,114 @@
+# texts/functional_analysis/complex_operator_kernel.obt
+# The kernel of a complex operator from L^1 to the bounded functions (Corollary A.1.2 of the thesis for p = 1 and complex functions).
+#
+# A complex linear operator A is given by its values on the real functions f: A f = A1 f + i A2 f with two real operators A1 and A2, and |A f|^2 = (A1 f)^2 + (A2 f)^2 <= C^2 |f|^2.
+#
+#   HasSquareBound           the last inequality, for almost every x, for each f
+#   complex_kernel_exists    then A has the kernel k + i l with k^2 + l^2 <= C^2 almost everywhere
+#
+# Idea: for real numbers r and s the operator r A1 + s A2 has the bound (r^2 + s^2 + C^2)/2, so |r k + s l| is at most this number almost everywhere (kernel_unique.obt). This holds for all r and s
+# of a countable dense set at almost every point, so also for r = k and s = l at this point, and k^2 + l^2 <= (k^2 + l^2 + C^2)/2 gives k^2 + l^2 <= C^2. No square roots are needed.
+use "kernel_unique.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema mixed_square (r s x y : Scalar) : (r * x + s * y) * (r * x + s * y) <= (r * r + s * s) * (x * x + y * y) :=
+  (calc (r * x + s * y) * (r * x + s * y) <= (r * x + s * y) * (r * x + s * y) + (r * y - s * x) * (r * y - s * x) by fle_add_nonneg fsquare_nonneg = (r * r + s * s) * (x * x + y * y) by algebra) ;
+Schema product_below_square_of_mean (a b : Scalar) : a * b <= (half * (a + b)) * (half * (a + b)) :=
+  (fle_trans (fle_of_eq (calc a * b = 1 * 1 * (a * b) by algebra)) (transport (z. z * z * (a * b) <= (half * (a + b)) * (half * (a + b))) (fhalf_sum K 1)
+    (fle_trans (fle_add_nonneg fsquare_nonneg) (fle_of_eq (calc (half * 1 + half * 1) * (half * 1 + half * 1) * (a * b) + (half * (a - b)) * (half * (a - b)) = (half * (a + b)) * (half * (a + b)) by algebra))))) ;
+Schema size_from_mixed_square (w P Q n H : Scalar) (n0 : 0 <= n) (H0 : 0 <= H) (h : w * w <= P * ((Q * n) * (Q * n))) (g : P * (Q * Q) <= H * H) : |w| <= H * n :=
+  (fabs_le_of_square (fmul_nonneg H0 n0) (calc w * w <= P * ((Q * n) * (Q * n)) by h = (P * (Q * Q)) * (n * n) by algebra <= (H * H) * (n * n) by fmul_le_right fsquare_nonneg g = (H * n) * (H * n) by algebra)) ;
+Schema mean_bound_nonneg (r s C : Scalar) : 0 <= half * ((r * r + s * s) + C * C) := (fmul_nonneg (fst (fhalf_pos K)) (fadd_nonneg (fadd_nonneg fsquare_nonneg fsquare_nonneg) fsquare_nonneg)) ;
+Schema combination_below (r s x y C n : Scalar) (n0 : 0 <= n) (h : x * x + y * y <= (C * n) * (C * n)) : |r * x + s * y| <= half * ((r * r + s * s) + C * C) * n :=
+  (size_from_mixed_square n0 mean_bound_nonneg (fle_trans mixed_square (fmul_le (fadd_nonneg (fsquare_nonneg r) (fsquare_nonneg s)) h)) (product_below_square_of_mean (r * r + s * s) (C * C))) ;
+Schema twice_half_bound (t u : Scalar) (h : t <= half * u) : t + t <= u := (fle_trans (fle_add_both h h) (fle_of_eq fhalf_sum)) ;
+Schema squares_from_gaps (x y r s c a b : Scalar) (h : r * x + s * y <= half * ((r * r + s * s) + c)) (p : (x - r) * (x - r) <= a) (q : (y - s) * (y - s) <= b) : x * x + y * y <= c + (a + b) :=
+  (calc x * x + y * y = ((r * x + s * y) + (r * x + s * y)) + (((x - r) * (x - r) + (y - s) * (y - s)) - (r * r + s * s)) by algebra <= ((r * r + s * s) + c) + ((a + b) - (r * r + s * s)) by fle_add_both (twice_half_bound h) (fle_add_both (fle_add_both p q) fle_refl) = c + (a + b) by algebra) ;
+Schema square_below_small_size (x e : Scalar) (h : |x| <= e) (l : e <= 1) : x * x <= e :=
+  (calc x * x = |x| * |x| by eq_sym fabs_square <= 1 * e by fle_trans (fmul_le_right fabs_nonneg (fle_trans h l)) (fmul_le (fst (fzero_lt_one K)) h) = e by algebra) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+open normed_signs K ;
+let q n := (listedNumber K n) ;
+Schema squares_from_combinations (x y c : Scalar) (h : (Forall (i j : Nat) -> |q i * x + q j * y| <= half * ((q i * q i + q j * q j) + c))) : x * x + y * y <= c :=
+  (below_by_small (fst (ftwo_pos K)) (fn (e : Scalar) (e0 : 0 < e) => exists_elim (d. o. exists_elim (i. a. exists_elim (j. b.
+      fle_trans (squares_from_gaps K x y (q i) (q j) c d d (fle_trans fle_abs (h i j)) (square_below_small_size a (snd (snd o))) (square_below_small_size b (snd (snd o))))
+        (fle_add_both fle_refl (fle_trans (fle_add_both (fst (snd o)) (fst (snd o))) (fle_of_eq (calc e + e = e * (1 + 1) by algebra)))))
+      ((listed_dense em complete) y d (fst o))) ((listed_dense em complete) x d (fst o))) (below_two e0 (fzero_lt_one K)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (k l : NumFun K X) (c : (rel (ring K))) ;
+open normed_signs K ;
+let q n := (listedNumber K n) ;
+Schema squares_almost (h : (Forall (i j : Nat) -> HoldsAlmost K X L I (fn (x : X) => |q i * k x + q j * l x| <= half * ((q i * q i + q j * q j) + c)))) : HoldsAlmost K X L I (fn (x : X) => k x * k x + l x * l x <= c) :=
+  (null_subset
+    (almost_each em K complete X L I w cc (fn (i : Nat) (x : X) => (Forall (j : Nat) -> |q i * k x + q j * l x| <= half * ((q i * q i + q j * q j) + c)))
+      (fn (i : Nat) => almost_each em K complete X L I w cc (fn (j : Nat) (x : X) => |q i * k x + q j * l x| <= half * ((q i * q i + q j * q j) + c)) (fn (j : Nat) => h i j))) (fn (x : X) (n : Not (k x * k x + l x * l x <= c)) (a : (Forall (i j : Nat) -> |q i * k x + q j * l x| <= half * ((q i * q i + q j * q j) + c))) => n (squares_from_combinations em complete a))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E I) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
+  (M : NormedSpace K) (R : (Pi (f : NumFun K (el (vecs F))) (x : el (vecs M)) -> prop)) (m : IsMeanSpace K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J M R)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (ccF : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs F)))) (cp : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) (all : (Forall (A : (LargeType 0)) -> UniqueChoice A (rel (ring K))))
+  (b : (Pi (i : Nat) -> el (vecs M))) (dense : IsDenseSequence K M b) (uv : UniqueChoice (NumFun K (el (vecs F))) (el (vecs M))) (cn : CountableChoice Nat)
+  (A B : (Pi (v : el (vecs M)) -> NumFun K (el (vecs E)))) (C : (rel (ring K))) (C0 : fle K (rzero (ring K)) C) (oA : IsOperatorToBounded K M (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => IsBump K E f) I A C) (oB : IsOperatorToBounded K M (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => IsBump K E f) I B C) ;
+open normed_signs K ;
+let Pt := (XYPairs (Vec E) (Vec F)) ;
+let BumpE := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let BumpF := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
+let BumpP := (fn (f : NumFun K Pt) => IsBump K (normedProduct K E F) f) ;
+let Double := (fn (f : NumFun K Pt) => iterated K (Vec E) (Vec F) I J f) ;
+let q n := (listedNumber K n) ;
+let IsKer G k := (IsKernelOfOperator em K complete E F I S J T M R m G k) ;
+# See the head of the file.
+# Example: A = B = 0. Counterexample: C = 0 and A not 0.
+abbrevFm HasSquareBound := (Forall (v : Vec M) -> HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => A v x * A v x + B v x * B v x <= (C * |v|_M) * (C * |v|_M))) ;
+Section (r s : (rel (ring K))) ;
+# The operator r A + s B.
+# Example: r = 1 and s = 0: A.
+abbrevTerm mixedOperator (v : Vec M) : NumFun K (Vec E) := (fn (x : Vec E) => r * A v x + s * B v x) ;
+let Mix := (fn (v : Vec M) => mixedOperator em K complete E F I S J T M R m cc ccF cp all b dense uv cn A B C C0 oA oB r s v) ;
+Schema mixed_measurable (v : Vec M) : IsMeasurable K (Vec E) BumpE I (fn (x : Vec E) => r * A v x + s * B v x) :=
+  (measurable_sum em complete S cc (all Nat) (all (Vec E)) (measurable_multiple em complete S cc (all Nat) (all (Vec E)) r ((fst oA) v)) (measurable_multiple em complete S cc (all Nat) (all (Vec E)) s ((fst oB) v))) ;
+Schema mixed_added (v z : Vec M) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => r * A (v +_M z) x + s * B (v +_M z) x = (r * A v x + s * B v x) + (r * A z x + s * B z x)) :=
+  (almost_two em complete S cc ((fst (fst (snd oA))) v z) ((fst (fst (snd oB))) v z)
+    (fn (x : Vec E) (e : A (v +_M z) x = A v x + A z x) (g : B (v +_M z) x = B v x + B z x) => (calc r * A (v +_M z) x + s * B (v +_M z) x = r * (A v x + A z x) + s * B (v +_M z) x by e = r * (A v x + A z x) + s * (B v x + B z x) by g = (r * A v x + s * B v x) + (r * A z x + s * B z x) by algebra))) ;
+Schema mixed_scaled (c : Scalar) (v : Vec M) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => r * A (c \Scaling_M v) x + s * B (c \Scaling_M v) x = c * (r * A v x + s * B v x)) :=
+  (almost_two em complete S cc ((snd (fst (snd oA))) c v) ((snd (fst (snd oB))) c v)
+    (fn (x : Vec E) (e : A (c \Scaling_M v) x = c * A v x) (g : B (c \Scaling_M v) x = c * B v x) => (calc r * A (c \Scaling_M v) x + s * B (c \Scaling_M v) x = r * (c * A v x) + s * B (c \Scaling_M v) x by e = r * (c * A v x) + s * (c * B v x) by g = c * (r * A v x + s * B v x) by algebra))) ;
+Schema mixed_values_bounded (h : HasSquareBound em K complete E F I S J T M R m cc ccF cp all b dense uv cn A B C C0 oA oB) (v : Vec M) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => |r * A v x + s * B v x| <= half * ((r * r + s * s) + C * C) * |v|_M) :=
+  (null_subset (h v)
+    (fn (x : Vec E) (n : Not (|r * A v x + s * B v x| <= half * ((r * r + s * s) + C * C) * |v|_M)) (l : A v x * A v x + B v x * B v x <= (C * |v|_M) * (C * |v|_M)) => n (combination_below norm_nonneg l))) ;
+Schema mixed_operator (h : HasSquareBound em K complete E F I S J T M R m cc ccF cp all b dense uv cn A B C C0 oA oB) : IsOperatorToBounded K M (Vec E) BumpE I Mix (half * ((r * r + s * s) + C * C)) :=
+  (both (fn (v : Vec M) => mixed_measurable em complete S T m cc ccF cp all dense uv cn C0 oA oB) (both (both (fn (v z : Vec M) => mixed_added em complete S T m cc ccF cp all dense uv cn C0 oA oB) (fn (c : Scalar) (v : Vec M) => mixed_scaled em complete S T m cc ccF cp all dense uv cn C0 oA oB)) (fn (v : Vec M) => mixed_values_bounded h))) ;
+Schema mixed_kernel (k l : NumFun K Pt) (hk : IsKer A k) (hl : IsKer B l) : IsKer Mix (fn (p : Pt) => r * k p + s * l p) :=
+  (fn (f : NumFun K (Vec F)) (v : Vec M) (j : R f v) => almost_two em complete S cc (hk f v j) (hl f v j)
+    (fn (x : Vec E) (a : IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * f y) (A v x)) (d : IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => l (xyPair (Vec E) (Vec F) x y) * f y) (B v x)) =>
+      integral_is_same em complete T
+        (integral_is_sum em complete T (integral_is_multiple em complete T r a) (integral_is_multiple em complete T s d)) (fn (y : Vec F) => (calc r * (k (xyPair (Vec E) (Vec F) x y) * f y) + s * (l (xyPair (Vec E) (Vec F) x y) * f y) = (r * k (xyPair (Vec E) (Vec F) x y) + s * l (xyPair (Vec E) (Vec F) x y)) * f y by algebra)))) ;
+Schema combination_measurable (k l : NumFun K Pt) (mk : IsMeasurable K Pt BumpP Double k) (ml : IsMeasurable K Pt BumpP Double l) : IsMeasurable K Pt BumpP Double (fn (p : Pt) => r * k p + s * l p) :=
+  (measurable_sum em complete (bump_product S T) cp (all Nat) (all Pt) (measurable_multiple em complete (bump_product S T) cp (all Nat) (all Pt) r mk) (measurable_multiple em complete (bump_product S T) cp (all Nat) (all Pt) s ml)) ;
+Schema combination_size (k l : NumFun K Pt) (kb : (Forall (p : Pt) -> |k p| <= C)) (lb : (Forall (p : Pt) -> |l p| <= C)) (p : Pt) : |r * k p + s * l p| <= |r| * C + |s| * C :=
+  (fle_trans fabs_triangle (fle_add_both (product_abs_below K r (k p) (|r|) C fle_refl (kb p)) (product_abs_below K s (l p) (|s|) C fle_refl (lb p)))) ;
+Schema mixed_kernel_bound (h : HasSquareBound em K complete E F I S J T M R m cc ccF cp all b dense uv cn A B C C0 oA oB) (k l : NumFun K Pt) (mk : IsMeasurable K Pt BumpP Double k) (kb : (Forall (p : Pt) -> |k p| <= C)) (ml : IsMeasurable K Pt BumpP Double l) (lb : (Forall (p : Pt) -> |l p| <= C)) (hk : IsKer A k) (hl : IsKer B l) :
+    HoldsAlmost K Pt BumpP Double (fn (p : Pt) => |r * k p + s * l p| <= half * ((r * r + s * s) + C * C)) :=
+  (kernel_essential_bound em K complete E F I S J T M R m cc ccF cp all b dense uv cn Mix (fn (p : Pt) => r * k p + s * l p) (|r| * C + |s| * C) (half * ((r * r + s * s) + C * C)) (fmul_nonneg (fst (fhalf_pos K)) (fadd_nonneg (fadd_nonneg fsquare_nonneg fsquare_nonneg) fsquare_nonneg))
+    (combination_measurable em complete S T m cc ccF cp all dense uv cn C0 oA oB mk ml) (fn (p : Pt) => combination_size em complete S T m cc ccF cp all dense uv cn C0 oA oB kb lb) (mixed_kernel hk hl) (mixed_operator h)) ;
+End ;
+Schema kernel_squares_bound (h : HasSquareBound em K complete E F I S J T M R m cc ccF cp all b dense uv cn A B C C0 oA oB) (k l : NumFun K Pt) (mk : IsMeasurable K Pt BumpP Double k) (kb : (Forall (p : Pt) -> |k p| <= C)) (ml : IsMeasurable K Pt BumpP Double l) (lb : (Forall (p : Pt) -> |l p| <= C)) (hk : IsKer A k) (hl : IsKer B l) :
+    HoldsAlmost K Pt BumpP Double (fn (p : Pt) => k p * k p + l p * l p <= C * C) :=
+  (squares_almost em complete (bump_product S T) cp (fn (i j : Nat) => mixed_kernel_bound h mk kb ml lb hk hl)) ;
+# k and l are bounded measurable kernels of A and B, with k^2 + l^2 <= C^2 almost everywhere.
+# Example: A = B = 0 and k = l = 0. Counterexample: A = 0 and k = 1.
+abbrevFm IsComplexKernel (k l : NumFun K Pt) := (Both (Both (Both (IsMeasurable K Pt BumpP Double k) (IsMeasurable K Pt BumpP Double l)) (Both (IsKer A k) (IsKer B l))) (HoldsAlmost K Pt BumpP Double (fn (p : Pt) => k p * k p + l p * l p <= C * C))) ;
+# k is a kernel of the operator G that is measurable and bounded by C.
+# Example: G = 0 and k = 0. Counterexample: G = 0 and k = C, if C is not 0.
+abbrevFm IsBoundedKernelOf (G : (Pi (v : Vec M) -> NumFun K (Vec E))) (k : NumFun K Pt) := (Both (Both (IsMeasurable K Pt BumpP Double k) (Forall (p : Pt) -> |k p| <= C)) (IsKer G k)) ;
+Schema bounded_kernel_of (G : (Pi (v : Vec M) -> NumFun K (Vec E))) (o : IsOperatorToBounded K M (Vec E) BumpE I G C) : (Exists (k : NumFun K Pt) * IsBoundedKernelOf em K complete E F I S J T M R m cc ccF cp all b dense uv cn A B C C0 oA oB G k) := (operator_has_kernel cc ccF all dense uv cp cn C0 o) ;
+Schema complex_kernel_of (h : HasSquareBound em K complete E F I S J T M R m cc ccF cp all b dense uv cn A B C C0 oA oB) (k l : NumFun K Pt) (o : IsBoundedKernelOf em K complete E F I S J T M R m cc ccF cp all b dense uv cn A B C C0 oA oB A k) (u : IsBoundedKernelOf em K complete E F I S J T M R m cc ccF cp all b dense uv cn A B C C0 oA oB B l) : IsComplexKernel em K complete E F I S J T M R m cc ccF cp all b dense uv cn A B C C0 oA oB k l :=
+  (both (both (both (fst (fst o)) (fst (fst u))) (both (snd o) (snd u))) (kernel_squares_bound h (fst (fst o)) (snd (fst o)) (fst (fst u)) (snd (fst u)) (snd o) (snd u))) ;
+Schema complex_kernel_exists (h : HasSquareBound em K complete E F I S J T M R m cc ccF cp all b dense uv cn A B C C0 oA oB) : (Exists (k l : NumFun K Pt) * IsComplexKernel em K complete E F I S J T M R m cc ccF cp all b dense uv cn A B C C0 oA oB k l) :=
+  (exists_elim (k. o. exists_elim (l. u. exists_intro k (exists_intro l (complex_kernel_of h o u))) (bounded_kernel_of em complete S T m cc ccF cp all dense uv cn C0 oA oB oB)) (bounded_kernel_of em complete S T m cc ccF cp all dense uv cn C0 oA oB oA)) ;
+End ;

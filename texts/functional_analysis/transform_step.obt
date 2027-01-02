@@ -1,0 +1,177 @@
+# texts/functional_analysis/transform_step.obt
+# The cosine and the sine transform in one variable, taken together, are one step in the sense of steps_in_turn.obt.
+# Prepares E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorem 2.92 and Theorem 3.46 in several variables.
+#
+# A complex function x + i y is the pair (x, y) of real functions. How to read the names:
+#   coupleMultiple c (x, y)       (c x, c y)
+#   onBoth F (x, y)               (F x, F y)
+#   quarterTurn (x, y)            (y, -x), which is -i (x + i y)
+#   IsCosineSineStep c k C S      the laws of the cosine and the sine transform in the variable number k
+# Proved:
+# - couple_vector_laws: the pairs are a vector space;
+# - transform_step: turnPair C S and turnBack C S are a wave step number k (IsWaveStep) for the maps onBoth (d j) and onBoth (T j).
+use "steps_in_turn.obt" ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) ;
+open normed_signs K ;
+open groups_signs ;
+let Couple := (Sigma (x : el V) * el V) ;
+let couple x y := (pair (x. el V) x y) ;
+# Example: 2 (x, y) = (2 x, 2 y).
+abbrevTerm coupleMultiple : (Pi (c : Scalar) (s : Couple) -> Couple) := (fn (c : Scalar) (s : Couple) => couple (m c (fst s)) (m c (snd s))) ;
+# Example: F x = x': the derivative (x', y') of x + i y.
+abbrevTerm onBoth (F : (Pi (x : el V) -> el V)) : (Pi (s : Couple) -> Couple) := (fn (s : Couple) => couple (F (fst s)) (F (snd s))) ;
+# Example: (x, 0) goes to (0, -x).
+abbrevTerm quarterTurn : (Pi (s : Couple) -> Couple) := (fn (s : Couple) => couple (snd s) (-_V fst s)) ;
+Section (d T : (Pi (j : Nat) (x : el V) -> el V)) (p : (Pi (n : Nat) -> SizeOn K V m)) (c : rel (ring K)) (k : Nat) (C S : (Pi (x : el V) -> el V)) ;
+# Example: c = 2 pi, C and S the integrals with cos and sin in the variable number k, d j the partial derivatives and T j the products with the coordinates.
+# Counterexample: the same C and S with c = 1.
+abbrevFm IsCosineSineStep := (Both (Both (Both (IsLinearOn K V m C) (IsLinearOn K V m S)) (Both (IsSteadyMap K V m p C) (IsSteadyMap K V m p S)))
+  (Both (Both (Forall (x : el V) -> C (C x) +_V S (S x) =_V m c x) (Forall (x : el V) -> C (S x) =_V S (C x)))
+  (Both (Both (Both (Forall (x : el V) -> d k (C x) =_V -_V S (T k x)) (Forall (x : el V) -> T k (C x) =_V -_V S (d k x)))
+      (Both (Forall (x : el V) -> d k (S x) =_V C (T k x)) (Forall (x : el V) -> T k (S x) =_V C (d k x))))
+    (Forall (j : Nat) (o : Not (Id Nat j k)) (x : el V) -> Both (Both (d j (C x) =_V C (d j x)) (d j (S x) =_V S (d j x)))
+      (Both (T j (C x) =_V C (T j x)) (T j (S x) =_V S (T j x))))))) ;
+End ;
+Section (vl : VectorSpaceLaws K V (c. x. m c x)) ;
+let G := (sumGroup V V) ;
+let mm := (coupleMultiple K V m) ;
+Schema couple_same (x y x' y' : el V) (e : x =_V x') (e' : y =_V y') : Id Couple (couple x y) (couple x' y') :=
+  (sum_pair_eq V V (couple x y) (couple x' y') e e') ;
+Schema couple_vector_laws : VectorSpaceLaws K G (c. s. mm c s) :=
+  (both (both (fn (c : Scalar) (s t : Couple) => sum_pair_eq ((((fst (fst vl)) c) (fst s)) (fst t)) ((((fst (fst vl)) c) (snd s)) (snd t)))
+      (fn (c b : Scalar) (s : Couple) => sum_pair_eq ((((snd (fst vl)) c) b) (fst s)) ((((snd (fst vl)) c) b) (snd s))))
+    (both (fn (c b : Scalar) (s : Couple) => sum_pair_eq ((((fst (snd vl)) c) b) (fst s)) ((((fst (snd vl)) c) b) (snd s)))
+      (fn (s : Couple) => sum_pair_eq ((snd (snd vl)) (fst s)) ((snd (snd vl)) (snd s))))) ;
+Section (F : (Pi (x : el V) -> el V)) (l : IsLinearOn K V m F) ;
+Schema linear_of_opposite (x : el V) : F (-_V x) =_V -_V F x := (group_hom_neg (x. y. ((fst l) x) y) x) ;
+Schema linear_of_difference (x y : el V) : F (x -_V y) =_V F x -_V F y := (group_hom_sub (x. y. ((fst l) x) y) x y) ;
+End ;
+Schema fixed_multiple_linear (c : Scalar) : IsLinearOn K V m (fn (x : el V) => m c x) :=
+  (both (fn (x y : el V) => (((fst (fst vl)) c) x) y) (fn (b : Scalar) (x : el V) => eq_trans (eq_sym ((((fst (snd vl)) c) b) x))
+    (eq_trans (eq_map (z. m z x) (calc c * b = b * c by algebra)) ((((fst (snd vl)) b) c) x)))) ;
+Schema both_linear (F : (Pi (x : el V) -> el V)) (l : IsLinearOn K V m F) : IsLinearOn K G mm (onBoth K V m F) :=
+  (both (fn (s t : Couple) => sum_pair_eq (((fst l) (fst s)) (fst t)) (((fst l) (snd s)) (snd t)))
+    (fn (c : Scalar) (s : Couple) => sum_pair_eq (((snd l) c) (fst s)) (((snd l) c) (snd s)))) ;
+Section (C S : (Pi (x : el V) -> el V)) (cl : IsLinearOn K V m C) (sl : IsLinearOn K V m S) ;
+Schema mixed_sum (x y x' y' : el V) : C (x +_V x') +_V S (y +_V y') =_V C x +_V S y +_V (C x' +_V S y') :=
+  (calc C (x +_V x') +_V S (y +_V y') =_V C x +_V C x' +_V S (y +_V y') by ((fst cl) x) x' =_V C x +_V C x' +_V (S y +_V S y') by ((fst sl) y) y'
+    =_V C x +_V S y +_V (C x' +_V S y') by algebra) ;
+Schema mixed_difference (x y x' y' : el V) : C (x +_V x') -_V S (y +_V y') =_V C x -_V S y +_V (C x' -_V S y') :=
+  (calc C (x +_V x') -_V S (y +_V y') =_V C x +_V C x' -_V S (y +_V y') by ((fst cl) x) x' =_V C x +_V C x' -_V (S y +_V S y') by ((fst sl) y) y'
+    =_V C x -_V S y +_V (C x' -_V S y') by algebra) ;
+Schema mixed_multiple (c : Scalar) (x y : el V) : C (m c x) +_V S (m c y) =_V m c (C x +_V S y) :=
+  (calc C (m c x) +_V S (m c y) =_V m c (C x) +_V S (m c y) by ((snd cl) c) x =_V m c (C x) +_V m c (S y) by ((snd sl) c) y
+    =_V m c (C x +_V S y) by sym (((fst (fst vl)) c) (C x)) (S y)) ;
+Schema mixed_multiple_difference (c : Scalar) (x y : el V) : C (m c x) -_V S (m c y) =_V m c (C x -_V S y) :=
+  (calc C (m c x) -_V S (m c y) =_V m c (C x) -_V S (m c y) by ((snd cl) c) x =_V m c (C x) -_V m c (S y) by ((snd sl) c) y
+    =_V m c (C x -_V S y) by sym linear_of_difference vl (fixed_multiple_linear vl c)) ;
+Schema turn_pair_linear : IsLinearOn K G mm (turnPair V C S) :=
+  (both (fn (s t : Couple) => sum_pair_eq (mixed_sum vl cl sl)
+      (mixed_difference vl cl sl))
+    (fn (c : Scalar) (s : Couple) => sum_pair_eq (mixed_multiple vl cl sl)
+      (mixed_multiple_difference vl cl sl))) ;
+Schema turn_back_linear : IsLinearOn K G mm (turnBack V C S) :=
+  (both (fn (s t : Couple) => sum_pair_eq (mixed_difference vl cl sl)
+      (mixed_sum vl cl sl))
+    (fn (c : Scalar) (s : Couple) => sum_pair_eq (mixed_multiple_difference vl cl sl)
+      (mixed_multiple vl cl sl))) ;
+Schema turn_keeps_quarter (s : Couple) : Id Couple ((turnPair V C S) ((quarterTurn K V m) s)) ((quarterTurn K V m) ((turnPair V C S) s)) :=
+  (couple_same vl
+    (calc C (snd s) +_V S (-_V fst s) =_V C (snd s) +_V (-_V S (fst s)) by linear_of_opposite vl sl)
+    (calc C (-_V fst s) -_V S (snd s) =_V -_V C (fst s) -_V S (snd s) by linear_of_opposite vl cl =_V -_V (C (fst s) +_V S (snd s)) by algebra)) ;
+Schema turn_kept (F : (Pi (x : el V) -> el V)) (l : IsLinearOn K V m F) (fc : (Forall (x : el V) -> F (C x) =_V C (F x)))
+  (fs : (Forall (x : el V) -> F (S x) =_V S (F x))) (s : Couple) :
+  Id Couple ((onBoth K V m F) ((turnPair V C S) s)) ((turnPair V C S) ((onBoth K V m F) s)) :=
+  (couple_same vl
+    (calc F (C (fst s) +_V S (snd s)) =_V F (C (fst s)) +_V F (S (snd s)) by ((fst l) (C (fst s))) (S (snd s)) =_V C (F (fst s)) +_V F (S (snd s)) by fc (fst s)
+      =_V C (F (fst s)) +_V S (F (snd s)) by fs (snd s))
+    (calc F (C (snd s) -_V S (fst s)) =_V F (C (snd s)) -_V F (S (fst s)) by linear_of_difference vl l =_V C (F (snd s)) -_V F (S (fst s)) by fc (snd s)
+      =_V C (F (snd s)) -_V S (F (fst s)) by fs (fst s))) ;
+Schema turn_exchanged (F H : (Pi (x : el V) -> el V)) (l : IsLinearOn K V m F) (fc : (Forall (x : el V) -> F (C x) =_V -_V S (H x)))
+  (fs : (Forall (x : el V) -> F (S x) =_V C (H x))) (s : Couple) :
+  Id Couple ((onBoth K V m F) ((turnPair V C S) s)) ((turnPair V C S) ((quarterTurn K V m) ((onBoth K V m H) s))) :=
+  (couple_same vl
+    (calc F (C (fst s) +_V S (snd s)) =_V F (C (fst s)) +_V F (S (snd s)) by ((fst l) (C (fst s))) (S (snd s)) =_V -_V S (H (fst s)) +_V F (S (snd s)) by fc
+      (fst s)
+      =_V -_V S (H (fst s)) +_V C (H (snd s)) by fs (snd s) =_V C (H (snd s)) +_V (-_V S (H (fst s))) by algebra
+      =_V C (H (snd s)) +_V S (-_V H (fst s)) by sym linear_of_opposite vl sl)
+    (calc F (C (snd s) -_V S (fst s)) =_V F (C (snd s)) -_V F (S (fst s)) by linear_of_difference vl l =_V -_V S (H (snd s)) -_V F (S (fst s)) by fc (snd s)
+      =_V -_V S (H (snd s)) -_V C (H (fst s)) by fs (fst s) =_V -_V C (H (fst s)) -_V S (H (snd s)) by algebra
+      =_V C (-_V H (fst s)) -_V S (H (snd s)) by sym linear_of_opposite vl cl)) ;
+End ;
+Section (p : (Pi (n : Nat) -> SizeOn K V m)) (p0 : (Forall (n : Nat) (x : el V) -> 0 <= (p n) x))
+  (ps : (Forall (n : Nat) (x y : el V) -> (p n) (x +_V y) <= (p n) x + (p n) y))
+  (pn : (Forall (n : Nat) (x : el V) -> (p n) (-_V x) <= (p n) x)) (gr : AreGrowingSizes K Couple (coupleSize K V m p)) (C S : (Pi (x : el V) -> el V))
+  (cs : IsSteadyMap K V m p C) (ss : IsSteadyMap K V m p S) ;
+let q := (coupleSize K V m p) ;
+Schema first_part_bounded (F : (Pi (x : el V) -> el V)) (h : IsSteadyMap K V m p F) (n : Nat) : IsSizeBounded K Couple q Nat
+  (fn (j : Nat) (s : Couple) => (p n) (F (fst s))) :=
+  (couple_first_bounded p0 (steady_bounded p0 Nat h n)) ;
+Schema second_part_bounded (F : (Pi (x : el V) -> el V)) (h : IsSteadyMap K V m p F) (n : Nat) : IsSizeBounded K Couple q Nat
+  (fn (j : Nat) (s : Couple) => (p n) (F (snd s))) :=
+  (couple_second_bounded p0 (steady_bounded p0 Nat h n)) ;
+Schema four_parts_bounded (n : Nat) : IsSizeBounded K Couple q Nat (fn (j : Nat) (s : Couple) => (p n) (C (fst s)) + (p n) (S (snd s)) +
+  ((p n) (C (snd s)) + (p n) (S (fst s)))) :=
+  (size_bounded_sum gr
+    (size_bounded_sum gr
+      (first_part_bounded vl p0 ps pn gr cs ss cs n) (second_part_bounded vl p0 ps pn gr cs ss ss n))
+    (size_bounded_sum gr
+      (second_part_bounded vl p0 ps pn gr cs ss cs n) (first_part_bounded vl p0 ps pn gr cs ss ss n))) ;
+Schema couple_part_sum (n : Nat) (x y : el V) (A B : Scalar) (a : (p n) x <= A) (b : (p n) y <= B) : (p n) (x +_V y) <= A + B :=
+  (fle_trans (((ps n) x) y) (fle_add_both a b)) ;
+Schema couple_part_difference (n : Nat) (x y : el V) : (p n) (x -_V y) <= (p n) x + (p n) y :=
+  (fle_trans (((ps n) x) (-_V y)) (fle_add_both (fle_refl ((p n) x)) ((pn n) y))) ;
+Schema steady_by_four_parts (W : (Pi (s : Couple) -> Couple)) (h : (Forall (n : Nat) (s : Couple) -> q n (W s) <= (p n) (C (fst s)) + (p n) (S (snd s)) +
+  ((p n) (C (snd s)) + (p n) (S (fst s))))) :
+  IsSteadyMap K G mm q W :=
+  (fn (n : Nat) => exists_elim (N. a. exists_elim (B. b. exists_intro N
+    (exists_intro B (both (fst b) (fn (s : Couple) => fle_trans ((h n) s) (((snd b) zero) s))))) a) (four_parts_bounded vl p0 ps pn gr cs ss n)) ;
+Schema turn_pair_steady : IsSteadyMap K G mm q (turnPair V C S) :=
+  (steady_by_four_parts vl p0 ps pn gr cs ss (fn (n : Nat) (s : Couple) => fle_add_both (((ps n) (C (fst s))) (S (snd s)))
+    (couple_part_difference vl p0 ps pn gr cs ss))) ;
+Schema turn_back_steady : IsSteadyMap K G mm q (turnBack V C S) :=
+  (steady_by_four_parts vl p0 ps pn gr cs ss (fn (n : Nat) (s : Couple) => fle_add_both (couple_part_difference vl p0 ps pn gr cs ss)
+    (((ps n) (C (snd s))) (S (fst s))))) ;
+Section (d T : (Pi (j : Nat) (x : el V) -> el V)) (dl : (Forall (j : Nat) -> IsLinearOn K V m (d j))) (tl : (Forall (j : Nat) -> IsLinearOn K V m (T j)))
+  (c : rel (ring K)) (k : Nat) (h : IsCosineSineStep K V m d T p c k C S) ;
+let St2 := (fst (snd h)) ;
+let St3 := (snd (snd h)) ;
+Schema transform_undone : IsUndoneBy K G mm q c (turnPair V C S) (turnBack V C S) :=
+  (fn (s : Couple) => both
+    (sum_pair_eq (fst (pair_there_and_back (fst (fst (fst h))) (snd (fst (fst h))) (fst St2) (snd St2) (fst s) (snd s)))
+      (snd (pair_there_and_back (fst (fst (fst h))) (snd (fst (fst h))) (fst St2) (snd St2) (fst s) (snd s))))
+    (sum_pair_eq (fst (pair_back_and_there (fst (fst (fst h))) (snd (fst (fst h))) (fst St2) (snd St2) (fst s) (snd s)))
+      (snd (pair_back_and_there (fst (fst (fst h))) (snd (fst (fst h))) (fst St2) (snd St2) (fst s) (snd s))))) ;
+Schema transform_exchanged : ExchangesAt K G mm q (quarterTurn K V m) (fn (j : Nat) => onBoth K V m (d j)) (fn (j : Nat) => onBoth K V m (T j)) k
+  (turnPair V C S) :=
+  (fn (s : Couple) => both
+    (turn_exchanged vl (fst (fst (fst h))) (snd (fst (fst h))) (dl k) (fst (fst (fst St3))) (fst (snd (fst St3))))
+    (turn_exchanged vl (fst (fst (fst h))) (snd (fst (fst h))) (tl k) (snd (fst (fst St3))) (snd (snd (fst St3))))) ;
+Schema transform_keeps_others (j : Nat) (o : Not (Id Nat j k)) : KeepsAt K G mm q (quarterTurn K V m) (fn (j : Nat) => onBoth K V m (d j))
+  (fn (j : Nat) => onBoth K V m (T j)) j (turnPair V C S) :=
+  (fn (s : Couple) => both
+    (turn_kept vl (fst (fst (fst h))) (snd (fst (fst h))) (dl j) (fn (x : el V) => fst (fst ((((snd St3) j) o) x)))
+      (fn (x : el V) => snd (fst ((((snd St3) j) o) x))))
+    (turn_kept vl (fst (fst (fst h))) (snd (fst (fst h))) (tl j) (fn (x : el V) => fst (snd ((((snd St3) j) o) x)))
+      (fn (x : el V) => snd (snd ((((snd St3) j) o) x))))) ;
+let Jt := (quarterTurn K V m) ;
+let Dd := (fn (j : Nat) => onBoth K V m (d j)) ;
+let Tt := (fn (j : Nat) => onBoth K V m (T j)) ;
+Schema transform_step_linear : Both (IsLinearOn K G mm (turnPair V C S)) (IsLinearOn K G mm (turnBack V C S)) :=
+  (both (turn_pair_linear vl (fst (fst (fst h))) (snd (fst (fst h)))) (turn_back_linear vl (fst (fst (fst h))) (snd (fst (fst h))))) ;
+Schema transform_step_steady : Both (IsSteadyMap K G mm q (turnPair V C S)) (IsSteadyMap K G mm q (turnBack V C S)) :=
+  (both (turn_pair_steady vl p0 ps pn gr cs ss) (turn_back_steady vl p0 ps pn gr cs ss)) ;
+Schema transform_step_turned : TurnsWith K G mm q Jt Dd Tt (turnPair V C S) :=
+  (fn (s : Couple) => turn_keeps_quarter vl (fst (fst (fst h))) (snd (fst (fst h)))) ;
+Schema transform_step_laws : Both (ExchangesAt K G mm q Jt Dd Tt k (turnPair V C S))
+  (Forall (j : Nat) (o : Not (Id Nat j k)) -> KeepsAt K G mm q Jt Dd Tt j (turnPair V C S)) :=
+  (both (transform_exchanged vl p0 ps pn gr cs ss dl tl h) (fn (j : Nat) (o : Not (Id Nat j k)) => transform_keeps_others vl p0 ps pn gr cs ss dl tl h o)) ;
+Schema transform_step : IsWaveStep K G mm q c Jt Dd Tt k (turnPair V C S) (turnBack V C S) :=
+  (both (both (transform_step_linear vl p0 ps pn gr cs ss dl tl h) (transform_step_steady vl p0 ps pn gr cs ss dl tl h))
+    (both (transform_undone vl p0 ps pn gr cs ss dl tl h) (both (transform_step_turned vl p0 ps pn gr cs ss dl tl h)
+    (transform_step_laws vl p0 ps pn gr cs ss dl tl h)))) ;
+End ;
+End ;
+End ;
+End ;
