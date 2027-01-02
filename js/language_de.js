@@ -177,6 +177,9 @@ siteLanguage.german({
   "Analysis outline": "Gliederung Analysis",
   "Functional analysis outline": "Gliederung Funktionalanalysis",
   "Differential geometry outline": "Gliederung Differentialgeometrie",
+  "Library over ZFCT:": "Bibliothek über ZFCT:",
+  "Constructible sets outline": "Gliederung konstruktible Mengen",
+  "Thesis outline": "Gliederung Masterarbeit",
   "Library over MKTDS:": "Bibliothek über MKTDS:",
   "Selector proofs outline": "Gliederung Selektorbeweise",
   // js/search.js
