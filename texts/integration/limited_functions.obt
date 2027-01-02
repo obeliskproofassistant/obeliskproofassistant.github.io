@@ -1,0 +1,60 @@
+# texts/integration/limited_functions.obt
+# The bounded integrable functions, for an integral on X in which the constant 1 has the integral 1 (a probability measure). They are closed under sums, products and maxima.
+# For the ergodic theorem of Birkhoff (#19).
+#
+#   IsLimitedFunction f      f is integrable and |f| <= C for a number C
+#   limited_sum, limited_multiple, limited_difference, limited_constant, limited_max, limited_product
+#   limited_moved    if f is limited and T keeps the integral, then x -> f(T x) is limited
+#   limited_low      lowPart r f (maximal_inequality.obt) is limited
+use "maximal_inequality.obt" ;
+use "bounded_multiplier.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I) ;
+open normed_signs K ;
+let Has := (fn (f : NumFun K X) (t : Scalar) => IntegralIs K X L I f t) ;
+let Int := (fn (f : NumFun K X) => IsIntegrable K X L I f) ;
+# Example: X = [0, 1] with the length and f(x) = x. Counterexample: the same X and f(x) = 1/x for x > 0, f(0) = 0.
+abbrevFm IsLimitedFunction (f : NumFun K X) := (Both (Int f) (Exists (C : Scalar) * Both (0 <= C) (Forall (x : X) -> |f x| <= C))) ;
+let Lim := (fn (f : NumFun K X) => IsLimitedFunction em K complete X L I w f) ;
+Schema limited_intro (f : NumFun K X) (t C : Scalar) (i : Has f t) (C0 : 0 <= C) (b : (Forall (x : X) -> |f x| <= C)) : Lim f :=
+  (both (exists_intro t i) (exists_intro C (both C0 b))) ;
+Schema limited_sum (f g : NumFun K X) (a : Lim f) (c : Lim g) : Lim (fn (x : X) => f x + g x) :=
+  (exists_elim (t. i. (exists_elim (s. j. (exists_elim (C. b. (exists_elim (D. d.
+    (limited_intro em K complete X L I w (fn (x : X) => f x + g x) (t + s) (C + D) (integral_is_sum em complete w i j) (fadd_nonneg (fst b) (fst d))
+      (fn (x : X) => (fle_trans fabs_triangle (fle_add_both ((snd b) x) ((snd d) x)))))) (snd c))) (snd a))) (fst c))) (fst a)) ;
+Schema limited_multiple (c : Scalar) (f : NumFun K X) (a : Lim f) : Lim (fn (x : X) => c * f x) :=
+  (exists_elim (t. i. (exists_elim (C. b.
+    (limited_intro em K complete X L I w (fn (x : X) => c * f x) (c * t) (|c| * C) (integral_is_multiple em complete w c i) (fmul_nonneg fabs_nonneg (fst b))
+      (fn (x : X) => (fle_eq (eq_sym fabs_mul) refl (fmul_le (fabs_nonneg c) ((snd b) x)))))) (snd a))) (fst a)) ;
+Schema limited_same (f g : NumFun K X) (a : Lim f) (e : (Forall (x : X) -> f x = g x)) : Lim g :=
+  (exists_elim (t. i. (exists_elim (C. b.
+    (limited_intro em K complete X L I w g t C (integral_is_same em complete w i e) (fst b) (fn (x : X) => (transport (z. |z| <= C) (e x) ((snd b) x))))) (snd a))) (fst a)) ;
+Schema limited_difference (f g : NumFun K X) (a : Lim f) (c : Lim g) : Lim (fn (x : X) => f x - g x) :=
+  (limited_same
+    (limited_sum a (limited_multiple (-1) c)) (fn (x : X) => (calc f x + (-1) * g x = f x - g x by algebra))) ;
+Schema max_abs_below (a c C D : Scalar) (l : |a| <= C) (k : |c| <= D) (C0 : 0 <= C) (D0 : 0 <= D) : |max a c| <= C + D :=
+  (or_elim (o. (transport (z. |z| <= C + D) (eq_sym (fmax_right o)) (fle_trans k (calc D <= D + C by fle_add_nonneg C0 = C + D by algebra))))
+    (o. (transport (z. |z| <= C + D) (eq_sym (fmax_left o)) (fle_trans l (fle_add_nonneg D0)))) (fle_total a c)) ;
+Schema limited_max (f g : NumFun K X) (a : Lim f) (c : Lim g) : Lim (fn (x : X) => max (f x) (g x)) :=
+  (exists_elim (t. i. (exists_elim (s. j. (exists_elim (C. b. (exists_elim (D. d. (both (integral_is_max em complete w i j)
+      (exists_intro (C + D) (both (fadd_nonneg (fst b) (fst d)) (fn (x : X) => (max_abs_below em complete w ((snd b) x) ((snd d) x) (fst b) (fst d))))))) (snd c))) (snd a))) (fst c))) (fst a)) ;
+Section (T : (Pi (x : X) -> X)) (keeps : KeepsIntegral em K complete X L I w T) ;
+Schema limited_moved (f : NumFun K X) (a : Lim f) : Lim (fn (x : X) => f (T x)) :=
+  (exists_elim (t. i. (exists_elim (C. b. (limited_intro (keeps f t i) (fst b) (fn (x : X) => (snd b) (T x)))) (snd a))) (fst a)) ;
+End ;
+Section (unit : (IntegralIs K X L I (fn (x : X) => (rone (ring K))) (rone (ring K)))) ;
+Schema total_of_constant (c : Scalar) : Has (fn (x : X) => c) c :=
+  (transport (r. Has (fn (x : X) => c) r) (calc c * 1 = c by algebra) (integral_is_same em complete w (integral_is_multiple em complete w c unit) (fn (x : X) => (calc c * 1 = c by algebra)))) ;
+Schema limited_constant (c : Scalar) : Lim (fn (x : X) => c) :=
+  (limited_intro (total_of_constant em complete w unit c) (fabs_nonneg c) (fn (x : X) => fle_refl (|c|))) ;
+Schema limited_low (r : Scalar) (f : NumFun K X) (a : Lim f) : Lim (fn (x : X) => lowPart K r (f x)) :=
+  (limited_difference a
+    (limited_max (limited_constant em complete w unit 0) (limited_difference a (limited_constant em complete w unit r)))) ;
+End ;
+Section (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (pr : SimpleProducts K X L) ;
+Schema limited_product (f g : NumFun K X) (a : Lim f) (c : Lim g) : Lim (fn (x : X) => f x * g x) :=
+  (exists_elim (C. b. (exists_elim (D. d.
+    (both (multiplied_integrable em K complete X L I w cc un uc pr f (integrable_is_measurable em complete w (fst a)) (fn (x : X) => False) (null_empty w) C (fn (x : X) (t : Not False) => (snd b) x) g (fst c))
+      (exists_intro (C * D) (both (fmul_nonneg (fst b) (fst d)) (fn (x : X) => (product_abs_below ((snd b) x) ((snd d) x))))))) (snd c))) (snd a)) ;
+End ;
+End ;

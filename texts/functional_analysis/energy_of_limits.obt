@@ -1,0 +1,56 @@
+# texts/functional_analysis/energy_of_limits.obt
+# The inequality -2 Re <u, v> <= c |u|^2 for pairs of vectors of a Hilbert space (energy_growth.obt):
+#
+#   energy_closed      it holds for (u, v), if it holds for pairs as near to (u, v) as one likes
+#   energy_closure     so it goes from a set of pairs (x, z) to their limits, for u = G x and v = G z with a bounded linear operator G
+#   energy_with_part   it holds for (G x, G z + G V x) with c + 2 M in place of c, if |G V x| <= M |G x|
+use "energy_growth.obt" ;
+use "stone_converse.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema energy_errors (X X0 b1 b2 c S S' d m V e : Scalar) (c0 : 0 <= c) (eq : X = (X0 + b2) + b1) (h : -X0 <= c * S') (s : S' <= S + d * (m + m)) (h1 : |b1| <= d * V + d * V) (h2 : |b2| <= m * d + m * d) (k : (c * (m + m) + ((V + V) + (m + m))) * d <= e) : -X <= c * S + e :=
+  (calc -X = -((X0 + b2) + b1) by eq = (-X0 + (-b2)) + (-b1) by algebra <= (c * (S + d * (m + m)) + (m * d + m * d)) + (d * V + d * V) by fle_add_both (fle_add_both (fle_trans h (fmul_le c0 s)) (opposite_below_size h2)) (opposite_below_size h1)
+    = c * S + (c * (m + m) + ((V + V) + (m + m))) * d by algebra <= c * S + e by fle_add_both fle_refl k) ;
+Schema image_share (b r : Scalar) (b0 : 0 < b) : b * (r * inv b) = r := (calc b * (r * inv b) = (b * inv b) * r by algebra = 1 * r by finv_right (fpos_ne_zero b0) = r by algebra) ;
+Schema energy_with_part_shares (X a b c S M : Scalar) (e : X = a + b) (h : -a <= c * S) (k : |b| <= M * S + M * S) : -X <= (c + (M + M)) * S := (calc -X = -(a + b) by e = -a + (-b) by algebra <= c * S + (M * S + M * S) by fle_add_both h (opposite_below_size k) = (c + (M + M)) * S by algebra) ;
+Schema bound_of_image (a M : Scalar) : a * (M * a) + a * (M * a) = M * (a * a) + M * (a * a) := (calc a * (M * a) + a * (M * a) = M * (a * a) + M * (a * a) by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (c : rel (ring (RealField E))) (c0 : le E (gzero (Rx E)) c) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+Schema cross_of_moved_second (x y y' : Vec) : Cross E x y =_R Cross E x y' +_R Cross E x (y - y') := (eq_trans (eq_map (u. Cross E x u) (calc y = y' + (y - y') by algebra)) cross_add_right) ;
+Section (u v : Vec) ;
+Schema energy_near_pair (u' v' : Vec) (d m e : Real) (d0 : 0_R <=_R d) (mu : n u +_R d <=_R m) (h : -_R Cross E u' v' <=_R c *_R sqnorm u') (nu : n (u' - u) <=_R d) (nv : n (v' - v) <=_R d)
+    (k : (c *_R (m +_R m) +_R ((n v +_R n v) +_R (m +_R m))) *_R d <=_R e) : -_R Cross E u v <=_R c *_R sqnorm u +_R e :=
+  (energy_errors Reals (Cross E u v) (Cross E u' v') (Cross E (u - u') v) (Cross E u' (v - v')) c (sqnorm u) (sqnorm u') d m (n v) e c0
+    (eq_trans (cross_of_moved nq u u' v) (eq_map (r. r +_R Cross E (u - u') v) (cross_of_moved_second nq c0 u' v v'))) h
+    (transport (w. w <=_R sqnorm u +_R d *_R (m +_R m)) (fst (nq u')) (transport (w. n u' *_R n u' <=_R w +_R d *_R (m +_R m)) (fst (nq u))
+      (square_gap_shared Reals (n u') (n u) d m (snd (nq u')) (snd (nq u)) d0 (norm_within_gap nq nu) (fle_trans (norm_within_gap nq nu) mu) (fle_trans (fle_add_nonneg Reals (n u) d d0) mu))))
+    (cross_shares E n nq (u - u') v d (n v) (fle_trans (fle_of_eq (norm_sub_flip Reals N u u')) nu) fle_refl d0)
+    (cross_shares E n nq u' (v - v') m d (fle_trans (norm_within_gap nq nu) mu) (fle_trans (fle_of_eq (norm_sub_flip Reals N v v')) nv) (fle_trans (snd (nq u)) (fle_trans (fle_add_nonneg Reals (n u) d d0) mu)))
+    k) ;
+# See the head of the file.
+Schema energy_closed (near : (Forall (d : Real) (d0 : pos E d) -> (Exists (u' v' : Vec) * Both (-_R Cross E u' v' <=_R c *_R sqnorm u') (Both (n (u' - u) <=_R d) (n (v' - v) <=_R d))))) : -_R Cross E u v <=_R c *_R sqnorm u :=
+  ((fn (m0 : 0_R <=_R n u +_R 1_R) => below_all_small (fn (e : Real) (e0 : pos E e) => exists_elim (d. i. exists_elim (u'. a. exists_elim (v'. b.
+        energy_near_pair E n nq c c0 u v u' v' d (n u +_R 1_R) e (fst (fst i)) (fle_add_both (fle_refl Reals (n u)) (fst (snd i))) (fst b) (fst (snd b)) (snd (snd b)) (snd (snd i))) a) (near d (fst i)))
+      (step_factor_small
+        (fadd_nonneg (fmul_nonneg Reals c ((n u +_R 1_R) +_R (n u +_R 1_R)) c0 (fadd_nonneg Reals (n u +_R 1_R) (n u +_R 1_R) m0 m0))
+          (fadd_nonneg (fadd_nonneg Reals (n v) (n v) (snd (nq v)) (snd (nq v))) (fadd_nonneg Reals (n u +_R 1_R) (n u +_R 1_R) m0 m0))) e0)))
+    (fadd_nonneg Reals (n u) 1_R (snd (nq u)) (fst (fzero_lt_one Reals)))) ;
+End ;
+Section (G : Operator E) (lG : IsLinear Reals N N G) (b : Real) (b0 : pos E b) (bG : (Forall (x : Vec) -> n (G x) <=_R b *_R n x)) ;
+Schema energy_image_near (x y : Vec) (d : Real) (h : n (x - y) <=_R d *_R finv Reals b) : n (G x - G y) <=_R d :=
+  (fle_trans (fle_of_eq (eq_sym (eq_map (w. n w) (linear_sub lG x y)))) (fle_trans (bG (x - y)) (fle_trans (fmul_le (fst b0) h) (fle_of_eq (image_share d b0))))) ;
+# See the head of the file.
+Schema energy_closure (F : Relation E) (h : (Forall (x z : Vec) (k : F x z) -> -_R Cross E (G x) (G z) <=_R c *_R sqnorm (G x))) (x z : Vec)
+    (near : (Forall (d : Real) (d0 : pos E d) -> (Exists (x' z' : Vec) * Both (F x' z') (Both (n (x' - x) <=_R d) (n (z' - z) <=_R d))))) : -_R Cross E (G x) (G z) <=_R c *_R sqnorm (G x) :=
+  (energy_closed nq c0 (fn (d : Real) (d0 : pos E d) => exists_elim (x'. a. exists_elim (z'. k. exists_intro (G x') (exists_intro (G z') (both (h x' z' (fst k))
+      (both (energy_image_near c0 lG b0 bG (fst (snd k))) (energy_image_near c0 lG b0 bG (snd (snd k))))))) a) (near (d *_R finv Reals b) (fmul_pos d0 (finv_pos b0))))) ;
+# See the head of the file.
+Schema energy_with_part (x z y : Vec) (M : Real) (h : -_R Cross E (G x) (G z) <=_R c *_R sqnorm (G x)) (k : n (G y) <=_R M *_R n (G x)) : -_R Cross E (G x) (G (z + y)) <=_R (c +_R (M +_R M)) *_R sqnorm (G x) :=
+  (energy_with_part_shares Reals (Cross E (G x) (G (z + y))) (Cross E (G x) (G z)) (Cross E (G x) (G y)) c (sqnorm (G x)) M (eq_trans (eq_map (w. Cross E (G x) w) ((fst lG) z y)) (cross_add_right E (G x) (G z) (G y))) h
+    (fle_trans (cross_shares E n nq (G x) (G y) (n (G x)) (M *_R n (G x)) fle_refl k (snd (nq (G x)))) (fle_of_eq (eq_trans (bound_of_image Reals (n (G x)) M) (eq_map (r. M *_R r +_R M *_R r) (fst (nq (G x)))))))) ;
+End ;
+End ;

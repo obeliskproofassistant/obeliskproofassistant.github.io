@@ -1,0 +1,66 @@
+# texts/integration/bump_rows.obt
+# A function k(x, y) on a product E x F whose product with each bump is integrable gives for each bump f on F the integral of k(x, y) f(y) over y, for almost every x, and this is a measurable function of x.
+#
+#   HasRowAt k f x t          the integral of k(x, y) f(y) over y is t
+#   IsRowImageOf k f B        this number is B(x), for almost every x
+#   bump_rows_almost          for almost every x there is such a number
+#   bump_image_measurable     each such B is measurable
+#
+# Idea: the theorem of Fubini, applied to k(x, y) chi(x) f(y) with plateaus chi.
+use "kernel_rows.obt" ;
+use "simple_mean_dense.obt" ;
+use "../analysis/complete_spaces.obt" ;
+
+Section (K : OrderedField) (E F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (k : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: k = 0 and t = 0, for each f and x. Counterexample: k = 0 and t = 1.
+abbrevFm HasRowAt (f : NumFun K (Vec F)) (x : Vec E) (t : Scalar) := (IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * f y) t) ;
+End ;
+
+Section (K : OrderedField) (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (k : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: k = 0 and B = 0, for each f. Counterexample: k = 0 and B = 1.
+abbrevFm IsRowImageOf (f : NumFun K (Vec F)) (B : NumFun K (Vec E)) := (HoldsAlmost K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I (fn (x : Vec E) => HasRowAt K E F J k f x (B x))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E I) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K)))
+  (k : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) (ti : (Forall (u : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) (bu : IsBump K (normedProduct K E F) u) -> IsIntegrable K (XYPairs (el (vecs E)) (el (vecs F))) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) => IsBump K (normedProduct K E F) f) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) => iterated K (el (vecs E)) (el (vecs F)) I J f) (fn (p : XYPairs (el (vecs E)) (el (vecs F))) => rmul (ring K) (k p) (u p)))) ;
+open normed_signs K ;
+let Pt := (XYPairs (Vec E) (Vec F)) ;
+let BumpE := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let BumpF := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
+let BumpP := (fn (f : NumFun K Pt) => IsBump K (normedProduct K E F) f) ;
+let Double := (fn (f : NumFun K Pt) => iterated K (Vec E) (Vec F) I J f) ;
+let chi n x := (plateau K E (psum K (fn (i : Nat) => 1) n) x) ;
+Schema plateau_part_bump (n : Nat) : IsBump K E (fn (x : Vec E) => chi n x) := (plateau_is_bump (psum_nonneg (fn (i : Nat) => fst (fzero_lt_one K)))) ;
+Schema plateau_parts_reach (x : Vec E) : (Exists (n : Nat) * chi n x = 1) := (exists_elim (n. h. exists_intro (nadd n zero) (plateau_one (h zero))) (constant_sums_exceed em complete (fzero_lt_one K) (|x|_E))) ;
+Section (f : NumFun K (el (vecs F))) (bf : IsBump K F f) ;
+Schema cut_rows_exist (n : Nat) : (Exists (h : NumFun K (Vec E)) * Both (IsIntegrable K (Vec E) BumpE I h) (HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y)) (h x)))) :=
+  (exists_elim (Q. q. exists_elim (h. o. exists_elim (N. m. exists_intro h (both (exists_intro Q (fst o)) (null_subset (fst m)
+      (fn (x : Vec E) (z : Not (IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y)) (h x))) => by_contradiction em (o. z ((snd m) x o)))))) (snd o))
+    (finite_of_integral em complete S T (bump_slices T) (bumps_are_a_class (normedProduct K E F)) uc q)) (ti (timesBumps K E F (fn (x : Vec E) => chi n x) f) (times_bump (plateau_part_bump em complete S T cc un uc ti) bf))) ;
+Schema row_from_cut (n : Nat) (x : Vec E) (e : chi n x = 1) (t : Scalar) (j : IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y)) t) : HasRowAt K E F J k f x t :=
+  (integral_is_same em complete T j
+    (fn (y : Vec F) => eq_trans (eq_map (s. k (xyPair (Vec E) (Vec F) x y) * (s * f y)) e) (calc k (xyPair (Vec E) (Vec F) x y) * (1 * f y) = k (xyPair (Vec E) (Vec F) x y) * f y by algebra))) ;
+Schema bump_rows_almost : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => (Exists (t : Scalar) * HasRowAt K E F J k f x t)) :=
+  (null_subset
+    (almost_each em K complete (Vec E) BumpE I S cc (fn (n : Nat) (x : Vec E) => IsIntegrable K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y)))
+      (fn (n : Nat) => exists_elim (h. o. null_subset (snd o)
+        (fn (x : Vec E) (z : Not (IsIntegrable K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y)))) (j : IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y)) (h x)) => z (exists_intro (h x) j))) (cut_rows_exist em complete S T cc un uc ti bf n)))
+    (fn (x : Vec E) (z : Not (Exists (t : Scalar) * HasRowAt K E F J k f x t)) (h : (Forall (n : Nat) -> IsIntegrable K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y)))) =>
+      exists_elim (n. e. exists_elim (t. j. z (exists_intro t (row_from_cut em complete S T cc un uc ti bf e j))) (h n)) (plateau_parts_reach em complete S T cc un uc ti x))) ;
+Schema cut_image_measurable (B : NumFun K (Vec E)) (i : IsRowImageOf K E F I J k f B) (n : Nat) : IsMeasurable K (Vec E) BumpE I (fn (x : Vec E) => chi n x * B x) :=
+  (exists_elim (h. o. measurable_same_outside em complete S
+      (almost_two em K complete (Vec E) BumpE I S cc (fn (x : Vec E) => HasRowAt K E F J k f x (B x)) (fn (x : Vec E) => IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y)) (h x)) (fn (x : Vec E) => h x = chi n x * B x) i (snd o)
+        (fn (x : Vec E) (p : HasRowAt K E F J k f x (B x)) (q : IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y)) (h x)) =>
+          integral_determined em complete T q (integral_is_same em complete T
+            (integral_is_multiple em complete T (chi n x) p) (fn (y : Vec F) => (calc chi n x * (k (xyPair (Vec E) (Vec F) x y) * f y) = k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y) by algebra))))) (integrable_is_measurable em complete S (fst o)) (fn (x : Vec E) (z : Not (Not (h x = chi n x * B x))) => by_contradiction em (m. z m)))
+    (cut_rows_exist em complete S T cc un uc ti bf n)) ;
+Schema bump_image_measurable (B : NumFun K (Vec E)) (i : IsRowImageOf K E F I J k f B) : IsMeasurable K (Vec E) BumpE I B :=
+  (measurable_limit em K complete (Vec E) BumpE I S cc un uc (fn (n : Nat) (x : Vec E) => chi n x * B x) (fn (n : Nat) => cut_image_measurable em complete S T cc un uc ti bf i) (fn (x : Vec E) => False) (null_empty S) B
+    (fn (x : Vec E) (z : Not False) => transport (t. TendsTo K (fn (n : Nat) => chi n x * B x) t) (calc B x * 1 = B x by algebra) (tends_near (tends_multiple (B x) (plateaus_tend em complete x)) (fn (n : Nat) => rmul_comm)))) ;
+End ;
+End ;

@@ -1,0 +1,90 @@
+# texts/schroedinger/turned_semigroup.obt
+# A semigroup T(t) seen through a linear isometry F of the space onto itself with the inverse W: the family F T(t) W. Used for the Fourier transform F, in chapter 2
+# of the author's thesis on Schroedinger operators (#19).
+#
+# How to read the names:
+#   turnedFamily T          the family t -> F T(t) W
+#   IsTurn F W              F and W are linear, keep the norm, and F W = 1 = W F
+# Proved:
+#   family_turned_slope            T(t) x = x - t z + o(t) gives F T(t) W F x = F x - t F z + o(t)
+#   second_seen_through     if Y(h) F = F U(h), and F z is the second derivative of h -> Y(h) F x, then z is that of h -> U(h) x (gauss_generator.obt)
+#   turned_heat_like        if T(t) are symmetric contractions with the laws of commuting_semigroups.obt, then F T(t) W too, for a unitary F
+use "commuting_semigroups.obt" ;
+use "gauss_generator.obt" ;
+use "../functional_analysis/unitary_conjugation.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+# Example: F x = -x and W = F. Counterexample: F x = 2 x and W x = x / 2, on R.
+abbrevFm IsTurn (F W : Fun K E E) := (Both (Both (IsLinear K E E F) (IsLinear K E E W)) (Both (Both (Forall (x : Vec E) -> F (W x) =_E x) (Forall (x : Vec E) -> W (F x) =_E x)) (Forall (x : Vec E) -> |F x|_E = |x|_E))) ;
+# Example: T(t) x = e^(-t) x is its own turned family.
+abbrevTerm turnedFamily (F W : Fun K E E) (T : TimeFamily K E) : TimeFamily K E := (fn (t : Scalar) => (fn (x : Vec E) => F ((T t) (W x)))) ;
+Section (F W : Fun K E E) (u : IsTurn K E F W) ;
+let lF := (fst (fst u)) ;
+let lW := (snd (fst u)) ;
+let fw := (fst (fst (snd u))) ;
+let wf := (snd (fst (snd u))) ;
+let nF := (snd (snd u)) ;
+Schema turn_gap (x y : Vec E) : |F x -_E F y|_E = |x -_E y|_E := (eq_trans (eq_map (z. |z|_E) (eq_sym (linear_sub lF x y))) (nF (x -_E y))) ;
+Schema unitary_turn_near (e : Scalar) (x y : Vec E) (h : IsNear K E e x y) : IsNear K E e (F x) (F y) := (fle_trans (fle_of_eq (turn_gap u x y)) h) ;
+Schema turn_slope_point (h : Scalar) (x z : Vec E) : F (x -_E h \Scaling_E z) =_E F x -_E h \Scaling_E (F z) := (eq_trans (linear_sub lF x (h \Scaling_E z)) (eq_map (r. F x -_E r) ((snd lF) h z))) ;
+Schema turn_back_norm (x : Vec E) : |W x|_E = |x|_E := (eq_trans (eq_sym (nF (W x))) (eq_map (z. |z|_E) (fw x))) ;
+Section (T : TimeFamily K E) ;
+Schema turned_at (t : Scalar) (x : Vec E) : ((turnedFamily K E F W T) t) (F x) =_E F ((T t) x) := (eq_map (z. F ((T t) z)) (wf x)) ;
+Schema family_turned_slope (x z : Vec E) (s : HasSlope0 K E T x z) : HasSlope0 K E (turnedFamily K E F W T) (F x) (F z) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (d. i. (exists_intro d (both (fst i)
+    (fn (h : Scalar) (h0 : 0 <= h) (l : h <= d) => (near_replaced (eq_sym (turned_at u T h x)) (turn_slope_point u h x z) (unitary_turn_near u ((snd i) h h0 l))))))) (s e e0))) ;
+Schema turned_slope_back (x z : Vec E) (s : HasSlope0 K E (turnedFamily K E F W T) (F x) (F z)) : HasSlope0 K E T x z :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (d. i. (exists_intro d (both (fst i)
+    (fn (h : Scalar) (h0 : 0 <= h) (l : h <= d) => (fle_trans (fle_of_eq (eq_sym (turn_gap u ((T h) x) (x -_E h \Scaling_E z)))) (near_replaced (turned_at u T h x) (eq_sym (turn_slope_point u h x z)) ((snd i) h h0 l))))))) (s e e0))) ;
+Schema family_turned_linear (l : FamilyLinear K E T) : FamilyLinear K E (turnedFamily K E F W T) :=
+  (fn (t : Scalar) => (both (fn (x y : Vec E) => (eq_trans (eq_map (z. F ((T t) z)) ((fst lW) x y)) (eq_trans (eq_map (z. F z) ((fst (l t)) (W x) (W y))) ((fst lF) ((T t) (W x)) ((T t) (W y))))))
+    (fn (c : Scalar) (x : Vec E) => (eq_trans (eq_map (z. F ((T t) z)) ((snd lW) c x)) (eq_trans (eq_map (z. F z) ((snd (l t)) c (W x))) ((snd lF) c ((T t) (W x)))))))) ;
+Schema turned_semigroup (g : IsSemigroup K E T) : IsSemigroup K E (turnedFamily K E F W T) :=
+  (both (fn (x : Vec E) => (eq_trans (eq_map (z. F z) ((fst g) (W x))) (fw x)))
+    (fn (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) => (eq_trans (eq_map (z. F z) ((snd g) s t s0 t0 (W x))) (eq_map (z. F ((T s) z)) (eq_sym (wf ((T t) (W x)))))))) ;
+Schema turned_contraction (c : IsContraction K E T) : IsContraction K E (turnedFamily K E F W T) :=
+  (fn (t : Scalar) (t0 : 0 <= t) (x : Vec E) => (fle_trans (fle_of_eq (nF ((T t) (W x)))) (fle_trans ((c t t0) (W x)) (fle_of_eq (eq_map (z. 1 * z) (turn_back_norm u x)))))) ;
+Schema turned_continuous (c : StronglyContinuous K E T) : StronglyContinuous K E (turnedFamily K E F W T) :=
+  (fn (x : Vec E) (e : Scalar) (e0 : 0 < e) => (exists_elim (d. i. (exists_intro d (both (fst i)
+    (fn (h : Scalar) (h0 : 0 <= h) (l : h <= d) => (transport (z. IsNear K E e (F ((T h) (W x))) z) (fw x) (unitary_turn_near u ((snd i) h h0 l))))))) (c (W x) e e0))) ;
+End ;
+# ---- second derivatives ----
+Section (U Y : TimeFamily K E) (c : (Forall (h : Scalar) (x : Vec E) -> (Y h) (F x) =_E F ((U h) x))) (x z : Vec E) ;
+Schema turned_second_gap (h : Scalar) : secondGap K E Y (F x) (F z) h =_E F (secondGap K E U x z h) :=
+  (eq_sym (eq_trans (turn_slope_point u (h * h) (((U h) x +_E (U (-h)) x) -_E (x +_E x)) z) (eq_map (r. r -_E (h * h) \Scaling_E (F z))
+    (eq_trans (linear_sub lF ((U h) x +_E (U (-h)) x) (x +_E x)) (eq_map2 (r. s. r -_E s) (eq_trans ((fst lF) ((U h) x) ((U (-h)) x)) (eq_map2 (r. s. r +_E s) (eq_sym (c h x)) (eq_sym (c (-h) x)))) ((fst lF) x x)))))) ;
+# See the head of the file.
+Schema second_seen_through (s : HasSecondDerivative K E Y (F x) (F z)) : HasSecondDerivative K E U x z :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (r. i. (exists_intro r (both (fst i)
+    (fn (h : Scalar) (l : |h| < r) => (fle_trans (fle_of_eq (eq_sym (eq_trans (eq_map (z. |z|_E) (turned_second_gap u c x z h)) (nF (secondGap K E U x z h))))) ((snd i) h l)))))) (s e e0))) ;
+End ;
+End ;
+End ;
+
+Section (E : InnerProductSpace) (F W : Operator E) ;
+open inner_signs E ;
+# The turned family in a space with an inner product.
+# Example: F a rotation of the plane, W its inverse and T(t) the multiplication by e^(-t) in one direction: the same in the turned direction.
+abbrevTerm seenThrough (T : (Pi (t : Real) -> Operator E)) : (Pi (t : Real) -> Operator E) := (fn (t : Real) => (fn (x : Vec) => F ((T t) (W x)))) ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (F W : Operator E) (u : IsUnitaryBetween E (overOwn E) F W) ;
+open inner_signs E ;
+let H := (normedFrom E n nq) ;
+Schema unitary_norm (x : Vec) : n (F x) =_R n x :=
+  (fsquare_cancel Reals (n (F x)) (n x) (snd (nq (F x))) (snd (nq x)) (eq_trans (fst (nq (F x))) (eq_trans ((snd (unitary_isometric u)) x) (eq_sym (fst (nq x)))))) ;
+Schema unitary_turn_linear : IsLinear Reals H H F := (both (fst (unitary_linear u)) (fn (c : Real) (x : Vec) => (snd (unitary_linear u)) (complex c) x)) ;
+Schema unitary_back_linear : IsLinear Reals H H W := (both (fn (x y : Vec) => inverse_adds u x y) (fn (c : Real) (x : Vec) => inverse_multiples u (complex c) x)) ;
+Schema unitary_turn : IsTurn Reals H F W :=
+  (both
+    (both (unitary_turn_linear u) (unitary_back_linear u))
+    (both (both (fn (x : Vec) => inverse_before u x) (fn (x : Vec) => inverse_after u x)) (fn (x : Vec) => unitary_norm nq u x))) ;
+Schema family_turned_symmetric (S : Operator E) (y : SymmetricOperator E S) : SymmetricOperator E (fn (x : Vec) => F (S (W x))) :=
+  (fn (x z : Vec) => (eq_trans (eq_map (r. inner (F (S (W x))) r) (eq_sym (inverse_before u z))) (eq_trans (eq_sym ((snd (snd u)) (S (W x)) (W z))) (eq_trans (y (W x) (W z)) (eq_trans ((snd (snd u)) (W x) (S (W z))) (eq_map (r. inner r (F (S (W z)))) (inverse_before u x))))))) ;
+# See the head of the file.
+Schema turned_heat_like (T : (Pi (t : Real) -> Operator E)) (h : IsHeatLike E n nq T) : IsHeatLike E n nq (seenThrough E F W T) :=
+  (heat_like_intro (family_turned_linear (unitary_turn nq u) (fst h)) (turned_semigroup (unitary_turn nq u) (fst (snd h))) (turned_contraction (unitary_turn nq u) (fst (snd (snd h)))) (turned_continuous (unitary_turn nq u) (fst (snd (snd (snd h))))) (fn (t : Real) (t0 : 0_R <=_R t) => (family_turned_symmetric nq u ((snd (snd (snd (snd h)))) t t0)))) ;
+Schema seen_slope (T : (Pi (t : Real) -> Operator E)) (x z : Vec) (s : (slopeGraph E n nq T) x z) : (slopeGraph E n nq (seenThrough E F W T)) (F x) (F z) := (family_turned_slope (unitary_turn nq u) s) ;
+Schema seen_slope_back (T : (Pi (t : Real) -> Operator E)) (x z : Vec) (s : (slopeGraph E n nq (seenThrough E F W T)) (F x) (F z)) : (slopeGraph E n nq T) x z := (turned_slope_back (unitary_turn nq u) s) ;
+End ;

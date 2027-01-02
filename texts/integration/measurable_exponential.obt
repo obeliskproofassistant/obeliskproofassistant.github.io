@@ -1,0 +1,68 @@
+# texts/integration/measurable_exponential.obt
+# If f is measurable, then so is e^f. For the multiplications by e^(-hV) in the formula of Lie and Trotter, in chapter 5 of the author's thesis on Schroedinger operators (#19).
+#
+# How to read the names (X(t) = e^t):
+#   tangentAt s y         X(s) (1 + y - s), the tangent line of X at s
+#   highestTangent n y    the greatest tangentAt s y for the first n + 1 numbers s of a dense list
+# Proved:
+#   highest_line_tends             highestTangent n y tends to X(y)
+#   exponential_measurable    e^f is measurable
+# [WHY] The tangent lines lie below X, so X is the limit of these maxima. No theorem on continuous functions of measurable functions is needed.
+use "measurable.obt" ;
+use "../functional_analysis/real_exponential.obt" ;
+use "../analysis/dense_points.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema half_of_bound_below (d : Scalar) (d0 : 0 < d) : half * d < d := (transport (z. half * d < z) (fhalf_sum d) (fabove (fmul_pos fhalf_pos d0))) ;
+End ;
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (Pi (t : rel (ring K)) -> rel (ring K))) (ex : IsRealExponential K X) ;
+open normed_signs K ;
+let add := (fst (fst ex)) ;
+let positive := (snd (fst ex)) ;
+let above := (fst (snd ex)) ;
+# Example: s = 0: the line 1 + y.
+abbrevTerm tangentAt (s y : Scalar) : Scalar := X s * y + X s * (1 - s) ;
+# Example: n = 0 and the first number 0 of the list: 1 + y.
+abbrevTerm highestTangent (n : Nat) (y : Scalar) : Scalar := (nat_rec (n. Scalar) (tangentAt em K complete X ex (listedNumber K zero) y) (n. r. max r (tangentAt em K complete X ex (listedNumber K (succ n)) y)) n) ;
+let tangent s y := (tangentAt em K complete X ex s y) ;
+let high n y := (highestTangent em K complete X ex n y) ;
+Schema line_below_exponential (s y : Scalar) : tangent s y <= X y :=
+  (fle_eq (calc (y - s) * X s + X s = X s * y + X s * (1 - s) by algebra) (calc (X y - X s) + X s = X y by algebra) (fle_add (X s) (exponential_slope_below add positive above s y))) ;
+Schema tangent_gap_bound (s y : Scalar) (l : |y - s| < 1) : |X y - X s| <= X (y + 1) * 1 :=
+  (fle_trans (fle_of_eq abs_swap) (fle_trans (exponential_near add positive above (fle_lt_trans (fle_of_eq (abs_swap s y)) l))
+    (fmul_le (fst (positive (y + 1))) (fle_trans (fle_of_eq (abs_swap s y)) (fst l))))) ;
+Schema tangent_near (s y : Scalar) (l : |y - s| < 1) : X y - tangent s y <= X (y + 1) * |y - s| :=
+  (fle_trans (fle_eq (calc (X y - X s) - (y - s) * X s = X y - (X s * y + X s * (1 - s)) by algebra) (calc (y - s) * X y - (y - s) * X s = (y - s) * (X y - X s) by algebra)
+      (fle_add (-((y - s) * X s)) (snd (exponential_slopes add positive above s y))))
+    (calc (y - s) * (X y - X s) <= |(y - s) * (X y - X s)| by fle_abs = |y - s| * |X y - X s| by fabs_mul <= |y - s| * (X (y + 1) * 1) by fmul_le fabs_nonneg (tangent_gap_bound em complete ex l)
+      = X (y + 1) * |y - s| by algebra)) ;
+Schema high_first (n : Nat) (y : Scalar) : high n y <= high (succ n) y := fle_max_left ;
+Schema high_later (n k : Nat) (y : Scalar) : high n y <= high (nadd n k) y :=
+  (nat_rec (k. high n y <= high (nadd n k) y) fle_refl (k. h. fle_trans h (high_first em complete ex (nadd n k) y)) k) ;
+Schema high_above_tangent (n : Nat) (y : Scalar) : tangent (listedNumber K n) y <= high n y := (nat_rec (n. tangent (listedNumber K n) y <= high n y) fle_refl (n. h. fle_max_right) n) ;
+Schema high_below (n : Nat) (y : Scalar) : high n y <= X y :=
+  (nat_rec (n. high n y <= X y) (line_below_exponential em complete ex (listedNumber K zero) y) (n. h. fmax_le h (line_below_exponential em complete ex (listedNumber K (succ n)) y)) n) ;
+Schema high_near (n : Nat) (y e : Scalar) (l : |y - listedNumber K n| < 1) (b : X (y + 1) * |y - listedNumber K n| <= e) (k : Nat) : |high (nadd n k) y - X y| <= e :=
+  (fabs_le
+    (calc high (nadd n k) y - X y <= X y - X y by fle_add_both (high_below em complete ex (nadd n k) y) fle_refl = 0 by algebra <= X (y + 1) * |y - listedNumber K n| by fmul_nonneg (fst (positive (y + 1))) fabs_nonneg <= e by b)
+    (calc -(high (nadd n k) y - X y) = X y - high (nadd n k) y by algebra
+      <= X y - tangent (listedNumber K n) y by fle_add_both (fle_refl (X y)) (fle_neg (fle_trans (high_above_tangent em complete ex n y) (high_later em complete ex n k y)))
+      <= X (y + 1) * |y - listedNumber K n| by (tangent_near em complete ex l) <= e by b)) ;
+Schema highest_line_tends (y : Scalar) : TendsTo K (fn (n : Nat) => high n y) (X y) :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_elim (d. i. exists_elim (n. j. exists_intro n (fn (k : Nat) => high_near
+      (fle_lt_trans j (flt_le_trans (half_of_bound_below (fst i)) (fst (snd i))))
+      (fle_trans (fmul_le (fst (positive (y + 1))) (fle_trans j (fst (half_of_bound_below (fst i))))) (fle_trans (fle_of_eq (calc X (y + 1) * d = d * X (y + 1) by algebra)) (snd (snd i))))))
+    ((listed_dense em complete) y (half * d) (fmul_pos fhalf_pos (fst i)))) (small_factor K (X (y + 1)) e (fst (positive (y + 1))) e0)) ;
+Section (Y : Large) (L : (Pi (f : NumFun K Y) -> prop)) (I : (Pi (f : NumFun K Y) -> Scalar)) (w : IsSimpleIntegral K Y L I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K Y)) (un : UniqueChoice Nat Scalar) (uc : UniqueChoice Y Scalar)
+  (co : (Forall (c : Scalar) -> IsMeasurable K Y L I (fn (x : Y) => c))) (f : NumFun K Y) (mf : IsMeasurable K Y L I f) ;
+Schema tangent_measurable (s : Scalar) : IsMeasurable K Y L I (fn (x : Y) => tangent s (f x)) :=
+  (measurable_sum em complete w cc un uc (measurable_multiple em complete w cc un uc (X s) mf) (co (X s * (1 - s)))) ;
+Schema high_measurable (n : Nat) : IsMeasurable K Y L I (fn (x : Y) => high n (f x)) :=
+  (nat_rec (n. IsMeasurable K Y L I (fn (x : Y) => high n (f x))) (tangent_measurable em complete ex w cc un uc co mf (listedNumber K zero))
+    (n. h. measurable_max em complete w cc un uc h (tangent_measurable em complete ex w cc un uc co mf (listedNumber K (succ n)))) n) ;
+Schema exponential_measurable : IsMeasurable K Y L I (fn (x : Y) => X (f x)) :=
+  (measurable_limit em K complete Y L I w cc un uc (fn (n : Nat) (x : Y) => high n (f x)) (fn (n : Nat) => high_measurable em complete ex w cc un uc co mf n) (fn (x : Y) => False) (null_empty w)
+    (fn (x : Y) => X (f x)) (fn (x : Y) (t : Not False) => highest_line_tends em complete ex (f x))) ;
+End ;
+End ;

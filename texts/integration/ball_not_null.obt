@@ -1,0 +1,36 @@
+# texts/integration/ball_not_null.obt
+# A ball of K^n with a radius > 0 is not a null set, for the usual integral on K^n.
+#
+#   whole_not_null     the set of all points is not a null set
+#   ball_not_null      a null set does not contain all points x with |x - z| <= d
+#
+# If it did, then its translates by z - b(k), for a dense sequence b, would be countably many null sets whose union is K^n. But K^n has a bump with an integral > 0.
+use "product_tents.obt";
+use "power_translation.obt";
+use "square_integrable.obt";
+use "../analysis/dense_points.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema positive_power (a : Scalar) (a0 : 0 < a) (n : Nat) : 0 < powered K a 1 n := (nat_rec (n. 0 < powered K a 1 n) fzero_lt_one (n. h. (fmul_pos a0 h)) n) ;
+End ;
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (n : Nat) ;
+open normed_signs K ;
+let E := (normedPower K n) ;
+let Bump := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let J := (powerIntegral K I n) ;
+let w := (power_integral K I (line_integral_laws em K complete I v) n) ;
+Schema whole_not_null (T : (Pi (x : Vec E) -> prop)) (null : IsNull K (Vec E) Bump J T) (all : (Forall (x : Vec E) -> T x)) : False :=
+  (exists_elim (A. a. ((snd (positive_power (fadd_pos_right (fst (fzero_lt_one K)) (fzero_lt_one K)) n))
+    (eq_trans (integral_determined em complete w
+        (integral_is_same_outside em complete w null (integral_of_zero_function em complete w) (fn (x : Vec E) (o : Not (T x)) => (false_elim (o (all x)))))
+        (integral_is_simple em K complete (Vec E) Bump J w ((A 1) 0_E) (fst (fst (a 1 fzero_lt_one 0_E)))))
+      (snd (snd (a 1 fzero_lt_one 0_E)))))) (power_tents em complete v n)) ;
+Schema moved_to_center (x z b : Vec E) : (x +_E (z -_E b)) -_E z =_E x -_E b := (calc (x +_E (z -_E b)) -_E z =_E x -_E b by algebra) ;
+Schema ball_not_null (cc : CountableChoice (Pi (k : Nat) -> NumFun K (Vec E))) (T : (Pi (x : Vec E) -> prop)) (null : IsNull K (Vec E) Bump J T) (z : Vec E) (d : Scalar) (d0 : 0 < d)
+    (all : (Forall (x : Vec E) (h : |x -_E z|_E <= d) -> T x)) : False :=
+  (exists_elim (b. i. (whole_not_null em complete v
+      (null_union em K complete (Vec E) Bump J w cc (fn (k : Nat) (x : Vec E) => T (x +_E (z -_E b k))) (fn (k : Nat) => (power_null_translated em complete v null)))
+      (fn (x : Vec E) => (exists_elim (k. h. (exists_intro k (all (x +_E (z -_E b k)) (fle_trans (fle_of_eq (eq_map (y. |y|_E) (moved_to_center em complete v x z (b k)))) h)))) (i x d d0)))))
+    (power_dense em complete n)) ;
+End ;

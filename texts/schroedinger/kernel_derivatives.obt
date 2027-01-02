@@ -1,0 +1,125 @@
+# texts/schroedinger/kernel_derivatives.obt
+# The kernel p(t, x, y) = <k(t/2, x), k(t/2, y)> of a semigroup T, with rows k(t, x) that are orbits of T, has derivatives in t of all orders at t > 0, if T has slope
+# maps (HasSlopeMaps, orbit_slopes.obt). Each derivative is continuous in (t, x, y) together. For chapter 3 of the author's thesis on Schroedinger operators (#19).
+#
+#   IsNearFamily k           each s -> k(s, x) is an orbit, and (s, x) -> k(s, x) is continuous for s > 0
+#   slope_family_near        then the slopes in s are such a family again
+#   HasTimeDerivatives p     functions q(n) with q(0) = p, q(n + 1) the derivative of q(n) in t, each continuous in (t, x, y), and with the bound
+#                            |q(n)(t, x, y)| <= (c(r) / r)^n N(s)^2 for t = n r + 2 s
+#   derived_rows_exist, derivatives_from_rows   the theorem, for rows with |k(s, x)| <= N(s)
+use "semigroup_derivatives.obt" ;
+use "kernel_time.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) (F : NormedSpace K) ;
+open normed_signs K ;
+# Example: T(t) = e^(-t) on R and k(t, x) = x e^(-t) on R. Counterexample: k(t, x) = x, which is no orbit of this T.
+abbrevFm IsNearFamily (T : TimeFamily K E) (k : (Pi (t : Scalar) (x : Vec F) -> Vec E)) := (Both (Forall (x : Vec F) -> IsOrbit K E T (fn (s : Scalar) => (k s) x))
+  (Forall (t1 : Scalar) (p0 : 0 < t1) (x1 : Vec F) (e : Scalar) (e0 : 0 < e) -> (Exists (b : Scalar) * Both (0 < b) (Forall (t : Scalar) (x : Vec F) (h : |t - t1| < b) (l : |x -_F x1|_F < b) -> IsNear K E e ((k t) x) ((k t1) x1))))) ;
+# The rows kn(n)(t, x) are the n-th derivatives in t of k(t, x), with a bound.
+# Example: k(t, x) = x e^(-t), kn(n)(t, x) = (-1)^n x e^(-t) and c = 1 on R. Counterexample: the same k with kn(n) = k for each n.
+abbrevFm AreDerivedRows (T : TimeFamily K E) (c : (Pi (r : Scalar) -> Scalar)) (k : (Pi (t : Scalar) (x : Vec F) -> Vec E)) (kn : (Pi (n : Nat) (t : Scalar) (x : Vec F) -> Vec E)) :=
+  (Both (Both (Forall (t : Scalar) (x : Vec F) -> ((kn zero) t) x =_E (k t) x) (Forall (n : Nat) -> IsNearFamily K E F T (kn n))) (Both (Forall (x : Vec F) (n : Nat) -> IsSlopeCurve K E (fn (s : Scalar) => ((kn n) s) x) (fn (s : Scalar) => ((kn (succ n)) s) x))
+    (Forall (n : Nat) (r s : Scalar) (r0 : 0 < r) (s0 : 0 < s) (x : Vec F) -> |((kn n) (fnat K n * r + s)) x|_E <= powered K (inv r * c r) (|(k s) x|_E) n))) ;
+# The slopes in s of all rows.
+# Example: Q(r) = -e^(-r) on R and k(t, x) = x e^(-t) give -x e^(-t).
+abbrevTerm slopeFamily (Q : TimeFamily K E) (k : (Pi (t : Scalar) (x : Vec F) -> Vec E)) : (Pi (t : Scalar) (x : Vec F) -> Vec E) := (fn (t : Scalar) (x : Vec F) => (orbitSlope K E Q (fn (s : Scalar) => (k s) x)) t) ;
+Schema derived_rows_intro (T : TimeFamily K E) (c : (Pi (r : Scalar) -> Scalar)) (k : (Pi (t : Scalar) (x : Vec F) -> Vec E)) (kn : (Pi (n : Nat) (t : Scalar) (x : Vec F) -> Vec E)) (h1 : (Forall (t : Scalar) (x : Vec F) -> ((kn zero) t) x =_E (k t) x)) (h2 : (Forall (n : Nat) -> IsNearFamily K E F T (kn n)))
+    (h3 : (Forall (x : Vec F) (n : Nat) -> IsSlopeCurve K E (fn (s : Scalar) => ((kn n) s) x) (fn (s : Scalar) => ((kn (succ n)) s) x))) (h4 : (Forall (n : Nat) (r s : Scalar) (r0 : 0 < r) (s0 : 0 < s) (x : Vec F) -> |((kn n) (fnat K n * r + s)) x|_E <= powered K (inv r * c r) (|(k s) x|_E) n))
+    : (Exists (kn : (Pi (n : Nat) (t : Scalar) (x : Vec F) -> Vec E)) * AreDerivedRows K E F T c k kn) := (exists_intro kn (both (both h1 h2) (both h3 h4))) ;
+End ;
+
+Section (K : OrderedField) (F : NormedSpace K) ;
+open normed_signs K ;
+# Example: q(t, x, y) = t + x y on R. Counterexample: q = 1 at x = y and 0 elsewhere.
+abbrevFm IsContinuousKernel (q : (Pi (t : Scalar) (x y : Vec F) -> Scalar)) := (Forall (t1 : Scalar) (p0 : 0 < t1) (x1 y1 : Vec F) (e : Scalar) (e0 : 0 < e) ->
+  (Exists (b : Scalar) * Both (0 < b) (Forall (t : Scalar) (x y : Vec F) (h : |t - t1| < b) (k : |x -_F x1|_F < b) (l : |y -_F y1|_F < b) -> |q t x y - q t1 x1 y1| <= e))) ;
+# Example: q(n)(t, x, y) = (-1)^n e^(-t) with N(s) = e^(-s) and c = 1. Counterexample: q(n)(t, x, y) = n + 1 with the same N and c.
+abbrevFm HasDerivativeBound (c N : (Pi (r : Scalar) -> Scalar)) (q : (Pi (n : Nat) (t : Scalar) (x y : Vec F) -> Scalar)) :=
+  (Forall (n : Nat) (r s t : Scalar) (r0 : 0 < r) (s0 : 0 < s) (e : t = fnat K n * r + (s + s)) (x y : Vec F) -> |q n t x y| <= powered K (inv r * c r) (N s) n * N s) ;
+# Example: q(n)(t, x, y) = (-1)^n e^(-t) and p = q(0). Counterexample: q(n)(t, x, y) = t for each n.
+abbrevFm IsDerivedInTime (p : (Pi (t : Scalar) (x y : Vec F) -> Scalar)) (q : (Pi (n : Nat) (t : Scalar) (x y : Vec F) -> Scalar)) :=
+  (Both (Forall (t : Scalar) (x y : Vec F) -> q zero t x y = p t x y) (Forall (x y : Vec F) -> AreTimeDerivatives K (fn (n : Nat) (t : Scalar) => q n t x y))) ;
+# Example and counterexample: those of HasDerivativeBound.
+abbrevFm IsRegularSequence (c N : (Pi (r : Scalar) -> Scalar)) (q : (Pi (n : Nat) (t : Scalar) (x y : Vec F) -> Scalar)) := (Both (Forall (n : Nat) -> IsContinuousKernel K F (fn (t : Scalar) (x y : Vec F) => q n t x y)) (HasDerivativeBound K F c N q)) ;
+# Example: p(t, x, y) = e^(-t) with N(s) = e^(-s) and c = 1. Counterexample: p(t, x, y) = |t - 1|.
+abbrevFm HasTimeDerivatives (c N : (Pi (r : Scalar) -> Scalar)) (p : (Pi (t : Scalar) (x y : Vec F) -> Scalar)) := (Exists (q : (Pi (n : Nat) (t : Scalar) (x y : Vec F) -> Scalar)) * Both (IsDerivedInTime K F p q) (IsRegularSequence K F c N q)) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema powered_from_larger (a b b' : Scalar) (a0 : 0 <= a) (l : b <= b') (n : Nat) : powered K a b n <= powered K a b' n := (nat_rec (n. powered K a b n <= powered K a b' n) l (n. h. (fmul_le a0 h)) n) ;
+Schema powered_at_least_zero (a b : Scalar) (a0 : 0 <= a) (b0 : 0 <= b) (n : Nat) : 0 <= powered K a b n := (nat_rec (n. 0 <= powered K a b n) b0 (n. h. (fmul_nonneg a0 h)) n) ;
+Schema powered_product_grows (z a b b' y y' : Scalar) (n : Nat) (a0 : 0 <= a) (b0 : 0 <= b) (y0 : 0 <= y) (l : b <= b') (m : y <= y') (h : z <= powered K a b n * y) : z <= powered K a b' n * y' :=
+  (fle_trans h (fle_trans (fmul_le_right y0 (powered_from_larger a0 l)) (fmul_le (powered_at_least_zero a0 (fle_trans b0 l) n) m))) ;
+Schema derivative_sequence_intro (F : NormedSpace K) (c N : (Pi (r : Scalar) -> Scalar)) (p : (Pi (t : Scalar) (x y : Vec F) -> Scalar)) (q : (Pi (n : Nat) (t : Scalar) (x y : Vec F) -> Scalar))
+    (h1 : (IsDerivedInTime K F p q)) (h2 : (IsRegularSequence K F c N q)) : HasTimeDerivatives K F c N p := (exists_intro q (both h1 h2)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (T : TimeFamily K E) (lT : FamilyLinear K E T) (sT : IsSemigroup K E T) (cT : StronglyContinuous K E T) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : (IsDecay K M d)) (M0 : (fle K (rzero (ring K)) M)) (bT : (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) -> BoundedBy K E E (T r) (finv K (d r))))
+  (Q : TimeFamily K E) (c : (Pi (r : (rel (ring K))) -> (rel (ring K)))) (sm : HasSlopeMaps K E T Q c) (F : NormedSpace K) ;
+open normed_signs K ;
+Schema slope_near_at (k : (Pi (t : Scalar) (x : Vec F) -> Vec E)) (o : (Forall (x : Vec F) -> IsOrbit K E T (fn (s : Scalar) => (k s) x))) (t1 t e q b : Scalar) (p0 : 0 < t1) (x x1 : Vec F) (l : |t - t1| < half * t1) (hq : inv (half * t1) * c (half * t1) * q <= e)
+    (n : IsNear K E q ((k (half * t1 + (t - t1))) x) ((k (half * t1)) x1)) : IsNear K E e (((slopeFamily K E F Q k) t) x) (((slopeFamily K E F Q k) t1) x1) :=
+  (near_less hq
+    (near_replaced
+      (eq_map (z. ((slopeFamily K E F Q k) z) x) (eq_trans (calc half * t1 + (half * t1 + (t - t1)) = half * t1 + half * t1 + (t - t1) by algebra) (eq_trans (eq_map (z. z + (t - t1)) (fhalf_sum t1)) (calc t1 + (t - t1) = t by algebra))))
+      (eq_map (z. ((slopeFamily K E F Q k) z) x1) (fhalf_sum t1))
+      (later_slopes_near em lT sT cT i M0 bT sm (o x) (o x1) (half_time_positive p0)
+        (transport (z. 0 < z) (calc half * t1 - (-(t - t1)) = half * t1 + (t - t1) by algebra) (fsub_pos (fle_lt_trans (fneg_le_abs (t - t1)) l)))
+        (half_time_positive p0) n))) ;
+Schema slope_family_near (k : (Pi (t : Scalar) (x : Vec F) -> Vec E)) (f : IsNearFamily K E F T k) : IsNearFamily K E F T (slopeFamily K E F Q k) :=
+  (both (fn (x : Vec F) => (slope_is_orbit em lT sT cT i M0 bT sm ((fst f) x)))
+    (fn (t1 : Scalar) (p0 : 0 < t1) (x1 : Vec F) (e : Scalar) (e0 : 0 < e) => (exists_elim (q. hq. (exists_elim (b1. h1. (exists_elim (b. hb. (exists_intro b (both (fst hb) (fn (t : Scalar) (x : Vec F) (h : |t - t1| < b) (l : |x -_F x1|_F < b) =>
+      (slope_near_at em lT sT cT i M0 bT sm (fst f) b p0 (flt_le_trans h (snd (snd hb))) (snd hq)
+        ((snd h1) (half * t1 + (t - t1)) x (transport (z. |z| < b1) (calc t - t1 = half * t1 + (t - t1) - half * t1 by algebra) (flt_le_trans h (fst (snd hb)))) (flt_le_trans l (fst (snd hb)))))))))
+      (smaller_above (fst h1) (half_time_positive p0))))
+      ((snd f) (half * t1) (half_time_positive p0) x1 q (fst hq))))
+      (short_enough (fmul_nonneg (fst (finv_pos (half_time_positive p0))) (fst (sm (half * t1) (half_time_positive p0)))) e0)))) ;
+Section (k : (Pi (t : Scalar) (x : Vec F) -> Vec E)) (f : IsNearFamily K E F T k) ;
+let kn := (fn (n : Nat) (t : Scalar) (x : Vec F) => (orbitDerivatives K E Q (fn (s : Scalar) => (k s) x) n) t) ;
+Schema row_derivatives_near (n : Nat) : IsNearFamily K E F T (kn n) :=
+  (nat_rec (n. IsNearFamily K E F T (kn n)) f (n. h. (slope_family_near em lT sT cT i M0 bT sm h)) n) ;
+Schema row_derivatives_slopes (x : Vec F) (n : Nat) : IsSlopeCurve K E (fn (s : Scalar) => ((kn n) s) x) (fn (s : Scalar) => ((kn (succ n)) s) x) := (derivative_has_slope em lT sT cT i M0 bT sm ((fst f) x) n) ;
+Schema row_derivatives_size (n : Nat) (r s : Scalar) (r0 : 0 < r) (s0 : 0 < s) (x : Vec F) : |((kn n) (fnat K n * r + s)) x|_E <= powered K (inv r * c r) (|(k s) x|_E) n := (orbit_derivative_bound em lT sT cT i M0 bT sm ((fst f) x) r0 s0 n) ;
+Schema derived_rows_exist : (Exists (kn : (Pi (n : Nat) (t : Scalar) (x : Vec F) -> Vec E)) * AreDerivedRows K E F T c k kn) :=
+  (derived_rows_intro (fn (t : Scalar) (x : Vec F) => refl) (fn (n : Nat) => (row_derivatives_near em lT sT cT i M0 bT sm f)) (fn (x : Vec F) (n : Nat) => (row_derivatives_slopes em lT sT cT i M0 bT sm f))
+    (fn (n : Nat) (r s : Scalar) (r0 : 0 < r) (s0 : 0 < s) (x : Vec F) => (row_derivatives_size em lT sT cT i M0 bT sm f n r0 s0 x))) ;
+End ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (T : TimeFamily K E) (sy : (Forall (h : (rel (ring K))) (h0 : (fle K (rzero (ring K)) h)) (x y : (el (vecs E))) -> (Id (rel (ring K)) (g ((T h) x) y) (g x ((T h) y))))) (F : NormedSpace K) ;
+open normed_signs K ;
+Schema row_products_near (u v : (Pi (t : Scalar) (x : Vec F) -> Vec E)) (fu : IsNearFamily K E F T u) (fv : IsNearFamily K E F T v) : IsContinuousKernel K F (fn (t : Scalar) (x y : Vec F) => g ((u (half * t)) x) ((v (half * t)) y)) :=
+  (fn (t1 : Scalar) (p0 : 0 < t1) (x1 y1 : Vec F) (e : Scalar) (e0 : 0 < e) => (exists_elim (n. hn. (exists_elim (b1. h1. (exists_elim (b2. h2. (exists_elim (b. hb. (exists_intro b (both (fst hb) (fn (t : Scalar) (x y : Vec F) (h : |t - t1| < b) (l : |x -_F x1|_F < b) (m : |y -_F y1|_F < b) =>
+      (fle_trans (form_values_close_by ig (fst (snd hn))
+        ((snd h1) (half * t) x (flt_le_trans (halved_time_gap h) (fst (snd hb))) (flt_le_trans l (fst (snd hb)))) ((snd h2) (half * t) y (flt_le_trans (halved_time_gap h) (snd (snd hb))) (flt_le_trans m (snd (snd hb))))) (snd (snd hn)))))))
+      (smaller_above (fst h1) (fst h2))))
+      ((snd fv) (half * t1) (half_time_positive p0) y1 n (fst hn))))
+      ((snd fu) (half * t1) (half_time_positive p0) x1 n (fst hn))))
+    (small_factor K (|(u (half * t1)) x1|_E + |(v (half * t1)) y1|_E + 1) e (fadd_nonneg (fadd_nonneg norm_nonneg norm_nonneg) (fst (fzero_lt_one K))) e0))) ;
+Section (c : (Pi (r : Scalar) -> Scalar)) (c0 : (Forall (r : Scalar) (r0 : 0 < r) -> 0 <= c r)) (k : (Pi (t : Scalar) (x : Vec F) -> Vec E)) (f : IsNearFamily K E F T k) (kn : (Pi (n : Nat) (t : Scalar) (x : Vec F) -> Vec E)) (de : AreDerivedRows K E F T c k kn)
+  (N : (Pi (r : Scalar) -> Scalar)) (size : (Forall (s : Scalar) (s0 : 0 < s) (x : Vec F) -> |(k s) x|_E <= N s)) ;
+let qn := (fn (n : Nat) (t : Scalar) (x y : Vec F) => g (((kn n) (half * t)) x) ((k (half * t)) y)) ;
+Schema time_split_positive (n : Nat) (r s : Scalar) (r0 : 0 < r) (s0 : 0 < s) : 0 < fnat K n * r + s :=
+  (flt_le_trans s0 (fle_of_sub (transport (z. 0 <= z) (calc fnat K n * r = fnat K n * r + s - s by algebra) (fmul_nonneg fnat_nonneg (fst r0))))) ;
+# The times t/2 and t/2 of the two rows are moved to n r + s and s.
+Schema derivative_balanced (n : Nat) (r s t : Scalar) (r0 : 0 < r) (s0 : 0 < s) (e : t = fnat K n * r + (s + s)) (x y : Vec F) : qn n t x y = g ((kn n (fnat K n * r + s)) x) ((k s) y) :=
+  ((fn (t0 : 0 < half * t) => (pair_by_sum ig sy ((fst ((snd (fst de)) n)) x) ((fst f) y) t0 t0 (time_split_positive ig sy c0 f de size n r0 s0) s0
+      (eq_trans (fhalf_sum t) (eq_trans e (calc fnat K n * r + (s + s) = fnat K n * r + s + s by algebra)))))
+    (fhalf_of_pos (transport (z. 0 < z) (eq_sym e) (time_split_positive ig sy c0 f de size n r0 (fadd_pos_right (fst s0) s0))))) ;
+Schema kernel_derivative_size (n : Nat) (r s t : Scalar) (r0 : 0 < r) (s0 : 0 < s) (e : t = fnat K n * r + (s + s)) (x y : Vec F) : |qn n t x y| <= powered K (inv r * c r) (N s) n * N s :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (derivative_balanced ig sy c0 f de size r0 s0 e x y)))
+    (powered_product_grows (fmul_nonneg (fst (finv_pos r0)) (c0 r r0)) norm_nonneg norm_nonneg (size s s0 x) (size s s0 y)
+      (fle_trans (form_abs_below ig) (fmul_le_right (norm_nonneg ((k s) y)) ((snd (snd de)) n r s r0 s0 x))))) ;
+Schema derivative_kernels_slopes (x y : Vec F) : AreTimeDerivatives K (fn (n : Nat) (t : Scalar) => qn n t x y) :=
+  (pair_derivatives K E (x. y. g x y) ig T sy (fn (n : Nat) (s : Scalar) => ((kn n) s) x) (fn (s : Scalar) => (k s) y) (fn (n : Nat) => (fst ((snd (fst de)) n)) x) ((fst f) y) ((fst (snd de)) x)) ;
+Schema derivative_kernels_near (n : Nat) : IsContinuousKernel K F (fn (t : Scalar) (x y : Vec F) => qn n t x y) := (row_products_near ig sy ((snd (fst de)) n) f) ;
+Schema derivative_kernels_start (t : Scalar) (x y : Vec F) : qn zero t x y = g ((k (half * t)) x) ((k (half * t)) y) := (eq_map (z. g z ((k (half * t)) y)) ((fst (fst de)) (half * t) x)) ;
+Schema derivative_kernels_all_near : (Forall (n : Nat) -> IsContinuousKernel K F (fn (t : Scalar) (x y : Vec F) => qn n t x y)) := (fn (n : Nat) => (derivative_kernels_near ig sy c0 f de size)) ;
+Schema derivative_kernels_size : HasDerivativeBound K F c N qn := (fn (n : Nat) (r s t : Scalar) (r0 : 0 < r) (s0 : 0 < s) (e : t = fnat K n * r + (s + s)) (x y : Vec F) => (kernel_derivative_size ig sy c0 f de size r0 s0 e)) ;
+Schema derivative_kernels_first : IsDerivedInTime K F (fn (t : Scalar) (x y : Vec F) => g ((k (half * t)) x) ((k (half * t)) y)) qn := (both (fn (t : Scalar) (x y : Vec F) => (derivative_kernels_start ig sy c0 f de size)) (fn (x y : Vec F) => (derivative_kernels_slopes ig sy c0 f de size))) ;
+Schema derivative_kernels_second : IsRegularSequence K F c N qn := (both (derivative_kernels_all_near ig sy c0 f de size) (derivative_kernels_size ig sy c0 f de size)) ;
+Schema derivatives_from_rows : HasTimeDerivatives K F c N (fn (t : Scalar) (x y : Vec F) => g ((k (half * t)) x) ((k (half * t)) y)) :=
+  (derivative_sequence_intro (derivative_kernels_first ig sy c0 f de size) (derivative_kernels_second ig sy c0 f de size)) ;
+End ;
+End ;

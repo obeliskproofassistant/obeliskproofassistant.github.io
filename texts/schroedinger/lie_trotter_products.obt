@@ -1,0 +1,144 @@
+# texts/schroedinger/lie_trotter_products.obt
+# product_kernel_gap (product_kernel_steps.obt) for L^2(K^r): P(h) = e^(hL), and A(h) and A'(h) are the multiplications by e^(-h V) and e^(-h V'). For statement (2) of Theorem
+# trotter_lipschitz_proof in chapter 5 of the author's thesis on Schroedinger operators (#19). The premises and the rate B (weight9) are those of sharp_dynamic_kernel.obt.
+#
+#   one_step_gap                |e^(-t V(y)) - e^(-t V'(y))| g_t(x - y) <= e^(Mt) t B(t)
+#   product_kernels_lipschitz   |e^(-h V(y)) <A (P A)^k r(h, x), r(h, y)> - the same for V'| <= e^(Mt) h (B(h) + B(2h) + ... + B(t)), for t = (k + 2) h
+# That these numbers are the kernels of the products: lie_trotter_integral.obt.
+# [WHY] As in lie_trotter_kernel.obt, the long premises are bundled into named formulas, because the type checker takes more than its 100000 steps otherwise.
+use "lie_trotter_kernel.obt" ;
+use "product_kernel_steps.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema end_rate_opened (c f0 a b z g : Scalar) : (c * (f0 + ((1 - 1) * a + 1 * b + z))) * g = (c * (f0 + b)) * g + (c * z) * g := (calc (c * (f0 + ((1 - 1) * a + 1 * b + z))) * g = (c * (f0 + b)) * g + (c * z) * g by algebra) ;
+# at the time s = t the rate of bridge_rate_integral (lie_trotter_kernel.obt) is at least c (f0 + b) g
+Schema end_rate_above (c f0 a b z g w t : Scalar) (t0 : 0 < t) (c0 : 0 <= c) (z0 : 0 <= z) (g0 : 0 <= g) (l : w <= c * (f0 + b)) : w * g <= (c * (f0 + ((1 - t * inv t) * a + (t * inv t) * b + z))) * g :=
+  (fle_trans (fmul_le_right g0 l) (fle_trans (fle_trans (fle_of_eq (calc (c * (f0 + b)) * g = (c * (f0 + b)) * g + 0 by algebra)) (fle_add_both fle_refl (fmul_nonneg (fmul_nonneg c0 z0) g0)))
+    (fle_of_eq (eq_trans (eq_sym (end_rate_opened c f0 a b z g)) (eq_map (p. (c * (f0 + ((1 - p) * a + p * b + z))) * g) (eq_sym (finv_right (fpos_ne_zero t0)))))))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (P S : TimeFamily K E) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E)))) ;
+open normed_signs K ;
+let row s z := ((V (-_F z)) (rho s)) ;
+# a and a' are numbers in [0, e^(Mh)] with |a - a'| <= h e^(Mh) w; they are the values of two factors at one point
+# Example: e^(-h V(y)) and e^(-h V'(y)) with w = |V'(y) - V(y)|. Counterexample: a = 2 and a' = 1 with w = 0.
+abbrevFm AreNearNumbers (h a a' w : Scalar) := (Both (Both (0 <= a) (a <= inv (d h))) (Both (0 <= w) (|a - a'| <= (h * inv (d h)) * w))) ;
+Schema step_gap_from_rows (hr : HasOrderedRows K E (x. y. g x y) D M d P S F V rho) (hP : AreFreeHeats K E (x. y. g x y) D P) (A A' : TimeFamily K E) (N : Fun K E E) (fs : AreSplitFactors K E (x. y. g x y) D d A A' N)
+    (h : Scalar) (h0 : 0 < h) (x y : Vec F) (n : Nat) (t : Scalar) (e : (h + fnat K n * h) + h = t) (B : (Pi (s : Scalar) -> Scalar)) (wt : IsWeightBelow K E (x. y. g x y) F V rho N t x y B)
+    (a a' w : Scalar) (na : AreNearNumbers K E (x. y. g x y) D M d P S F V rho h a a' w) (wB : w * g (row (half * t) x) (row (half * t) y) <= B t) :
+    |a * g (productRow K E (A h) (P h) (row h x) n) (row h y) - a' * g (productRow K E (A' h) (P h) (row h x) n) (row h y)| <= inv (d t) * (h * sampledSum K B h h (succ n)) :=
+  ((fn (kc : IsRowCone K E (x. y. g x y) D) (kv : IsRowAction K E (x. y. g x y) D F V) (kh : AreHeatRows K E D P F V rho) (i : IsDecay K M d) =>
+    (product_kernel_gap kc kv kh i (fst hP) (fst (snd hP)) (snd (snd hP)) (fst (fst fs)) (snd (fst fs)) (fst (snd fs)) (fst (snd (snd fs))) (snd (snd (snd fs))) h0 e wt (fst (fst na)) (snd (fst na)) (fst (snd na)) (snd (snd na))
+      (fle_trans (fle_of_eq (eq_map (z. w * z) (end_rows_at_half kc kv kh i (fst hP) (fst (snd hP)) (snd (snd hP)) (fst (fst fs)) (snd (fst fs)) (fst (snd fs)) (fst (snd (snd fs))) (snd (snd (snd fs))) h0 x y e))) wB)))
+    (fst hr) (fst (snd (snd (snd hr)))) (snd (snd (snd (snd hr)))) (fst (snd (fst (snd hr))))) ;
+End ;
+
+Section (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (r : Nat) (J : (Pi (f : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r))))) (v : (el G)) -> prop)) (q : (SpaceLaws Z G m B Q)) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) ;
+let K := (cf_reals Z) ;
+let F := (normedPower (cf_reals Z) r) ;
+let H := (powerHilbert Z rpart ipart join r J G m B Q R q n nq) ;
+let Cone := (fn (x : (el G)) => (InPowerCone Z rpart ipart join r J G m B Q R q n nq x)) ;
+Section (M : (rel (ring (cf_reals Z)))) (dm : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (P S : (Pi (t : (rel (ring (cf_reals Z)))) -> (Map G G))) (V : (Pi (c : (el (vecs (normedPower (cf_reals Z) r)))) -> (Map G G))) (rho : (Pi (t : (rel (ring (cf_reals Z)))) -> (el G))) ;
+open normed_signs (cf_reals Z) ;
+let val x y := (powerValue Z rpart ipart join r J G m B Q R q n nq x y) ;
+let row s z := ((V (gneg (vecs F) z)) (rho s)) ;
+# AreNearNumbers (above). Example and counterexample: there.
+abbrevFm ArePowerNumbers (h a a' w : Scalar) := (AreNearNumbers K H (x. y. val x y) Cone M dm P S F V rho h a a' w) ;
+Schema power_step_gap (hr : (ArePowerRows Z rpart ipart join r J G m B Q R q n nq M dm P S V rho)) (hP : ArePowerHeats Z rpart ipart join r J G m B Q R q n nq P) (A A' : (Pi (t : (rel (ring (cf_reals Z)))) -> (Map G G))) (N : (Map G G)) (fs : ArePowerFactors Z rpart ipart join r J G m B Q R q n nq dm A A' N)
+    (h : Scalar) (h0 : 0 < h) (x y : (el (vecs (normedPower (cf_reals Z) r)))) (k : Nat) (t : Scalar) (e : (h + fnat K k * h) + h = t) (B1 : (Pi (s : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (wt : (IsPowerWeight Z rpart ipart join r J G m B Q R q n nq V rho N t x y B1))
+    (a a' w : Scalar) (na : ArePowerNumbers Z rpart ipart join r J G m B Q R q n nq M dm P S V rho h a a' w) (wB : w * val (row (half * t) x) (row (half * t) y) <= B1 t) :
+    |a * val (productRow K H (A h) (P h) (row h x) k) (row h y) - a' * val (productRow K H (A' h) (P h) (row h x) k) (row h y)| <= inv (dm t) * (h * sampledSum K B1 h h (succ k)) :=
+  (step_gap_from_rows hr hP fs h0 e wt na wB) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (r : Nat) (J : (Pi (f : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (v : GivesLineValues (cf_reals Z) J) (complete : (SupremumLaw (cf_reals Z)))
+  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice (el (vecs (normedPower (cf_reals Z) r))) (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r))))) (v : (el G)) -> prop))
+  (s : (IsL2Space Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+  (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
+  (d : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (i : IsDecay (cf_reals Z) (rone (ring (cf_reals Z))) d)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z))))))
+  (cl : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) (ux : UniqueChoice (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (uq : UniqueChoice (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (rel (ring (cf_reals Z))))
+  (up : UniqueChoice (rel (ring (cf_reals Z))) (PairOf (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) (fieldNormed (cf_reals Z))))
+  (V : (Pi (c : (el (vecs (normedPower (cf_reals Z) r)))) -> (Map G G))) (jV : (AreTranslations Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G R V))
+  (D : (Pi (j : Nat) -> (Pi (y : (rel (ring (cf_reals Z)))) -> (Map G G)))) (h : (IsHeatOf Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R q n nq d J (fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) D))
+  (cns : (Forall (n : Nat) -> (CountableChoice (Pi (i : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) n)))))))) (uxs : (Forall (n : Nat) -> (UniqueChoice (el (vecs (normedPower (cf_reals Z) n))) (rel (ring (cf_reals Z))))))
+  (pot : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) (T : (Pi (x : (el (vecs (normedPower (cf_reals Z) r)))) -> prop)) (null : (IsNull (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) T)) (mV : (IsMeasurable (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) pot)) (M : (rel (ring (cf_reals Z)))) (b : (BoundedOutside (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))) pot M T))
+  (W : (Map G G)) (jW : (MapsVectors (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r)))) (IsL2 Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart) G R (mulReal Z (el (vecs (normedPower (cf_reals Z) r))) pot) W)) (M0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) M)) (dm : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (im : (IsDecay (cf_reals Z) M dm))
+  (cq : CountableChoice (Path (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq))) (ut : (UniqueChoice (Sigma (y : (rel (ring (cf_reals Z)))) * (el G)) (el G))) (uv : (UniqueChoice (el G) (el G)))
+  (S : (Pi (t : (rel (ring (cf_reals Z)))) -> (Map G G))) (gS : (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq (familyProduct (mkInnerProductSpace Z G m B Q q) n nq D r)) W) dm S))
+  (pot' : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) (T' : (Pi (x : (el (vecs (normedPower (cf_reals Z) r)))) -> prop)) (null' : (IsNull (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) T')) (mV' : (IsMeasurable (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) pot')) (b' : (BoundedOutside (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))) pot' M T')) (W' : (Map G G)) (jW' : (MapsVectors (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r)))) (IsL2 Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart) G R (mulReal Z (el (vecs (normedPower (cf_reals Z) r))) pot') W')) (S' : (Pi (t : (rel (ring (cf_reals Z)))) -> (Map G G))) (gS' : (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq (familyProduct (mkInnerProductSpace Z G m B Q q) n nq D r)) W') dm S'))
+  (ur : (UniqueChoice (rel (ring (cf_reals Z))) (el G))) ;
+let K := (cf_reals Z) ;
+let F := (normedPower (cf_reals Z) r) ;
+let Whole := (powerIntegral (cf_reals Z) J r) ;
+let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let H := (powerHilbert Z rpart ipart join r J G m B Q R q n nq) ;
+let val x y := (powerValue Z rpart ipart join r J G m B Q R q n nq x y) ;
+let ig := (real_part_form Space rpart ipart join p n nq) ;
+let simple := (power_simple_integral em Z complete rpart ipart join p J v r) ;
+let moves := (power_translated em (cf_reals Z) complete J v r) ;
+let laws := (power_l2_laws em Z complete rpart ipart join p J v r cp un uc) ;
+let ax j := (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j)) ;
+let P := (familyProduct Space n nq D r) ;
+open normed_signs K ;
+let X := (el (vecs F)) ;
+let Nonneg := (fn (x : (el G)) => (IsNonnegClass Z X Bump Whole rpart ipart G R x)) ;
+let Cone := (fn (x : (el G)) => (InPowerCone Z rpart ipart join r J G m B Q R q n nq x)) ;
+let dW := (fn (x : (el G)) => (gadd G (W' x) (gneg G (W x)))) ;
+let sV := (fn (x : X) => (fabs K (rsub (ring K) (pot' x) (pot x)))) ;
+let dg := (fn (t : (rel (ring K))) => (rmul (ring K) (dm t) (dm t))) ;
+Section (Xp : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (ex : IsRealExponential (cf_reals Z) Xp) ;
+let e h y := (Xp (-(h * pot y))) ;
+let e' h y := (Xp (-(h * pot' y))) ;
+Section (y : X) (o : Not (T y)) (o' : Not (T' y)) ;
+Schema last_factor_nonneg (h1 : Scalar) : 0 <= e h1 y := (fst ((snd (fst ex)) (-(h1 * pot y)))) ;
+Schema last_factor_below (h1 : Scalar) (h0 : 0 <= h1) : e h1 y <= inv (dm h1) := (fle_trans (potential_factor_below em ex h0 (b y o)) (decay_is_exponential em ex im complete h0)) ;
+Schema last_factors_near (h1 : Scalar) (h0 : 0 <= h1) : |e h1 y - e' h1 y| <= (h1 * inv (dm h1)) * |pot' y - pot y| :=
+  (fle_trans (potential_factor_gap em ex h0 (b y o) (b' y o')) (fle_trans (fmul_le_right (fabs_nonneg (pot y - pot' y)) (fmul_le h0 (decay_is_exponential em ex im complete h0))) (fle_of_eq (eq_map (z. (h1 * inv (dm h1)) * z) (abs_swap (pot y) (pot' y)))))) ;
+End ;
+Section (A A' : (Pi (h : (rel (ring (cf_reals Z)))) -> (Map G G))) (jA : (Forall (h : (rel (ring (cf_reals Z)))) -> (MapsVectors (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r)))) (IsL2 Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart) G R (mulReal Z (el (vecs (normedPower (cf_reals Z) r))) (fn (x : (el (vecs (normedPower (cf_reals Z) r)))) => Xp (rneg (ring (cf_reals Z)) (rmul (ring (cf_reals Z)) h (pot x))))) (A h)))) (jA' : (Forall (h : (rel (ring (cf_reals Z)))) -> (MapsVectors (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r)))) (IsL2 Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart) G R (mulReal Z (el (vecs (normedPower (cf_reals Z) r))) (fn (x : (el (vecs (normedPower (cf_reals Z) r)))) => Xp (rneg (ring (cf_reals Z)) (rmul (ring (cf_reals Z)) h (pot' x))))) (A' h)))) ;
+Section (a : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (ja : (Forall (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) -> (IntegralIs (cf_reals Z) (rel (ring (cf_reals Z))) (fn (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) => (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) J (bell (cf_reals Z) d (heatRate (cf_reals Z) t)) (a t))))
+  (rho : (Pi (t : (rel (ring (cf_reals Z)))) -> (el G))) (rows : (Forall (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) -> (IsHeatRow Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R q n nq V ((familyProduct (mkInnerProductSpace Z G m B Q q) n nq D r) t) (powerWeight (cf_reals Z) (gaussWeight (cf_reals Z) d (a t) (heatRate (cf_reals Z) t)) r) (rho t))))
+  (kk kk' : (Pi (t : (rel (ring (cf_reals Z)))) (x : (el (vecs (normedPower (cf_reals Z) r)))) -> (el G))) (fam : (IsRowFamily (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) (normedPower (cf_reals Z) r) M dm S V rho kk)) (fam' : (IsRowFamily (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) (normedPower (cf_reals Z) r) M dm S' V rho kk')) ;
+let gauss t := (powerWeight K (gaussWeight K d (a t) (heatRate K t)) r) ;
+let less x y := (gadd (vecs F) x (gneg (vecs F) y)) ;
+Section (f0 c : (rel (ring (cf_reals Z)))) (c0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) c)) (To : (Pi (x : (el (vecs (normedPower (cf_reals Z) r)))) -> prop)) (nullo : (IsNull (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) To)) (below : (Forall (z : (el (vecs (normedPower (cf_reals Z) r)))) (o : (Not (To z))) -> (fle (cf_reals Z) (fabs (cf_reals Z) (rsub (ring (cf_reals Z)) (pot' z) (pot z))) (rmul (ring (cf_reals Z)) c (radd (ring (cf_reals Z)) f0 (norm (normedPower (cf_reals Z) r) z))))))
+  (f1 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) f0)) (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) (x y : (el (vecs (normedPower (cf_reals Z) r)))) (qq : (Pi (s : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (T9 : (rel (ring (cf_reals Z)))) (cT : CurveContinuous (cf_reals Z) (fieldNormed (cf_reals Z)) qq (rzero (ring (cf_reals Z))) t) (iT : IsCurveIntegral (cf_reals Z) (fieldNormed (cf_reals Z)) qq (rzero (ring (cf_reals Z))) t T9)
+  (qn : (Forall (s : (rel (ring (cf_reals Z)))) (s0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) s)) (l : (fle (cf_reals Z) s t)) -> (fle (cf_reals Z) (rzero (ring (cf_reals Z))) (qq s)))) (qv : (Forall (s : (rel (ring (cf_reals Z)))) (s0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) s)) (l : (flt (cf_reals Z) s t)) -> (fle (cf_reals Z) (rmul (ring (cf_reals Z)) (radd (ring (cf_reals Z)) (rmul (ring (cf_reals Z)) s (rsub (ring (cf_reals Z)) t s)) (rmul (ring (cf_reals Z)) s (rsub (ring (cf_reals Z)) t s))) (finv (cf_reals Z) t)) (rmul (ring (cf_reals Z)) (qq s) (qq s))))) ;
+let gxy := ((gauss t) (less x y)) ;
+let weight9 := (fn (u1 : Scalar) => (c * (f0 + ((1 - u1 * inv t) * |x|_F + (u1 * inv t) * |y|_F + qq u1 * fnat K r))) * gxy) ;
+let total9 := ((c * (t * (f0 + half * (|x|_F + |y|_F)) + fnat K r * T9)) * gxy) ;
+let row s z := ((V (gneg (vecs F) z)) (rho s)) ;
+let e h y := (Xp (-(h * pot y))) ;
+let e' h y := (Xp (-(h * pot' y))) ;
+Schema end_weight_above (o9 : Not (To y)) : |pot' y - pot y| * gxy <= weight9 t :=
+  (end_rate_above t0 c0 (fmul_nonneg (qn t (fst t0) fle_refl) fnat_nonneg) (gaussian_value_nonneg em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ja rows fam fam' c0 nullo below f1 t0 cT iT qn qv) (below y o9)) ;
+Section (o : Not (T y)) (o' : Not (T' y)) (o9 : Not (To y)) ;
+# One step: the kernels are e^(-t V(y)) g_t(x - y).
+Schema one_step_gap : |e t y * gxy - e' t y * gxy| <= inv (dm t) * (t * weight9 t) :=
+  (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc e t y * gxy - e' t y * gxy = (e t y - e' t y) * gxy by algebra)) (eq_trans (fabs_mul (e t y - e' t y) gxy) (eq_map (z. |e t y - e' t y| * z) (fabs_of_nonneg (gaussian_value_nonneg em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ja rows fam fam' c0 nullo below f1 t0 x y cT iT qn qv))))))
+    (fle_trans (fmul_le_right (gaussian_value_nonneg em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ja rows fam fam' c0 nullo below f1 t0 x y cT iT qn qv) (last_factors_near em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ex o o' (fst t0)))
+      (fle_trans (fle_of_eq (calc ((t * inv (dm t)) * |pot' y - pot y|) * gxy = inv (dm t) * (t * (|pot' y - pot y| * gxy)) by algebra)) (fmul_le (fst (growth_positive im (fst t0))) (fmul_le (fst t0) (end_weight_above em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ex jA jA' ja rows fam fam' c0 nullo below f1 t0 cT iT qn qv o9)))))) ;
+Schema last_numbers_near (h1 : Scalar) (h0 : 0 < h1) : ArePowerNumbers Z rpart ipart join r J G m B Q R q n nq M dm P S V rho h1 (e h1 y) (e' h1 y) (|pot' y - pot y|) :=
+  (both (both (last_factor_nonneg em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ex o o' h1) (last_factor_below em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ex o o' (fst h0))) (both (fabs_nonneg (pot' y - pot y)) (last_factors_near em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ex o o' (fst h0)))) ;
+Schema end_rows_value : val (row (half * t) x) (row (half * t) y) = gxy := (heat_kernel_value em p v complete cp un uc s hE i cc cl ux uq up jV cns uxs ja rows t0) ;
+Schema last_weight_at_half : |pot' y - pot y| * val (row (half * t) x) (row (half * t) y) <= weight9 t :=
+  (fle_trans (fmul_le (fabs_nonneg (pot' y - pot y)) (fle_of_eq (end_rows_value em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ex jA jA' ja rows fam fam' c0 nullo below f1 t0 x cT iT qn qv o o' o9))) (end_weight_above em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ex jA jA' ja rows fam fam' c0 nullo below f1 t0 cT iT qn qv o9)) ;
+Section (h1 : Scalar) (h10 : 0 < h1) (k : Nat) (e1 : (h1 + fnat K k * h1) + h1 = t) ;
+Schema steps_gap_with (N : (Map G G)) (jN : (MapsVectors (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r)))) (IsL2 Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart) G R (mulReal Z (el (vecs (normedPower (cf_reals Z) r))) (fn (x : (el (vecs (normedPower (cf_reals Z) r)))) => (fabs (cf_reals Z) (rsub (ring (cf_reals Z)) (pot' x) (pot x))))) N)) : |e h1 y * val (productRow K H (A h1) (P h1) (row h1 x) k) (row h1 y) - e' h1 y * val (productRow K H (A' h1) (P h1) (row h1 x) k) (row h1 y)| <= inv (dm t) * (h1 * sampledSum K weight9 h1 h1 (succ k)) :=
+  (power_step_gap (first_ordered_rows em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ja rows fam fam') (heats_fit em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur) (factors_fit em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ex jA jA' jN) h10 e1 (root_weight_named em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ja rows fam fam' c0 nullo below f1 t0 x y cT iT qn qv jN) (last_numbers_near em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ex jA jA' ja rows fam fam' c0 nullo below f1 t0 x cT iT qn qv o o' o9 h10) (last_weight_at_half em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ex jA jA' ja rows fam fam' c0 nullo below f1 t0 x cT iT qn qv o o' o9)) ;
+Schema product_kernels_lipschitz : |e h1 y * val (productRow K H (A h1) (P h1) (row h1 x) k) (row h1 y) - e' h1 y * val (productRow K H (A' h1) (P h1) (row h1 x) k) (row h1 y)| <= inv (dm t) * (h1 * sampledSum K weight9 h1 h1 (succ k)) :=
+  (exists_elim (N. jN. (steps_gap_with em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mV b jW M0 im cq ut uv gS null' mV' b' jW' gS' ur ex jA jA' ja rows fam fam' c0 nullo below f1 t0 x cT iT qn qv o o' o9 h10 e1 jN)) (size_operator_exists em complete simple p laws s cp un uc bump_products q null mV b jW null' mV' b' jW' uv)) ;
+End ;
+End ;
+End ;
+End ;
+End ;
+End ;
+End ;

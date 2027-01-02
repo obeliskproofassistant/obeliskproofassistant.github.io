@@ -1,0 +1,49 @@
+# texts/schroedinger/weighted_series.obt
+# A power series in e whose terms are bounded by a function v0 of y (IsBoundedSeries of bundled_series.obt) is a power series in the weighted space C_b of weighted_space.obt, if v0 is in it:
+# the coefficients are functions c(m) with |c(m)|_b <= (h t)^m/m! N, and the rest after n terms is at most |e|^n (h t)^n/n! q N, for |v0|_b <= N. From section 6.5 of the author's
+# thesis on Schroedinger operators (#19): the reduced kernel as a power series in the potential, in the norm of C_b.
+#
+#   coefficient_functions   the coefficients at all points y as one sequence of functions
+#   weighted_series         the statement above
+use "bundled_series.obt" ;
+use "weighted_space.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema power_sums_same (c c' : (Pi (m : Nat) -> Scalar)) (e : Scalar) (s : (Forall (m : Nat) -> c m = c' m)) (n : Nat) : powerSum K c n e = powerSum K c' n e :=
+  (nat_rec (n. powerSum K c n e = powerSum K c' n e) refl (n. i. (eq_map2 (u. v. u + powered K e v n) i (s n))) n) ;
+End ;
+
+Section (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (h t q : (rel (ring K))) (h0 : (fle K (rzero (ring K)) h)) (t0 : (fle K (rzero (ring K)) t)) (q0 : (fle K (rzero (ring K)) q)) (v0 : NumFun K X) (f : (Pi (y : X) (e : (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+let boundsAt y c := (Both (Forall (m : Nat) -> |c m| <= expTerm K (h * t) m * v0 y) (IsExpansion K (fn (n : Nat) => expTerm K (h * t) n * (q * v0 y)) c (f y))) ;
+# the functions c(m) are the coefficients at each point
+# Example: f(y)(e) = e v0(y), c(1) = v0 and c(m) = 0 for the other m, if h t = 1 and q >= 1. Counterexample: the same with c(2) = v0.
+abbrevFm AreCoefficientFunctions (c : (Pi (m : Nat) -> NumFun K X)) := (Forall (y : X) -> boundsAt y (fn (m : Nat) => (c m) y)) ;
+Section (x : (Forall (y : X) -> IsBoundedSeries K h t q (v0 y) (f y))) ;
+Schema point_rest_nonneg (y : X) (n : Nat) : 0 <= expTerm K (h * t) n * (q * v0 y) :=
+  (exists_elim (c. l. (fmul_nonneg (exp_term_nonneg (fmul_nonneg h0 t0)) (fmul_nonneg q0 (fle_trans (fabs_nonneg (c zero)) (fle_trans ((fst l) zero) (fle_of_eq (calc 1 * v0 y = v0 y by algebra))))))) (x y)) ;
+let isAt m y u := (Exists (c : (Pi (m : Nat) -> Scalar)) * Both (boundsAt y c) (u = c m)) ;
+Schema one_coefficient (m : Nat) (y : X) : (Exists (u : Scalar) * Both (isAt m y u) (Forall (z : Scalar) (k : isAt m y z) -> z = u)) :=
+  (exists_elim (c. l. (exists_intro (c m) (both (exists_intro c (both l refl)) (fn (z : Scalar) (k : isAt m y z) => (exists_elim (c'. l'. (eq_trans (snd l') (expansion_unique complete (fn (n : Nat) => point_rest_nonneg complete h0 t0 q0 x) (snd (fst l')) (snd l)))) k))))) (x y)) ;
+Schema same_coefficient (c : (Pi (m : Nat) -> NumFun K X)) (l : (Forall (m : Nat) (y : X) -> isAt m y ((c m) y))) (y : X) (c1 : (Pi (m : Nat) -> Scalar)) (l1 : boundsAt y c1) (m : Nat) : (c m) y = c1 m :=
+  (exists_elim (c'. l'. (eq_trans (snd l') (expansion_unique complete (fn (n : Nat) => point_rest_nonneg complete h0 t0 q0 x) (snd (fst l')) (snd l1)))) (l m y)) ;
+Schema coefficients_collected (c : (Pi (m : Nat) -> NumFun K X)) (l : (Forall (m : Nat) (y : X) -> isAt m y ((c m) y))) (y : X) : boundsAt y (fn (m : Nat) => (c m) y) :=
+  (exists_elim (c1. l1. (both (fn (m : Nat) => (transport (z. |z| <= expTerm K (h * t) m * v0 y) (eq_sym (same_coefficient complete h0 t0 q0 x l l1 m)) ((fst l1) m)))
+    (fn (n : Nat) (e : Scalar) (e1 : |e| <= 1) => (transport (z. |(f y) e - z| <= powered K (|e|) (expTerm K (h * t) n * (q * v0 y)) n) (eq_sym (power_sums_same K (fn (m : Nat) => (c m) y) c1 e (fn (m : Nat) => same_coefficient complete h0 t0 q0 x l l1) n)) ((snd l1) n e e1))))) (x y)) ;
+Schema coefficient_functions (uc : UniqueChoice X Scalar) (cc : CountableChoice (NumFun K X)) : (Exists (c : (Pi (m : Nat) -> NumFun K X)) * AreCoefficientFunctions K complete X h t q h0 t0 q0 v0 f c) :=
+  (exists_elim (c. l. (exists_intro c (fn (y : X) => (coefficients_collected complete h0 t0 q0 x l))))
+    (cc (fn (m : Nat) (u : NumFun K X) => (Forall (y : X) -> isAt m y (u y))) (fn (m : Nat) => (uc (fn (y : X) (u : Scalar) => isAt m y u) (fn (y : X) => one_coefficient complete h0 t0 q0 x))))) ;
+End ;
+End ;
+
+Section (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (d : (Pi (s : (rel (ring K))) -> (rel (ring K)))) (b : (rel (ring K))) (h t q : (rel (ring K))) (h0 : (fle K (rzero (ring K)) h)) (t0 : (fle K (rzero (ring K)) t)) (q0 : (fle K (rzero (ring K)) q))
+  (v0 : NumFun K (el (vecs F))) (f : (Pi (y : (el (vecs F))) (e : (rel (ring K))) -> (rel (ring K)))) (N : (rel (ring K))) (bound : HasWeightedBound K F d b v0 N) (c : (Pi (m : Nat) -> NumFun K (el (vecs F)))) (a : AreCoefficientFunctions K complete (el (vecs F)) h t q h0 t0 q0 v0 f c) ;
+open normed_signs K ;
+Schema weighted_coefficient (m : Nat) : HasWeightedBound K F d b (c m) (expTerm K (h * t) m * N) :=
+  (fn (y : Vec F) => (fle_trans ((fst (a y)) m) (fle_trans (fmul_le (exp_term_nonneg (fmul_nonneg h0 t0)) (fle_trans (fle_abs (v0 y)) (bound y))) (fle_of_eq (calc expTerm K (h * t) m * (N * d (b * |y|_F)) = expTerm K (h * t) m * N * d (b * |y|_F) by algebra))))) ;
+Schema weighted_rest (n : Nat) (e : Scalar) (e1 : |e| <= 1) : HasWeightedBound K F d b (fn (y : Vec F) => (f y) e - powerSum K (fn (m : Nat) => (c m) y) n e) (powered K (|e|) (expTerm K (h * t) n * (q * N)) n) :=
+  (fn (y : Vec F) => (fle_trans ((snd (a y)) n e e1) (fle_trans (powered_larger (fabs_nonneg e) (fmul_le (exp_term_nonneg (fmul_nonneg h0 t0)) (fmul_le q0 (fle_trans (fle_abs (v0 y)) (bound y))))) (fle_of_eq
+    (eq_trans (powered_times (|e|) (expTerm K (h * t) n * (q * (N * d (b * |y|_F)))) n) (eq_trans (calc powered K (|e|) 1 n * (expTerm K (h * t) n * (q * (N * d (b * |y|_F)))) = (powered K (|e|) 1 n * (expTerm K (h * t) n * (q * N))) * d (b * |y|_F) by algebra)
+      (eq_map (z. z * d (b * |y|_F)) (eq_sym (powered_times (|e|) (expTerm K (h * t) n * (q * N)) n))))))))) ;
+End ;

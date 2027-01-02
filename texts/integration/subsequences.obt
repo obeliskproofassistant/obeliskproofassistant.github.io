@@ -1,0 +1,25 @@
+# texts/integration/subsequences.obt
+# Subsequences of a sequence, given by their indices p(0) < p(1) < ... (IsSubsequence, l1_complete.obt).
+#
+#   subsequence_beyond   p(n) >= n
+#   eventually_along     what holds for all large n holds for all p(n) with n large
+#   tends_along          a subsequence of a sequence of numbers has the same limit
+use "l1_complete.obt";
+use "../common/nat_addition.obt";
+
+Schema subsequence_beyond (p : (Pi (n : Nat) -> Nat)) (h : (IsSubsequence p)) (n : Nat) : (Exists (a : Nat) * (Id Nat (p n) (nadd n a))) :=
+  (nat_rec (n. (Exists (a : Nat) * (Id Nat (p n) (nadd n a)))) (exists_intro (p 0) (eq_sym nadd_zero_left))
+    (n. r. (exists_elim (a. e. (exists_elim (b. f. (exists_intro (nadd a b)
+        (eq_trans f
+          (eq_trans
+            (eq_map (z. (succ z)) (eq_trans (eq_map (z. (nadd z b)) e) (nadd_assoc n a b)))
+            (eq_sym nadd_succ_left))))) (h n))) r)) n) ;
+Schema eventually_along (P(n : Nat) : prop) (p : (Pi (n : Nat) -> Nat)) (h : (IsSubsequence p)) (e : (Eventually (n. (P n)))) : (Eventually (n. (P (p n)))) :=
+  (exists_elim (N. i. (exists_intro N (fn (k : Nat) => (exists_elim (a. f. (transport (z. (P z))
+      (eq_sym (eq_trans f (nadd_assoc N k a))) (i (nadd k a))))
+    (subsequence_beyond h (nadd N k)))))) e) ;
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema tends_along (v : (Pi (n : Nat) -> Scalar)) (a : Scalar) (t : TendsTo K v a) (p : (Pi (n : Nat) -> Nat)) (h : (IsSubsequence p)) : TendsTo K (fn (n : Nat) => v (p n)) a :=
+  (fn (e : Scalar) (e0 : 0 < e) => (eventually_along h (t e e0))) ;
+End ;

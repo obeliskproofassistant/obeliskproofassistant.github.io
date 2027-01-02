@@ -1,0 +1,72 @@
+# texts/functional_analysis/coordinate_bounds.obt
+# The coordinates of K^d are coordinates in the sense of transforms_in_turn.obt.
+# Prepares E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorem 2.92 and Theorem 3.46 for functions on K^d.
+#
+# K^d is normedPower K d, with the length |t| = |t_0| + ... + |t_(d-1)|; coordinate K d i t = t_i and axis K d i is the unit vector number i, both 0 for i >= d.
+# Proved:
+# - coordinate_below: |t_i| <= |t|; axis_length: the unit vectors have a length <= 1;
+# - other_coordinate_zero: the coordinate i of the unit vector j is 0 for j ≠ i; own_coordinate_one: it is 1 for j = i < d;
+# - coordinates_of_space, main_directions: so AreCoordinates holds, and each i < d is a main direction.
+use "transforms_in_turn.obt" ;
+use "../analysis/partial_derivative.obt" ;
+
+Section (n : Nat) ;
+Schema first_one_less : (Forall (j : Nat) (h : IsOneOfFirst (succ n) (succ j)) -> IsOneOfFirst n j) :=
+  (nat_rec (n. (Forall (j : Nat) (h : IsOneOfFirst (succ n) (succ j)) -> IsOneOfFirst n j))
+    (fn (j : Nat) (h : IsOneOfFirst (succ 0) (succ j)) => or_elim (e. e) (e. false_elim ((succ_not_zero j) e)) h)
+    (k. i. (fn (j : Nat) (h : IsOneOfFirst (succ (succ k)) (succ j)) => or_elim (e. or_left ((i j) e)) (e. or_right (succ_injective e)) h)) n) ;
+End ;
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+Schema last_below_sum (x y : Scalar) (x0 : 0 <= x) : y <= x + y := (calc y = 0 + y by algebra <= x + y by fle_add_both x0 (fle_refl y)) ;
+Section (E : NormedSpace K) (r : Reader K E) ;
+let Longer := (PairOf K E (fieldNormed K)) ;
+Schema next_reader_below (h : (Forall (i : Nat) (x : Vec E) -> |(r i) x| <= |x|_E)) (i : Nat) :
+  (Forall (x : Longer) -> |nextCoordinate K E r i x| <= |fst x|_E + |snd x|) :=
+  (nat_rec (i. (Forall (x : Longer) -> |nextCoordinate K E r i x| <= |fst x|_E + |snd x|))
+    (fn (x : Longer) => last_below_sum norm_nonneg)
+    (j. g. (fn (x : Longer) => fle_trans ((h j) (fst x)) (fle_add_nonneg fabs_nonneg))) i) ;
+Section (u : Family K E) (z : (Forall (j i : Nat) (o : Not (Id Nat j i)) -> Id (rel (ring K)) ((r i) (u j)) (rzero (ring K))))
+  (l : (Forall (i : Nat) -> Id (rel (ring K)) ((r i) (gzero (vecs E))) (rzero (ring K)))) ;
+Schema next_reader_first (i : Nat) : (Forall (o : Not (Id Nat zero i)) -> nextCoordinate K E r i (nextAxis K E u zero) = 0) :=
+  (nat_rec (i. (Forall (o : Not (Id Nat zero i)) -> nextCoordinate K E r i (nextAxis K E u zero) = 0)) (fn (o : Not (Id Nat zero zero)) => false_elim (o refl))
+    (i. g. (fn (o : Not (Id Nat zero (succ i))) => l i)) i) ;
+Schema next_reader_later (j i : Nat) : (Forall (o : Not (Id Nat (succ j) i)) -> nextCoordinate K E r i (nextAxis K E u (succ j)) = 0) :=
+  (nat_rec (i. (Forall (o : Not (Id Nat (succ j) i)) -> nextCoordinate K E r i (nextAxis K E u (succ j)) = 0)) (fn (o : Not (Id Nat (succ j) zero)) => refl)
+    (i. g. (fn (o : Not (Id Nat (succ j) (succ i))) => ((z j) i) (fn (e : Id Nat j i) => o (eq_map (r. succ r) e)))) i) ;
+Schema next_reader_zero (j : Nat) : (Forall (i : Nat) (o : Not (Id Nat j i)) -> nextCoordinate K E r i (nextAxis K E u j) = 0) :=
+  (nat_rec (j. (Forall (i : Nat) (o : Not (Id Nat j i)) -> nextCoordinate K E r i (nextAxis K E u j) = 0)) (fn (i : Nat) => next_reader_first z l)
+    (j. g. (fn (i : Nat) => next_reader_later z l)) j) ;
+End ;
+End ;
+Schema coordinate_below (d : Nat) : (Forall (i : Nat) (t : Coordinates K d) -> |coordinate K d i t| <= (norm (normedPower K d) t)) :=
+  (nat_rec (n. (Forall (i : Nat) (t : Coordinates K n) -> |coordinate K n i t| <= (norm (normedPower K n) t)))
+    (fn (i : Nat) (t : Coordinates K zero) => fle_of_eq fabs_zero)
+    (k. h. (fn (i : Nat) (t : Coordinates K (succ k)) => (next_reader_below h i) t)) d) ;
+Schema axis_length (d : Nat) : (Forall (i : Nat) -> (norm (normedPower K d) (axis K d i)) <= 1) :=
+  (nat_rec (n. (Forall (i : Nat) -> (norm (normedPower K n) (axis K n i)) <= 1)) (fn (i : Nat) => fst (fzero_lt_one K))
+    (k. h. (fn (i : Nat) => (nat_rec (i. (norm (normedPower K (succ k)) (axis K (succ k) i)) <= 1)
+      (fle_of_eq (calc (norm (normedPower K k) (gzero (vecs (normedPower K k)))) + |1| = 0 + |1| by norm_zero = 0 + 1 by
+        (fabs_of_nonneg (fst (fzero_lt_one K))) = 1 by algebra))
+      (j. g. fle_trans (fle_of_eq (calc (norm (normedPower K k) (axis K k j)) + |0| = (norm (normedPower K k) (axis K k j)) + 0 by fabs_zero =
+        (norm (normedPower K k) (axis K k j)) by algebra)) (h j)) i))) d) ;
+Schema other_coordinate_zero (d : Nat) : (Forall (j i : Nat) (o : Not (Id Nat j i)) -> coordinate K d i (axis K d j) = 0) :=
+  (nat_rec (n. (Forall (j i : Nat) (o : Not (Id Nat j i)) -> coordinate K n i (axis K n j) = 0)) (fn (j i : Nat) (o : Not (Id Nat j i)) => refl)
+    (k. h. (fn (j i : Nat) (o : Not (Id Nat j i)) => ((next_reader_zero h
+      (fn (i : Nat) => linear_zero (coordinate_linear K k i)) j) i) o)) d) ;
+Schema own_coordinate_one (d : Nat) : (Forall (i : Nat) (h : IsOneOfFirst d i) -> coordinate K d i (axis K d i) = 1) :=
+  (nat_rec (n. (Forall (i : Nat) (h : IsOneOfFirst n i) -> coordinate K n i (axis K n i) = 1)) (fn (i : Nat) (h : IsOneOfFirst zero i) => false_elim h)
+    (k. h. (fn (i : Nat) => (nat_rec (i. (Forall (o : IsOneOfFirst (succ k) i) -> coordinate K (succ k) i (axis K (succ k) i) = 1))
+      (fn (o : IsOneOfFirst (succ k) zero) => refl)
+      (i. g. (fn (o : IsOneOfFirst (succ k) (succ i)) => (h i) ((first_one_less k) i o))) i))) d) ;
+Section (d : Nat) ;
+Schema reads_off_coordinate (i : Nat) : IsReadOff K (normedPower K d) Nat (axes K d) (coordinateMap K d i) :=
+  (both coordinate_linear (both (fn (t : Coordinates K d) => ((coordinate_below K d) i) t)
+    (fn (j : Nat) => fle_trans (((coordinate_below K d) i) (axis K d j)) ((axis_length K d) j)))) ;
+Schema coordinates_of_space : AreCoordinates K (normedPower K d) (axes K d) (fn (i : Nat) => coordinateMap K d i) :=
+  (both (fn (i : Nat) => reads_off_coordinate) (fn (j i : Nat) (o : Not (Id Nat j i)) => (((other_coordinate_zero K d) j) i) o)) ;
+Schema main_directions (i : Nat) (h : IsOneOfFirst d i) : IsMainDirection K (normedPower K d) Nat (axes K d) i (coordinateMap K d i) :=
+  (both (((own_coordinate_one K d) i) h) ((axis_length K d) i)) ;
+End ;
+End ;

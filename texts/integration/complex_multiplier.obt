@@ -1,0 +1,113 @@
+# texts/integration/complex_multiplier.obt
+# The multiplication f -> W f by a measurable complex function W, on functions with values in a ComplexField Z. From chapter 1 of the author's thesis on Schroedinger operators (#19),
+# theorem "Spectrum of a multiplication operator". For a real function W see l2_multiplier.obt.
+#
+#   mulComplex W               the map f -> W f of the functions
+#   HasMeasurableParts f       the real and the imaginary part of f are measurable
+#   partsSize W                   the function |Re W| + |Im W|. It takes the place of |W|, because it needs no square root
+#   l2_dominated               a measurable g with |g|^2 <= c |f|^2 is in L^2, if f is
+#   cut_complex_in             W c f is in L^2 for f in L^2 and the factor c = max(0, N - partsSize W) of l2_unbounded_multiplier.obt
+# Letters and premises: as in l2_multiplier.obt.
+use "l2_multiplier_spectrum.obt";
+
+# The function x -> W(x) f(x), for a complex function W.
+# Example: X = R, W(x) = i x and f(x) = 1 + i: the function x i - x.
+abbrevTerm mulComplex (Z : ComplexField) (X : (LargeType 0)) (W : (ComplexFun Z X)) : (Pi (f : (ComplexFun Z X)) -> (ComplexFun Z X)) :=
+  (fn (f : (ComplexFun Z X)) => (fn (x : X) => (rmul (cf_ring Z) (W x) (f x)))) ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) ;
+open l2_signs Z X L I rpart ipart ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+
+let MulC W := (mulComplex Z X W) ;
+let Mul V := (mulReal Z X V) ;
+let Meas f := (IsMeasurable K X L I f) ;
+
+# See the head of the file.
+# Example: W(x) = x + i x x on the line. Counterexample: W = i on a set that is not measurable, and 0 elsewhere.
+abbrevFm HasMeasurableParts (f : Fun) := (Both (Meas (fn (x : X) => (rpart (f x)))) (Meas (fn (x : X) => (ipart (f x))))) ;
+# See the head of the file.
+# Example: W(x) = 3 - 4 i gives 7.
+abbrevTerm partsSize (W : (ComplexFun Z X)) : (NumFun (cf_reals Z) X) := (fn (x : X) => |rpart (W x)| + |ipart (W x)|) ;
+let Size W := (partsSize em Z complete X L I w rpart ipart join p W) ;
+
+Schema parts_size_nonneg (W : Fun) (x : X) : 0 <= (Size W) x := (fadd_nonneg fabs_nonneg fabs_nonneg) ;
+Schema size_abs (W : Fun) (x : X) : |(Size W) x| = (Size W) x := (fabs_of_nonneg parts_size_nonneg) ;
+Schema squares_below_parts (a b : Scalar) (a0 : 0 <= a) (b0 : 0 <= b) : a * a + b * b <= (a + b) * (a + b) :=
+  (calc a * a + b * b <= a * a + b * b + (a * b + a * b) by fle_add_nonneg (fadd_nonneg (fmul_nonneg a0 b0) (fmul_nonneg a0 b0)) = (a + b) * (a + b) by algebra) ;
+Schema square_of_abs (a : Scalar) : |a| * |a| = a * a := fabs_square ;
+Schema square_below_parts_size (W : Fun) (x : X) : (sqabs (W x)) <= (Size W) x * (Size W) x :=
+  (fle_trans (fle_of_eq (eq_trans (square_by_parts p) (eq_trans (eq_map (z. z + (ipart (W x)) * (ipart (W x))) (eq_sym (square_of_abs em complete w p (rpart (W x))))) (eq_map (z. |rpart (W x)| * |rpart (W x)| + z) (eq_sym (square_of_abs em complete w p (ipart (W x))))))))
+    (squares_below_parts em complete w p (fabs_nonneg (rpart (W x))) (fabs_nonneg (ipart (W x))))) ;
+Schema real_square_below (z : Complex) : (rpart z) * (rpart z) <= (sqabs z) := (fle_trans (fle_add_nonneg fsquare_nonneg) (fle_of_eq (eq_sym (square_by_parts p z)))) ;
+Schema imaginary_square_below (z : Complex) : (ipart z) * (ipart z) <= (sqabs z) :=
+  (fle_trans (fle_add_nonneg fsquare_nonneg) (fle_of_eq (eq_trans (calc (ipart z) * (ipart z) + (rpart z) * (rpart z) = (rpart z) * (rpart z) + (ipart z) * (ipart z) by algebra) (eq_sym (square_by_parts p z))))) ;
+Schema product_of_square_sums (a b c d : Scalar) : (a * c + (- (b * d))) * (a * c + (- (b * d))) + (a * d + b * c) * (a * d + b * c) = (a * a + b * b) * (c * c + d * d) := (calc (a * c + (- (b * d))) * (a * c + (- (b * d))) + (a * d + b * c) * (a * d + b * c) = (a * a + b * b) * (c * c + d * d) by algebra) ;
+# |z w|^2 = |z|^2 |w|^2
+Schema product_square_size (z v : Complex) : (sqabs (z *_Z v)) = (sqabs z) * (sqabs v) :=
+  (eq_trans (square_by_parts p)
+    (eq_trans (eq_map (y. y * y + (ipart (z *_Z v)) * (ipart (z *_Z v))) (times_real_part p z v))
+      (eq_trans (eq_map (y. ((rpart z) * (rpart v) + (- ((ipart z) * (ipart v)))) * ((rpart z) * (rpart v) + (- ((ipart z) * (ipart v)))) + y * y) (times_imag_part p z v))
+        (eq_trans (product_of_square_sums em complete w p (rpart z) (ipart z) (rpart v) (ipart v))
+          (eq_trans (eq_map (y. y * ((rpart v) * (rpart v) + (ipart v) * (ipart v))) (eq_sym (square_by_parts p z))) (eq_map (y. (sqabs z) * y) (eq_sym (square_by_parts p v)))))))) ;
+
+Section (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X))))
+  (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z)))))
+  (pr : (SimpleProducts (cf_reals Z) X L)) ;
+Schema product_parts_measurable (W f : Fun) (mW : (HasMeasurableParts em Z complete X L I w rpart ipart join p W)) (mf : (HasMeasurableParts em Z complete X L I w rpart ipart join p f)) : (HasMeasurableParts em Z complete X L I w rpart ipart join p (MulC W f)) :=
+  (both (measurable_same em complete w
+      (measurable_difference em complete w cc un uc (measurable_product em complete w cc un uc pr (fst mW) (fst mf)) (measurable_product em complete w cc un uc pr (snd mW) (snd mf))) (fn (x : X) => (eq_sym (times_real_part Z rpart ipart join p (W x) (f x)))))
+    (measurable_same em complete w
+      (measurable_sum em complete w cc un uc (measurable_product em complete w cc un uc pr (fst mW) (snd mf)) (measurable_product em complete w cc un uc pr (snd mW) (fst mf))) (fn (x : X) => (eq_sym (times_imag_part Z rpart ipart join p (W x) (f x)))))) ;
+Schema l2_parts_measurable (f : Fun) (a : (InL2 f)) : (HasMeasurableParts em Z complete X L I w rpart ipart join p f) := (both (fst (fst a)) (fst (snd a))) ;
+Schema parts_size_measurable (W : Fun) (mW : (HasMeasurableParts em Z complete X L I w rpart ipart join p W)) : (Meas (Size W)) :=
+  (measurable_sum em complete w cc un uc (measurable_abs em complete w cc un uc (fst mW)) (measurable_abs em complete w cc un uc (snd mW))) ;
+Schema conj_parts_measurable (W : Fun) (mW : (HasMeasurableParts em Z complete X L I w rpart ipart join p W)) : (HasMeasurableParts em Z complete X L I w rpart ipart join p (fn (x : X) => (conj (W x)))) :=
+  (both (measurable_same em complete w (fst mW) (fn (x : X) => (eq_sym (conj_real_part p))))
+    (measurable_same em complete w (measurable_multiple em complete w cc un uc (- 1) (snd mW))
+      (fn (x : X) => (eq_trans (calc (- 1) * (ipart (W x)) = - (ipart (W x)) by algebra) (eq_sym (conj_imag_part p)))))) ;
+Schema square_size_measurable (W : Fun) (mW : (HasMeasurableParts em Z complete X L I w rpart ipart join p W)) : (Meas (fn (x : X) => (sqabs (W x)))) :=
+  (measurable_same em complete w
+    (measurable_sum em complete w cc un uc (measurable_product em complete w cc un uc pr (fst mW) (fst mW)) (measurable_product em complete w cc un uc pr (snd mW) (snd mW))) (fn (x : X) => (eq_sym (square_by_parts Z rpart ipart join p (W x))))) ;
+# ---- domination ----
+Schema square_size_integrable (f : Fun) (a : (InL2 f)) : (IsIntegrable K X L I (fn (x : X) => (sqabs (f x)))) :=
+  (exists_elim (r. i. (exists_elim (t. j. (exists_intro (r + t) (integral_is_same em complete w
+    (integral_is_sum em complete w i j) (fn (x : X) => (eq_sym (square_by_parts Z rpart ipart join p (f x))))))) (snd (snd a)))) (snd (fst a))) ;
+Section (f : Fun) (a : (InL2 f)) (c : Scalar) (T : (Pi (x : X) -> prop)) (null : (IsNull (cf_reals Z) X L I T)) ;
+Schema part_dominated (g : (NumFun K X)) (mg : (Meas g)) (k : (Forall (x : X) (n : (Not (T x))) -> (g x) * (g x) <= c * (sqabs (f x)))) : (IsSquareIntegrable K X L I g) :=
+  (both mg (measurable_is_integrable em K complete X L I w T null (fn (x : X) => (g x) * (g x)) (measurable_product em complete w cc un uc pr mg mg) (fn (x : X) => c * (sqabs (f x)))
+    (exists_elim (r. i. (exists_intro (c * r) (integral_is_multiple em complete w c i))) (square_size_integrable em complete w p cc un uc pr a))
+    (fn (x : X) (n : (Not (T x))) => (fle_trans (fle_of_eq (fabs_of_nonneg fsquare_nonneg)) (k x n))))) ;
+Schema l2_dominated (g : Fun) (mg : (HasMeasurableParts em Z complete X L I w rpart ipart join p g)) (k : (Forall (x : X) (n : (Not (T x))) -> (sqabs (g x)) <= c * (sqabs (f x)))) : (InL2 g) :=
+  (both (part_dominated em Z complete X L I w rpart ipart join p cc un uc pr f a c T null (fn (x : X) => (rpart (g x))) (fst mg) (fn (x : X) (n : (Not (T x))) => (fle_trans (real_square_below em complete w p (g x)) (k x n))))
+    (part_dominated em Z complete X L I w rpart ipart join p cc un uc pr f a c T null (fn (x : X) => (ipart (g x))) (snd mg) (fn (x : X) (n : (Not (T x))) => (fle_trans (imaginary_square_below em complete w p (g x)) (k x n))))) ;
+End ;
+# ---- the factor max(0, N - |Re W| - |Im W|) ----
+Section (co : (Forall (c : (rel (ring (cf_reals Z)))) -> (IsMeasurable (cf_reals Z) X L I (fn (x : X) => c)))) (W : Fun) (mW : (HasMeasurableParts em Z complete X L I w rpart ipart join p W)) (N : Scalar) (N0 : 0 <= N) ;
+let Cut := (fn (x : X) => (cut K N ((Size W) x))) ;
+Schema size_cut_measurable : (Meas Cut) :=
+  (measurable_max em complete w cc un uc (co 0)
+    (measurable_difference em complete w cc un uc (co N) (measurable_abs em complete w cc un uc (parts_size_measurable cc un uc pr mW)))) ;
+Schema size_cut_in (f : Fun) (a : (InL2 f)) : (InL2 ((Mul Cut) f)) :=
+  (l2_multiplied_in em Z complete X L I w rpart ipart join p Cut (fn (x : X) => False) (null_empty w) cc un uc pr (size_cut_measurable cc un uc pr co mW N0) N (fn (x : X) (n : (Not False)) => (cut_bounded N0)) f a) ;
+# |W c f|^2 = |W|^2 (c c |f|^2)
+Schema cut_complex_size (f : Fun) (x : X) : (sqabs ((MulC W ((Mul Cut) f)) x)) = (sqabs (W x)) * ((Cut x) * (Cut x) * (sqabs (f x))) :=
+  (eq_trans (product_square_size em complete w p) (eq_map (y. (sqabs (W x)) * y) (real_times_square p (Cut x) (f x)))) ;
+Schema cut_product_small (x : X) : (sqabs (W x)) * ((Cut x) * (Cut x)) <= (N * N) * ((Cut x) * (Cut x)) :=
+  (fle_trans (fmul_le_right fsquare_nonneg square_below_parts_size) (fle_trans (fle_of_eq (calc ((Size W) x * (Size W) x) * ((Cut x) * (Cut x)) = (Cut x * (Size W) x) * (Cut x * (Size W) x) by algebra)) (cut_product_square N ((Size W) x)))) ;
+Schema cut_complex_below (f : Fun) (x : X) : (sqabs ((MulC W ((Mul Cut) f)) x)) <= (N * N) * (sqabs (((Mul Cut) f) x)) :=
+  (fle_trans (fle_of_eq (eq_trans (cut_complex_size cc un uc pr co mW N0) (calc (sqabs (W x)) * ((Cut x) * (Cut x) * (sqabs (f x))) = ((sqabs (W x)) * ((Cut x) * (Cut x))) * (sqabs (f x)) by algebra)))
+    (fle_trans (fmul_le_right (square_nonneg_parts p (f x)) (cut_product_small cc un uc pr co mW N0 x))
+      (fle_of_eq (eq_trans (calc ((N * N) * ((Cut x) * (Cut x))) * (sqabs (f x)) = (N * N) * ((Cut x) * (Cut x) * (sqabs (f x))) by algebra) (eq_map (y. (N * N) * y) (eq_sym (real_times_square p (Cut x) (f x)))))))) ;
+Schema cut_complex_in (f : Fun) (a : (InL2 f)) : (InL2 (MulC W ((Mul Cut) f))) :=
+  (l2_dominated em Z complete X L I w rpart ipart join p cc un uc pr ((Mul Cut) f) (size_cut_in cc un uc pr co mW N0 a) (N * N) (fn (x : X) => False) (null_empty w) (MulC W ((Mul Cut) f))
+    (product_parts_measurable cc un uc pr mW (l2_parts_measurable cc un uc pr (size_cut_in cc un uc pr co mW N0 a))) (fn (x : X) (n : (Not False)) => (cut_complex_below cc un uc pr co mW N0))) ;
+End ;
+End ;
+End ;

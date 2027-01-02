@@ -11,48 +11,130 @@
 # chart, so each piece can be treated alone.
 use "index_form.obt";
 use "distance_topology.obt";
+use "riemannian_chart.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) (g : (Pi (x v w : (el (vecs E))) -> (rel (ring K)))) (G : ConnectionMap K E) ;
+open normed_signs K ;
+
+# c is a geodesic with the speed r > 0 on the open set T of times, which contains [0, 1], and xi is a field along c with the covariant derivative P that is
+# orthogonal to c' at the times 0 and 1.
+# Example: the plane, c(t) = (t, 0), r = 1, xi(t) = (0, t) and P(t) = (0, 1).
+# Counterexample: the same c with xi(t) = (t, 0), which is not orthogonal to c' at the time 1.
+abbrevFm IsVariedGeodesic (T : Sets Scalar) (c c1 xi P : Path K E) (r : Scalar) := Both
+  (Both (Both (IsNormOpen K (fieldNormed K) T) (TimesInside K T 0 1))
+    (Both (HasVelocityOn K E T c c1) (FollowsMaps K E T (alongCurve K E G c c1) c1)))
+  (Both (Both (HasRate K E T (alongCurve K E G c c1) xi P)
+      (Both (0 < r) (Forall (t : Scalar) (i : 0 <= t) (j : t <= 1) -> ((g (c t)) (c1 t)) (c1 t) = r * r)))
+    (Both (((g (c 0)) (xi 0)) (c1 0) = 0) (((g (c 1)) (xi 1)) (c1 1) = 0))) ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (G : ConnectionMap K E) ;
+open normed_signs K ;
+
+# X and Y are geodesics on the open set S of times, which contains 0. X1 and Y1 are their velocities.
+# Example: the plane, X(y) = (0, 0) and Y(y) = (1, y).
+# Counterexample: Y(y) = (1, y^2), which has the acceleration (0, 2).
+abbrevFm EndsMoveOnGeodesics (S : Sets Scalar) (X X1 Y Y1 : Path K E) := Both (Both (IsNormOpen K (fieldNormed K) S) (S 0))
+  (Both (Both (HasVelocityOn K E S X X1) (FollowsMaps K E S (alongCurve K E G X X1) X1))
+    (Both (HasVelocityOn K E S Y Y1) (FollowsMaps K E S (alongCurve K E G Y Y1) Y1))) ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (W : Sets (el (vecs E))) ;
+open normed_signs K ;
+
+# The curve c on T, the field xi on T and the curves X and Y on S are smooth, the curves stay in W, and X and Y start at c(0) and c(1) with the velocities
+# xi(0) and xi(1).
+# Example: the plane, c(t) = (t, 0), xi(t) = (0, t), X(y) = (0, 0) and Y(y) = (1, y).
+# Counterexample: the same with Y(y) = (1, 2 y), which has the velocity (0, 2).
+abbrevFm EndsFitTheField (T S : Sets Scalar) (c xi X X1 Y Y1 : Path K E) := Both
+  (Both (Both (IsSmooth K (fieldNormed K) E T c) (IsSmooth K (fieldNormed K) E T xi))
+    (Both (IsSmooth K (fieldNormed K) E S X) (IsSmooth K (fieldNormed K) E S Y)))
+  (Both (Both (Forall (t : Scalar) (i : T t) -> W (c t)) (Both (Forall (s : Scalar) (i : S s) -> W (X s)) (Forall (s : Scalar) (i : S s) -> W (Y s))))
+    (Both (Both (X 0 =_E c 0) (Y 0 =_E c 1)) (Both (X1 0 =_E xi 0) (Y1 0 =_E xi 1)))) ;
+
+End ;
+
+# The parts of a proof vg of IsVariedGeodesic.
+Notation varied_geodesic_parts (vg : (IsVariedGeodesic K E g G T c c1 xi P r)) ;
+let oT := (fst (fst (fst vg))) ;
+let insT := (snd (fst (fst vg))) ;
+let hc := (fst (snd (fst vg))) ;
+let geo := (snd (snd (fst vg))) ;
+let rx := (fst (fst (snd vg))) ;
+let r0 := (fst (snd (fst (snd vg)))) ;
+let sp := (snd (snd (fst (snd vg)))) ;
+let pa0 := (fst (snd (snd vg))) ;
+let pa1 := (snd (snd (snd vg))) ;
+End ;
+
+# The parts of a proof mv of EndsMoveOnGeodesics.
+Notation moving_ends_parts (mv : (EndsMoveOnGeodesics K E G S X X1 Y Y1)) ;
+let oS := (fst (fst mv)) ;
+let S0 := (snd (fst mv)) ;
+let hX := (fst (fst (snd mv))) ;
+let gX := (snd (fst (snd mv))) ;
+let hY := (fst (snd (snd mv))) ;
+let gY := (snd (snd (snd mv))) ;
+End ;
+
+# The parts of a proof st of EndsFitTheField.
+Notation fitting_ends_parts (st : (EndsFitTheField K E W T S c xi X X1 Y Y1)) ;
+let sc := (fst (fst (fst st))) ;
+let sx := (snd (fst (fst st))) ;
+let sX := (fst (snd (fst st))) ;
+let sY := (snd (snd (fst st))) ;
+let wc := (fst (fst (snd st))) ;
+let wX := (fst (snd (fst (snd st)))) ;
+let wY := (snd (snd (fst (snd st)))) ;
+let X0 := (fst (fst (snd (snd st)))) ;
+let Y0 := (snd (fst (snd (snd st)))) ;
+let X0' := (fst (snd (snd (snd st)))) ;
+let Y0' := (snd (snd (snd (snd st)))) ;
+End ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
 
 # ---- a function with the slopes 0 and I at 0 ----
 Schema slope_above_number (e1 z y I e : Scalar) (z0 : z = 0) (y0 : 0 <= y) (h : |e1 - z - (y - 0) * I| <= e * |y - 0|) : e1 <= y * (I + e) :=
-  (fle_eq K (e1 - z - (y - 0) * I + (z + y * I)) e1 (e * y + (z + y * I)) (y * (I + e))
+  (fle_eq
     (calc e1 + (-z) + (-((y + (-0)) * I)) + (z + y * I) = e1 by algebra)
     (calc e * y + (z + y * I)
-      = e * y + (0 + y * I)  by eq_map Scalar Scalar (a. e * y + (a + y * I)) z 0 z0 at e * y + (z + y * I)
-      = y * (I + e)  by algebra)
-    (fle_add K (e1 - z - (y - 0) * I) (e * y) (z + y * I)
-      (fle_trans K (e1 - z - (y - 0) * I) (|e1 - z - (y - 0) * I|) (e * y)
-        (fle_abs K (e1 - z - (y - 0) * I))
+      = e * y + (0 + y * I) by eq_map (a. e * y + (a + y * I)) z0 at e * y + (z + y * I)
+      = y * (I + e) by algebra)
+    (fle_add
+      (fle_trans
+        fle_abs
         (fle_eq K (|e1 - z - (y - 0) * I|) (|e1 - z - (y - 0) * I|) (e * |y - 0|) (e * y)
-          (refl (|e1 - z - (y - 0) * I|))
-          (eq_map (el Group) (el Group) (z. e * z) (|y - 0|) y
-            (eq_trans (el Group) (|y - 0|) (|y|) y
-              (eq_map Scalar Scalar (z. |z|) (y - 0) y
+          refl
+          (eq_map (z. e * z)
+            (eq_trans
+              (eq_map (z. |z|)
                 (calc y + (-0) = y by algebra))
-              (fabs_of_nonneg K y y0)))
+              (fabs_of_nonneg y0)))
           h)))) ;
 Schema distance_from_zero (y : Scalar) (y0 : 0 <= y) : y = |y - 0| :=
-  (eq_sym Scalar (|y - 0|) y
-    (eq_trans Scalar (|y - 0|) (|y|) y (eq_map Scalar Scalar (z. |z|) (y - 0) y (calc y + (-0) = y by algebra)) (fabs_of_nonneg K y y0))) ;
+  (eq_sym
+    (eq_trans (eq_map (z. |z|) (calc y + (-0) = y by algebra)) (fabs_of_nonneg y0))) ;
 Schema slope_stays_below (f1 : Path K (fieldNormed K)) (z0 : f1 0 = 0) (I e : Scalar) (e0 : 0 < e) (s : HasSlopeAt K (fieldNormed K) f1 0 I)
     : (Exists (d : Scalar) * Both (0 < d) (Forall (y : Scalar) (y0 : 0 <= y) (l : y < d) -> f1 y <= y * (I + e))) :=
   (exists_elim
-    (d. q. (exists_intro (d. Both (0 < d) (Forall (y : Scalar) (y0 : 0 <= y) (l : y < d) -> f1 y <= y * (I + e))) d
-        (both (0 < d) (Forall (y : Scalar) (y0 : 0 <= y) (l : y < d) -> f1 y <= y * (I + e)) (fst q)
+    (d. q. (exists_intro d
+        (both (fst q)
           (fn (y : Scalar) (y0 : 0 <= y) (l : y < d) =>
-            (slope_above_number K (f1 y) (f1 0) y I e z0 y0
-              (((snd q) y) (flt_eq K y (|y - 0|) d d (distance_from_zero K y y0) (refl d) l)))))))
+            (slope_above_number z0 y0
+              (((snd q) y) (flt_eq (distance_from_zero y0) refl l)))))))
     (((snd s) e) e0)) ;
 Schema half_parabola_slope (k t : Scalar) : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => half * k * (t * t)) t (t * k) :=
-  (slope_value K (fieldNormed K) (fn (t : Scalar) => half * k * (t * t)) t (0 * (t * t) + half * k * (1 * t + t * 1)) (t * k)
-    (slope_stretched K (fieldNormed K) (finite_like_field K) (fn (t : Scalar) => half * k) (fn (t : Scalar) => t * t) t 0 (1 * t + t * 1)
+  (slope_value
+    (slope_stretched finite_like_field
       (constant_slope K (fieldNormed K) (half * k) t)
-      (slope_stretched K (fieldNormed K) (finite_like_field K) (fn (t : Scalar) => t) (fn (t : Scalar) => t) t 1 1 (own_slope K t) (own_slope K t)))
+      (slope_stretched finite_like_field (own_slope t) (own_slope t)))
     (calc 0 * (t * t) + half * k * (1 * t + t * 1)
-      = half * (t * k) + half * (t * k)  by algebra
-      = t * k  by fhalf_sum K (t * k))) ;
+      = half * (t * k) + half * (t * k) by algebra
+      = t * k by fhalf_sum)) ;
 
 End ;
 
@@ -62,18 +144,18 @@ open normed_signs K ;
 Schema rises_below (f f1 : Path K (fieldNormed K)) (k y : Scalar) (y0 : 0 <= y)
   (h : (Forall (u : Scalar) (i : 0 <= u) (j : u <= y) -> Both (HasSlopeAt K (fieldNormed K) f u (f1 u)) (f1 u <= u * k)))
     : f y - f 0 <= half * k * (y * y) - half * k * (0 * 0) :=
-  (grows_less em K complete f (fn (t : Scalar) => half * k * (t * t)) 0 y y0 f1 (fn (t : Scalar) => t * k)
+  (grows_less em complete y0
     (fn (u : Scalar) (i : 0 <= u) (j : u <= y) =>
       (both (Both (HasSlopeAt K (fieldNormed K) f u (f1 u)) (HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => half * k * (t * t)) u
         ((fn (t : Scalar) => t * k) u))) (f1 u <= (fn (t : Scalar) => t * k) u)
-        (both (HasSlopeAt K (fieldNormed K) f u (f1 u)) (HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => half * k * (t * t)) u ((fn (t : Scalar) => t * k) u))
-          (fst (((h u) i) j)) (half_parabola_slope K k u))
+        (both
+          (fst (((h u) i) j)) half_parabola_slope)
         (snd (((h u) i) j))))) ;
 Schema rises_below_start (f f1 : Path K (fieldNormed K)) (k y : Scalar) (y0 : 0 <= y)
   (h : (Forall (u : Scalar) (i : 0 <= u) (j : u <= y) -> Both (HasSlopeAt K (fieldNormed K) f u (f1 u)) (f1 u <= u * k)))
     : f y - f 0 <= half * k * (y * y) :=
-  (fle_eq K (f y - f 0) (f y - f 0) (half * k * (y * y) - half * k * (0 * 0)) (half * k * (y * y)) (refl (f y - f 0))
-    (calc half * k * (y * y) + (-(half * k * (0 * 0))) = half * k * (y * y) by algebra) (rises_below em K complete f f1 k y y0 h)) ;
+  (fle_eq refl
+    (calc half * k * (y * y) + (-(half * k * (0 * 0))) = half * k * (y * y) by algebra) (rises_below em complete y0 h)) ;
 # f' = f1 near 0, f1(0) = 0 and f1'(0) = I: then f(y) <= f(0) + (I + e) y^2 / 2 for each e > 0 and all small y >= 0.
 Schema below_parabola (f f1 : Path K (fieldNormed K)) (d : Scalar) (d0 : 0 < d)
   (sl : (Forall (y : Scalar) (n : |y - 0| < d) -> HasSlopeAt K (fieldNormed K) f y (f1 y)))
@@ -81,25 +163,24 @@ Schema below_parabola (f f1 : Path K (fieldNormed K)) (d : Scalar) (d0 : 0 < d)
     : (Exists (r : Scalar) * Both (0 < r) (Forall (y : Scalar) (y0 : 0 <= y) (l : y < r) -> f y - f 0 <= half * (I + e) * (y * y))) :=
   (exists_elim
     (d1. x. (exists_elim
-        (r. w. (exists_intro (r. Both (0 < r) (Forall (y : Scalar) (y0 : 0 <= y) (l : y < r) -> f y - f 0 <= half * (I + e) * (y * y))) r
-            (both (0 < r) (Forall (y : Scalar) (y0 : 0 <= y) (l : y < r) -> f y - f 0 <= half * (I + e) * (y * y)) (fst w)
+        (r. w. (exists_intro r
+            (both (fst w)
               (fn (y : Scalar) (y0 : 0 <= y) (l : y < r) =>
-                (rises_below_start em K complete f f1 (I + e) y y0
+                (rises_below_start em complete y0
                     (fn (u : Scalar) (i : 0 <= u) (j : u <= y) =>
-                      (both (HasSlopeAt K (fieldNormed K) f u (f1 u)) (f1 u <= u * (I + e))
-                          ((sl u) (flt_eq K u (|u - 0|) d d (distance_from_zero K u i) (refl d)
-                            (flt_le_trans K u r d (fle_lt_trans K u y r j l) (fst (snd w)))))
-                        ((((snd x) u) i) (flt_le_trans K u r d1 (fle_lt_trans K u y r j l) (snd (snd w)))))))))))
-        (smaller_above K d d1 0 d0 (fst x))))
-    (slope_stays_below K f1 z0 I e e0 s)) ;
+                      (both
+                          ((sl u) (flt_eq (distance_from_zero i) refl
+                            (flt_le_trans (fle_lt_trans j l) (fst (snd w)))))
+                        ((((snd x) u) i) (flt_le_trans (fle_lt_trans j l) (snd (snd w)))))))))))
+        (smaller_above d0 (fst x))))
+    (slope_stays_below z0 e0 s)) ;
 Schema energy_of_steady (E : NormedSpace K) (g : (Pi (x v w : Vec E) -> Scalar)) (c c1 : Path K E) (r : Scalar)
   (sp : (Forall (t : Scalar) (i : 0 <= t) (j : t <= 1) -> ((g (c t)) (c1 t)) (c1 t) = r * r))
     (En : Scalar) (e : IsEnergy K E g c c1 0 1 En) : En + En = r * r :=
-  (calc En + En = r * r * (1 - 0) by (integral_unique em K complete (fn (t : Scalar) => ((g (c t)) (c1 t)) (c1 t)) 0 1 (fst (fzero_lt_one K)) (En + En)
-    (r * r * (1 - 0)) e
-        (integral_same K (fn (u : Scalar) => r * r) (fn (t : Scalar) => ((g (c t)) (c1 t)) (c1 t)) 0 1
-          (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) => eq_sym Scalar (((g (c t)) (c1 t)) (c1 t)) (r * r) (((sp t) i) j)) (r * r * (1 - 0))
-            (integral_constant K (r * r) 0 1)))
+  (calc En + En = r * r * (1 - 0) by (integral_unique em complete (fst (fzero_lt_one K)) e
+        (integral_same
+          (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) => eq_sym (((sp t) i) j))
+            (integral_constant (r * r) 0 1)))
     = r * r by algebra) ;
 
 End ;
@@ -108,41 +189,42 @@ Section (K : OrderedField) ;
 open normed_signs K ;
 
 Schema half_of_below (a b : Scalar) (h : a + a <= b + b) : a <= b :=
-  (fle_eq K (half * (a + a)) a (half * (b + b)) b
-    (calc half * (a + a) = half * a + half * a by algebra = a by fhalf_sum K a)
-    (calc half * (b + b) = half * b + half * b by algebra = b by fhalf_sum K b)
-    (fmul_le K (a + a) (b + b) half (fst (fhalf_pos K)) h)) ;
+  (fle_eq
+    (calc half * (a + a) = half * a + half * a by algebra = a by fhalf_sum)
+    (calc half * (b + b) = half * b + half * b by algebra = b by fhalf_sum)
+    (fmul_le (fst (fhalf_pos K)) h)) ;
 Schema product_below_mean (x y : Scalar) : x * y + x * y <= x * x + y * y :=
-  (fle_eq K (0 + (x * y + x * y)) (x * y + x * y) ((x - y) * (x - y) + (x * y + x * y)) (x * x + y * y)
+  (fle_eq
     (calc 0 + (x * y + x * y) = x * y + x * y by algebra)
     (calc (x + (-y)) * (x + (-y)) + (x * y + x * y) = x * x + y * y by algebra)
-    (fle_add K 0 ((x - y) * (x - y)) (x * y + x * y) (fsquare_nonneg K (x - y)))) ;
+    (fle_add (x * y + x * y) (fsquare_nonneg (x - y)))) ;
 # L^2 <= 2 E1 and E1 <= r^2 / 2 + q give r L <= r^2 + q
 Schema length_from_energy (r L E1 E0 q : Scalar) (h : L * L <= (1 - 0) * (E1 + E1)) (h0 : E0 + E0 = r * r) (h1 : E1 - E0 <= q) : r * L <= r * r + q :=
-  (half_of_below K (r * L) (r * r + q)
-    (fle_trans K (r * L + r * L) (r * r + L * L) (r * r + q + (r * r + q)) (product_below_mean K r L)
-      (fle_eq K (L * L + r * r) (r * r + L * L) (q + E0 + (q + E0) + r * r) (r * r + q + (r * r + q))
+  (half_of_below
+    (fle_trans product_below_mean
+      (fle_eq
         (calc L * L + r * r = r * r + L * L by algebra)
         (calc q + E0 + (q + E0) + r * r = q + q + (E0 + E0) + r * r by algebra = q + q + r * r + r * r by h0 = r * r + q + (r * r + q) by algebra)
-        (fle_add K (L * L) (q + E0 + (q + E0)) (r * r)
-          (fle_trans K (L * L) ((1 - 0) * (E1 + E1)) (q + E0 + (q + E0)) h
-            (fle_eq K (E1 + E1) ((1 - 0) * (E1 + E1)) (q + E0 + (q + E0)) (q + E0 + (q + E0)) (calc E1 + E1 = (1 + (-0)) * (E1 + E1) by algebra)
-              (refl (q + E0 + (q + E0)))
-              ((fn (k : E1 <= q + E0) => (fle_add_both K E1 (q + E0) E1 (q + E0) k k))
-                (fle_eq K (E1 - E0 + E0) E1 (q + E0) (q + E0) (calc E1 + (-E0) + E0 = E1 by algebra) (refl (q + E0)) (fle_add K (E1 - E0) q E0 h1))))))))) ;
+        (fle_add
+          (fle_trans h
+            (fle_eq (calc E1 + E1 = (1 + (-0)) * (E1 + E1) by algebra)
+              refl
+              ((fn (k : E1 <= q + E0) => (fle_add_both k k))
+                (fle_eq (calc E1 + (-E0) + E0 = E1 by algebra) refl (fle_add E0 h1))))))))) ;
 Schema difference_of_zeros (x y : Scalar) (h : x = 0) (h' : y = 0) : x - y = 0 :=
-  (calc x - y = 0 - 0 by eq_map2 Scalar Scalar Scalar (q. r. q - r) x 0 y 0 h h' = 0 by algebra) ;
+  (calc x - y = 0 - 0 by eq_map2 (q. r. q - r) h h' = 0 by algebra) ;
 
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (H E : NormedSpace K) (hH : FiniteLike K H) (hE : FiniteLike K E)
-  (Q : Sets (el (vecs H)))
-    (W : Sets (el (vecs E))) (C : Fun K H E) (D : MapField K H H E) (DD : (Pi (x u : (el (vecs H))) -> Fun K H E)) (pa : IsPatch K H E Q W C D DD)
-    (g : (Pi (x v w : (el (vecs E))) -> (rel (ring K)))) (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G)
-      (uc : UniqueChoice (rel (ring K)) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
-      (uk : UniqueChoice (rel (ring K)) (rel (ring K))) (p : (Pi (r u : (rel (ring K))) -> (el (vecs H)))) (ds dt : (el (vecs H))) (gr : IsGrid K H p ds dt)
-    (sm : (Forall (y : (rel (ring K))) -> IsSmooth K (fieldNormed K) H (allPoints K (fieldNormed K)) (p y))) (r : (rel (ring K)))
-      (r0 : flt K (rzero (ring K)) r) ;
+Section (K : OrderedField) (pr : UsualPrinciples K) (H E : NormedSpace K) (hH : FiniteLike K H) (hE : FiniteLike K E) (Q : Sets (el (vecs H)))
+  (W : Sets (el (vecs E))) (C : Fun K H E) (D : MapField K H H E) (DD : (Pi (x u : (el (vecs H))) -> Fun K H E)) (pa : IsPatch K H E Q W C D DD)
+  (g : (Pi (x v w : (el (vecs E))) -> (rel (ring K)))) (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G)
+  (p : (Pi (r u : (rel (ring K))) -> (el (vecs H)))) (ds dt : (el (vecs H))) (gr : IsGrid K H p ds dt)
+  (sm : (Forall (y : (rel (ring K))) -> IsSmooth K (fieldNormed K) H (allPoints K (fieldNormed K)) (p y))) (r : (rel (ring K)))
+  (r0 : flt K (rzero (ring K)) r) ;
+open usual_principles pr ;
+let uk := ((uc (fieldNormed K)) (fieldNormed K)) ;
+let uc := ((uc (fieldNormed K)) (normedProduct K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) ;
 open normed_signs K ;
 
 # ---- the lengths of the curves of a variation ----
@@ -150,19 +232,18 @@ Schema row_length (y : Scalar) (lo : (Forall (t : Scalar) (i : 0 <= t) (j : t <=
   (half * r * (half * r) < (fn (x : Vec H) => ((g (C x)) ((D x) dt)) ((D x) dt)) ((p y) t)))) (E1 E0 q : Scalar)
     (h1 : IsEnergy K E g (fn (t : Scalar) => C ((p y) t)) (fn (t : Scalar) => (D ((p y) t)) dt) 0 1 E1) (h0 : E0 + E0 = r * r) (l : E1 - E0 <= q)
     : (Exists (L : Scalar) * Both (CurvePiece K E W g (C ((p y) 0)) (C ((p y) 1)) L) (r * L <= r * r + q)) :=
-  (exists_elim (s. x. (exists_elim (L. m. (exists_intro (L. Both (CurvePiece K E W g (C ((p y) 0)) (C ((p y) 1)) L) (r * L <= r * r + q)) L
-      (both (CurvePiece K E W g (C ((p y) 0)) (C ((p y) 1)) L) (r * L <= r * r + q)
-        (piece_of K E W g (fn (t : Scalar) => C ((p y) t)) (fn (t : Scalar) => (D ((p y) t)) dt) s 0 1 (C ((p y) 0)) (C ((p y) 1)) L
-          (both (Both (0 <= 1) (IsCurve K E W g (fn (t : Scalar) => C ((p y) t)) (fn (t : Scalar) => (D ((p y) t)) dt) s 0 1))
-            (Both (Both (C ((p y) 0) =_E C ((p y) 0)) (C ((p y) 1) =_E C ((p y) 1))) (IsLength K s 0 1 L))
-            (both (0 <= 1) (IsCurve K E W g (fn (t : Scalar) => C ((p y) t)) (fn (t : Scalar) => (D ((p y) t)) dt) s 0 1) (fst (fzero_lt_one K)) x)
-            (both (Both (C ((p y) 0) =_E C ((p y) 0)) (C ((p y) 1) =_E C ((p y) 1))) (IsLength K s 0 1 L)
-              (both (C ((p y) 0) =_E C ((p y) 0)) (C ((p y) 1) =_E C ((p y) 1)) (refl (C ((p y) 0))) (refl (C ((p y) 1)))) m)))
-        (length_from_energy K r L E1 E0 q
-          (length_and_energy em K complete E W g (fn (t : Scalar) => C ((p y) t)) (fn (t : Scalar) => (D ((p y) t)) dt) s 0 1
-            (fzero_lt_one K) x L m E1 h1) h0 l))))
-      (length_exists em K complete E W g uc (fn (t : Scalar) => C ((p y) t)) (fn (t : Scalar) => (D ((p y) t)) dt) s 0 1 (fst (fzero_lt_one K)) x)))
-    (row_has_speed em K complete H E hH hE Q W C D DD pa g G lc uk p ds dt gr sm r r0 y lo)) ;
+  (exists_elim (s. x. (exists_elim (L. m. (exists_intro L
+      (both
+        (piece_of
+          (both
+            (both (fst (fzero_lt_one K)) x)
+            (both
+              (both (refl (C ((p y) 0))) (refl (C ((p y) 1)))) m)))
+        (length_from_energy
+          (length_and_energy em complete
+            fzero_lt_one x m h1) h0 l))))
+      (length_exists em complete uc (fst (fzero_lt_one K)) x)))
+    (row_has_speed em complete hH hE pa lc uk gr sm r0 lo)) ;
 Schema rows_are_short (GG : (Pi (x t u v : Vec E) -> Vec E)) (hG : IsConnectionMap K E W G) (dG : IsSymbolDerivative K E W G GG)
   (sg : SegmentIn K (fn (r u : Scalar) => Q ((p r) u)) 0 0 1)
     (sp : (Forall (t : Scalar) (i : 0 <= t) (j : t <= 1) -> (fn (x : Vec H) => ((g (C x)) ((D x) dt)) ((D x) dt)) ((p 0) t) = r * r))
@@ -175,34 +256,29 @@ Schema rows_are_short (GG : (Pi (x t u v : Vec E) -> Vec E)) (hG : IsConnectionM
       (Exists (L : Scalar) * Both (CurvePiece K E W g (C ((p y) 0)) (C ((p y) 1)) L) (r * L <= r * r + half * (I + e) * (y * y))))) :=
   (exists_elim (En. en. (exists_elim (d1. x1. (exists_elim (E1. w. (exists_elim
     (d2. x2. (exists_elim (d3. x3. (exists_elim (d4. x4. (exists_elim (m. a. (exists_elim (n. b.
-      (exists_intro (d. Both (0 < d) (Forall (y : Scalar) (y0 : 0 <= y) (l : y < d) ->
-        (Exists (L : Scalar) * Both (CurvePiece K E W g (C ((p y) 0)) (C ((p y) 1)) L) (r * L <= r * r + half * (I + e) * (y * y))))) n
-        (both (0 < n) (Forall (y : Scalar) (y0 : 0 <= y) (l : y < n) ->
-        (Exists (L : Scalar) * Both (CurvePiece K E W g (C ((p y) 0)) (C ((p y) 1)) L) (r * L <= r * r + half * (I + e) * (y * y)))) (fst b)
-        (fn (y : Scalar) (y0 : 0 <= y) (l : y < n) => ((fn (l1 : y < m) => (row_length em K complete H E hH hE Q W C D DD pa g G lc uc uk p ds dt gr sm r r0 y
-            (((snd x3) y) (flt_eq K y (|y - 0|) d3 d3 (distance_from_zero K y y0) (refl d3) (flt_le_trans K y m d3 l1 (snd (snd a))))) (En y) (En 0)
-              (half * (I + e) * (y * y))
-            (((snd x1) y) (flt_eq K y (|y - 0|) d1 d1 (distance_from_zero K y y0) (refl d1) (flt_le_trans K y m d1 l1 (fst (snd a)))))
-            (energy_of_steady em K complete E g (fn (t : Scalar) => C ((p 0) t)) (fn (t : Scalar) => (D ((p 0) t)) dt) r sp (En 0)
-              (((snd x1) 0) (zero_is_near K d1 (fst x1))))
-            ((((snd x4) y) y0) (flt_le_trans K y n d4 l (snd (snd b)))))) (flt_le_trans K y n m l (fst (snd b))))))))
-      (smaller_above K m d4 0 (fst a) (fst x4)))) (smaller_above K d1 d3 0 (fst x1) (fst x3))))
-      (below_parabola em K complete En E1 d2 (fst x2) (snd x2)
-        (slope_unique K (fieldNormed K) En 0 (E1 0) 0 (((snd x2) 0) (zero_is_near K d2 (fst x2)))
+      (exists_intro n
+        (both (fst b)
+        (fn (y : Scalar) (y0 : 0 <= y) (l : y < n) => ((fn (l1 : y < m) => (row_length pr hH hE pa lc gr sm r0
+            (((snd x3) y) (flt_eq (distance_from_zero y0) refl (flt_le_trans l1 (snd (snd a)))))
+            (((snd x1) y) (flt_eq (distance_from_zero y0) refl (flt_le_trans l1 (fst (snd a)))))
+            (energy_of_steady em complete sp
+              (((snd x1) 0) (zero_is_near (fst x1))))
+            ((((snd x4) y) y0) (flt_le_trans l (snd (snd b)))))) (flt_le_trans l (fst (snd b))))))))
+      (smaller_above (fst a) (fst x4)))) (smaller_above (fst x1) (fst x3))))
+      (below_parabola em complete (fst x2) (snd x2)
+        (slope_unique (((snd x2) 0) (zero_is_near (fst x2)))
           (slope_value K (fieldNormed K) En 0 (((g (C ((p 0) 1))) ((D ((p 0) 1)) ds)) ((D ((p 0) 1)) dt) - ((g (C ((p 0) 0))) ((D ((p 0) 0)) ds))
             ((D ((p 0) 0)) dt)) 0
-            (geodesic_first_variation em K complete H E hH hE Q W C D DD pa g G lc p ds dt gr 0 0 1 (fst (fzero_lt_one K)) sg En en geo)
-            (difference_of_zeros K (((g (C ((p 0) 1))) ((D ((p 0) 1)) ds)) ((D ((p 0) 1)) dt))
-              (((g (C ((p 0) 0))) ((D ((p 0) 0)) ds)) ((D ((p 0) 0)) dt)) z1 z0)))
-        I e e0 (second_variation_straight em K complete H E hH hE Q W C D DD pa g G lc GG hG dG uc p ds dt gr 0 0 1
-          (fst (fzero_lt_one K)) sg st geo En en E1 w I i0))))
-      (near_rows_above em K complete H p ds dt gr Q (fst (fst pa)) (fn (x : Vec H) => ((g (C x)) ((D x) dt)) ((D x) dt))
-        (direction_product_smooth em K complete H E hH hE Q W C D DD pa g G lc dt dt) (half * r * (half * r)) sg
+            (geodesic_first_variation em complete hH hE pa lc gr (fst (fzero_lt_one K)) sg en geo)
+            (difference_of_zeros z1 z0))) e0 (second_variation_straight em complete hH hE pa lc hG dG uc gr
+          (fst (fzero_lt_one K)) sg st geo en w i0))))
+      (near_rows_above em complete gr (fst (fst pa))
+        (direction_product_smooth em complete hH hE pa lc dt dt) sg
         (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) => (flt_eq K (half * r * (half * r)) (half * r * (half * r)) (r * r)
-          ((fn (x : Vec H) => ((g (C x)) ((D x) dt)) ((D x) dt)) ((p 0) t)) (refl (half * r * (half * r)))
-          (eq_sym Scalar ((fn (x : Vec H) => ((g (C x)) ((D x) dt)) ((D x) dt)) ((p 0) t)) (r * r) (((sp t) i) j)) (half_squared_below K r r0))))))
-      w)) (energy_slope_function em K complete H E hH hE Q W C D DD pa g G lc hG uc uk p ds dt gr sg En d1 (fst x1) (snd x1)))) en))
-    (energy_function em K complete H E hH hE uc uk Q W C D DD pa g G lc p ds dt gr 0 0 1 (fst (fzero_lt_one K)) sg)) ;
+          ((fn (x : Vec H) => ((g (C x)) ((D x) dt)) ((D x) dt)) ((p 0) t)) refl
+          (eq_sym (((sp t) i) j)) (half_squared_below r0))))))
+      w)) (energy_slope_function em complete hH hE pa lc hG uc uk gr sg (fst x1) (snd x1)))) en))
+    (energy_function em complete hH hE uc uk pa lc gr (fst (fzero_lt_one K)) sg)) ;
 
 End ;
 
@@ -224,23 +300,19 @@ abbrevTerm carriedSet (sigma tau : Fun K H (fieldNormed K)) (T S : Sets Scalar) 
 Schema in_times_open (sigma tau : Fun K H (fieldNormed K)) (ls : BoundedLinear K H (fieldNormed K) sigma) (lt : BoundedLinear K H (fieldNormed K) tau)
   (T S : Sets Scalar) (oT : IsNormOpen K (fieldNormed K) T) (oS : IsNormOpen K (fieldNormed K) S)
     : IsNormOpen K H (inTimes K H E sigma tau T S) :=
-  (open_where K H (fieldNormed K) (fn (x : Vec H) => T (tau x)) (times_open K H tau lt T oT) sigma
-    (smooth_continuous_on K H (fieldNormed K) (fn (x : Vec H) => T (tau x)) sigma
-      (smooth_linear K H (fieldNormed K) (fn (x : Vec H) => T (tau x)) sigma ls)) S oS) ;
+  (open_where (times_open lt oT)
+    (smooth_continuous_on
+      (smooth_linear (fn (x : Vec H) => T (tau x)) ls)) oS) ;
 Schema ended_smooth (sigma tau : Fun K H (fieldNormed K)) (ls : BoundedLinear K H (fieldNormed K) sigma) (lt : BoundedLinear K H (fieldNormed K) tau)
   (T S : Sets Scalar) (oT : IsNormOpen K (fieldNormed K) T) (oS : IsNormOpen K (fieldNormed K) S)
     (c xi P R : Path K E) (sc : IsSmooth K (fieldNormed K) E T c) (sx : IsSmooth K (fieldNormed K) E T xi) (sP : IsSmooth K (fieldNormed K) E S P)
       (sR : IsSmooth K (fieldNormed K) E S R) : IsSmooth K H E (inTimes K H E sigma tau T S) (carriedBy K H E sigma tau c xi P R) :=
-  (smooth_sum K H E (inTimes K H E sigma tau T S) (variedBy K H E sigma tau c xi)
-    (mapSum K H E (atTime K H E sigma P) (timesMap K H E tau (atTime K H E sigma R)))
-    (smooth_restrict K H E (inTimes K H E sigma tau T S) (fn (x : Vec H) => T (tau x)) (fn (x : Vec H) (i : (inTimes K H E sigma tau T S) x) => fst i)
-      (variedBy K H E sigma tau c xi) (varied_smooth K H E sigma tau ls lt T oT c xi sc sx))
-    (smooth_sum K H E (inTimes K H E sigma tau T S) (atTime K H E sigma P) (timesMap K H E tau (atTime K H E sigma R))
-      (smooth_restrict K H E (inTimes K H E sigma tau T S) (fn (x : Vec H) => S (sigma x)) (fn (x : Vec H) (i : (inTimes K H E sigma tau T S) x) => snd i)
-        (atTime K H E sigma P) (at_time_smooth K H E sigma ls S (times_open K H sigma ls S oS) P sP))
-      (smooth_times K H E (inTimes K H E sigma tau T S) tau (atTime K H E sigma R) (smooth_linear K H (fieldNormed K) (inTimes K H E sigma tau T S) tau lt)
-        (smooth_restrict K H E (inTimes K H E sigma tau T S) (fn (x : Vec H) => S (sigma x)) (fn (x : Vec H) (i : (inTimes K H E sigma tau T S) x) => snd i)
-          (atTime K H E sigma R) (at_time_smooth K H E sigma ls S (times_open K H sigma ls S oS) R sR))))) ;
+  (smooth_sum
+    (smooth_restrict (fn (x : Vec H) (i : (inTimes K H E sigma tau T S) x) => fst i) (varied_smooth ls lt oT sc sx))
+    (smooth_sum
+      (smooth_restrict (fn (x : Vec H) (i : (inTimes K H E sigma tau T S) x) => snd i) (at_time_smooth ls (times_open ls oS) sP))
+      (smooth_times (smooth_linear lt)
+        (smooth_restrict (fn (x : Vec H) (i : (inTimes K H E sigma tau T S) x) => snd i) (at_time_smooth ls (times_open ls oS) sR))))) ;
 Schema ended_patch (hH : FiniteLike K H) (W : Sets (Vec E)) (oW : IsNormOpen K E W) (sigma tau : Fun K H (fieldNormed K))
   (ls : BoundedLinear K H (fieldNormed K) sigma) (lt : BoundedLinear K H (fieldNormed K) tau) (T S : Sets Scalar) (oT : IsNormOpen K (fieldNormed K) T)
   (oS : IsNormOpen K (fieldNormed K) S)
@@ -248,31 +320,30 @@ Schema ended_patch (hH : FiniteLike K H) (W : Sets (Vec E)) (oW : IsNormOpen K E
       (sR : IsSmooth K (fieldNormed K) E S R)
     : (Exists (D : MapField K H H E) (DD : (Pi (x u : Vec H) -> Fun K H E)) * IsPatch K H E (carriedSet K H E sigma tau T S W c xi P R) W
       (carriedBy K H E sigma tau c xi P R) D DD) :=
-  (patch_of_smooth K H E hH (carriedSet K H E sigma tau T S W c xi P R)
-    (open_where K H E (inTimes K H E sigma tau T S) (in_times_open K H E sigma tau ls lt T S oT oS) (carriedBy K H E sigma tau c xi P R)
-      (smooth_continuous_on K H E (inTimes K H E sigma tau T S) (carriedBy K H E sigma tau c xi P R)
-        (ended_smooth K H E sigma tau ls lt T S oT oS c xi P R sc sx sP sR)) W oW)
-    W oW (carriedBy K H E sigma tau c xi P R)
-    (smooth_restrict K H E (carriedSet K H E sigma tau T S W c xi P R) (inTimes K H E sigma tau T S)
-      (fn (x : Vec H) (i : (carriedSet K H E sigma tau T S W c xi P R) x) => fst i) (carriedBy K H E sigma tau c xi P R)
-      (ended_smooth K H E sigma tau ls lt T S oT oS c xi P R sc sx sP sR))
+  (patch_of_smooth hH
+    (open_where (in_times_open ls lt oT oS)
+      (smooth_continuous_on
+        (ended_smooth ls lt oT oS sc sx sP sR)) oW) oW
+    (smooth_restrict
+      (fn (x : Vec H) (i : (carriedSet K H E sigma tau T S W c xi P R) x) => fst i)
+      (ended_smooth ls lt oT oS sc sx sP sR))
     (fn (x : Vec H) (i : (carriedSet K H E sigma tau T S W c xi P R) x) => snd i)) ;
 Schema ended_values (p : (Pi (r u : Scalar) -> Vec H)) (sigma tau : Fun K H (fieldNormed K)) (rd : ReadsGrid K H p sigma tau) (c xi P R : Path K E)
   (s t : Scalar) : (carriedBy K H E sigma tau c xi P R) ((p s) t) =_E c t +_E s \Scaling_E xi t +_E (P s +_E t \Scaling_E R s) :=
-  (eq_map2 Scalar Scalar (Vec E) (a. b. c b +_E a \Scaling_E xi b +_E (P a +_E b \Scaling_E R a)) (sigma ((p s) t)) s (tau ((p s) t)) t (fst (((snd rd) s) t))
+  (eq_map2 (a. b. c b +_E a \Scaling_E xi b +_E (P a +_E b \Scaling_E R a)) (fst (((snd rd) s) t))
     (snd (((snd rd) s) t))) ;
 Schema no_ends_added (x y z a : Vec E) (t : Scalar) (hy : y =_E 0_E) (hz : z =_E 0_E) : x +_E 0 \Scaling_E a +_E (y +_E t \Scaling_E z) =_E x :=
   calc x +_E 0 \Scaling_E a +_E (y +_E t \Scaling_E z)
-    =_E x +_E 0_E +_E (y +_E t \Scaling_E z) by zero_scaled K E a
+    =_E x +_E 0_E +_E (y +_E t \Scaling_E z) by zero_scaled
     =_E x +_E 0_E +_E (0_E +_E t \Scaling_E z) by hy
     =_E x +_E 0_E +_E (0_E +_E t \Scaling_E 0_E) by hz
-    =_E x +_E 0_E +_E (0_E +_E 0_E) by scaled_zero K E t
+    =_E x +_E 0_E +_E (0_E +_E 0_E) by scaled_zero
     =_E x by algebra ;
 Schema ended_start (p : (Pi (r u : Scalar) -> Vec H)) (sigma tau : Fun K H (fieldNormed K)) (rd : ReadsGrid K H p sigma tau) (c xi P R : Path K E)
   (P0 : P 0 =_E 0_E) (R0 : R 0 =_E 0_E) (t : Scalar) : (carriedBy K H E sigma tau c xi P R) ((p 0) t) =_E c t :=
-  (eq_trans (Vec E) ((carriedBy K H E sigma tau c xi P R) ((p 0) t)) (c t +_E 0 \Scaling_E xi t +_E (P 0 +_E t \Scaling_E R 0)) (c t)
-    (ended_values K H E p sigma tau rd c xi P R 0 t)
-    (no_ends_added K H E (c t) (P 0) (R 0) (xi t) t P0 R0)) ;
+  (eq_trans
+    (ended_values rd)
+    (no_ends_added H (c t) (xi t) t P0 R0)) ;
 
 End ;
 
@@ -281,29 +352,23 @@ open normed_signs K ;
 
 Schema ended_slope (c xi P R : Path K E) (P1 : HasSlopeAt K E P 0 0_E) (R1 : HasSlopeAt K E R 0 0_E) (t : Scalar)
     : HasSlopeAt K E (fn (s : Scalar) => c t +_E s \Scaling_E xi t +_E (P s +_E t \Scaling_E R s)) 0 (xi t) :=
-  (slope_value K E (fn (s : Scalar) => c t +_E s \Scaling_E xi t +_E (P s +_E t \Scaling_E R s)) 0
-    (0_E +_E xi t +_E (0_E +_E (0 \Scaling_E R 0 +_E t \Scaling_E 0_E))) (xi t)
-    (slope_plus K E hE (fn (s : Scalar) => c t +_E s \Scaling_E xi t) (fn (s : Scalar) => P s +_E t \Scaling_E R s) 0 (0_E +_E xi t)
-      (0_E +_E (0 \Scaling_E R 0 +_E t \Scaling_E 0_E))
-      (slope_plus K E hE (fn (s : Scalar) => c t) (fn (s : Scalar) => s \Scaling_E xi t) 0 0_E (xi t) (constant_slope K E (c t) 0)
-        (multiple_slope K E hE (xi t) 0))
-      (slope_plus K E hE P (fn (s : Scalar) => t \Scaling_E R s) 0 0_E (0 \Scaling_E R 0 +_E t \Scaling_E 0_E) P1
-        (slope_stretched K E hE (fn (s : Scalar) => t) R 0 0 0_E (constant_slope K (fieldNormed K) t 0) R1)))
+  (slope_value
+    (slope_plus hE
+      (slope_plus hE (constant_slope (c t) 0)
+        (multiple_slope hE (xi t) 0))
+      (slope_plus hE P1
+        (slope_stretched hE (constant_slope K (fieldNormed K) t 0) R1)))
     (calc 0_E +_E xi t +_E (0_E +_E (0 \Scaling_E R 0 +_E t \Scaling_E 0_E))
-      =_E 0_E +_E xi t +_E (0_E +_E (0_E +_E t \Scaling_E 0_E)) by zero_scaled K E (R 0)
-      =_E 0_E +_E xi t +_E (0_E +_E (0_E +_E 0_E)) by scaled_zero K E t
+      =_E 0_E +_E xi t +_E (0_E +_E (0_E +_E t \Scaling_E 0_E)) by zero_scaled
+      =_E 0_E +_E xi t +_E (0_E +_E (0_E +_E 0_E)) by scaled_zero
       =_E xi t by algebra)) ;
 Schema ended_starts_as (H : NormedSpace K) (p : (Pi (r u : Scalar) -> Vec H)) (sigma tau : Fun K H (fieldNormed K)) (rd : ReadsGrid K H p sigma tau)
   (c xi P R : Path K E) (P0 : P 0 =_E 0_E) (R0 : R 0 =_E 0_E) (P1 : HasSlopeAt K E P 0 0_E) (R1 : HasSlopeAt K E R 0 0_E)
     : StartsAs K H E (carriedBy K H E sigma tau c xi P R) p c xi :=
-  (both (Forall (t : Scalar) -> (carriedBy K H E sigma tau c xi P R) ((p 0) t) =_E c t)
-    (Forall (t : Scalar) -> HasSlopeAt K E (fn (s : Scalar) => (carriedBy K H E sigma tau c xi P R) ((p s) t)) 0 (xi t))
-    (fn (t : Scalar) => ended_start K H E p sigma tau rd c xi P R P0 R0 t)
-    (fn (t : Scalar) => (derivative_same K (fieldNormed K) E (allPoints K (fieldNormed K)) (all_points_open K (fieldNormed K))
-      (fn (s : Scalar) => c t +_E s \Scaling_E xi t +_E (P s +_E t \Scaling_E R s)) (fn (s : Scalar) => (carriedBy K H E sigma tau c xi P R) ((p s) t))
-      (fn (s : Vec (fieldNormed K)) (j : (allPoints K (fieldNormed K)) s) => eq_sym (Vec E) ((carriedBy K H E sigma tau c xi P R) ((p s) t))
-        (c t +_E s \Scaling_E xi t +_E (P s +_E t \Scaling_E R s)) (ended_values K H E p sigma tau rd c xi P R s t))
-      0 (refl 0) (multiples K E (xi t)) (ended_slope K E hE c xi P R P1 R1 t)))) ;
+  (both
+    (fn (t : Scalar) => ended_start rd P0 R0)
+    (fn (t : Scalar) => (derivative_same (all_points_open (fieldNormed K))
+      (fn (s : Vec (fieldNormed K)) (j : (allPoints K (fieldNormed K)) s) => eq_sym (ended_values rd)) refl (ended_slope hE c xi P1 R1 t)))) ;
 
 End ;
 
@@ -316,122 +381,123 @@ open normed_signs K ;
 
 # ---- an end curve that is a geodesic ----
 Schema side_velocity (r : Scalar) (i : S r) : (D (Z r)) u0 =_E X1 r :=
-  (slope_unique K E X r ((D (Z r)) u0) (X1 r)
-    (derivative_same K (fieldNormed K) E S oS (fn (r : Scalar) => C (Z r)) X (fn (r : Vec (fieldNormed K)) (j : S r) => (e r) j) r i
-      (multiples K E ((D (Z r)) u0))
-      (patch_slope K H E Q W C D DD pa Z r ((ins r) i) u0 (hZ r)))
+  (slope_unique
+    (derivative_same oS (fn (r : Vec (fieldNormed K)) (j : S r) => (e r) j) i
+      (patch_slope pa ((ins r) i) (hZ r)))
     ((hX r) i)) ;
 Schema side_second (r : Scalar) (i : S r) (y : Vec E) (h : HasSlopeAt K E X1 r y) : ((DD (Z r)) u0) u0 =_E y :=
-  (slope_unique K E X1 r (((DD (Z r)) u0) u0) y
-    (derivative_same K (fieldNormed K) E S oS (fn (r : Scalar) => (D (Z r)) u0) X1
-      (fn (r : Vec (fieldNormed K)) (j : S r) => side_velocity K H E hH hE Q W C D DD pa Z u0 hZ S oS ins X X1 e hX r j) r i
-      (multiples K E (((DD (Z r)) u0) u0))
-      (patch_field_slope K H E Q W C D DD pa Z r ((ins r) i) u0 (hZ r) u0))
+  (slope_unique
+    (derivative_same oS
+      (fn (r : Vec (fieldNormed K)) (j : S r) => side_velocity hH hE pa hZ oS ins e hX j) i
+      (patch_field_slope pa ((ins r) i) (hZ r) u0))
     h) ;
 Schema side_is_straight (G : ConnectionMap K E) (geo : FollowsMaps K E S (alongCurve K E G X X1) X1) (r : Scalar) (i : S r) : ambientSecond K H E G C D DD
   (Z r) u0 u0 =_E 0_E :=
   proof
-    have speed : (D (Z r)) u0 =_E X1 r by side_velocity K H E hH hE Q W C D DD pa Z u0 hZ S oS ins X X1 e hX r i
-    have first : ((DD (Z r)) u0) u0 =_E -_E ((G (X r)) (X1 r)) (X1 r) by side_second K H E hH hE Q W C D DD pa Z u0 hZ S oS ins X X1 e hX r i
-      (((alongCurve K E G X X1) r) (X1 r)) ((geo r) i)
+    have speed : (D (Z r)) u0 =_E X1 r by side_velocity hH hE pa hZ oS ins e hX i
+    have first : ((DD (Z r)) u0) u0 =_E -_E ((G (X r)) (X1 r)) (X1 r) by side_second hH hE pa hZ oS ins e hX i ((geo r) i)
     have second : ((G (C (Z r))) ((D (Z r)) u0)) ((D (Z r)) u0) =_E ((G (X r)) (X1 r)) (X1 r) by
-      (eq_trans (Vec E) (((G (C (Z r))) ((D (Z r)) u0)) ((D (Z r)) u0)) (((G (X r)) (X1 r)) ((D (Z r)) u0)) (((G (X r)) (X1 r)) (X1 r))
-        (eq_map2 (Vec E) (Vec E) (Vec E) (x. y. ((G x) y) ((D (Z r)) u0)) (C (Z r)) (X r) ((D (Z r)) u0) (X1 r) ((e r) i) speed)
-        (eq_map (Vec E) (Vec E) (y. ((G (X r)) (X1 r)) y) ((D (Z r)) u0) (X1 r) speed))
+      (eq_trans
+        (eq_map2 (x. y. ((G x) y) ((D (Z r)) u0)) ((e r) i) speed)
+        (eq_map (y. ((G (X r)) (X1 r)) y) speed))
     show ambientSecond K H E G C D DD (Z r) u0 u0 =_E 0_E by
-      (eq_trans (Vec E) (ambientSecond K H E G C D DD (Z r) u0 u0) (-_E ((G (X r)) (X1 r)) (X1 r) +_E ((G (X r)) (X1 r)) (X1 r)) 0_E
-        (eq_map2 (Vec E) (Vec E) (Vec E) (x. y. x +_E y) (((DD (Z r)) u0) u0) (-_E ((G (X r)) (X1 r)) (X1 r)) (((G (C (Z r))) ((D (Z r)) u0)) ((D (Z r)) u0))
-          (((G (X r)) (X1 r)) (X1 r)) first second)
+      (eq_trans
+        (eq_map2 (x. y. x +_E y) first second)
         (calc (-_E ((G (X r)) (X1 r)) (X1 r)) +_E ((G (X r)) (X1 r)) (X1 r) =_E 0_E by algebra))
   qed ;
 
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (H E : NormedSpace K) (hH : FiniteLike K H) (hE : FiniteLike K E)
-  (Q : Sets (el (vecs H)))
-    (W : Sets (el (vecs E))) (C : Fun K H E) (D : MapField K H H E) (DD : (Pi (x u : (el (vecs H))) -> Fun K H E)) (pa : IsPatch K H E Q W C D DD)
-    (g : (Pi (x v w : (el (vecs E))) -> (rel (ring K)))) (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G)
-      (GG : (Pi (x t u v : (el (vecs E))) -> (el (vecs E)))) (hG : IsConnectionMap K E W G) (dG : IsSymbolDerivative K E W G GG)
-    (uc : UniqueChoice (rel (ring K)) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
-      (uk : UniqueChoice (rel (ring K)) (rel (ring K))) (T : Sets (rel (ring K))) (oT : IsNormOpen K (fieldNormed K) T)
-    (insT : TimesInside K T (rzero (ring K)) (rone (ring K))) (c c1 xi P : Path K E) (hc : HasVelocityOn K E T c c1)
-      (geo : FollowsMaps K E T (alongCurve K E G c c1) c1) (rx : HasRate K E T (alongCurve K E G c c1) xi P)
-    (r : (rel (ring K))) (r0 : flt K (rzero (ring K)) r) (sp : (Forall (t : (rel (ring K))) (i : fle K (rzero (ring K)) t) (j : fle K t (rone (ring K))) -> Id
-      (rel (ring K)) (g (c t) (c1 t) (c1 t)) (rmul (ring K) r r)))
-    (S : Sets (rel (ring K))) (oS : IsNormOpen K (fieldNormed K) S) (S0 : S (rzero (ring K))) (X X1 Y Y1 : Path K E) (hX : HasVelocityOn K E S X X1)
-      (gX : FollowsMaps K E S (alongCurve K E G X X1) X1)
-    (hY : HasVelocityOn K E S Y Y1) (gY : FollowsMaps K E S (alongCurve K E G Y Y1) Y1)
-      (pa0 : Id (rel (ring K)) (g (c (rzero (ring K))) (xi (rzero (ring K))) (c1 (rzero (ring K)))) (rzero (ring K)))
-    (pa1 : Id (rel (ring K)) (g (c (rone (ring K))) (xi (rone (ring K))) (c1 (rone (ring K)))) (rzero (ring K)))
-    (p : (Pi (r u : (rel (ring K))) -> (el (vecs H)))) (ds dt : (el (vecs H))) (gr : IsGrid K H p ds dt)
-      (sm : (Forall (y : (rel (ring K))) -> IsSmooth K (fieldNormed K) H (allPoints K (fieldNormed K)) (p y)))
-    (v : StartsAs K H E C p c xi) (ins : (Forall (t : (rel (ring K))) (i : T t) -> Q (p (rzero (ring K)) t)))
-    (q0 : (Forall (y : (rel (ring K))) (i : S y) -> Q (p y (rzero (ring K))))) (q1 : (Forall (y : (rel (ring K))) (i : S y) -> Q (p y (rone (ring K)))))
-    (e0' : (Forall (y : (rel (ring K))) (i : S y) -> Id (el (vecs E)) (C (p y (rzero (ring K)))) (X y)))
-      (e1' : (Forall (y : (rel (ring K))) (i : S y) -> Id (el (vecs E)) (C (p y (rone (ring K)))) (Y y))) ;
+Section (K : OrderedField) (H E : NormedSpace K) ;
+open normed_signs K ;
+
+# The map C on Q, read on a grid p, varies the curve c in the direction xi: C(p(y, t)) is c(t) for y = 0 and moves with the velocity xi(t) there. The curve
+# with the number y in S leads from X(y) to Y(y).
+# Example: the plane, C(p(y, t)) = (t, t y), c(t) = (t, 0), xi(t) = (0, t), X(y) = (0, 0) and Y(y) = (1, y).
+# Counterexample: the same C with Y(y) = (1, 2 y).
+abbrevFm VariesFromTo (Q : Sets (Vec H)) (C : Fun K H E) (p : (Pi (r u : Scalar) -> Vec H)) (T S : Sets Scalar) (c xi X Y : Path K E) := Both
+  (Both (StartsAs K H E C p c xi) (Forall (t : Scalar) (i : T t) -> Q (p 0 t)))
+  (Both (Both (Forall (y : Scalar) (i : S y) -> Q (p y 0)) (Forall (y : Scalar) (i : S y) -> Q (p y 1)))
+    (Both (Forall (y : Scalar) (i : S y) -> C (p y 0) =_E X y) (Forall (y : Scalar) (i : S y) -> C (p y 1) =_E Y y))) ;
+
+End ;
+
+# The parts of a proof fo of VariesFromTo.
+Notation varying_map_parts (fo : (VariesFromTo K H E Q C p T S c xi X Y)) ;
+let v := (fst (fst fo)) ;
+let ins := (snd (fst fo)) ;
+let q0 := (fst (fst (snd fo))) ;
+let q1 := (snd (fst (snd fo))) ;
+let e0' := (fst (snd (snd fo))) ;
+let e1' := (snd (snd (snd fo))) ;
+End ;
+
+Section (K : OrderedField) (pr : UsualPrinciples K) (H E : NormedSpace K) (hH : FiniteLike K H) (hE : FiniteLike K E) (Q : Sets (el (vecs H)))
+  (W : Sets (el (vecs E))) (C : Fun K H E) (D : MapField K H H E) (DD : (Pi (x u : (el (vecs H))) -> Fun K H E)) (pa : IsPatch K H E Q W C D DD)
+  (g : (Pi (x v w : (el (vecs E))) -> (rel (ring K)))) (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G)
+  (GG : (Pi (x t u v : (el (vecs E))) -> (el (vecs E)))) (hG : IsConnectionMap K E W G) (dG : IsSymbolDerivative K E W G GG) (T : Sets (rel (ring K)))
+  (c c1 xi P : Path K E) (r : (rel (ring K))) (vg : IsVariedGeodesic K E g G T c c1 xi P r) (S : Sets (rel (ring K))) (X X1 Y Y1 : Path K E)
+  (mv : EndsMoveOnGeodesics K E G S X X1 Y Y1) (p : (Pi (r u : (rel (ring K))) -> (el (vecs H)))) (fo : VariesFromTo K H E Q C p T S c xi X Y)
+  (ds dt : (el (vecs H))) (gr : IsGrid K H p ds dt) (sm : (Forall (y : (rel (ring K))) -> IsSmooth K (fieldNormed K) H (allPoints K (fieldNormed K)) (p y))) ;
+open usual_principles pr ;
+let uk := ((uc (fieldNormed K)) (fieldNormed K)) ;
+let uc := ((uc (fieldNormed K)) (normedProduct K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) ;
+open varied_geodesic_parts vg ;
+open moving_ends_parts mv ;
+open varying_map_parts fo ;
 open normed_signs K ;
 
 # ---- the lengths, if both ends move on geodesics ----
 Schema ends_go_straight : EndsStraight K H E G C D DD p ds 0 0 1 :=
-  (both (ambientSecond K H E G C D DD ((p 0) 0) ds ds =_E 0_E) (ambientSecond K H E G C D DD ((p 0) 1) ds ds =_E 0_E)
+  (both
     (side_is_straight K H E hH hE Q W C D DD pa (fn (r : Scalar) => (p r) 0) ds (fn (r : Scalar) => ((fst (snd gr)) r) 0) S oS q0 X X1 e0' hX G gX 0 S0)
     (side_is_straight K H E hH hE Q W C D DD pa (fn (r : Scalar) => (p r) 1) ds (fn (r : Scalar) => ((fst (snd gr)) r) 1) S oS q1 Y Y1 e1' hY G gY 0 S0)) ;
 Schema moved_index (I : Scalar) (i0 : IsIntegral K (fn (t : Scalar) => ((g (c t)) (P t)) (P t) - ((g (c t)) (curvatureAt K E G GG (c t) (xi t) (c1 t) (c1 t)))
   (xi t)) 0 1 I) : IsIntegral K (fn (t : Scalar) => ((g (C ((p 0) t))) (ambientSecond K H E G C D DD ((p 0) t) dt ds))
   (ambientSecond K H E G C D DD ((p 0) t) dt ds) - ((g (C ((p 0) t))) (curvatureAt K E G GG (C ((p 0) t)) ((D ((p 0) t)) ds) ((D ((p 0) t)) dt)
   ((D ((p 0) t)) dt))) ((D ((p 0) t)) ds)) 0 1 I :=
-  (integral_same K (fn (t : Scalar) => ((g (c t)) (P t)) (P t) - ((g (c t)) (curvatureAt K E G GG (c t) (xi t) (c1 t) (c1 t))) (xi t))
-    (fn (t : Scalar) => ((g (C ((p 0) t))) (ambientSecond K H E G C D DD ((p 0) t) dt ds)) (ambientSecond K H E G C D DD ((p 0) t) dt ds) -
-    ((g (C ((p 0) t))) (curvatureAt K E G GG (C ((p 0) t)) ((D ((p 0) t)) ds) ((D ((p 0) t)) dt) ((D ((p 0) t)) dt))) ((D ((p 0) t)) ds)) 0 1
-    (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) => (eq_sym Scalar ((fn (t : Scalar) => ((g (C ((p 0) t))) (ambientSecond K H E G C D DD ((p 0) t) dt ds))
-      (ambientSecond K H E G C D DD ((p 0) t) dt ds) - ((g (C ((p 0) t)))
-      (curvatureAt K E G GG (C ((p 0) t)) ((D ((p 0) t)) ds) ((D ((p 0) t)) dt) ((D ((p 0) t)) dt))) ((D ((p 0) t)) ds)) t)
-      ((fn (t : Scalar) => ((g (c t)) (P t)) (P t) - ((g (c t)) (curvatureAt K E G GG (c t) (xi t) (c1 t) (c1 t))) (xi t)) t)
-      (integrand_of_equal K E g G GG (C ((p 0) t)) (c t) (ambientSecond K H E G C D DD ((p 0) t) dt ds) (P t) ((D ((p 0) t)) ds) (xi t) ((D ((p 0) t)) dt)
-        (c1 t) ((fst v) t)
-        (varied_covariant K H E hH hE Q W C D DD pa p ds dt gr T oT c c1 xi P v ins hc G rx t (((insT t) i) j))
-          (varied_field K H E hH hE Q W C D DD pa p ds dt gr T oT c c1 xi P v ins hc t (((insT t) i) j))
-          (varied_velocity K H E hH hE Q W C D DD pa p ds dt gr T oT c c1 xi P v ins hc t (((insT t) i) j))))) I i0) ;
+  (integral_same
+    (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) => (eq_sym
+      (integrand_of_equal ((fst v) t)
+        (varied_covariant hH hE pa gr oT v ins hc rx (((insT t) i) j))
+          (varied_field hH hE pa gr oT P v ins hc (((insT t) i) j))
+          (varied_velocity hH hE pa gr oT P v ins hc (((insT t) i) j))))) i0) ;
 Schema start_row_speed (t : Scalar) (i : 0 <= t) (j : t <= 1) : (fn (x : Vec H) => ((g (C x)) ((D x) dt)) ((D x) dt)) ((p 0) t) = r * r :=
   (calc (fn (x : Vec H) => ((g (C x)) ((D x) dt)) ((D x) dt)) ((p 0) t) = ((g (c t)) (c1 t)) (c1 t) by
-    (form_of_equal K E g (C ((p 0) t)) (c t) ((D ((p 0) t)) dt) (c1 t) ((D ((p 0) t)) dt) (c1 t) ((fst v) t)
-      (varied_velocity K H E hH hE Q W C D DD pa p ds dt gr T oT c c1 xi P v ins hc t (((insT t) i) j))
-        (varied_velocity K H E hH hE Q W C D DD pa p ds dt gr T oT c c1 xi P v ins hc t (((insT t) i) j))) = r * r by ((sp t) i) j) ;
+    (form_of_equal ((fst v) t)
+      (varied_velocity hH hE pa gr oT P v ins hc (((insT t) i) j))
+        (varied_velocity hH hE pa gr oT P v ins hc (((insT t) i) j))) = r * r by ((sp t) i) j) ;
 Schema moved_rows (I : Scalar) (i0 : IsIntegral K (fn (t : Scalar) => ((g (c t)) (P t)) (P t) - ((g (c t)) (curvatureAt K E G GG (c t) (xi t) (c1 t) (c1 t)))
   (xi t)) 0 1 I) (e : Scalar) (e0 : 0 < e)
     : (Exists (d : Scalar) * Both (0 < d) (Forall (y : Scalar) (y0 : 0 <= y) (l : y < d) ->
       (Exists (L : Scalar) * Both (CurvePiece K E W g (C ((p y) 0)) (C ((p y) 1)) L) (r * L <= r * r + half * (I + e) * (y * y))))) :=
-  (rows_are_short em K complete H E hH hE Q W C D DD pa g G lc uc uk p ds dt gr sm r r0 GG hG dG
+  (rows_are_short pr hH hE pa lc gr sm r0 hG dG
     (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) => (ins t) (((insT t) i) j))
-    (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) => start_row_speed em K complete H E hH hE Q W C D DD pa g G lc GG hG dG uc uk T oT insT c c1 xi P hc geo rx r r0 sp S oS S0 X X1 Y Y1 hX gX hY gY pa0 pa1 p ds dt gr sm v ins q0 q1 e0' e1' t i j)
-    (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) => varied_geodesic K H E hH hE Q W C D DD pa p ds dt gr T oT c c1 xi P v ins hc G geo t (((insT t) i) j))
-    (ends_go_straight em K complete H E hH hE Q W C D DD pa g G lc GG hG dG uc uk T oT insT c c1 xi P hc geo rx r r0 sp S oS S0 X X1 Y Y1 hX gX hY gY pa0 pa1 p ds dt gr sm v ins q0 q1 e0' e1')
+    (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) => start_row_speed pr hH hE pa lc hG dG vg mv fo gr sm i j)
+    (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) => varied_geodesic hH hE pa gr oT P v ins hc geo (((insT t) i) j))
+    (ends_go_straight pr hH hE pa lc hG dG vg mv fo gr sm )
     (calc ((g (C ((p 0) 0))) ((D ((p 0) 0)) ds)) ((D ((p 0) 0)) dt) = ((g (c 0)) (xi 0)) (c1 0) by
-      (form_of_equal K E g (C ((p 0) 0)) (c 0) ((D ((p 0) 0)) ds) (xi 0) ((D ((p 0) 0)) dt) (c1 0) ((fst v) 0)
-        (varied_field K H E hH hE Q W C D DD pa p ds dt gr T oT c c1 xi P v ins hc 0 (((insT 0) (fle_refl K 0)) (fst (fzero_lt_one K))))
-          (varied_velocity K H E hH hE Q W C D DD pa p ds dt gr T oT c c1 xi P v ins hc 0 (((insT 0) (fle_refl K 0)) (fst (fzero_lt_one K))))) = 0 by pa0)
+      (form_of_equal ((fst v) 0)
+        (varied_field hH hE pa gr oT P v ins hc (((insT 0) fle_refl) (fst (fzero_lt_one K))))
+          (varied_velocity hH hE pa gr oT P v ins hc (((insT 0) fle_refl) (fst (fzero_lt_one K))))) = 0 by pa0)
     (calc ((g (C ((p 0) 1))) ((D ((p 0) 1)) ds)) ((D ((p 0) 1)) dt) = ((g (c 1)) (xi 1)) (c1 1) by
-      (form_of_equal K E g (C ((p 0) 1)) (c 1) ((D ((p 0) 1)) ds) (xi 1) ((D ((p 0) 1)) dt) (c1 1) ((fst v) 1)
-        (varied_field K H E hH hE Q W C D DD pa p ds dt gr T oT c c1 xi P v ins hc 1 (((insT 1) (fst (fzero_lt_one K))) (fle_refl K 1)))
-          (varied_velocity K H E hH hE Q W C D DD pa p ds dt gr T oT c c1 xi P v ins hc 1 (((insT 1) (fst (fzero_lt_one K))) (fle_refl K 1)))) = 0 by pa1)
-    I (moved_index em K complete H E hH hE Q W C D DD pa g G lc GG hG dG uc uk T oT insT c c1 xi P hc geo rx r r0 sp S oS S0 X X1 Y Y1 hX gX hY gY pa0 pa1 p ds dt gr sm v ins q0 q1 e0' e1' I i0) e e0) ;
+      (form_of_equal ((fst v) 1)
+        (varied_field hH hE pa gr oT P v ins hc (((insT 1) (fst (fzero_lt_one K))) fle_refl))
+          (varied_velocity hH hE pa gr oT P v ins hc (((insT 1) (fst (fzero_lt_one K))) fle_refl))) = 0 by pa1)
+            (moved_index pr hH hE pa lc hG dG vg mv fo gr sm i0) e0) ;
 Schema short_between_ends (I : Scalar) (i0 : IsIntegral K (fn (t : Scalar) => ((g (c t)) (P t)) (P t) -
   ((g (c t)) (curvatureAt K E G GG (c t) (xi t) (c1 t) (c1 t))) (xi t)) 0 1 I) (e : Scalar) (e0 : 0 < e) :
   (Exists (d : Scalar) * Both (0 < d) (Forall (y : Scalar) (y0 : 0 <= y) (l : y < d) ->
   (Exists (L : Scalar) * Both (CurvePiece K E W g (X y) (Y y) L) (r * L <= r * r + half * (I + e) * (y * y))))) :=
-  (exists_elim (d1. x. (exists_elim (d2. s. (exists_elim (d. w. (exists_intro
-    (d. Both (0 < d) (Forall (y : Scalar) (y0 : 0 <= y) (l : y < d) -> (Exists (L : Scalar) * Both (CurvePiece K E W g (X y) (Y y) L)
-    (r * L <= r * r + half * (I + e) * (y * y))))) d (both (0 < d) (Forall (y : Scalar) (y0 : 0 <= y) (l : y < d) ->
-    (Exists (L : Scalar) * Both (CurvePiece K E W g (X y) (Y y) L) (r * L <= r * r + half * (I + e) * (y * y)))) (fst w)
+  (exists_elim (d1. x. (exists_elim (d2. s. (exists_elim (d. w. (exists_intro d (both (fst w)
       (fn (y : Scalar) (y0 : 0 <= y) (l : y < d) => ((fn (iS : S y) =>
-          (transport (Vec E) (a. (Exists (L : Scalar) * Both (CurvePiece K E W g a (Y y) L) (r * L <= r * r + half * (I + e) * (y * y)))) (C ((p y) 0)) (X y)
+          (transport (a. (Exists (L : Scalar) * Both (CurvePiece K E W g a (Y y) L) (r * L <= r * r + half * (I + e) * (y * y))))
             ((e0' y) iS)
-            (transport (Vec E) (a. (Exists (L : Scalar) * Both (CurvePiece K E W g (C ((p y) 0)) a L) (r * L <= r * r + half * (I + e) * (y * y))))
-              (C ((p y) 1)) (Y y) ((e1' y) iS)
-              (((snd x) y) y0 (flt_le_trans K y d d1 l (fst (snd w)))))))
-        ((snd s) y (flt_eq K y (|y - 0|) d2 d2 (distance_from_zero K y y0) (refl d2) (flt_le_trans K y d d2 l (snd (snd w))))))))))
-      (smaller_above K d1 d2 0 (fst x) (fst s)))) ((oS 0) S0)))
-    (moved_rows em K complete H E hH hE Q W C D DD pa g G lc GG hG dG uc uk T oT insT c c1 xi P hc geo rx r r0 sp S oS S0 X X1 Y Y1 hX gX hY gY pa0 pa1 p ds dt gr sm v ins q0 q1 e0' e1' I i0 e e0)) ;
+            (transport (a. (Exists (L : Scalar) * Both (CurvePiece K E W g (C ((p y) 0)) a L) (r * L <= r * r + half * (I + e) * (y * y)))) ((e1' y) iS)
+              (((snd x) y) y0 (flt_le_trans l (fst (snd w)))))))
+        ((snd s) y (flt_eq (distance_from_zero y0) refl (flt_le_trans l (snd (snd w))))))))))
+      (smaller_above (fst x) (fst s)))) ((oS 0) S0)))
+    (moved_rows pr hH hE pa lc hG dG vg mv fo gr sm i0 e0)) ;
 
 End ;
 
@@ -442,28 +508,28 @@ open normed_signs K ;
 Schema rest_is_zero (X : Path K E) (x w : Vec E) (h : X 0 =_E x) : X 0 -_E (x +_E 0 \Scaling_E w) =_E 0_E :=
   calc X 0 -_E (x +_E 0 \Scaling_E w)
     =_E x -_E (x +_E 0 \Scaling_E w) by h
-    =_E x -_E (x +_E 0_E) by zero_scaled K E w
+    =_E x -_E (x +_E 0_E) by zero_scaled
     =_E 0_E by algebra ;
 Schema rest_has_no_slope (X : Path K E) (x w v : Vec E) (h : HasSlopeAt K E X 0 v) (e : v =_E w) : HasSlopeAt K E
   (fn (s : Scalar) => X s -_E (x +_E s \Scaling_E w)) 0 0_E :=
-  (slope_value K E (fn (s : Scalar) => X s -_E (x +_E s \Scaling_E w)) 0 (v -_E (0_E +_E w)) 0_E
-    (slope_minus K E hE X (fn (s : Scalar) => x +_E s \Scaling_E w) 0 v (0_E +_E w) h
-      (slope_plus K E hE (fn (s : Scalar) => x) (fn (s : Scalar) => s \Scaling_E w) 0 0_E w (constant_slope K E x 0) (multiple_slope K E hE w 0)))
+  (slope_value
+    (slope_minus hE h
+      (slope_plus hE (constant_slope x 0) (multiple_slope hE w 0)))
     (calc v -_E (0_E +_E w) =_E w -_E (0_E +_E w) by e =_E 0_E by algebra)) ;
 Schema rest_smooth (S : Sets Scalar) (oS : IsNormOpen K (fieldNormed K) S) (X : Path K E) (sX : IsSmooth K (fieldNormed K) E S X) (x w : Vec E) : IsSmooth K
   (fieldNormed K) E S (fn (s : Scalar) => X s -_E (x +_E s \Scaling_E w)) :=
-  (smooth_difference K (fieldNormed K) E S oS X (lineFrom K E x w) sX (line_smooth K E x w S)) ;
+  (smooth_difference oS sX (line_smooth x w S)) ;
 Schema zeros_differ (x y : Vec E) (h : x =_E 0_E) (h' : y =_E 0_E) : x -_E y =_E 0_E
   := calc x -_E y =_E 0_E -_E y by h =_E 0_E -_E 0_E by h' =_E 0_E by algebra ;
 Schema slopes_differ (X Y : Path K E) (h : HasSlopeAt K E X 0 0_E) (h' : HasSlopeAt K E Y 0 0_E) : HasSlopeAt K E (fn (s : Scalar) => X s -_E Y s) 0 0_E :=
-  (slope_value K E (fn (s : Scalar) => X s -_E Y s) 0 (0_E -_E 0_E) 0_E (slope_minus K E hE X Y 0 0_E 0_E h h') (calc 0_E -_E 0_E =_E 0_E by algebra)) ;
+  (slope_value (slope_minus hE h h') (calc 0_E -_E 0_E =_E 0_E by algebra)) ;
 Schema end_at_zero (a b x r : Vec E) (y : Scalar) : a +_E y \Scaling_E b +_E (x -_E (a +_E y \Scaling_E b) +_E 0 \Scaling_E r) =_E x :=
   calc a +_E y \Scaling_E b +_E (x -_E (a +_E y \Scaling_E b) +_E 0 \Scaling_E r)
-    =_E a +_E y \Scaling_E b +_E (x -_E (a +_E y \Scaling_E b) +_E 0_E) by zero_scaled K E r
+    =_E a +_E y \Scaling_E b +_E (x -_E (a +_E y \Scaling_E b) +_E 0_E) by zero_scaled
     =_E x by algebra ;
 Schema end_at_one (a b x r : Vec E) (y : Scalar) : a +_E y \Scaling_E b +_E (r +_E 1 \Scaling_E (x -_E (a +_E y \Scaling_E b) -_E r)) =_E x :=
   calc a +_E y \Scaling_E b +_E (r +_E 1 \Scaling_E (x -_E (a +_E y \Scaling_E b) -_E r))
-    =_E a +_E y \Scaling_E b +_E (r +_E (x -_E (a +_E y \Scaling_E b) -_E r)) by one_scaled K E (x -_E (a +_E y \Scaling_E b) -_E r)
+    =_E a +_E y \Scaling_E b +_E (r +_E (x -_E (a +_E y \Scaling_E b) -_E r)) by one_scaled
     =_E x by algebra ;
 
 End ;
@@ -474,112 +540,107 @@ open normed_signs K ;
 
 Schema in_carried_set (s t : Scalar) (i : T t) (j : S s) (x : Vec E) (e : (carriedBy K H E sigma tau c xi P R) ((p s) t) =_E x) (w : W x) :
   (carriedSet K H E sigma tau T S W c xi P R) ((p s) t) :=
-  (both ((inTimes K H E sigma tau T S) ((p s) t)) (W ((carriedBy K H E sigma tau c xi P R) ((p s) t)))
-    (both (T (tau ((p s) t))) (S (sigma ((p s) t))) (transport Scalar (z. T z) t (tau ((p s) t)) (eq_sym Scalar (tau ((p s) t)) t (snd (((snd rd) s) t))) i)
-      (transport Scalar (z. S z) s (sigma ((p s) t)) (eq_sym Scalar (sigma ((p s) t)) s (fst (((snd rd) s) t))) j))
-    (transport (Vec E) (z. W z) x ((carriedBy K H E sigma tau c xi P R) ((p s) t)) (eq_sym (Vec E) ((carriedBy K H E sigma tau c xi P R) ((p s) t)) x e) w)) ;
+  (both
+    (both (transport (z. T z) (eq_sym (snd (((snd rd) s) t))) i)
+      (transport (z. S z) (eq_sym (fst (((snd rd) s) t))) j))
+    (transport (z. W z) (eq_sym e) w)) ;
 
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (el (vecs E)))
-  (oW : IsNormOpen K E W)
-    (g : (Pi (x v w : (el (vecs E))) -> (rel (ring K)))) (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G)
-      (GG : (Pi (x t u v : (el (vecs E))) -> (el (vecs E)))) (hG : IsConnectionMap K E W G) (dG : IsSymbolDerivative K E W G GG)
-    (uc : UniqueChoice (rel (ring K)) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
-      (uk : UniqueChoice (rel (ring K)) (rel (ring K))) (T : Sets (rel (ring K))) (oT : IsNormOpen K (fieldNormed K) T)
-    (insT : TimesInside K T (rzero (ring K)) (rone (ring K))) (c c1 xi P : Path K E) (hc : HasVelocityOn K E T c c1)
-      (geo : FollowsMaps K E T (alongCurve K E G c c1) c1) (rx : HasRate K E T (alongCurve K E G c c1) xi P)
-    (r : (rel (ring K))) (r0 : flt K (rzero (ring K)) r) (sp : (Forall (t : (rel (ring K))) (i : fle K (rzero (ring K)) t) (j : fle K t (rone (ring K))) -> Id
-      (rel (ring K)) (g (c t) (c1 t) (c1 t)) (rmul (ring K) r r)))
-    (S : Sets (rel (ring K))) (oS : IsNormOpen K (fieldNormed K) S) (S0 : S (rzero (ring K))) (X X1 Y Y1 : Path K E) (hX : HasVelocityOn K E S X X1)
-      (gX : FollowsMaps K E S (alongCurve K E G X X1) X1)
-    (hY : HasVelocityOn K E S Y Y1) (gY : FollowsMaps K E S (alongCurve K E G Y Y1) Y1)
-      (pa0 : Id (rel (ring K)) (g (c (rzero (ring K))) (xi (rzero (ring K))) (c1 (rzero (ring K)))) (rzero (ring K)))
-    (pa1 : Id (rel (ring K)) (g (c (rone (ring K))) (xi (rone (ring K))) (c1 (rone (ring K)))) (rzero (ring K)))
-    (sc : IsSmooth K (fieldNormed K) E T c) (sx : IsSmooth K (fieldNormed K) E T xi) (wc : (Forall (t : (rel (ring K))) (i : T t) -> W (c t)))
-      (sX : IsSmooth K (fieldNormed K) E S X) (sY : IsSmooth K (fieldNormed K) E S Y)
-    (wX : (Forall (s : (rel (ring K))) (i : S s) -> W (X s))) (wY : (Forall (s : (rel (ring K))) (i : S s) -> W (Y s)))
-    (X0 : Id (el (vecs E)) (X (rzero (ring K))) (c (rzero (ring K)))) (Y0 : Id (el (vecs E)) (Y (rzero (ring K))) (c (rone (ring K))))
-    (X0' : Id (el (vecs E)) (X1 (rzero (ring K))) (xi (rzero (ring K)))) (Y0' : Id (el (vecs E)) (Y1 (rzero (ring K))) (xi (rone (ring K)))) ;
+Section (K : OrderedField) (H E : NormedSpace K) (hE : FiniteLike K E) (p : (Pi (r u : (rel (ring K))) -> (el (vecs H)))) (sigma tau : Fun K H (fieldNormed K))
+  (rd : ReadsGrid K H p sigma tau) (T S : Sets (rel (ring K))) (W : Sets (el (vecs E))) (c xi X Y : Path K E)
+  (insT : TimesInside K T (rzero (ring K)) (rone (ring K))) (S0 : S (rzero (ring K))) ;
+open normed_signs K ;
+
+# The curve c carried along xi varies from X to Y, if the corrections U and V are 0 with their slopes at the time 0 and make the ends X and Y.
+Schema varies_with_rests (wc : (Forall (t : Scalar) (i : T t) -> W (c t))) (wX : (Forall (s : Scalar) (i : S s) -> W (X s)))
+  (wY : (Forall (s : Scalar) (i : S s) -> W (Y s))) (U V : Path K E) (u0 : U 0 =_E 0_E) (v0 : V 0 =_E 0_E) (u1 : HasSlopeAt K E U 0 0_E)
+  (v1 : HasSlopeAt K E V 0 0_E) (fromX : (Forall (y : Scalar) -> (carriedBy K H E sigma tau c xi U V) (p y 0) =_E X y))
+  (toY : (Forall (y : Scalar) -> (carriedBy K H E sigma tau c xi U V) (p y 1) =_E Y y)) :
+  VariesFromTo K H E (carriedSet K H E sigma tau T S W c xi U V) (carriedBy K H E sigma tau c xi U V) p T S c xi X Y :=
+  (both (both (ended_starts_as hE rd u0 v0 u1 v1)
+      (fn (t : Scalar) (i : T t) =>
+        in_carried_set rd i S0 (ended_start rd u0 v0) ((wc t) i)))
+    (both
+      (both
+        (fn (y : Scalar) (i : S y) =>
+          in_carried_set rd (((insT 0) fle_refl) (fst (fzero_lt_one K))) i (fromX y) ((wX y) i))
+        (fn (y : Scalar) (i : S y) =>
+          in_carried_set rd (((insT 1) (fst (fzero_lt_one K))) fle_refl) i (toY y) ((wY y) i)))
+      (both (fn (y : Scalar) (i : S y) => fromX y) (fn (y : Scalar) (i : S y) => toY y)))) ;
+
+End ;
+
+Section (K : OrderedField) (pr : UsualPrinciples K) (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (el (vecs E)))
+  (g : (Pi (x v w : (el (vecs E))) -> (rel (ring K)))) (G : ConnectionMap K E) (GG : (Pi (x t u v : (el (vecs E))) -> (el (vecs E))))
+  (rc : IsSemiRiemannianChart K E W g G GG) (T : Sets (rel (ring K))) (c c1 xi P : Path K E) (r : (rel (ring K)))
+  (vg : IsVariedGeodesic K E g G T c c1 xi P r) (S : Sets (rel (ring K))) (X X1 Y Y1 : Path K E) (mv : EndsMoveOnGeodesics K E G S X X1 Y Y1)
+  (st : EndsFitTheField K E W T S c xi X X1 Y Y1) ;
+open usual_principles pr ;
+let uk := ((uc (fieldNormed K)) (fieldNormed K)) ;
+let uc := ((uc (fieldNormed K)) (normedProduct K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) ;
+open chart_parts rc ;
+open varied_geodesic_parts vg ;
+open moving_ends_parts mv ;
+open fitting_ends_parts st ;
 open normed_signs K ;
 
 Schema start_reached (H : NormedSpace K) (p : (Pi (r u : Scalar) -> Vec H)) (sigma tau : Fun K H (fieldNormed K)) (rd : ReadsGrid K H p sigma tau) (y : Scalar)
   : (carriedBy K H E sigma tau c xi (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0))
   (fn (s : Scalar) => (fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1)) s -_E (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) s))
   ((p y) 0) =_E X y :=
-  (eq_trans (Vec E) ((carriedBy K H E sigma tau c xi (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0))
-    (fn (s : Scalar) => (fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1)) s -_E (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) s)) ((p y) 0))
-    (c 0 +_E y \Scaling_E xi 0 +_E ((fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) y +_E 0 \Scaling_E
-    (fn (s : Scalar) => (fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1)) s -_E (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) s) y)) (X y)
-    (ended_values K H E p sigma tau rd c xi (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0))
+  (eq_trans
+    (ended_values rd c xi (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0))
     (fn (s : Scalar) => (fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1)) s -_E (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) s) y 0)
-    (end_at_zero K E hE (c 0) (xi 0) (X y) ((fn (s : Scalar) => (fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1)) s -_E
-      (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) s) y) y)) ;
+    (end_at_zero hE)) ;
 Schema end_reached (H : NormedSpace K) (p : (Pi (r u : Scalar) -> Vec H)) (sigma tau : Fun K H (fieldNormed K)) (rd : ReadsGrid K H p sigma tau) (y : Scalar) :
   (carriedBy K H E sigma tau c xi (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0))
   (fn (s : Scalar) => (fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1)) s -_E (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) s))
   ((p y) 1) =_E Y y :=
-  (eq_trans (Vec E) ((carriedBy K H E sigma tau c xi (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0))
-    (fn (s : Scalar) => (fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1)) s -_E (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) s)) ((p y) 1))
-    (c 1 +_E y \Scaling_E xi 1 +_E ((fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) y +_E 1 \Scaling_E
-    (fn (s : Scalar) => (fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1)) s -_E (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) s) y)) (Y y)
-    (ended_values K H E p sigma tau rd c xi (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0))
+  (eq_trans
+    (ended_values rd c xi (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0))
     (fn (s : Scalar) => (fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1)) s -_E (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) s) y 1)
-    (end_at_one K E hE (c 1) (xi 1) (Y y) ((fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) y) y)) ;
+    (end_at_one hE)) ;
+# X(s) and Y(s) differ from c(0) + s xi(0) and c(1) + s xi(1) by functions that are 0 with their slopes at s = 0. startRest is the first of them, and endRest
+# the second minus the first. carriedSet and carriedBy carry the curve c along xi with these corrections, so that the ends are X and Y.
+let startRest := (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) ;
+let lastRest := (fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1)) ;
+let endRest := (fn (s : Scalar) => lastRest s -_E startRest s) ;
+let carriedPoints H sigma tau := (carriedSet K H E sigma tau T S W c xi startRest endRest) ;
+let carriedMap H sigma tau := (carriedBy K H E sigma tau c xi startRest endRest) ;
+Schema carried_varies (H : NormedSpace K) (p : (Pi (r u : Scalar) -> Vec H)) (sigma tau : Fun K H (fieldNormed K)) (rd : ReadsGrid K H p sigma tau) :
+  VariesFromTo K H E (carriedPoints H sigma tau) (carriedMap H sigma tau) p T S c xi X Y :=
+  proof
+    have x0 : startRest 0 =_E 0_E by rest_is_zero hE X0
+    have x1 : HasSlopeAt K E startRest 0 0_E by rest_has_no_slope hE ((hX 0) S0) X0'
+    have y0 : endRest 0 =_E 0_E by zeros_differ hE (rest_is_zero hE Y0) x0
+    have y1 : HasSlopeAt K E endRest 0 0_E by
+      slopes_differ hE (rest_has_no_slope hE ((hY 0) S0) Y0') x1
+    show (VariesFromTo K H E (carriedPoints H sigma tau) (carriedMap H sigma tau) p T S c xi X Y) by
+      (varies_with_rests hE rd insT S0 wc wX wY x0 y0 x1 y1
+        (fn (y : Scalar) => start_reached pr hE rc vg mv st rd) (fn (y : Scalar) => end_reached pr hE rc vg mv st rd))
+  qed ;
 Schema short_pieces_on (H : NormedSpace K) (hH : FiniteLike K H) (p : (Pi (r u : Scalar) -> Vec H)) (ds dt : Vec H) (gr : IsGrid K H p ds dt)
-    (sm : (Forall (y : Scalar) -> IsSmooth K (fieldNormed K) H (allPoints K (fieldNormed K)) (p y))) (sigma tau : Fun K H (fieldNormed K))
-      (rd : ReadsGrid K H p sigma tau)
-    (D : MapField K H H E) (DD : (Pi (x u : Vec H) -> Fun K H E)) (pa : IsPatch K H E
-      (carriedSet K H E sigma tau T S W c xi (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0))
-      (fn (s : Scalar) => (fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1)) s -_E (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) s)) W
-      (carriedBy K H E sigma tau c xi (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0))
-      (fn (s : Scalar) => (fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1)) s -_E (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) s)) D DD)
-      (I : Scalar) (i0 : IsIntegral K (fn (t : Scalar) => ((g (c t)) (P t)) (P t) - ((g (c t)) (curvatureAt K E G GG (c t) (xi t) (c1 t) (c1 t)))
-      (xi t)) 0 1 I) (e : Scalar) (e0 : 0 < e) : (Exists (d : Scalar) * Both (0 < d)
-      (Forall (y : Scalar) (y0 : 0 <= y) (l : y < d) -> (Exists (L : Scalar) * Both (CurvePiece K E W g (X y) (Y y) L)
-      (r * L <= r * r + half * (I + e) * (y * y))))) :=
-  (short_between_ends em K complete H E hH hE (carriedSet K H E sigma tau T S W c xi (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0))
-    (fn (s : Scalar) => (fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1)) s -_E (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) s)) W
-    (carriedBy K H E sigma tau c xi (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0))
-    (fn (s : Scalar) => (fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1)) s -_E
-    (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) s)) D DD pa g G lc GG hG dG uc uk T oT insT c c1 xi P hc geo rx r r0 sp S oS S0 X X1 Y Y1 hX gX hY gY pa0 pa1 p ds dt gr sm
-    (ended_starts_as K E hE H p sigma tau rd c xi (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0))
-      (fn (s : Scalar) => (fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1)) s -_E (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) s)
-      (rest_is_zero K E hE X (c 0) (xi 0) X0) (zeros_differ K E hE ((fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1)) 0)
-      ((fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) 0) (rest_is_zero K E hE Y (c 1) (xi 1) Y0) (rest_is_zero K E hE X (c 0) (xi 0) X0))
-      (rest_has_no_slope K E hE X (c 0) (xi 0) (X1 0) ((hX 0) S0) X0') (slopes_differ K E hE (fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1))
-      (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) (rest_has_no_slope K E hE Y (c 1) (xi 1) (Y1 0) ((hY 0) S0) Y0')
-      (rest_has_no_slope K E hE X (c 0) (xi 0) (X1 0) ((hX 0) S0) X0')))
-    (fn (t : Scalar) (i : T t) => in_carried_set K H E p sigma tau rd T S W c xi (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0))
-      (fn (s : Scalar) => (fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1)) s -_E (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) s) 0 t i S0
-      (c t) (ended_start K H E p sigma tau rd c xi (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0))
-      (fn (s : Scalar) => (fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1)) s -_E (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) s)
-      (rest_is_zero K E hE X (c 0) (xi 0) X0) (zeros_differ K E hE ((fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1)) 0)
-      ((fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) 0) (rest_is_zero K E hE Y (c 1) (xi 1) Y0) (rest_is_zero K E hE X (c 0) (xi 0) X0)) t)
-      ((wc t) i))
-    (fn (y : Scalar) (i : S y) => in_carried_set K H E p sigma tau rd T S W c xi (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0))
-      (fn (s : Scalar) => (fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1)) s -_E (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) s) y 0
-      (((insT 0) (fle_refl K 0)) (fst (fzero_lt_one K))) i (X y) (start_reached em K complete E hE W oW g G lc GG hG dG uc uk T oT insT c c1 xi P hc geo rx r r0 sp S oS S0 X X1 Y Y1 hX gX hY gY pa0 pa1 sc sx wc sX sY wX wY X0 Y0 X0' Y0' H p sigma tau rd y) ((wX y) i))
-    (fn (y : Scalar) (i : S y) => in_carried_set K H E p sigma tau rd T S W c xi (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0))
-      (fn (s : Scalar) => (fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1)) s -_E (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) s) y 1
-      (((insT 1) (fst (fzero_lt_one K))) (fle_refl K 1)) i (Y y) (end_reached em K complete E hE W oW g G lc GG hG dG uc uk T oT insT c c1 xi P hc geo rx r r0 sp S oS S0 X X1 Y Y1 hX gX hY gY pa0 pa1 sc sx wc sX sY wX wY X0 Y0 X0' Y0' H p sigma tau rd y) ((wY y) i))
-    (fn (y : Scalar) (i : S y) => start_reached em K complete E hE W oW g G lc GG hG dG uc uk T oT insT c c1 xi P hc geo rx r r0 sp S oS S0 X X1 Y Y1 hX gX hY gY pa0 pa1 sc sx wc sX sY wX wY X0 Y0 X0' Y0' H p sigma tau rd y)
-    (fn (y : Scalar) (i : S y) => end_reached em K complete E hE W oW g G lc GG hG dG uc uk T oT insT c c1 xi P hc geo rx r r0 sp S oS S0 X X1 Y Y1 hX gX hY gY pa0 pa1 sc sx wc sX sY wX wY X0 Y0 X0' Y0' H p sigma tau rd y)
-    I i0 e e0) ;
+  (sm : (Forall (y : Scalar) -> IsSmooth K (fieldNormed K) H (allPoints K (fieldNormed K)) (p y))) (sigma tau : Fun K H (fieldNormed K))
+  (rd : ReadsGrid K H p sigma tau) (D : MapField K H H E) (DD : (Pi (x u : Vec H) -> Fun K H E))
+  (pa : IsPatch K H E (carriedPoints H sigma tau) W (carriedMap H sigma tau) D DD)
+  (I : Scalar) (i0 : IsIntegral K (fn (t : Scalar) => ((g (c t)) (P t)) (P t) - ((g (c t)) (curvatureAt K E G GG (c t) (xi t) (c1 t) (c1 t))) (xi t)) 0 1 I)
+  (e : Scalar) (e0 : 0 < e) : (Exists (d : Scalar) * Both (0 < d) (Forall (y : Scalar) (y0 : 0 <= y) (l : y < d) ->
+    (Exists (L : Scalar) * Both (CurvePiece K E W g (X y) (Y y) L) (r * L <= r * r + half * (I + e) * (y * y))))) :=
+  (short_between_ends pr hH hE pa lc hG dG vg mv
+    (carried_varies pr hE rc vg mv st rd) gr sm i0 e0) ;
 # The geodesic c of the speed r on [0, 1] is varied by the field xi, which is orthogonal to c' at the ends. X and Y are the geodesics from c(0) and c(1) with the velocities
 # xi(0) and xi(1). I is the second variation. For small y >= 0 a curve from X(y) to Y(y) has a length L with r L <= r^2 + (I + e) y^2 / 2.
 Schema short_pieces (I : Scalar) (i0 : IsIntegral K (fn (t : Scalar) => ((g (c t)) (P t)) (P t) - ((g (c t)) (curvatureAt K E G GG (c t) (xi t) (c1 t) (c1 t)))
   (xi t)) 0 1 I) (e : Scalar) (e0 : 0 < e) : (Exists (d : Scalar) * Both (0 < d)
   (Forall (y : Scalar) (y0 : 0 <= y) (l : y < d) -> (Exists (L : Scalar) * Both (CurvePiece K E W g (X y) (Y y) L)
   (r * L <= r * r + half * (I + e) * (y * y))))) :=
-  (exists_elim (D. x. (exists_elim (DD. pa. (short_pieces_on em K complete E hE W oW g G lc GG hG dG uc uk T oT insT c c1 xi P hc geo rx r r0 sp S oS S0 X X1 Y Y1 hX gX hY gY pa0 pa1 sc sx wc sX sY wX wY X0 Y0 X0' Y0' (normedProduct K (fieldNormed K) (fieldNormed K)) (plane_is_finite K) (fn (r u : Scalar) => vpair K (fieldNormed K) (fieldNormed K) r u)
-      (vpair K (fieldNormed K) (fieldNormed K) 1 0) (vpair K (fieldNormed K) (fieldNormed K) 0 1) (pairs_grid K) (fn (y : Scalar) => pair_rows_smooth K y)
-        (firstMap K (fieldNormed K) (fieldNormed K)) (secondMap K (fieldNormed K) (fieldNormed K)) (pairs_read K) D DD pa I i0 e e0)) x))
-    (ended_patch K (normedProduct K (fieldNormed K) (fieldNormed K)) E (plane_is_finite K) W oW (firstMap K (fieldNormed K) (fieldNormed K))
+  (exists_elim (D. x. (exists_elim (DD. pa. (short_pieces_on pr hE rc vg mv st plane_is_finite (pairs_grid K)
+      (fn (y : Scalar) => pair_rows_smooth) pairs_read pa i0 e0)) x))
+    (ended_patch K (normedProduct K (fieldNormed K) (fieldNormed K)) E plane_is_finite W oW (firstMap K (fieldNormed K) (fieldNormed K))
       (secondMap K (fieldNormed K) (fieldNormed K)) (fst (fst (pairs_read K))) (snd (fst (pairs_read K))) T S oT oS c xi
       (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) (fn (s : Scalar) => (fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1)) s -_E
-      (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) s) sc sx (rest_smooth K E hE S oS X sX (c 0) (xi 0))
-      (smooth_difference K (fieldNormed K) E S oS (fn (s : Scalar) => Y s -_E (c 1 +_E s \Scaling_E xi 1))
-      (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) (rest_smooth K E hE S oS Y sY (c 1) (xi 1)) (rest_smooth K E hE S oS X sX (c 0) (xi 0))))) ;
+      (fn (s : Scalar) => X s -_E (c 0 +_E s \Scaling_E xi 0)) s) sc sx (rest_smooth hE oS sX)
+      (smooth_difference oS (rest_smooth hE oS sY (c 1) (xi 1)) (rest_smooth hE oS sX (c 0) (xi 0))))) ;
 
 End ;

@@ -1,0 +1,46 @@
+# texts/schroedinger/average_at_start.obt
+# The average v(x) of f with a weight w >= 0 with the integral 1 is near to f(x0), if f is near to f(x0) around x0, x is near to x0, and the integral of |z| w(z) is
+# small. For the start values of the heat equation in chapter 2 of the author's thesis on Schroedinger operators (#19).
+#
+#   value_near_start         |v(x) - f(x0)| <= half e + N m, where m is the integral of |z| w(z) and N depends on f, d and the bound C of f only
+#   continuous_on_balls      a continuous f on K^n: for R and e > 0 there is d > 0 with |f(y) - f(x)| <= e for |x| <= R and |y - x| < d
+# [WHY] moving_average_near (uniform_flow.obt) is for uniformly continuous f. Here f only has to be continuous, so d depends on x0, or on a ball.
+use "uniform_flow.obt" ;
+use "../analysis/uniform_on_balls.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (S : BumpIntegral K F J)
+  (moves : (Forall (f : NumFun K (el (vecs F))) (R : (rel (ring K))) (j : (IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) J f R)) (c : (el (vecs F))) -> (IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) J (fn (x : (el (vecs F))) => f (gadd (vecs F) x c)) R))) ;
+open normed_signs K ;
+let Has := (fn (f : NumFun K (Vec F)) (R : Scalar) => IntegralIs K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) J f R) ;
+Section (w : NumFun K (el (vecs F))) (w0 : (Forall (z : (el (vecs F))) -> (fle K (rzero (ring K)) (w z)))) (w1 : (IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) J w (rone (ring K)))) (f : NumFun K (el (vecs F))) (C : (rel (ring K))) (bf : (Forall (x : (el (vecs F))) -> (fle K (fabs K (f x)) C))) ;
+let N d := ((C + C) * inv (half * d)) ;
+Schema bound_above_zero : 0 <= C := (fle_trans (fabs_nonneg (f 0_F)) (bf 0_F)) ;
+Schema start_values_apart (x y : Vec F) : |f x - f y| <= C + C := (fle_trans (fabs_triangle (f x) (-(f y))) (fle_add_both (bf x) (fle_trans (fle_of_eq (fabs_neg (f y))) (bf y)))) ;
+Schema shifted_point_near (x0 x z : Vec F) (d : Scalar) (l : |x -_F x0|_F < half * d) (k : |z|_F < half * d) : |(x +_F z) -_F x0|_F < d :=
+  (fle_lt_trans (fle_trans (fle_of_eq (norm_eq (calc (x +_F z) -_F x0 =_F (x -_F x0) +_F z by algebra))) (norm_triangle (x -_F x0) z)) (flt_eq refl fhalf_sum (flt_add_both l k))) ;
+Schema start_step (x0 x z : Vec F) (e d : Scalar) (e0 : 0 < e) (d0 : 0 < d) (near : (Forall (y : Vec F) (l : |y -_F x0|_F < d) -> |f y - f x0| <= half * e)) (l : |x -_F x0|_F < half * d) : |f (x +_F z) - f x0| <= half * e + N d * |z|_F :=
+  ((fn (N0 : 0 <= N d * |z|_F) => (or_elim
+      (k. (fle_trans (below_by_factor F e (N d) (fhalf_of_pos d0) (fadd_nonneg (bound_above_zero em complete S moves w0 w1 bf) (bound_above_zero em complete S moves w0 w1 bf)) k (start_values_apart em complete S moves w0 w1 bf))
+        (fle_trans (fle_add_nonneg (N d * |z|_F) (fst (fhalf_of_pos e0))) (fle_of_eq (calc N d * |z|_F + half * e = half * e + N d * |z|_F by algebra)))))
+      (k. (fle_trans (near (x +_F z) (shifted_point_near em complete S moves w0 w1 bf l k)) (fle_add_nonneg N0)))
+      (fle_or_lt (half * d) (|z|_F))))
+    (fmul_nonneg (fmul_nonneg (fadd_nonneg (bound_above_zero em complete S moves w0 w1 bf) (bound_above_zero em complete S moves w0 w1 bf)) (fst (finv_pos (fhalf_of_pos d0)))) (norm_nonneg z))) ;
+Schema start_gap_total (v : NumFun K (Vec F)) (h : IsMovingAverage em K complete F J S moves w f v) (x0 x : Vec F) : Has (fn (z : Vec F) => w z * (f (x +_F z) - f x0)) (v x - f x0) :=
+  (transport (r. Has (fn (z : Vec F) => w z * (f (x +_F z) - f x0)) r) (calc v x - f x0 * 1 = v x - f x0 by algebra)
+    (integral_is_same em complete S (integral_is_difference em complete S (h x) (integral_is_multiple em complete S (f x0) w1)) (fn (z : Vec F) => (calc w z * f (x +_F z) - f x0 * w z = w z * (f (x +_F z) - f x0) by algebra)))) ;
+Schema value_near_start (v : NumFun K (Vec F)) (h : IsMovingAverage em K complete F J S moves w f v) (m : Scalar) (jm : Has (fn (z : Vec F) => |z|_F * w z) m) (x0 x : Vec F) (e d : Scalar) (e0 : 0 < e) (d0 : 0 < d)
+    (near : (Forall (y : Vec F) (l : |y -_F x0|_F < d) -> |f y - f x0| <= half * e)) (l : |x -_F x0|_F < half * d) : |v x - f x0| <= half * e + N d * m :=
+  (integral_size_below em complete S (start_gap_total w0 w1 bf h x0 x) (linear_total em complete S moves w0 w1 bf (half * e) (N d) jm) (fn (z : Vec F) => product_with_bounded_factor F (start_step em complete S moves w0 w1 bf e0 d0 near l))) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (F : NormedSpace K) (f : NumFun K (el (vecs F))) (fc : IsContinuousMap K F (fieldNormed K) f) ;
+open normed_signs K ;
+Schema sum_is_near : DistortedContinuousAt K F (Vec F) (fn (u z : Vec F) => f (u +_F z)) (fn (z : Vec F) => |z|_F) 0_F :=
+  (fn (u : Vec F) (e : Scalar) (e0 : 0 < e) => (exists_elim (d. hd. (exists_intro (half * d) (both (fhalf_of_pos (fst hd)) (fn (y z : Vec F) (h : |y -_F u|_F < half * d) (g : |z|_F < half * d) =>
+      (fst ((snd hd) (y +_F z) (fle_lt_trans (fle_trans (fle_of_eq (norm_eq (calc (y +_F z) -_F (u +_F 0_F) =_F (y -_F u) +_F z by algebra))) (norm_triangle (y -_F u) z)) (flt_eq refl fhalf_sum (flt_add_both h g))))))))) (fc (u +_F 0_F) e e0))) ;
+Schema continuous_on_balls (cl : AlwaysClusters K F) (R e : Scalar) (e0 : 0 < e) : (Exists (d : Scalar) * Both (0 < d) (Forall (x y : Vec F) (h : |x|_F <= R) (l : |y -_F x|_F < d) -> |f y - f x| <= e)) :=
+  (exists_elim (d. hd. (exists_intro d (both (fst hd) (fn (x y : Vec F) (h : |x|_F <= R) (l : |y -_F x|_F < d) =>
+      (fle_eq (eq_map2 (a. b. |f a - f b|) (calc x +_F (y -_F x) =_F y by algebra) (calc x +_F 0_F =_F x by algebra)) refl ((snd hd) x (y -_F x) h l))))))
+    (uniform_on_balls em (fle_of_eq norm_zero) (sum_is_near em fc) R e0 cl)) ;
+End ;

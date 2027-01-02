@@ -1,0 +1,54 @@
+# texts/schroedinger/sector_extension.obt
+# Let -A be the generator of a contraction semigroup S on a complex Hilbert space, with |Im <x, A x>| <= Re <x, A x>, and let S be smoothing: |A S(r) x| <= c(r) |x|. Then S is a
+# holomorphic semigroup: it extends to the complex times z = s + i t with |t| <= s, with F(z + w) = F(z) F(w) and |F(z) x| <= |x|, strongly continuous at 0, and with a
+# complex derivative in the operator norm for |t| < s. For Davies' operator, chapter 6 of the author's thesis (#19).
+# Proved: sector_extension_exists.
+# [WHY] The books use the resolvent in a sector and Cauchy's integral. Here only semigroups with real times are needed: those of the two edges (sector_times.obt).
+use "sector_derivative.obt" ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+# F extends S to the sector |t| <= s: F(z + w) = F(z) F(w), the F(z) are linear with |F(s + i t) x| <= g(s) |x|, F(z) x tends to x for z to 0, and F has a complex derivative inside.
+# Example: E = C, S(t) x = e^(at) x, F(z) x = e^(az) x and g(s) = e^((|Re a| + |Im a|)s).
+# Counterexample: the same S and F(s + i t) x = e^(as) x, if a is not 0: no complex derivative.
+abbrevFm IsSectorExtension (n : Map (vectors E) R) (nq : NormOf E n) (i : Complex) (g : (Pi (t : Real) -> Real)) (S : (Pi (t : Real) -> Operator E)) (F : (Pi (s t : Real) -> Operator E)) :=
+  Both (Both (ExtendsToSector E S F) (Forall (s t : Real) (c : IsInSector Reals s t) -> Both (IsLinearOperator E (F s t)) (BoundedBy Reals (normedFrom E n nq) (normedFrom E n nq) (F s t) (g s))))
+    (Both (IsContinuousAtZero E n nq F)
+      (Forall (s t : Real) (c : IsInsideSector Reals s t) -> HasBoundedDerivative E n nq i F s t)) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# a time r with 2 r below two times
+Schema common_half (a b : Scalar) (a0 : 0 < a) (b0 : 0 < b) : (Exists (r : Scalar) * Both (0 < r) (Both (0 <= a - (r + r)) (0 <= b - (r + r)))) :=
+  (exists_elim (m. h. (exists_intro (half * m) (both (fhalf_of_pos (fst h)) (both (fsub_nonneg (fle_trans (fle_of_eq fhalf_sum) (fst (snd h)))) (fsub_nonneg (fle_trans (fle_of_eq fhalf_sum) (snd (snd h)))))))) (smaller_above a0 b0)) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (cc : CountableChoice (Path (RealField E) (normedFrom E n nq))) (uc : UniqueChoice (Sigma (t : rel (ring (RealField E))) * Vector E) (Vector E)) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+Section (A : Relation E) (l : IsGraphSubspace E A) (S : (Pi (t : Real) -> Operator E)) (gS : IsGeneratedBy Reals N (x. z. A x z) S) (i : Complex) (u : IsImaginaryNumber E i) (T V : (Pi (t : Real) -> Operator E)) (gT : IsGeneratedBy Reals N (x. z. (Turned E i A) x z) T) (gV : IsGeneratedBy Reals N (x. z. (Turned E (conj i) A) x z) V) ;
+let F := (sectorTime E T V) ;
+Schema edges_extend : ExtendsToSector E S F := (sector_extends (edges_commute em hs cc uc l u gT gV) (fst (snd gT)) (fst (snd gV)) (fst (snd gS)) (fn (t : Real) (t0 : 0_R <=_R t) (x : Vec) => edges_joined em hs cc uc l u gT gV gS t0 x)) ;
+Section (s t : Real) (c : IsInSector Reals s t) ;
+Schema edges_linear : IsLinearOperator E (F s t) := (sector_linear S (generated_is_complex em hs cc uc (turned_subspace u l) gT) (generated_is_complex em hs cc uc (turned_subspace (conjugate_is_imaginary u) l) gV) c) ;
+Schema edges_contract : BoundedBy Reals N N (F s t) 1_R := (sector_contracts S (fst (snd (snd gT))) (fst (snd (snd gV))) c) ;
+End ;
+Schema edges_continuous : IsContinuousAtZero E n nq F := (sector_continuous_from S (generated_contractive gT) (generated_contractive gV)) ;
+Section (r c : Real) (r0 : pos E r) (c0 : 0_R <=_R c) (Y : Operator E) (h : IsValueAfter em E hs n nq cc uc A l S gS r c Y) ;
+Schema edges_derivative_from (s t : Real) (hP : 0_R <=_R fhalf Reals *_R (s +_R t) -_R (r +_R r)) (hQ : 0_R <=_R fhalf Reals *_R (s -_R t) -_R (r +_R r)) : HasBoundedDerivative E n nq i F s t :=
+  (sector_bounded_derivative em (fst hs) l u (generated_contractive gT) (generated_contractive gV) (edges_commute em hs cc uc l u gT gV)
+    (fn (x y : Vec) (a : A x y) => edge_slope em hs cc uc l u gT a) (fn (x y : Vec) (a : A x y) => edge_slope em hs cc uc l (conjugate_is_imaginary u) gV a) (generated_is_complex em hs cc uc (turned_subspace u l) gT) (generated_is_complex em hs cc uc (turned_subspace (conjugate_is_imaginary u) l) gV) (fst r0) c0 (fst (snd (snd gS))) (fst (snd gS)) (fn (t : Real) (t0 : 0_R <=_R t) (x : Vec) => edges_joined em hs cc uc l u gT gV gS t0 x) (fn (x y : Vec) (a : A x y) => generated_keeps_graph gS (fst r0) x y a) (fst (snd h)) (snd (snd h)) hP hQ refl refl r0 ((snd (generated_is_complex em hs cc uc l gS)) r (fst r0)) (fst h)) ;
+End ;
+Schema edges_derivative (sm : IsSmoothing E n nq S A) (s t : Real) (c : IsInsideSector Reals s t) : HasBoundedDerivative E n nq i F s t :=
+  (exists_elim (r. h. exists_elim (c1. a. exists_elim (Y. b. (edges_derivative_from u gT gV (fst h) (fst b) (snd b) (fst (snd h)) (snd (snd h)))) a) (value_after_exists em E hs n nq cc uc A l S gS sm r (fst h)))
+    (common_half (fhalf_of_pos (fst c)) (fhalf_of_pos (snd c)))) ;
+Schema edges_sector_extension (sm : IsSmoothing E n nq S A) : IsSectorExtension E n nq i (fn (s : Real) => 1_R) S F :=
+  (both (both (edges_extend em hs cc uc l gS u gT gV) (fn (s t : Real) (c : IsInSector Reals s t) => (both (edges_linear em hs cc uc l gS u gT gV c) (edges_contract em hs cc uc l gS u gT gV c))))
+    (both (edges_continuous em hs cc uc l gS u gT gV) (fn (s t : Real) (c : IsInsideSector Reals s t) => edges_derivative em hs cc uc l gS u gT gV sm c))) ;
+End ;
+# See the head of the file.
+Schema sector_extension_exists (A : Relation E) (l : IsGraphSubspace E A) (a : AccretiveGraph E A) (i : Complex) (u : IsImaginaryNumber E i) (b : IsWithinSector E i A) (b' : IsWithinSector E (conj i) A) (S : (Pi (t : Real) -> Operator E)) (gS : IsGeneratedBy Reals N (x. z. A x z) S) (sm : IsSmoothing E n nq S A) :
+    (Exists (F : (Pi (s t : Real) -> Operator E)) * IsSectorExtension E n nq i (fn (s : Real) => 1_R) S F) :=
+  (exists_elim (T. gT. exists_elim (V. gV. (exists_intro (sectorTime E T V) (edges_sector_extension em hs cc uc l gS u gT gV sm))) (sector_edge_generates em hs cc uc (conjugate_is_imaginary u) gS l a b')) (sector_edge_generates em hs cc uc u gS l a b)) ;
+End ;

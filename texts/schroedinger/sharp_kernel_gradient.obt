@@ -1,0 +1,86 @@
+# texts/schroedinger/sharp_kernel_gradient.obt
+# The derivative of the kernel p(t, x, y) of a perturbed semigroup along a vector a, with the exact constant: for R^2 = t
+#   |c| <= b/R (1 + 2 L M t) e^(Mt) Q_2t(x - y),
+# if the slopes of the rows have the constant b (HasSharpSlopes) and Q_(t + s) <= L Q_2t for 0 < s <= t. General form, chapter 3 of the author's thesis on Schroedinger operators (#19).
+# Letters as in kernel_gradient.obt, whose premises these are; for the kernel of -L + V on K^r see sharp_schroedinger_gradient.obt.
+#
+#   HasLaterWeights    the premises about the weights Q at later times
+#   HasExactSlopes     the statement, with the existence of the derivative
+#   exact_gradient     it holds
+use "kernel_gradient.obt" ;
+use "sharp_gradient_limit.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema exact_bound_form (c b R t M L e q2 : Scalar) (R0 : 0 < R) (Rt : R * R = t) (h : c <= b * inv R * (e * q2) + (b * (M * (e * (L * q2))) + b * (M * (e * (L * q2)))) * R) : c <= b * inv R * (1 + (L + L) * M * t) * (e * q2) :=
+  (fle_trans h (fle_of_eq (eq_trans (eq_map (z. b * inv R * (e * q2) + (b * (M * (e * (L * q2))) + b * (M * (e * (L * q2)))) * z) (eq_sym (share_of_total (fpos_ne_zero R0) Rt)))
+    (calc b * inv R * (e * q2) + (b * (M * (e * (L * q2))) + b * (M * (e * (L * q2)))) * (inv R * t) = b * inv R * (1 + (L + L) * M * t) * (e * q2) by algebra)))) ;
+Schema share_ordered (e r q q2 : Scalar) (e0 : 0 <= e) (l : q <= r * q2) : e * q <= r * (e * q2) := (fle_trans (fmul_le e0 l) (fle_of_eq (calc e * (r * q2) = r * (e * q2) by algebra))) ;
+Schema share_before_end (m t : Scalar) (t0 : 0 < t) (mm : m * m < 1) : m * m * t < t :=
+  (flt_le_trans (fle_lt_trans (fle_of_eq (calc m * m * t = t * (m * m) by algebra)) (fmul_lt_left t0 mm)) (fle_of_eq (calc t * 1 = t by algebra))) ;
+Section (F : NormedSpace K) ;
+# For s <= t the weight at the time t + s is at most L times that at the time 2 t, and for s = m^2 t the factor is (1/m)^n.
+# Example: F = R, Q_s(z) = e^(-z^2/(4 s))/(4 pi s)^(1/2), L = 2^(1/2) and n = 1. Counterexample: the same with L = 1.
+abbrevFm HasLaterWeights (Q : (Pi (s : Scalar) -> NumFun K (Vec F))) (L : Scalar) (n : Nat) := (Both (Forall (s : Scalar) (s0 : 0 < s) (z : Vec F) -> 0 <= (Q s) z) (Both (Forall (s t : Scalar) (s0 : 0 < s) (st : s <= t) (z : Vec F) -> (Q (t + s)) z <= L * (Q (t + t)) z)
+  (Forall (m t : Scalar) (m0 : 0 < m) (mm : m * m <= 1) (t0 : 0 < t) (z : Vec F) -> (Q (t + m * m * t)) z <= powered K (inv m) 1 n * (Q (t + t)) z))) ;
+# h -> p(t, x + h a, y) has a slope c at 0, and |c| <= b/R (1 + 2 L M t) w(t, x, y) for R^2 = t
+# Example: F = R, a = 1, M = 0, p(t, x, y) = e^(-(x - y)^2/(4 t))/(4 pi t)^(1/2), w(t, x, y) = p(2 t, x, y) and b = (2/e)^(1/2). Counterexample: the same with b = 1/2.
+abbrevFm HasExactSlopes (a : Vec F) (p w : (Pi (t : Scalar) (x y : Vec F) -> Scalar)) (b L M : Scalar) := (Forall (t : Scalar) (t0 : 0 < t) (x y : Vec F) -> (Exists (c : Scalar) * Both (HasSlopeAtZero K (fn (h : Scalar) => p t (x +_F scaled F h a) y) c)
+  (Forall (R : Scalar) (R0 : 0 < R) (Rt : R * R = t) -> |c| <= b * inv R * (1 + (L + L) * M * t) * w t x y))) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (P T : TimeFamily K E) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E))))
+  (kc : (IsRowCone K E (x. y. g x y) D)) (ks : (IsRowSemigroup K E D M d T)) (ko : (IsRowOrder K E D d P T)) (kv : (IsRowAction K E (x. y. g x y) D F V)) (kh : (AreHeatRows K E D P F V rho)) (kk : (Pi (t : (rel (ring K))) (x : (el (vecs F))) -> (el (vecs E)))) (fam : (IsRowFamily K E F M d T V rho kk))
+  (a : (el (vecs F))) (lV : (Forall (x : (el (vecs F))) -> IsLinear K E E (V x))) (I : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (w : IsSimpleIntegral K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) I) (moves : TranslationInvariant K F I)
+  (Q : (Pi (s : (rel (ring K))) -> NumFun K (el (vecs F)))) (C N : (rel (ring K))) (C0 : (fle K (rzero (ring K)) C)) (N0 : (fle K (rzero (ring K)) N)) ;
+open normed_signs K ;
+let X := (el (vecs F)) ;
+Section (av : (Forall (s : (rel (ring K))) (s0 : 0 < s) -> IsAverageOf K E (x. y. g x y) (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) I (Q s) V (P s))) (one : (Forall (s : (rel (ring K))) (s0 : 0 < s) -> IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) I (Q s) (rone (ring K))))
+  (mv : (Forall (r : (rel (ring K))) (r0 : 0 < r) -> IsMovedBy K F (Q (r * r)) (Q (r * r + r * r)) a (C * inv r))) (bt : (Forall (s t : (rel (ring K))) (s0 : 0 < s) (st : s <= t) (ts : t <= (s + s) + (s + s)) (z : (el (vecs F))) -> (Q s) z <= N * (Q t) z)) (syP : (Forall (h : (rel (ring K))) (h0 : 0 <= h) (x y : (el (vecs E))) -> g ((P h) x) y = g x ((P h) y))) ;
+let wide t x y := ((wideWeight K E (x. y. g x y) F V rho N) t x y) ;
+let U := (familyAlong K F E V a) ;
+let b := ((1 + 1) * C * N) ;
+Section (ba : IsBanach K E) (cp : CountableChoice (Path K E)) (uc : UniqueChoice (Sigma (t : Scalar) * Vec E) (Vec E))
+  (sy : (Forall (h : (rel (ring K))) (h0 : 0 <= h) (x y : (el (vecs E))) -> g ((T h) x) y = g x ((T h) y))) (W : Fun K E E) (lP : FamilyLinear K E P) (gP : IsSemigroup K E P) (cP : StronglyContinuous K E P) (cT : StronglyContinuous K E T) (kP : IsContraction K E P)
+  (nearP : (Forall (t : Scalar) (t0 : 0 < t) -> (AreNear em K complete E (x. y. g x y) (fst kc) P T W lP (fst (snd (snd ks))) (inv (d t) * M) t))) (slopeP : (HasDifferenceSlope em K complete E (x. y. g x y) (fst kc) P T W lP (fst (snd (snd ks))))) (sW : (Forall (x y : (el (vecs E))) -> g (W x) y = g x (W y))) (bW : IsBetweenMultiples K E (x. y. g x y) (fst kc) D W M) ;
+let p t x y := (g ((kk (half * t)) x) ((kk (half * t)) y)) ;
+let there x h := (x +_F scaled F h a) ;
+let bP := (fn (r : Scalar) (r0 : 0 <= r) (u : Vec E) => (fle_trans (kP r r0 u) (fmul_le_right (norm_nonneg u) (growth_from_one (fst (snd ks)) r0)))) ;
+Section (t : (rel (ring K))) (t0 : 0 < t) (x y : X) (c : (rel (ring K))) (hc : HasSlopeAtZero K (fn (h : Scalar) => p t (there x h) y) c) (b' : (rel (ring K))) (b'0 : 0 <= b') (sh : HasSharpSlopes K E (x. y. g x y) D U rho b') (G : (rel (ring K))) (G0 : 0 <= G)
+  (small : (Forall (s : (rel (ring K))) (s0 : 0 < s) (l : s < t) -> g ((V (-_F x)) (rho (s + s))) ((kk (t - s)) y) <= G)) (R : (rel (ring K))) (R0 : 0 < R) (Rt : R * R = t) (E1 : (rel (ring K))) (E10 : 0 <= E1) (n : Nat) (ends : (Forall (m : Scalar) (m0 : 0 < m) (mm : m * m < 1) -> g ((V (-_F x)) (rho (m * m * t + m * m * t))) ((kk (t - m * m * t)) y) <= powered K (inv m) 1 n * E1)) ;
+Schema growth_positive_here : 0 <= inv (d t) := (fst (finv_pos (fst ((fst (snd (fst (snd ks)))) t (fst t0))))) ;
+Schema factor_nonneg_here : 0 <= (1 + 1) * C * N := (fmul_nonneg (fmul_nonneg one_and_one_nonneg C0) N0) ;
+Schema heat_contracts_less : (Forall (r : Scalar) (r0 : 0 <= r) -> BoundedBy K E E (P r) (inv (d r))) := bP ;
+Schema wide_is_nonneg (u : X) : 0 <= wide t u y := (fmul_nonneg N0 ((snd (snd kc)) ((V (-_F u)) (rho t)) ((V (-_F y)) (rho t)) (gaussian_kept em complete kc ks ko kv kh fam u t0) (gaussian_kept em complete kc ks ko kv kh fam y t0))) ;
+Schema average_exact_gradient : |c| <= b' * inv R * E1 + (b' * (M * G) + b' * (M * G)) * R :=
+  (exists_elim (Gm. hg. (gradient_at_end ko kv kh fam (average_steps_hold em complete kc ks ko kv kh fam lV w moves C0 N0 av one mv bt syP) (average_weight_wide em complete kc ks ko kv kh fam lV w moves C0 N0 av one mv bt syP) sy t0 gP cP cT (heat_contracts_less ko kv kh fam lV w moves C0 N0 av one mv bt syP ba cp uc sy gP cP cT kP nearP slopeP sW bW t0 x y hc b'0 sh G0 small R0 Rt E10 ends) (fmul_nonneg (growth_positive_here ko kv kh fam lV w moves C0 N0 av one mv bt syP ba cp uc sy gP cP cT kP nearP slopeP sW bW t0 x y hc b'0 sh G0 small R0 Rt E10 ends) (fst ks)) (nearP t t0) slopeP sW bW (factor_nonneg_here ko kv kh fam lV w moves C0 N0 av one mv bt syP ba cp uc sy gP cP cT kP nearP slopeP sW bW t0 x y hc b'0 sh G0 small R0 Rt E10 ends) b'0 sh (average_group em complete kc ks ko kv kh fam lV w moves C0 N0 av one mv bt syP) G0 small (fn (r : Scalar) (r0 : 0 < r) => (average_rows_slopes em complete kc ks ko kv kh fam lV w moves C0 N0 av one mv bt syP ba cp uc r0))
+      (fn (h : Scalar) (h1 : |h| <= 1) => (fmul_le (growth_positive_here ko kv kh fam lV w moves C0 N0 av one mv bt syP ba cp uc sy gP cP cT kP nearP slopeP sW bW t0 x y hc b'0 sh G0 small R0 Rt E10 ends) (hg (there x h) y))) hc (fmul_nonneg (growth_positive_here ko kv kh fam lV w moves C0 N0 av one mv bt syP ba cp uc sy gP cP cT kP nearP slopeP sW bW t0 x y hc b'0 sh G0 small R0 Rt E10 ends) (fle_trans (wide_is_nonneg ko kv kh fam lV w moves C0 N0 av one mv bt syP ba cp uc sy gP cP cT kP nearP slopeP sW bW t0 x y hc b'0 sh G0 small R0 Rt E10 ends x) (hg x y))) R0 Rt E10 ends)) (heat_weight_limited em complete kc ks ko kv kh fam lV w moves C0 N0 av one mv bt syP t)) ;
+End ;
+End ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (Gp : (Pi (x y : (el (vecs E))) -> (rel (ring K)))) (D : (Pi (x : (el (vecs E))) -> prop)) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (P T : TimeFamily K E) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E))))
+  (I : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (Q : (Pi (s : (rel (ring K))) -> NumFun K (el (vecs F)))) (W : Fun K E E) (h : HasGradientPremises K E Gp D M d P T F V rho I Q W) (kk : (Pi (t : (rel (ring K))) (x : (el (vecs F))) -> (el (vecs E)))) (fam : (IsRowFamily K E F M d T V rho kk)) (a : (el (vecs F))) (C N : (rel (ring K))) (C0 : (fle K (rzero (ring K)) C)) (N0 : (fle K (rzero (ring K)) N)) (hw : IsWeightFamily K F I a Q C N) ;
+open normed_signs K ;
+Section (p : (Pi (t : (rel (ring K))) (x y : (el (vecs F))) -> (rel (ring K)))) (ep : HasKernelValues K E Gp F kk p) (ew : HasWideValues K E Gp F V rho Q) (L : (rel (ring K))) (L0 : 0 <= L) (n : Nat) (qs : HasLaterWeights K F Q L n) (b' : (rel (ring K))) (b'0 : 0 <= b') (sh : HasSharpSlopes K E (x. y. Gp x y) D (familyAlong K F E V a) rho b') ;
+let heat := (fn (t : Scalar) (x y : Vec F) => inv (d t) * (Q (t + t)) (x -_F y)) ;
+Schema kernel_exact_bound (t : Scalar) (t0 : 0 < t) (x y : Vec F) (c : Scalar) (hc : HasSlopeAtZero K (fn (h : Scalar) => (kernelBy K E Gp F kk) t (x +_F scaled F h a) y) c) (G : Scalar) (G0 : 0 <= G) (small : (Forall (s : Scalar) (s0 : 0 < s) (l : s < t) -> Gp ((V (-_F x)) (rho (s + s))) ((kk (t - s)) y) <= G))
+    (R : Scalar) (R0 : 0 < R) (Rt : R * R = t) (E1 : Scalar) (E10 : 0 <= E1) (ends : (Forall (m : Scalar) (m0 : 0 < m) (mm : m * m < 1) -> Gp ((V (-_F x)) (rho (m * m * t + m * m * t))) ((kk (t - m * m * t)) y) <= powered K (inv m) 1 n * E1)) : |c| <= b' * inv R * E1 + (b' * (M * G) + b' * (M * G)) * R :=
+  (average_exact_gradient em K complete E (x. y. Gp x y) D M d P T F V rho (fst (fst h)) (fst (snd (fst h))) (fst (snd (snd (fst h)))) (fst (snd (snd (snd (fst h))))) (snd (snd (snd (snd (fst h))))) kk fam a (fst (fst (snd h))) I (fst (fst (snd (snd h)))) (snd (fst (snd (snd h)))) Q C N C0 N0 (snd (fst (snd h))) (fst hw) (fst (snd hw)) (snd (snd hw)) (snd (snd (snd (snd (fst (snd (snd (snd (snd h))))))))) (fst (fst (snd (snd (snd h))))) (fst (snd (fst (snd (snd (snd h)))))) (snd (snd (fst (snd (snd (snd h)))))) (fst (fst (snd (snd (snd (snd (snd h))))))) W (fst (fst (snd (snd (snd (snd h)))))) (fst (snd (fst (snd (snd (snd (snd h))))))) (fst (snd (snd (fst (snd (snd (snd (snd h)))))))) (snd (fst (snd (snd (snd (snd (snd h))))))) (fst (snd (snd (snd (fst (snd (snd (snd (snd h))))))))) (fst (snd (snd (snd (snd (snd (snd h))))))) (fst (snd (snd (snd (snd (snd (snd (snd h)))))))) (fst (snd (snd (snd (snd (snd (snd (snd (snd h))))))))) (snd (snd (snd (snd (snd (snd (snd (snd (snd h))))))))) t t0 x y c hc b' b'0 sh G G0 small R R0 Rt E1 E10 n ends) ;
+Schema mixed_value_below (t s : Scalar) (s0 : 0 < s) (l : s < t) (x y : Vec F) : Gp ((V (-_F x)) (rho (s + s))) ((kk (t - s)) y) <= inv (d t) * (Q (t + s)) (x -_F y) :=
+  ((fn (w0 : 0 < half * (t + s)) (e : half * (t + s) + half * (t + s) = t + s) => (fle_trans (mixed_pair_below em complete (fst (fst h)) (fst (snd (fst h))) (fst (snd (snd (fst h)))) (fst (snd (snd (snd (fst h))))) (snd (snd (snd (snd (fst h))))) fam (fst (fst (snd (snd h)))) (snd (snd (snd (snd (fst (snd (snd (snd (snd h))))))))) x y s0 l w0 e)
+      (fle_of_eq (factor_replaced (inv (d t)) (eq_trans ((ew (half * (t + s)) w0 x) y) (eq_map (z. (Q z) (x -_F y)) e)))))) (fhalf_of_pos (fadd_pos_right (fst (flt_le_trans s0 (fst l))) s0)) fhalf_sum) ;
+Schema growth_factor_nonneg (t : Scalar) (t0 : 0 < t) : 0 <= inv (d t) := (fst (finv_pos (fst ((fst (snd (fst (snd (fst (snd (fst h))))))) t (fst t0))))) ;
+Schema late_weight_nonneg (t : Scalar) (t0 : 0 < t) (z : Vec F) : 0 <= (Q (t + t)) z := ((fst qs) (t + t) (fadd_pos_right (fst t0) t0) z) ;
+Schema exact_gradient_at (t : Scalar) (t0 : 0 < t) (x y : Vec F) (c : Scalar) (hc : HasSlopeAtZero K (fn (h : Scalar) => (kernelBy K E Gp F kk) t (x +_F scaled F h a) y) c) (R : Scalar) (R0 : 0 < R) (Rt : R * R = t) : |c| <= b' * inv R * (1 + (L + L) * M * t) * heat t x y :=
+  (exact_bound_form R0 Rt (kernel_exact_bound em complete h fam C0 N0 hw ep ew L0 qs b'0 sh t0 hc (fmul_nonneg (growth_factor_nonneg em complete h fam C0 N0 hw ep ew L0 qs b'0 sh t0) (fmul_nonneg L0 (late_weight_nonneg em complete h fam C0 N0 hw ep ew L0 qs b'0 sh t0 (x -_F y))))
+    (fn (s : Scalar) (s0 : 0 < s) (l : s < t) => (fle_trans (mixed_value_below em complete h fam C0 N0 hw ep ew L0 qs b'0 sh s0 l x y) (fmul_le (growth_factor_nonneg em complete h fam C0 N0 hw ep ew L0 qs b'0 sh t0) ((fst (snd qs)) s t s0 (fst l) (x -_F y))))) R0 Rt
+    (fmul_nonneg (growth_factor_nonneg em complete h fam C0 N0 hw ep ew L0 qs b'0 sh t0) (late_weight_nonneg em complete h fam C0 N0 hw ep ew L0 qs b'0 sh t0 (x -_F y)))
+    (fn (m : Scalar) (m0 : 0 < m) (mm : m * m < 1) => (fle_trans (mixed_value_below em complete h fam C0 N0 hw ep ew L0 qs b'0 sh (fmul_pos (fmul_pos m0 m0) t0) (share_before_end t0 mm) x y) (share_ordered (growth_factor_nonneg em complete h fam C0 N0 hw ep ew L0 qs b'0 sh t0) ((snd (snd qs)) m t m0 (fst mm) t0 (x -_F y))))))) ;
+Schema exact_gradient : HasExactSlopes K F a p heat b' L M :=
+  (fn (t : Scalar) (t0 : 0 < t) (x y : Vec F) => (exists_elim (c. hc. (exists_intro c (both (slope_kept_by_values (fn (h : Scalar) => (ep t t0 (x +_F scaled F h a) y)) (fst hc)) (fn (R : Scalar) (R0 : 0 < R) (Rt : R * R = t) => (exact_gradient_at em complete h fam C0 N0 hw ep ew L0 qs b'0 sh t0 (fst hc) R0 Rt)))))
+    ((gradient_of_kernel em complete h fam C0 N0 hw) t t0 x y))) ;
+End ;
+End ;

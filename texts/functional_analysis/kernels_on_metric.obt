@@ -1,0 +1,100 @@
+# texts/functional_analysis/kernels_on_metric.obt
+# Two finite signed measures J and J' on a metric space X with a dense sequence, and a bounded function k(x, y) that is continuous in each variable: both orders of integration agree.
+# For normed spaces this is separate_kernel.obt. Here nothing is added or scaled in X.
+#
+# How to read the names (IsTestOn, IsSignedOn: measures_on_metric.obt):
+#   IsDenseOn d b           each point of X has some b(j) as near as one likes
+#   IsKernelOn d k C        k is continuous in each variable, and |k| <= C
+# Main statements:
+#   column_values_test      y -> J(k(., y)) is bounded and continuous
+#   both_orders_on            J(x -> J'(k(x, .))) = J'(y -> J(k(., y)))
+#
+# Idea: for a bounded continuous h the sums of h(b(j)) w(j)(x) tend to h(x), where w(j) are the weights of near_partition.obt for the distances d(x, b(j)). For such sums both orders agree,
+# because they are finite; the limits exist by bounded convergence (signed_in_limit).
+# [WHY] k need not be continuous in (x, y), and nothing is said about k as a function on the pairs.
+# Example: k(x, y) = x y / (x^2 + y^2) with k(0, 0) = 0 on R x R.
+use "measures_on_metric.obt" ;
+use "near_partition.obt" ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (d : (Pi (x y : X) -> rel (ring K))) ;
+open normed_signs K ;
+# Example: the rational numbers in R, in any order. Counterexample: the sequence 0, 1, 2, ... in R.
+abbrevFm IsDenseOn (b : (Pi (j : Nat) -> X)) := (Forall (x : X) (e : Scalar) (e0 : 0 < e) -> (Exists (j : Nat) * (d x) (b j) <= e)) ;
+# Example: k(x, y) = cos(x - y) on R with C = 1.
+# Counterexample: k(x, y) = x y on R, which is not bounded.
+abbrevFm IsKernelOn (k : (Pi (x y : X) -> Scalar)) (C : Scalar) := (Both (Both (Forall (x : X) -> IsContinuousAtAll K X d (k x)) (Forall (y : X) -> IsContinuousAtAll K X d (fn (x : X) => (k x) y))) (Forall (x y : X) -> |(k x) y| <= C)) ;
+Schema flipped_on (k : (Pi (x y : X) -> Scalar)) (C : Scalar) (q : IsKernelOn K X d k C) : IsKernelOn K X d (fn (y x : X) => (k x) y) C := (both (both (snd (fst q)) (fst (fst q))) (fn (y x : X) => (snd q) x y)) ;
+Schema row_test_on (k : (Pi (x y : X) -> Scalar)) (C : Scalar) (q : IsKernelOn K X d k C) (x : X) : IsTestOn K X d (k x) := (both ((fst (fst q)) x) (exists_intro C (fn (y : X) => (snd q) x y))) ;
+Schema column_test_on (k : (Pi (x y : X) -> Scalar)) (C : Scalar) (q : IsKernelOn K X d k C) (y : X) : IsTestOn K X d (fn (x : X) => (k x) y) := (both ((snd (fst q)) y) (exists_intro C (fn (x : X) => (snd q) x y))) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema distance_gap (x y z : Scalar) (h : x <= y + z) : x - z <= y := (fle_of_sub (transport (z. 0 <= z) (calc (y + z) - x = y - (x - z) by algebra) (fsub_nonneg h))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (d : (Pi (x y : X) -> rel (ring K))) (m : IsMetric K X d) (cv : CountableChoice X)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) ;
+open normed_signs K ;
+let Test f := (IsTestOn K X d f) ;
+# the integral of a finite sum of tests
+Schema signed_of_sum (J : (Pi (f : NumFun K X) -> Scalar)) (w : IsSignedOn K X d J) (c : (Pi (j : Nat) -> Scalar)) (F : (Pi (j : Nat) -> NumFun K X)) (b : (Forall (j : Nat) -> Test (F j))) (n : Nat)
+  : J (fn (x : X) => psum K (fn (j : Nat) => c j * (F j) x) n) = psum K (fn (j : Nat) => c j * J (F j)) n :=
+  (nat_rec (n. J (fn (x : X) => psum K (fn (j : Nat) => c j * (F j) x) n) = psum K (fn (j : Nat) => c j * J (F j)) n)
+    (eq_trans (signed_same_on em complete m cv cc un uc w (constant_test em complete m cv 0) (fn (x : X) => (calc 0 = 0 * 0 by algebra))) (eq_trans (signed_multiple_on em complete m cv cc un uc w 0 (constant_test em complete m cv 0)) (calc 0 * J (fn (x : X) => 0) = 0 by algebra)))
+    (n. h. eq_trans (signed_sum_on em complete m cv cc un uc w (sum_of_tests em K complete X d m cv (fn (j : Nat) (x : X) => c j * (F j) x) (fn (j : Nat) => multiple_test em complete m cv (c j) (b j)) n) (multiple_test em complete m cv (c n) (b n)))
+      (eq_map2 (p. q. p + q) h (signed_multiple_on em complete m cv cc un uc w (c n) (b n)))) n) ;
+Schema column_values_test (k : (Pi (x y : X) -> Scalar)) (C : Scalar) (q : IsKernelOn K X d k C) (J : (Pi (f : NumFun K X) -> Scalar)) (w : IsSignedOn K X d J) : Test (fn (y : X) => J (fn (x : X) => (k x) y)) :=
+  (both (continuous_by_sequences em complete m cv (fn (u : (Pi (n : Nat) -> X)) (a : X) (l : MetricLimit K X d u a) =>
+      signed_in_limit em K complete X d m cv cc un uc J w (fn (n : Nat) (x : X) => (k x) (u n)) (fn (n : Nat) => column_test_on q (u n)) C (fn (n : Nat) (x : X) => (snd q) x (u n)) (fn (x : X) => (k x) a) (column_test_on q a)
+        (fn (x : X) => along_sequence K X d (k x) ((fst (fst q)) x) m u a l)))
+    (exists_elim (V. h. exists_intro (C * V) (fn (y : X) => h (fn (x : X) => (k x) y) (column_test_on q y) C (fn (x : X) => (snd q) x y))) (signed_bounded em complete m cv cc un uc w))) ;
+Section (b : (Pi (j : Nat) -> X)) (dense : IsDenseOn K X d b) ;
+let weight n j x := (nearWeight K (fn (i : Nat) => (d x) (b i)) n j) ;
+Schema distances_tend (u : (Pi (n : Nat) -> X)) (a : X) (l : MetricLimit K X d u a) (j : Nat) : TendsTo K (fn (i : Nat) => (d (u i)) (b j)) ((d a) (b j)) :=
+  (fn (e : Scalar) (e0 : 0 < e) => eventually_map (i. (d (u i)) a <= e) (i. |(d (u i)) (b j) - (d a) (b j)| <= e) (i. q. fabs_le
+      (fle_trans (distance_gap ((snd (snd m)) (u i) a (b j))) q)
+      (fle_trans (fle_of_eq (calc -((d (u i)) (b j) - (d a) (b j)) = (d a) (b j) - (d (u i)) (b j) by algebra)) (fle_trans (distance_gap ((snd (snd m)) a (u i) (b j))) (fle_trans (fle_of_eq ((fst (snd m)) a (u i))) q)))) (l e e0)) ;
+Schema weight_test (n j : Nat) : Test (fn (x : X) => weight n j x) :=
+  (both (continuous_by_sequences em complete m cv (fn (u : (Pi (n : Nat) -> X)) (a : X) (l : MetricLimit K X d u a) =>
+      weight_tends K (fn (i j : Nat) => (d (u i)) (b j)) (fn (j : Nat) => (d a) (b j)) (fn (j : Nat) => distances_tend em complete m cv cc un uc dense l j) n j))
+    (exists_intro 1 (fn (x : X) => fle_trans (fle_of_eq (fabs_of_nonneg (near_weight_nonneg (fn (i : Nat) => (d x) (b i)) n j))) (weight_at_most_one (fn (i : Nat) => (d x) (b i)) n j)))) ;
+Schema weighted_values_tend (h : NumFun K X) (c : IsContinuousAtAll K X d h) (x : X) : TendsTo K (fn (n : Nat) => psum K (fn (j : Nat) => h (b j) * weight n j x) (succ n)) (h x) :=
+  (weighted_mean_tends K em complete (fn (i : Nat) => (d x) (b i)) (fn (j : Nat) => h (b j)) (h x) (fn (e : Scalar) (e0 : 0 < e) => dense x e e0)
+    (fn (e : Scalar) (e0 : 0 < e) => exists_elim (r. q. exists_intro r (both (fst q) (fn (j : Nat) (l : (d x) (b j) <= r) => (snd q) (b j) l))) (c x e e0))) ;
+Section (J : (Pi (f : NumFun K X) -> rel (ring K))) (w : IsSignedOn K X d J) ;
+# J(h) is the limit of the sums of h(b(j)) J(w(j))
+Schema sums_tend_on (h : NumFun K X) (c : Test h) : TendsTo K (fn (n : Nat) => psum K (fn (j : Nat) => h (b j) * J (fn (x : X) => weight n j x)) (succ n)) (J h) :=
+  (exists_elim (D. l. tends_near
+      (signed_in_limit em K complete X d m cv cc un uc J w (fn (n : Nat) (x : X) => psum K (fn (j : Nat) => h (b j) * weight n j x) (succ n))
+        (fn (n : Nat) => sum_of_tests em K complete X d m cv (fn (j : Nat) (x : X) => h (b j) * weight n j x) (fn (j : Nat) => multiple_test em complete m cv (h (b j)) (weight_test em complete m cv cc un uc dense n j)) (succ n)) D
+        (fn (n : Nat) (x : X) => weighted_mean_below K (fn (i : Nat) => (d x) (b i)) n (fn (j : Nat) => h (b j)) D (fn (j : Nat) => l (b j))) h c (fn (x : X) => weighted_values_tend em complete m cv cc un uc dense (fst c) x))
+      (fn (n : Nat) => signed_of_sum em K complete X d m cv cc un uc J w (fn (j : Nat) => h (b j)) (fn (j : Nat) (x : X) => weight n j x) (fn (j : Nat) => weight_test em complete m cv cc un uc dense n j) (succ n))) (snd c)) ;
+Schema sums_bounded_on : (Exists (V : Scalar) * (Forall (h : NumFun K X) (D : Scalar) (l : (Forall (x : X) -> |h x| <= D)) (n : Nat) -> |psum K (fn (j : Nat) => h (b j) * J (fn (x : X) => weight n j x)) (succ n)| <= D * V)) :=
+  (exists_elim (V. q. exists_intro V (fn (h : NumFun K X) (D : Scalar) (l : (Forall (x : X) -> |h x| <= D)) (n : Nat) => transport (z. |z| <= D * V)
+      (signed_of_sum em K complete X d m cv cc un uc J w (fn (j : Nat) => h (b j)) (fn (j : Nat) (x : X) => weight n j x) (fn (j : Nat) => weight_test em complete m cv cc un uc dense n j) (succ n))
+      (q (fn (x : X) => psum K (fn (j : Nat) => h (b j) * weight n j x) (succ n)) (sum_of_tests em K complete X d m cv (fn (j : Nat) (x : X) => h (b j) * weight n j x) (fn (j : Nat) => multiple_test em complete m cv (h (b j)) (weight_test em complete m cv cc un uc dense n j)) (succ n)) D
+        (fn (x : X) => weighted_mean_below K (fn (i : Nat) => (d x) (b i)) n (fn (j : Nat) => h (b j)) D (fn (j : Nat) => l (b j)))))) (signed_bounded em complete m cv cc un uc w)) ;
+End ;
+Section (k : (Pi (x y : X) -> rel (ring K))) (C : (rel (ring K))) (q : IsKernelOn K X d k C) (J J' : (Pi (f : NumFun K X) -> rel (ring K))) (w : IsSignedOn K X d J) (w' : IsSignedOn K X d J') ;
+let part n j := (J (fn (x : X) => weight n j x)) ;
+Schema turned_row (n j : Nat) (y : X) : part n j * (k (b j)) y = (k (b j)) y * part n j := (rmul_comm (part n j) ((k (b j)) y)) ;
+# the sum over j of k(b(j), y) J(w(j)), as a function of y, and its integral for J'
+Schema sums_second (n : Nat) : J' (fn (y : X) => psum K (fn (j : Nat) => part n j * (k (b j)) y) (succ n)) = psum K (fn (j : Nat) => J' (k (b j)) * part n j) (succ n) :=
+  (eq_trans (signed_of_sum em K complete X d m cv cc un uc J' w' (fn (j : Nat) => part n j) (fn (j : Nat) (y : X) => (k (b j)) y) (fn (j : Nat) => row_test_on K X d k C q (b j)) (succ n)) (psum_same (fn (j : Nat) => rmul_comm (part n j) (J' (k (b j)))))) ;
+Schema sums_same_order (n : Nat) (y : X) : psum K (fn (j : Nat) => (k (b j)) y * part n j) (succ n) = psum K (fn (j : Nat) => part n j * (k (b j)) y) (succ n) :=
+  (psum_same (fn (j : Nat) => rmul_comm ((k (b j)) y) (part n j))) ;
+Schema second_order_tends : TendsTo K (fn (n : Nat) => psum K (fn (j : Nat) => J' (k (b j)) * part n j) (succ n)) (J' (fn (y : X) => J (fn (x : X) => (k x) y))) :=
+  (exists_elim (V. v. tends_near
+      (signed_in_limit em K complete X d m cv cc un uc J' w' (fn (n : Nat) (y : X) => psum K (fn (j : Nat) => part n j * (k (b j)) y) (succ n))
+        (fn (n : Nat) => sum_of_tests em K complete X d m cv (fn (j : Nat) (y : X) => part n j * (k (b j)) y) (fn (j : Nat) => multiple_test em complete m cv (part n j) (row_test_on q (b j))) (succ n)) (C * V)
+        (fn (n : Nat) (y : X) => transport (z. |z| <= C * V) (sums_same_order em complete m cv cc un uc dense q w w' n y) (v (fn (x : X) => (k x) y) C (fn (x : X) => (snd q) x y) n))
+        (fn (y : X) => J (fn (x : X) => (k x) y)) (column_values_test em complete m cv cc un uc q w)
+        (fn (y : X) => tends_near
+          (sums_tend_on em complete m cv cc un uc dense w (column_test_on q y)) (fn (n : Nat) => sums_same_order em complete m cv cc un uc dense q w w' n y)))
+      (fn (n : Nat) => sums_second em complete m cv cc un uc dense q w w' n)) (sums_bounded_on em complete m cv cc un uc dense w)) ;
+Schema both_orders_on : J (fn (x : X) => J' (k x)) = J' (fn (y : X) => J (fn (x : X) => (k x) y)) :=
+  (tends_unique (sums_tend_on em complete m cv cc un uc dense w (column_values_test em complete m cv cc un uc (flipped_on q) w')) (second_order_tends em complete m cv cc un uc dense q w w')) ;
+End ;
+End ;
+End ;

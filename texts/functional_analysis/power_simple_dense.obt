@@ -1,0 +1,121 @@
+# texts/functional_analysis/power_simple_dense.obt
+# Simple functions are dense in L^P, for each P > 1 (power_space.obt).
+#
+#   IsPowerNear f g e     the integral of |f - g|^P is at most e
+#   power_below_multiple     z^P <= m^(P - 1) z for 0 <= z <= m; here P - 1 = P b
+#   power_near_triangle   nearness through a third function
+#   cut_near_in_power     f cut to the size n q(n) is near to f for some n, if the q(n) are a cut sequence (bounded_functionals.obt)
+#   simple_near_in_power  the theorem
+use "power_space.obt" ;
+use "../integration/bounded_functionals.obt" ;
+use "../integration/dominated_convergence.obt" ;
+use "../integration/simple_mean_dense.obt" ;
+use "../integration/l2_dense.obt" ;
+use "../analysis/cluster_sequence.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema cut_level_step (c q y : Scalar) (y0 : 0 <= y) (h : |q - 1| <= half) (m : (1 + 1) * y <= c) : y <= c * q :=
+  ((fn (l : half <= q) => (calc y = (half + half) * y by eq_trans (calc y = 1 * y by algebra) (eq_map (z. z * y) (eq_sym (fhalf_and_half K))) = half * ((1 + 1) * y) by algebra <= half * c by fmul_le (fst (fhalf_pos K)) m = c * half by algebra
+      <= c * q by fmul_le (fle_trans (fmul_nonneg (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K))) y0) m) l))
+    (le_from (abs_low h) (calc q - half = q + half - (half + half) by algebra = q + half - 1 by fhalf_and_half = half - (-(q - 1)) by algebra))) ;
+Schema gap_of_sizes (x y : Scalar) : |x - y| <= |x| + |y| := (fle_trans (fle_of_eq (eq_map (z. |z|) (calc x - y = x + (-(y)) by algebra))) (fle_trans (fabs_triangle x (-(y))) (fle_add_both fle_refl (fle_of_eq fabs_neg)))) ;
+# If q(n) tends to 1, then n q(n) gets above each number.
+Schema levels_rise (em : ExcludedMiddle) (complete : SupremumLaw K) (q : (Pi (n : Nat) -> Scalar)) (t : TendsTo K q 1) (y : Scalar) (y0 : 0 <= y) : Eventually (n. y <= fnat K n * q n) :=
+  (exists_elim (M. m. eventually_map (n. l. cut_level_step y0 (fst l) (snd l))
+      (eventually_both (n. |q n - 1| <= half) (n. (1 + 1) * y <= fnat K n) (t half fhalf_pos) (exists_intro M (fn (k : Nat) => fle_trans (fst m) (natural_grows em complete)))))
+    (natural_above em complete ((1 + 1) * y))) ;
+Schema number_share (C e : Scalar) (C0 : 0 <= C) (e0 : 0 < e) : (Exists (d : Scalar) * Both (0 < d) (C * d <= e)) :=
+  ((fn (c : 0 < C + 1) => exists_intro (inv (C + 1) * e) (both (fmul_pos (finv_pos c) e0)
+      (calc C * (inv (C + 1) * e) <= C * (inv (C + 1) * e) + inv (C + 1) * e by fle_add_nonneg (fst (fmul_pos (finv_pos c) e0)) = inv (C + 1) * (C + 1) * e by algebra = 1 * e by finv_left (fpos_ne_zero c) = e by algebra)))
+    (fpos_of_nonneg (fadd_nonneg C0 (fst (fzero_lt_one K))) (fn (z : C + 1 = 0) => (snd (fzero_lt_one K)) (fle_antisym (fst (fzero_lt_one K)) (fle_trans (fle_add_nonneg C0) (fle_of_eq (eq_trans (calc 1 + C = C + 1 by algebra) z))))))) ;
+End ;
+
+Section (K : OrderedField) (pw : (Pi (x a : rel (ring K)) -> rel (ring K))) (Y : (LargeType 0)) (L : (Pi (f : NumFun K Y) -> prop)) (I : (Pi (f : NumFun K Y) -> (rel (ring K)))) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: f = g and e = 0. Counterexample: on the line, f = 1, g = 0 and any e, because the constant 1 has no integral.
+abbrevFm IsPowerNear (P : Scalar) (f g : NumFun K Y) (e : Scalar) := (Exists (d : Scalar) * Both (IntegralIs K Y L I (fn (x : Y) => pw (|f x - g x|) P) d) (d <= e)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (Pi (t : rel (ring K)) -> rel (ring K))) (ex : IsRealExponential K X)
+  (pw : (Pi (x a : rel (ring K)) -> rel (ring K))) (p : IsPowerFunction K X pw) (a b : rel (ring K)) (a0 : flt K (rzero (ring K)) a) (b0 : flt K (rzero (ring K)) b) (e1 : Id (rel (ring K)) (radd (ring K) a b) (rone (ring K)))
+  (P Q : rel (ring K)) (P0 : flt K (rzero (ring K)) P) (Q0 : flt K (rzero (ring K)) Q) (pa : Id (rel (ring K)) (rmul (ring K) P a) (rone (ring K))) (qb : Id (rel (ring K)) (rmul (ring K) Q b) (rone (ring K))) ;
+open normed_signs K ;
+Schema conjugate_exponent_sum : P * b + 1 = P := (calc P * b + 1 = P * b + P * a by eq_sym pa = P * (a + b) by algebra = P * 1 by e1 = P by algebra) ;
+Schema power_below_multiple (z m : Scalar) (z0 : 0 <= z) (l : z <= m) : pw z P <= pw m (P * b) * z :=
+  (calc pw z P = pw z (P * b + 1) by eq_sym (conjugate_exponent_sum em complete ex p a0 b0 e1 P0 Q0 pa qb) = pw z (P * b) * pw z 1 by power_sum em ex p z0 (fmul_pos P0 b0) fzero_lt_one = pw z (P * b) * z by power_one em ex p z0 <= pw m (P * b) * z by fmul_le_right z0 (power_increases em ex p z0 l (fmul_pos P0 b0))) ;
+Schema power_of_gap_within (x y z : Scalar) : pw (|x - z|) P <= pw (1 + 1) P * (pw (|x - y|) P + pw (|y - z|) P) :=
+  (transport (t. pw (|t|) P <= pw (1 + 1) P * (pw (|x - y|) P + pw (|y - z|) P)) (calc x - y + (y - z) = x - z by algebra) (power_of_sum_below em complete ex p a0 b0 e1 P0 Q0 pa qb (x - y) (y - z))) ;
+Schema doubling_nonneg : 0 <= pw (1 + 1) P := (real_power_nonneg em ex p (one_plus_one_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb) P0) ;
+Section (Y : Large) (L : (Pi (f : NumFun K Y) -> prop)) (I : (Pi (f : NumFun K Y) -> (rel (ring K)))) (w : IsSimpleIntegral K Y L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K Y)) (pr : SimpleProducts K Y L) (all : (Forall (A : Large) -> UniqueChoice A (rel (ring K)))) (co : (Forall (c : rel (ring K)) -> IsMeasurable K Y L I (fn (x : Y) => c))) ;
+let In f := (HasPower K pw Y L I P f) ;
+let Is f J := (IntegralIs K Y L I f J) ;
+let Meas f := (IsMeasurable K Y L I f) ;
+let Close f g e := (IsPowerNear K pw Y L I P f g e) ;
+Schema has_power_gap (f g : NumFun K Y) (h : In f) (k : In g) : In (fn (x : Y) => f x - g x) :=
+  ((fn (s : In (fn (x : Y) => f x + (-1) * g x)) => both (measurable_same em complete w (fst s) (fn (x : Y) => (calc f x + (-1) * g x = f x - g x by algebra)))
+      (exists_elim (J. j. exists_intro J (integral_is_same em complete w j (fn (x : Y) => eq_map (z. pw (|z|) P) (calc f x + (-1) * g x = f x - g x by algebra)))) (snd s)))
+    (has_power_sum em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co h (has_power_multiple em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (-1) k))) ;
+Schema bounded_has_power (g : NumFun K Y) (i : IsIntegrable K Y L I g) (B : Scalar) (h : (Forall (x : Y) -> |g x| <= B)) : In g :=
+  ((fn (m : Meas g) => both m (measurable_is_integrable em K complete Y L I w (fn (x : Y) => False) (null_empty w) (fn (x : Y) => pw (|g x|) P) (size_power_measurable em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m P0) (fn (x : Y) => pw B (P * b) * |g x|)
+      (exists_elim (J. j. exists_elim (H. k. exists_intro (pw B (P * b) * H) (integral_is_multiple em complete w (pw B (P * b)) k)) (integral_has_abs em complete w j)) i)
+      (fn (x : Y) (t : Not False) => fle_trans (fle_of_eq (fabs_of_nonneg (real_power_nonneg em ex p fabs_nonneg P0))) (power_below_multiple em complete ex p a0 b0 e1 P0 Q0 pa qb fabs_nonneg (h x)))))
+    (integrable_is_measurable em complete w i)) ;
+Schema power_near_triangle (f g r : NumFun K Y) (i : In (fn (x : Y) => f x - r x)) (d e c : Scalar) (h : Close f g d) (k : Close g r e) (l : pw (1 + 1) P * (d + e) <= c) : Close f r c :=
+  (exists_elim (D. o. exists_elim (E. u. exists_elim (J. j. exists_intro J (both j (fle_trans
+        (integral_is_monotone em complete w j (integral_is_multiple em complete w (pw (1 + 1) P) (integral_is_sum em complete w (fst o) (fst u))) (fn (x : Y) => power_of_gap_within em complete ex p a0 b0 e1 P0 Q0 pa qb))
+        (fle_trans (fmul_le (doubling_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb) (fle_add_both (snd o) (snd u))) l)))) (snd i)) k) h) ;
+# two functions at most B that are near in the mean
+Schema power_near_from_mean (f g : NumFun K Y) (i : In (fn (x : Y) => f x - g x)) (B d e : Scalar) (B0 : 0 <= B) (h : (Forall (x : Y) -> |f x - g x| <= B)) (n : MeanNear K Y L I f g d) (l : pw B (P * b) * d <= e) : Close f g e :=
+  (exists_elim (D. o. exists_elim (J. j. exists_intro J (both j (fle_trans
+      (integral_is_monotone em complete w j (integral_is_multiple em complete w (pw B (P * b)) (fst o)) (fn (x : Y) => power_below_multiple em complete ex p a0 b0 e1 P0 Q0 pa qb fabs_nonneg (h x)))
+      (fle_trans (fmul_le (real_power_nonneg em ex p B0 (fmul_pos P0 b0)) (snd o)) l)))) (snd i)) n) ;
+Schema mean_near_closer (f r u : NumFun K Y) (i : IsIntegrable K Y L I f) (k : IsIntegrable K Y L I u) (c : (Forall (x : Y) -> |f x - u x| <= |f x - r x|)) (d : Scalar) (n : MeanNear K Y L I f r d) : MeanNear K Y L I f u d :=
+  (exists_elim (A. j. exists_elim (B. l. exists_elim (D. o. exists_elim (G. g. exists_intro G (both g (fle_trans (integral_is_monotone em complete w g (fst o) c) (snd o)))) (integral_has_abs em complete w (integral_is_difference em complete w j l))) n) k) i) ;
+Section (q : (Pi (n : Nat) -> NumFun K Y)) (cut : IsCutSequence K Y L I q) (q1 : (Forall (n : Nat) (x : Y) -> fle K (q n x) (rone (ring K)))) (f : NumFun K Y) (h : HasPower K pw Y L I P f) ;
+let level n x := (fnat K n * q n x) ;
+Schema cut_level_nonneg (n : Nat) (x : Y) : 0 <= level n x := (fmul_nonneg (natural_nonneg em complete) ((snd (fst cut)) n x)) ;
+Schema cut_level_simple (n : Nat) : L (fn (x : Y) => level n x) := (fst (simple_multiple w (fnat K n) ((fst (fst cut)) n))) ;
+Schema cut_level_bounded (n : Nat) (x : Y) : level n x <= fnat K n := (calc fnat K n * q n x <= fnat K n * 1 by fmul_le (natural_nonneg em complete) (q1 n x) = fnat K n by algebra) ;
+let part n := (fn (x : Y) => clip K (fnat K n * q n x) (f x)) ;
+Schema cut_part_integrable (n : Nat) : IsIntegrable K Y L I (part n) :=
+  ((fst h) (fn (x : Y) => level n x) (exists_intro (I (fn (x : Y) => level n x)) (integral_is_simple em complete w (cut_level_simple em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h))) (fn (x : Y) => cut_level_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h)) ;
+Schema cut_part_size (n : Nat) (x : Y) : |part n x| <= fnat K n := (fle_trans (clip_bounded (cut_level_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h)) (cut_level_bounded em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h n x)) ;
+Schema clipped_size (n : Nat) (y : Scalar) (x : Y) : |clip K (level n x) y| <= fnat K n := (fle_trans (clip_bounded (cut_level_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h)) (cut_level_bounded em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h n x)) ;
+Schema cut_part_power (n : Nat) : In (part n) := (bounded_has_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (cut_part_integrable em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h) (fn (x : Y) => cut_part_size em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h n x)) ;
+Schema cut_rest_tends (x : Y) : TendsTo K (fn (n : Nat) => pw (|f x - part n x|) P) 0 :=
+  (fn (e : Scalar) (e0 : 0 < e) => eventually_map (n. l. fle_trans (fle_of_eq (eq_trans (eq_map (z. |pw (|f x - z|) P - 0|) (clip_inside l)) (eq_trans (eq_map (z. |pw (|z|) P - 0|) (calc f x - f x = 0 by algebra))
+      (eq_trans (eq_map (z. |z - 0|) (power_of_size_zero em complete ex p a0 b0 e1 P0 Q0 pa qb)) (eq_trans (eq_map (z. |z|) (calc 0 - 0 = 0 by algebra)) fabs_zero))))) (fst e0))
+    (levels_rise em complete ((fst (snd cut)) x) (fabs_nonneg (f x)))) ;
+Schema cut_near_in_power (e : Scalar) (e0 : 0 < e) : (Exists (n : Nat) * Close f (part n) e) :=
+  (exists_elim (J. j. exists_elim (H. i. exists_elim (G. g. exists_elim (N. k. exists_intro (nadd N zero) (exists_intro (J (nadd N zero)) (both (j (nadd N zero))
+          (fle_trans fle_abs (transport (z. |z| <= e) (calc J (nadd N zero) - 0 = J (nadd N zero) by algebra) (k zero))))))
+        ((transport (z. TendsTo K J z) (integral_determined em complete w (fst g) (integral_of_zero_function em complete w)) (snd g)) e e0))
+      (dominated_convergence em K complete Y L I w cc (all Nat) (all Y) (fn (n : Nat) (x : Y) => pw (|f x - part n x|) P) J j (fn (x : Y) => False) (null_empty w) (fn (x : Y) => pw (|f x|) P) H i (fn (x : Y) (t : Not False) (n : Nat) => fle_trans (fle_of_eq (fabs_of_nonneg (real_power_nonneg em ex p (fabs_nonneg (f x - part n x)) P0)))
+          (power_increases em ex p fabs_nonneg (clip_rest_below (cut_level_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h)) P0)) (fn (x : Y) => 0) (fn (x : Y) (t : Not False) => cut_rest_tends em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h))) (snd h))
+    (integrals_exist em K complete Y L I w (all Nat) (fn (n : Nat) (x : Y) => pw (|f x - part n x|) P) (fn (n : Nat) => snd (has_power_gap em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co h (cut_part_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h n))))) ;
+Section (n : Nat) (r : NumFun K Y) (lr : L r) ;
+let u := (fn (x : Y) => clip K (fnat K n * q n x) (r x)) ;
+Schema clipped_simple : L u := (simple_clip w (cut_level_simple em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h n) lr) ;
+Schema clipped_integrable : IsIntegrable K Y L I u := (exists_intro (I u) (integral_is_simple em complete w (clipped_simple em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h lr))) ;
+Schema clipped_power : In u := (bounded_has_power em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co u (clipped_integrable em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h lr) (fnat K n) (fn (x : Y) => clipped_size em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h)) ;
+Schema clipped_closer (x : Y) : |part n x - u x| <= |part n x - r x| :=
+  (fle_trans (fle_of_eq (eq_map (z. |z - u x|) (eq_sym (clip_inside (clip_bounded (cut_level_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h n x) (f x)))))) (clip_moves_less (cut_level_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h))) ;
+Schema clipped_gap_size (x : Y) : |part n x - u x| <= fnat K n + fnat K n := (fle_trans gap_of_sizes (fle_add_both (cut_part_size em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h n x) (clipped_size em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h n (r x) x))) ;
+Schema clipped_power_near (d e : Scalar) (m : MeanNear K Y L I (part n) r d) (l : pw (fnat K n + fnat K n) (P * b) * d <= e) : Close (part n) u e :=
+  (power_near_from_mean em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (has_power_gap em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (cut_part_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h) (clipped_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h lr)) (fadd_nonneg (natural_nonneg em complete) (natural_nonneg em complete)) (fn (x : Y) => clipped_gap_size em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h lr)
+    (mean_near_closer em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (cut_part_integrable em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h) (clipped_integrable em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h lr) (fn (x : Y) => clipped_closer em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h lr) m) l) ;
+End ;
+# a simple function near to the part
+Schema part_near_simple (n : Nat) (e : Scalar) (e0 : 0 < e) : (Exists (r : NumFun K Y) * Both (L r) (Both (In r) (Close (part n) r e))) :=
+  (exists_elim (d. o. exists_elim (J. j. exists_elim (r. s. exists_intro (fn (x : Y) => clip K (level n x) (r x)) (both (clipped_simple em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h (fst s)) (both (clipped_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h (fst s)) (clipped_power_near em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h (fst s) (snd s) (snd o))))) (simple_mean_near em complete w j (fst o))) (cut_part_integrable em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h n))
+    (number_share (real_power_nonneg em ex p (fadd_nonneg (natural_nonneg em complete n) (natural_nonneg em complete n)) (fmul_pos P0 b0)) e0)) ;
+Schema simple_near_in_power (e : Scalar) (e0 : 0 < e) : (Exists (r : NumFun K Y) * Both (Both (L r) (In r)) (Close f r e)) :=
+  (exists_elim (d. o. exists_elim (n. s. exists_elim (r. t. exists_intro r (both (both (fst t) (fst (snd t))) (power_near_triangle em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (has_power_gap em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co h (fst (snd t))) s (snd (snd t))
+        (fle_trans (fle_of_eq (eq_map (z. pw (1 + 1) P * z) (fhalf_sum d))) (snd o))))) (part_near_simple em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h n (fhalf_of_pos (fst o)))) (cut_near_in_power em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co cut q1 h (fhalf_of_pos (fst o))))
+    (number_share (doubling_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb) e0)) ;
+End ;
+End ;
+End ;

@@ -1,0 +1,118 @@
+# texts/schroedinger/cut_shape_exists.obt
+# There is a cut-off on K^n with the properties of IsCutShape (stretched_cut_offs.obt) for the squared Euclidean length, so the premises on the cut-off in semigroup_at_width.obt and subsystem_hausdorff_sharp.obt can be satisfied.
+# It is chi(x) = 1 - |x| for |x| <= 1 and 0 for other x, with the norm of K^n. The number G here is not the smallest one.
+#
+#   norm_within_length   |x|^2 <= c s(x) on K^n, with a number c for each n
+#   tent_gap_square      (chi(x + z) - chi(x))^2 <= |z|^2 (g(x)^2 + chi(x + z)^2 + chi(x)^2), where g = 1 for |x| <= 2
+#   tent_is_cut_shape    the same for any space with |x|^2 <= c s(x) and s(x) <= |x|^2
+#   cut_shape_exists     the statement
+use "stretched_cut_offs.obt" ;
+use "euclidean_length.obt" ;
+use "gauss_separated.obt" ;
+use "../integration/smooth_dense.obt" ;
+use "../integration/power_translation.obt" ;
+use "../functional_analysis/power_full_support.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema sum_square_below (u v : Scalar) : (u + v) * (u + v) <= (1 + 1) * (u * u + v * v) :=
+  (fle_trans (fle_add_nonneg fsquare_nonneg) (fle_of_eq (calc (u + v) * (u + v) + (u - v) * (u - v) = (1 + 1) * (u * u + v * v) by algebra))) ;
+Schema norm_next_length (c u q y a : Scalar) (c0 : 0 <= c) (q0 : 0 <= q) (l : u * u <= c * q) (e : a * a = y * y) : (u + a) * (u + a) <= ((1 + 1) * (c + 1)) * (q + y * y) :=
+  (fle_trans sum_square_below (fle_trans (fmul_le (fst (ftwo_pos K)) (fle_add_both l (fle_of_eq e)))
+    (fle_trans (fle_add_nonneg ((1 + 1) * (c * q + y * y)) (fmul_nonneg (fst (ftwo_pos K)) (fadd_nonneg (fmul_nonneg c0 (fsquare_nonneg y)) q0))) (fle_of_eq (calc (1 + 1) * (c * q + y * y) + (1 + 1) * (c * (y * y) + q) = ((1 + 1) * (c + 1)) * (q + y * y) by algebra))))) ;
+Schema square_sum_nonneg (n : Nat) : (Forall (x : Vec (normedPower K n)) -> 0 <= (squaredLength K n) x) :=
+  (nat_rec (n. (Forall (x : Vec (normedPower K n)) -> 0 <= (squaredLength K n) x)) (fn (x : Vec (normedPower K zero)) => fle_refl) (n. h. (fn (x : XYPairs (Vec (normedPower K n)) Scalar) => (fadd_nonneg (h (fst x)) fsquare_nonneg))) n) ;
+Schema norm_within_length (n : Nat) : (Exists (c : Scalar) * Both (0 <= c) (Forall (x : Vec (normedPower K n)) -> norm (normedPower K n) x * norm (normedPower K n) x <= c * (squaredLength K n) x)) :=
+  (nat_rec (n. (Exists (c : Scalar) * Both (0 <= c) (Forall (x : Vec (normedPower K n)) -> norm (normedPower K n) x * norm (normedPower K n) x <= c * (squaredLength K n) x)))
+    (exists_intro 0 (both fle_refl (fn (x : Vec (normedPower K zero)) => fle_refl)))
+    (n. h. (exists_elim (c. o. (exists_intro ((1 + 1) * (c + 1)) (both (fmul_nonneg (fst (ftwo_pos K)) (fadd_nonneg (fst o) (fst (fzero_lt_one K))))
+      (fn (x : XYPairs (Vec (normedPower K n)) Scalar) => (norm_next_length (fst o) ((square_sum_nonneg K n) (fst x)) ((snd o) (fst x)) fabs_square))))) h)) n) ;
+Schema gap_near (a b z g u v : Scalar) (d : |a - b| <= z) (g1 : g = 1) (u0 : 0 <= u) (v0 : 0 <= v) : (a - b) * (a - b) <= (z * z) * ((g * g + u) + v) :=
+  (fle_trans (fle_trans (fle_of_eq (eq_sym fabs_square)) (fsquare_le fabs_nonneg d)) (fle_trans (fle_trans (fle_of_eq (calc z * z = (z * z) * 1 by algebra)) (fmul_le (fsquare_nonneg z) (fle_trans (fle_add_nonneg 1 (fadd_nonneg u0 v0)) (fle_of_eq (eq_trans (calc 1 + (u + v) = (1 * 1 + u) + v by algebra) (eq_map (y. (y * y + u) + v) (eq_sym g1))))))) (fle_refl K ((z * z) * ((g * g + u) + v))))) ;
+Schema gap_wide (a b z g : Scalar) (a0 : 0 <= a) (b0 : 0 <= b) (z1 : 1 <= z) : (a - b) * (a - b) <= (z * z) * ((g * g + a * a) + b * b) :=
+  ((fn (t : 0 <= (g * g + a * a) + b * b) => (fle_trans (fle_add_nonneg (fadd_nonneg fsquare_nonneg (fadd_nonneg (fmul_nonneg a0 b0) (fmul_nonneg a0 b0))))
+    (fle_trans (fle_of_eq (calc (a - b) * (a - b) + (g * g + (a * b + a * b)) = (1 * 1) * ((g * g + a * a) + b * b) by algebra)) (fmul_le_right t (fsquare_le (fst (fzero_lt_one K)) z1)))))
+    (fadd_nonneg (fadd_nonneg fsquare_nonneg fsquare_nonneg) fsquare_nonneg)) ;
+Schema gap_gone (a b z g : Scalar) (ea : a = 0) (eb : b = 0) : (a - b) * (a - b) <= (z * z) * ((g * g + a * a) + b * b) :=
+  (fle_trans (fle_of_eq (eq_trans (eq_map2 (x. y. (x - y) * (x - y)) ea eb) (calc (0 - 0) * (0 - 0) = 0 by algebra))) (fmul_nonneg (fsquare_nonneg z) (fadd_nonneg (fadd_nonneg (fsquare_nonneg g) (fsquare_nonneg a)) (fsquare_nonneg b)))) ;
+Schema shape_number (c S N z : Scalar) (n0 : 0 < N) (l : Scalar) (o : l <= z * ((S + N) + N)) (s1 : Scalar) (b : z <= c * s1) (t0 : 0 <= (S + N) + N) : l <= ((((c * ((S + N) + N)) * inv N) * 1) * N) * s1 :=
+  (fle_trans o (fle_trans (fmul_le_right t0 b) (fle_of_eq (eq_sym (eq_trans (calc (((c * ((S + N) + N)) * inv N) * 1) * N * s1 = ((c * ((S + N) + N)) * s1) * (inv N * N) by algebra) (eq_trans (eq_map (y. ((c * ((S + N) + N)) * s1) * y) (finv_left (fpos_ne_zero n0))) (calc ((c * ((S + N) + N)) * s1) * 1 = (c * s1) * ((S + N) + N) by algebra))))))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+let chi := (fn (x : Vec E) => plateau K E 0 x) ;
+let g := (fn (x : Vec E) => plateau K E (1 + 1) x) ;
+Schema small_tent_slope (x z : Vec E) : |chi (x +_E z) - chi x| <= |z|_E :=
+  (fle_trans ((plateau_slope E 0) (x +_E z) x) (fle_of_eq (eq_trans (calc 1 * |(x +_E z) -_E x|_E = |(x +_E z) -_E x|_E by algebra) (eq_map (y. |y|_E) (calc (x +_E z) -_E x =_E z by algebra))))) ;
+Schema tent_vanishes (x : Vec E) (o : 1 <= |x|_E) : chi x = 0 := ((plateau_vanishes E 0) x (fle_trans (fle_of_eq (calc 0 + 1 = 1 by algebra)) o)) ;
+Schema tent_at_zero : 0 < chi 0_E := (transport (t. 0 < t) (eq_sym (plateau_one (fle_of_eq (norm_zero E)))) fzero_lt_one) ;
+Schema far_from_ball (x z : Vec E) (z1 : |z|_E <= 1) (o : 1 + 1 <= |x|_E) : 1 <= |x +_E z|_E :=
+  (fle_trans (fle_of_eq (calc 1 = (1 + 1) - 1 by algebra)) (fle_trans (fle_add_both o (fle_neg z1)) (fle_trans (fle_add_both (fle_trans (fle_of_eq (eq_map (y. |y|_E) (calc x =_E (x +_E z) +_E (-_E z) by algebra))) norm_triangle) fle_refl)
+    (fle_of_eq (eq_trans (eq_map (t. (|x +_E z|_E + t) + (-|z|_E)) (norm_neg z)) (calc (|x +_E z|_E + |z|_E) + (-|z|_E) = |x +_E z|_E by algebra)))))) ;
+Schema tent_gap_square (x z : Vec E) : (chi (x +_E z) - chi x) * (chi (x +_E z) - chi x) <= (|z|_E * |z|_E) * ((g x * g x + chi (x +_E z) * chi (x +_E z)) + chi x * chi x) :=
+  (or_elim
+    (k. (or_elim
+      (o. (gap_near small_tent_slope (plateau_one o) fsquare_nonneg fsquare_nonneg))
+      (o. (gap_gone (tent_vanishes (far_from_ball k o)) (tent_vanishes (fle_trans (fle_add_nonneg (fst (fzero_lt_one K))) o)))) (fle_total (|x|_E) (1 + 1))))
+    (k. (gap_wide plateau_nonneg plateau_nonneg k)) (fle_total (|z|_E) 1)) ;
+End ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (I : (Pi (f : (NumFun K X)) -> (rel (ring K)))) (w : (IsSimpleIntegral K X L I)) ;
+open normed_signs K ;
+Schema three_simple (f g h : NumFun K X) (a : L f) (b : L g) (c : L h) (m : Scalar) (e : I g = m) : Both (L (fn (x : X) => (f x + g x) + h x)) (I (fn (x : X) => (f x + g x) + h x) = (I f + m) + I h) :=
+  ((fn (s : Both (L (fn (x : X) => f x + g x)) (I (fn (x : X) => f x + g x) = I f + I g)) =>
+    ((fn (t : Both (L (fn (x : X) => (f x + g x) + h x)) (I (fn (x : X) => (f x + g x) + h x) = I (fn (x : X) => f x + g x) + I h)) => (both (fst t) (eq_trans (snd t) (eq_map (y. y + I h) (eq_trans (snd s) (eq_map (y. I f + y) e))))))
+      (simple_sum w (fst s) c))) (simple_sum w a b)) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (s : NumFun K (el (vecs E))) ;
+open normed_signs K ;
+Schema shape_from_parts (G : Scalar) (chi : NumFun K (Vec E)) (b : IsBump K E chi) (o : (Forall (x : Vec E) -> |chi x| <= 1)) (z : (Forall (x : Vec E) (o : 1 <= 1 * s x) -> chi x = 0)) (p : 0 < I (fn (x : Vec E) => chi x * chi x))
+    (r : (Forall (z : Vec E) -> I (fn (x : Vec E) => (chi (x +_E z) - chi x) * (chi (x +_E z) - chi x)) <= ((G * 1) * I (fn (x : Vec E) => chi x * chi x)) * s z)) : (Exists (G : Scalar) (chi : NumFun K (Vec E)) * IsCutShape K E I s 1 G chi) :=
+  (exists_intro G (exists_intro chi (both (both b o) (both z (both p r))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (w : BumpIntegral K E I) (moves : TranslationInvariant K E I) (full : HasFullSupport K E I) ;
+open normed_signs K ;
+let chi := (fn (x : Vec E) => plateau K E 0 x) ;
+let g := (fn (x : Vec E) => plateau K E (1 + 1) x) ;
+let Bump := (fn (f : NumFun K (Vec E)) => (IsBump K E f)) ;
+let N := (I (fn (x : Vec E) => chi x * chi x)) ;
+let S := (I (fn (x : Vec E) => g x * g x)) ;
+let Sq := (fn (x : Vec E) => chi x * chi x) ;
+let G2 := (fn (x : Vec E) => g x * g x) ;
+let moved z := (fn (x : Vec E) => chi (x +_E z) * chi (x +_E z)) ;
+Schema tent_is_bump : IsBump K E chi := (plateau_is_bump fle_refl) ;
+Schema tent_square_bump : IsBump K E Sq := (bump_product_is_bump (tent_is_bump em w moves full) (tent_is_bump em w moves full)) ;
+Schema wide_square_bump : IsBump K E G2 := ((fn (a : IsBump K E g) => (bump_product_is_bump a a)) (plateau_is_bump (fst (ftwo_pos K)))) ;
+Schema tent_square_moved (z : Vec E) : Both (IsBump K E (moved z)) (I (moved z) = N) := ((moves z) Sq (tent_square_bump em w moves full)) ;
+Schema tent_total_positive : 0 < N := (full Sq (tent_square_bump em w moves full) (fn (x : Vec E) => fsquare_nonneg) 0_E (fmul_pos tent_at_zero tent_at_zero)) ;
+Schema tent_majorant (z : Vec E) : Both (IsBump K E (fn (x : Vec E) => (G2 x + (moved z) x) + Sq x)) (I (fn (x : Vec E) => (G2 x + (moved z) x) + Sq x) = (S + N) + N) :=
+  (three_simple K (Vec E) Bump I w G2 (moved z) Sq (wide_square_bump em w moves full) (fst (tent_square_moved em w moves full z)) (tent_square_bump em w moves full) N (snd (tent_square_moved em w moves full z))) ;
+Schema tent_gap_bump (z : Vec E) : IsBump K E (fn (x : Vec E) => (chi (x +_E z) - chi x) * (chi (x +_E z) - chi x)) :=
+  ((fn (a : IsBump K E (fn (x : Vec E) => chi (x +_E z) - chi x)) => (bump_product_is_bump a a)) (bump_difference (bump_translated (tent_is_bump em w moves full) z) (tent_is_bump em w moves full))) ;
+Schema tent_gap_total (z : Vec E) : I (fn (x : Vec E) => (chi (x +_E z) - chi x) * (chi (x +_E z) - chi x)) <= (|z|_E * |z|_E) * ((S + N) + N) :=
+  ((fn (a : Both (IsBump K E (fn (x : Vec E) => (|z|_E * |z|_E) * ((G2 x + (moved z) x) + Sq x))) (I (fn (x : Vec E) => (|z|_E * |z|_E) * ((G2 x + (moved z) x) + Sq x)) = (|z|_E * |z|_E) * I (fn (x : Vec E) => (G2 x + (moved z) x) + Sq x))) =>
+    (fle_trans (simple_below w (tent_gap_bump em w moves full) (fst a) (fn (x : Vec E) => tent_gap_square))
+      (fle_of_eq (eq_trans (snd a) (eq_map (t. (|z|_E * |z|_E) * t) (snd (tent_majorant em w moves full z)))))))
+    (simple_multiple K (Vec E) Bump I w (|z|_E * |z|_E) (fn (x : Vec E) => (G2 x + (moved z) x) + Sq x) (fst (tent_majorant em w moves full z)))) ;
+Schema tent_bounded (x : Vec E) : |chi x| <= 1 := (fle_trans (fle_of_eq (fabs_of_nonneg plateau_nonneg)) (plateau_le_one 0 x)) ;
+Schema three_totals_nonneg : 0 <= (S + N) + N := (fadd_nonneg (fadd_nonneg (simple_nonneg w (wide_square_bump em w moves full) (fn (x : Vec E) => fsquare_nonneg)) (fst (tent_total_positive em w moves full))) (fst (tent_total_positive em w moves full))) ;
+Section (s : NumFun K (el (vecs E))) ;
+Schema tent_gone (k : (Forall (x : Vec E) -> s x <= |x|_E * |x|_E)) (x : Vec E) (o : 1 <= 1 * s x) : chi x = 0 :=
+  (tent_vanishes (fle_of_square_le norm_nonneg (fle_trans (fle_of_eq (calc 1 * 1 = 1 by algebra)) (fle_trans o (fle_trans (fle_of_eq rone_left) (k x)))))) ;
+let G3 c := ((c * ((S + N) + N)) * inv N) ;
+Schema tent_rate (c : Scalar) (z : Vec E) (l : |z|_E * |z|_E <= c * s z) : I (fn (x : Vec E) => (chi (x +_E z) - chi x) * (chi (x +_E z) - chi x)) <= ((G3 c * 1) * N) * s z :=
+  (shape_number (tent_total_positive em w moves full) (tent_gap_total em w moves full) l (three_totals_nonneg em w moves full)) ;
+Schema tent_is_cut_shape (c : Scalar) (l : (Forall (x : Vec E) -> |x|_E * |x|_E <= c * s x)) (k : (Forall (x : Vec E) -> s x <= |x|_E * |x|_E)) : (Exists (G : Scalar) (chi : NumFun K (Vec E)) * IsCutShape K E I s 1 G chi) :=
+  (shape_from_parts (tent_is_bump em w moves full) (fn (x : Vec E) => tent_bounded em w moves full) (fn (x : Vec E) (o : 1 <= 1 * s x) => tent_gone em w moves full k o) (tent_total_positive em w moves full) (fn (z : Vec E) => tent_rate em w moves full (l z))) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (n : Nat) (cc : CountableChoice (Pi (k : Nat) -> NumFun K (el (vecs (normedPower K n))))) ;
+open normed_signs K ;
+Schema cut_shape_exists : (Exists (G : Scalar) (chi : NumFun K (Vec (normedPower K n))) * IsCutShape K (normedPower K n) (powerIntegral K I n) (squaredLength K n) 1 G chi) :=
+  (exists_elim (c. o. (tent_is_cut_shape em (power_integral (line_integral_laws em complete v)) (power_translated em complete v) (power_full_support em complete v cc) (snd o) (fn (x : Vec (normedPower K n)) => (length_below_norm K n) x)))
+    (norm_within_length K n)) ;
+End ;

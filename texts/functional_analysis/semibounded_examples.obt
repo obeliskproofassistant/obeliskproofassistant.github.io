@@ -1,0 +1,96 @@
+# texts/functional_analysis/semibounded_examples.obt
+# Example 2.28: minus the Laplacian on the smooth functions with compact support in L^2(K^r) is symmetric with <x, H x> >= 0, and with a potential V >= -M
+# the sum fulfils <x, H x> >= -M |x|^2.
+# Source: E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020).
+#
+# How to read the names (PositiveGraph: selfadjoint_semigroup.obt; BoundedBelowGraph: bounded_below_semigroup.obt; IsSmoothPair:
+# ../schroedinger/smooth_vectors.obt; MultiplierGraph: ../integration/l2_unbounded_multiplier.obt; GraphSum, the sum on the common domain: kato_rellich.obt):
+#   smoothSchroedinger V   minus the Laplacian plus the multiplication by V, on the smooth functions f with compact support for which V f is in L^2
+# Proved:
+# - graph_sum_bounded_below: the sum of a positive operator and one that is bounded below by -M is bounded below by -M;
+# - smooth_laplacian_positive: minus the Laplacian is positive on the smooth functions with compact support;
+# - smooth_schroedinger_bounded_below: with a function V >= -M the bound is -M. V need not be bounded above.
+#
+# [WHY] The notes integrate by parts. Here the positive self-adjoint operator of the heat semigroup is an extension of minus the Laplacian
+# (laplacian_translations.obt), so no new integral is needed.
+# Letters and premises: as in ../schroedinger/laplacian_core.obt.
+use "../schroedinger/laplacian_core.obt" ;
+use "../integration/l2_multiplier_bound.obt" ;
+use "kato_rellich.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema bound_of_sum (a b M s : Scalar) (h : 0 <= a) (k : 0 <= b + M * s) : 0 <= a + b + M * s :=
+  (calc 0 <= a + (b + M * s) by fadd_nonneg h k = a + b + M * s by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+Schema positive_on_smaller (G H : Relation E) (to : (Forall (x z : Vec) (a : G x z) -> H x z)) (p : PositiveGraph E H) : PositiveGraph E G :=
+  (both (fn (x z : Vec) (a : G x z) (x' z' : Vec) (b : G x' z') => (fst p) x z (to x z a) x' z' (to x' z' b))
+    (fn (x z : Vec) (a : G x z) => (snd p) x z (to x z a))) ;
+Schema graph_sum_bounded_below (G P : Relation E) (g : PositiveGraph E G) (M : Real) (h : BoundedBelowGraph E P M) : BoundedBelowGraph E (GraphSum E G P) M :=
+  proof
+    have v : (Forall (x w : Vec) (a : (GraphSum E G P) x w) -> (Exists (c : Real) * Both (0_R <=_R c +_R M *_R sqnorm x) (complex c =_C inner x w))) by proof
+      take x w a
+      obtain (y : Vec) where c1 by a
+      obtain (z : Vec) where c by c1
+      obtain (s : Real) where e by (snd g) x y (fst c)
+      obtain (t : Real) where f by (snd h) x z (fst (snd c))
+      show (Exists (c : Real) * Both (0_R <=_R c +_R M *_R sqnorm x) (complex c =_C inner x w)) by exists_intro (s +_R t)
+        (both (bound_of_sum Reals s t M (sqnorm x) (fst e) (fst f))
+        (calc complex (s +_R t) =_C complex s +_C complex t by creal_add =_C inner x y +_C complex t by snd e =_C inner x y +_C inner x z by snd f
+          =_C inner x (y + z) by sym ip_add_right =_C inner x w by snd (snd c) in Vec))
+    qed
+    show BoundedBelowGraph E (GraphSum E G P) M by both (graph_sum_symmetric (fst g) (fst h)) v
+  qed ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (r : Nat) (J : (Pi (f : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (v : GivesLineValues (cf_reals Z) J)
+    (complete : (SupremumLaw (cf_reals Z)))
+  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
+    (uc : (UniqueChoice (el (vecs (normedPower (cf_reals Z) r))) (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z)))))
+    (R : (Pi (f : (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r))))) (v : (el G)) -> prop))
+  (s : (IsL2Space Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) =>
+    (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+  (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
+  (d : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (i : IsDecay (cf_reals Z) (rone (ring (cf_reals Z))) d)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z))))))
+  (cl : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (rel (ring (cf_reals Z)))))
+    (ux : UniqueChoice (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z))))
+    (uq : UniqueChoice (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (rel (ring (cf_reals Z))))
+  (up : UniqueChoice (rel (ring (cf_reals Z))) (PairOf (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))
+    (fieldNormed (cf_reals Z)))) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let SmoothPair := (fn (x z : (el G)) => (IsSmoothPair Z (normedPower (cf_reals Z) r) rpart ipart G R (fn (j : Nat) => (axis (cf_reals Z) r j)) r x z)) ;
+Schema smooth_pair_in_slope (T : (Pi (y : (rel (ring (cf_reals Z)))) -> (Map G G)))
+  (h : (IsLaplaceSemigroup Z rpart ipart r (powerIntegral (cf_reals Z) J r) G m B Q R q n nq T)) (x z : (el G)) (g : SmoothPair x z) :
+  (HasSlope0 (cf_reals Z) (normedFrom Space n nq) T x z) :=
+  (exists_elim (f. d1. (exists_elim (e. d2. (exists_elim (y. t.
+      (transport (u. (HasSlope0 (cf_reals Z) (normedFrom Space n nq) T x u)) (eq_sym (snd (snd (snd t))))
+        ((fst (snd h)) f e (fst t) x y (fst (snd t)) (fst (snd (snd t)))))) d2)) d1)) g) ;
+Section (ch : (CountableChoice (Pi (y : (rel (ring (cf_reals Z)))) -> (Map G G))))
+  (cn : CountableChoice (Path (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq)))
+  (ut : (UniqueChoice (Sigma (y : (rel (ring (cf_reals Z)))) * (el G)) (el G))) (uv : (UniqueChoice (el G) (el G)))
+    (uz : (UniqueChoice (el G) (rel (cf_ring Z)))) ;
+# See the head of the file.
+Schema smooth_laplacian_positive : PositiveGraph Space SmoothPair :=
+  (exists_elim (T. h. (positive_on_smaller (fn (x z : (el G)) (g : SmoothPair x z) =>
+    (smooth_pair_in_slope em p v complete cp un uc s hE i cc cl ux uq up h g)) (fst (snd (snd (fst h))))))
+    (laplace_semigroup_exists em p v complete cp un uc s hE i cc cl ux uq up ch cn ut uv uz)) ;
+Section (V : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) (M : (rel (ring (cf_reals Z))))
+  (above : (Forall (x : (el (vecs (normedPower (cf_reals Z) r)))) -> (fle (cf_reals Z) (rneg (ring (cf_reals Z)) M) (V x)))) ;
+# Example: V(x) = |x|^2 and M = 0.
+abbrevTerm smoothSchroedinger : Relation Space := (GraphSum Space SmoothPair
+  (MultiplierGraph em Z complete (el (vecs (normedPower (cf_reals Z) r)))
+  (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f))
+  (powerIntegral (cf_reals Z) J r) (power_simple_integral em Z complete rpart ipart join p J v r) rpart ipart join p cp un uc
+  (bump_products (cf_reals Z) (normedPower (cf_reals Z) r)) (power_l2_laws em Z complete rpart ipart join p J v r cp un uc) G m B Q R s V)) ;
+Schema smooth_schroedinger_bounded_below : BoundedBelowGraph Space (smoothSchroedinger em Z rpart ipart join p r J v complete cp un uc G m B Q R s q hE n nq d i cc cl ux uq up ch cn ut uv uz V M above) M :=
+  (graph_sum_bounded_below (smooth_laplacian_positive em p v complete cp un uc s hE i cc cl ux uq up ch cn ut uv uz) (multiplier_graph_bounded_below above)) ;
+End ;
+End ;
+End ;

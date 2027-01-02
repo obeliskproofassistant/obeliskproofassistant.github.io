@@ -1,0 +1,153 @@
+# texts/integration/l2_complex_spectrum.obt
+# The spectrum of the multiplication A by a measurable complex function W on L^2, bounded or not, is the essential range of W.
+# From chapter 1 of the author's thesis on Schroedinger operators (#19), theorem "Spectrum of a multiplication operator". For real W: l2_multiplier_spectrum.obt.
+#
+#   EssentialNumber W c          c is in the essential range: for each e > 0 the set of all x with |c - W(x)| < e is not a null set
+#   complex_multiplier_resolvent     if c is not in the essential range, then c is in the resolvent set of A
+#   essential_number_in_spectrum     if it is, then c is in the spectrum
+#   complex_multiplier_spectrum      so the spectrum of A is the essential range
+#
+# c - A is the multiplication by D = c - W. If |D| >= e, the thesis multiplies by 1/D. Here no quotient of functions is needed: the multiplication by the real function |D|^2 has an inverse
+# (l2_multiplier_spectrum.obt), so |D|^2 g = h has a solution g for each h, and f = conj(D) g solves D f = h.
+# If c is in the essential range, the proof is that of l2_multiplier_spectrum.obt, with the functions max(0, e - |Re D| - |Im D|) f.
+# Letters and premises: as in l2_complex_multiplier.obt.
+use "l2_complex_multiplier.obt";
+use "l2_limits.obt";
+
+Section (K : OrderedField) ;
+open scalar_signs K ;
+Schema part_below_root (a b s t : Scalar) (t0 : 0 <= t) (h : a * a + b * b = s) (k : s < t * t) : |a| < t :=
+  (or_elim (l. (false_elim ((snd (fle_lt_trans
+      (fle_trans (fmul_le t0 l) (fle_trans (fmul_le_right (fabs_nonneg a) l) (fle_trans (fle_of_eq (fabs_square a)) (fle_trans (fle_add_nonneg (a * a) (fsquare_nonneg b)) (fle_of_eq h))))) k)) refl))) (l. l) (fle_or_lt t (|a|))) ;
+Schema quotient_square_bound (m u v : Scalar) (m0 : 0 < m) (u0 : 0 <= u) (v0 : 0 <= v) (h : m <= u) (q : Scalar) (e : q = u * v) : q <= inv m * (u * u * v) :=
+  (fle_trans (fle_of_eq (eq_trans e (eq_trans (calc u * v = 1 * (u * v) by algebra) (eq_trans (eq_map (y. y * (u * v)) (eq_sym (finv_left (fpos_ne_zero m0)))) (calc (inv m * m) * (u * v) = inv m * (m * (u * v)) by algebra)))))
+    (fle_trans (fmul_le (fst (finv_pos m0)) (fmul_le_right (fmul_nonneg u0 v0) h)) (fle_of_eq (calc inv m * (u * (u * v)) = inv m * (u * u * v) by algebra)))) ;
+Schema half_parts_below (a b s e : Scalar) (e0 : 0 < e) (h : a * a + b * b = s) (k : s < (half * e) * (half * e)) : |a| + |b| < e :=
+  (flt_eq refl fhalf_sum (flt_add_both (part_below_root (fst (fmul_pos (fhalf_pos K) e0)) h k) (part_below_root K b a s (half * e) (fst (fmul_pos (fhalf_pos K) e0)) (eq_trans (calc b * b + a * a = a * a + b * b by algebra) h) k))) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) ;
+open l2_signs Z X L I rpart ipart ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+Section (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X))))
+  (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z)))))
+  (pr : (SimpleProducts (cf_reals Z) X L)) (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup)
+  (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z))))
+  (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop))
+  (s : (IsL2Space Z X L I rpart ipart G m B Q R)) ;
+let Vec := (el G) ;
+let Mul V := (mulReal Z X V) ;
+let MulC W := (mulComplex Z X W) ;
+let Meas f := (IsMeasurable K X L I f) ;
+let Parts f := (HasMeasurableParts em Z complete X L I w rpart ipart join p f) ;
+let Size W := (partsSize em Z complete X L I w rpart ipart join p W) ;
+
+let Graph W := (ComplexGraph em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W) ;
+let RealGraph V := (MultiplierGraph em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V) ;
+# See the head of the file. The set is written with |c - W(x)|^2 < e^2.
+# Example: X = K, W(x) = i for x < 0 and W(x) = 1 for x >= 0: the numbers i and 1. Counterexample: c = 5, if W(x) = 5 for one x only and W(x) = 0 for all others.
+abbrevFm EssentialNumber (W : Fun) (c : Complex) := (Forall (e : Scalar) (e0 : 0 < e) -> (Not (IsNull K X L I (fn (x : X) => (sqabs (c -_Z (W x))) < e * e)))) ;
+
+# ---- c - A is the multiplication by c - W ----
+Section (V W : Fun) (c : Complex) (e : (Forall (x : X) -> (W x) =_Z c -_Z (V x))) ;
+Schema complex_shift_value (f : Fun) (x : X) : (((Sum ((Scale c) f)) (Neg (MulC V f))) x) =_Z ((MulC W f) x) :=
+  (eq_sym (eq_trans (eq_map (y. y *_Z (f x)) (e x)) (calc (c -_Z (V x)) *_Z (f x) =_Z c *_Z (f x) +_Z (-_Z ((V x) *_Z (f x))) by algebra))) ;
+Schema complex_multiplier_shift (x z : Vec) (a : ((Graph V) x z)) : ((Graph W) x (gadd G ((m c) x) (gneg G z))) :=
+  (exists_elim (f. i.
+      (complex_multiplier_pair (fst (fst i))
+        (l2_sum em complete w p cc un uc pr (l2_scale em complete w p cc un uc pr (fst (fst i))) (l2_neg em complete w p cc un uc pr (snd (fst i))))
+        (same_everywhere w (fn (x : X) => (complex_shift_value em complete w p cc un uc pr l s e))) (fst (snd i))
+        ((fst (snd (snd (snd (snd (fst s)))))) ((Scale c) f) (Neg (MulC V f)) (l2_scale em complete w p cc un uc pr (fst (fst i))) (l2_neg em complete w p cc un uc pr (snd (fst i))) ((m c) x) (gneg G z)
+          ((snd (snd (snd (snd (snd (snd (fst s))))))) f (fst (fst i)) c x (fst (snd i))) ((fst (snd (snd (snd (snd (snd (fst s))))))) (MulC V f) (snd (fst i)) z (snd (snd i))))))
+    a) ;
+End ;
+let Shifted W c := (fn (x : X) => (c -_Z (W x))) ;
+Schema shift_measurable (co : (Forall (c : Real) -> (Meas (fn (x : X) => c)))) (W : Fun) (mW : (Parts W)) (c : Complex) : (Parts (Shifted W c)) :=
+  (both
+    (measurable_same em complete w (measurable_difference em complete w cc un uc (co (rpart c)) (fst mW)) (fn (x : X) => (eq_sym (difference_real_part p))))
+    (measurable_same em complete w (measurable_difference em complete w cc un uc (co (ipart c)) (snd mW)) (fn (x : X) => (eq_sym (difference_imag_part p))))) ;
+
+Section (co : (Forall (c : (rel (ring (cf_reals Z)))) -> (IsMeasurable (cf_reals Z) X L I (fn (x : X) => c)))) (q : (SpaceLaws Z G m B Q)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+Schema shift_graph_to (W : Fun) (c : Complex) (x z : Vec) (g : ((Graph (Shifted W c)) x z)) : ((ShiftedGraph Space (Graph W) c) x z) :=
+  (complex_multiplier_shift (fn (x : X) => (calc (W x) =_Z c -_Z (c -_Z (W x)) by algebra)) g) ;
+Schema shift_graph_from (W : Fun) (c : Complex) (x z : Vec) (g : ((ShiftedGraph Space (Graph W) c) x z)) : ((Graph (Shifted W c)) x z) :=
+  (transport (u. ((Graph (Shifted W c)) x u)) (double_difference ((m c) x) z)
+    (complex_multiplier_shift (fn (x : X) => refl) g)) ;
+
+# ---- c outside of the essential range ----
+Section (D : Fun) (mD : (Parts D)) (e : Scalar) (e0 : 0 < e) (null : (IsNull (cf_reals Z) X L I (fn (x : X) => (sqabs (D x)) < e * e))) ;
+let Mod := (fn (x : X) => (sqabs (D x))) ;
+let CD := (fn (x : X) => (conj (D x))) ;
+Schema complex_multiplier_large : (ValuesLarge Space (Graph D) (e * e)) :=
+  (both (fmul_pos e0 e0) (fn (x z : Vec) (a : ((Graph D) x z)) => (exists_elim (f. i.
+    (square_above_pointwise em complete w p cc un uc pr l s (fst (fst i)) (snd (fst i)) (fst (snd i)) (snd (snd i)) null
+      (fn (x : X) (n : (Not ((sqabs (D x)) < e * e))) => (fle_trans (fmul_le_right (square_nonneg_parts p) (fle_of_not_lt n)) (fle_of_eq (eq_sym (product_square_size em complete w p (D x) (f x)))))))) a))) ;
+Schema modulus_null : (IsNull K X L I (fn (x : X) => |Mod x| < e * e)) :=
+  (null_subset null (fn (x : X) (h : |Mod x| < e * e) => (flt_eq (fabs_of_nonneg (square_nonneg_parts p)) refl h))) ;
+# conj(D) g is in L^2, if |D|^2 g is: |conj(D) g|^2 <= ||D|^2 g|^2 / e^2
+Schema conjugate_quotient_size (g : Fun) (x : X) (n : (Not ((sqabs (D x)) < e * e))) : (sqabs ((MulC CD g) x)) <= (finv K (e * e)) * (sqabs (((Mul Mod) g) x)) :=
+  (fle_trans (quotient_square_bound (fmul_pos e0 e0) (square_nonneg_parts p) (square_nonneg_parts p) (fle_of_not_lt n) (eq_trans (product_square_size em complete w p (CD x) (g x)) (eq_map (y. y * (sqabs (g x))) (conjugate_size (conjugate_function cc un uc pr l s co q mD) x))))
+    (fle_of_eq (eq_map (y. (finv K (e * e)) * y) (eq_sym (real_times_square p (Mod x) (g x)))))) ;
+Schema conjugate_quotient_in (g : Fun) (a : (InL2 g)) (b : (InL2 ((Mul Mod) g))) : (InL2 (MulC CD g)) :=
+  (l2_dominated em Z complete X L I w rpart ipart join p cc un uc pr ((Mul Mod) g) b (finv K (e * e)) (fn (x : X) => (sqabs (D x)) < e * e) null (MulC CD g) (product_parts_measurable cc un uc pr (conj_parts_measurable cc un uc pr mD) (l2_parts_measurable cc un uc pr a))
+    (fn (x : X) (n : (Not ((sqabs (D x)) < e * e))) => (conjugate_quotient_size cc un uc pr l s co q mD e0 null n))) ;
+Schema modulus_factored (g : Fun) (x : X) : (((Mul Mod) g) x) =_Z ((MulC D (MulC CD g)) x) :=
+  (eq_trans (eq_map (y. y *_Z (g x)) (eq_trans (fst ((snd (snd (snd (snd (snd (complex_laws Z)))))) (D x))) (rmul_comm (conj (D x)) (D x)))) rmul_assoc) ;
+Schema complex_multiplier_onto (h : (HilbertSpace Space)) (v : Vec) : ((ValuesOf Space (Graph D)) v) :=
+  (exists_elim (y. a. (exists_elim (g. i. (exists_elim (u. j.
+      (exists_intro u (complex_multiplier_pair (conjugate_quotient_in cc un uc pr l s co q mD e0 null (fst (fst i)) (snd (fst i))) (snd (fst i))
+        (same_everywhere w (fn (x : X) => (modulus_factored cc un uc pr l s co q mD e0 null))) j (snd (snd i)))))
+      (function_has_class em complete w p cc un uc pr l s (conjugate_quotient_in cc un uc pr l s co q mD e0 null (fst (fst i)) (snd (fst i)))))) a))
+    (selfadjoint_large_onto em h (multiplier_graph_selfadjoint co (square_size_measurable cc un uc pr mD)) (multiplier_large em complete w p cc un uc pr l s q (fmul_pos e0 e0) (modulus_null cc un uc pr l s co q mD e0 null)) v)) ;
+Schema complex_multiplier_inverse (h : (HilbertSpace Space)) (uv : (UniqueChoice Vec Vec)) : (Exists (S' : (Map G G)) * (IsGraphInverse Space (Graph D) (finv K (e * e)) S')) :=
+  (graph_inverse_exists uv (complex_graph_linear co mD) (complex_multiplier_large cc un uc pr l s co q mD e0 null) (fn (v : Vec) => (complex_multiplier_onto co mD e0 null h))) ;
+End ;
+Section (W : Fun) (mW : (Parts W)) ;
+Schema complex_multiplier_resolvent (h : (HilbertSpace Space)) (uv : (UniqueChoice Vec Vec)) (c : Complex) (e : Scalar) (e0 : 0 < e) (null : (IsNull K X L I (fn (x : X) => (sqabs (c -_Z (W x))) < e * e))) : (InGraphResolvent Space (Graph W) c) :=
+  (exists_elim (S'. i. (graph_resolvent_intro (graph_inverse_same Space (Graph (Shifted W c)) (ShiftedGraph Space (Graph W) c)
+      (fn (x z : Vec) (g : ((Graph (Shifted W c)) x z)) => (shift_graph_to co g)) (fn (x z : Vec) (g : ((ShiftedGraph Space (Graph W) c) x z)) => (shift_graph_from co g)) (finv K (e * e)) S' i)))
+    (complex_multiplier_inverse cc un uc pr l s co (shift_measurable cc un uc pr l s co mW c) e0 null h uv)) ;
+
+# ---- c in the essential range ----
+Section (c : (rel (cf_ring Z))) (e : (rel (ring (cf_reals Z)))) (e0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) e)) (d : (rel (ring (cf_reals Z)))) (S' : (Map G G))
+  (i : (IsGraphInverse (mkInnerProductSpace Z G m B Q q) (ShiftedGraph (mkInnerProductSpace Z G m B Q q) (ComplexGraph em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W) c) d S'))
+  (b : (flt (cf_reals Z) (rmul (ring (cf_reals Z)) d (rmul (ring (cf_reals Z)) e e)) (rone (ring (cf_reals Z))))) ;
+let D := (Shifted W c) ;
+let Cut := (fn (x : X) => (cut K e ((Size D) x))) ;
+Section (f : (ComplexFun Z X)) (a : ((IsL2 Z X L I rpart ipart) f)) ;
+let inW := (size_cut_in em Z complete X L I w rpart ipart join p cc un uc pr co D (shift_measurable em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s co W mW c) e (fst e0) f a) ;
+let inP := (cut_complex_in em Z complete X L I w rpart ipart join p cc un uc pr co D (shift_measurable em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s co W mW c) e (fst e0) f a) ;
+Schema complex_cut_zero (y z : Vec) (u : ((R ((Mul Cut) f)) y)) (v : ((R (MulC D ((Mul Cut) f))) z)) : (Id Vec y (gzero G)) :=
+  (square_definite Space y (squeezed_zero (fst (snd (snd i))) (fst ((snd (snd s)) ((Mul Cut) f) inW y u))
+    (graph_inverse_large i (shift_graph_to em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s co q W c y z (exists_intro ((Mul Cut) f) (both (both inW inP) (both u v)))))
+    (square_below_pointwise em complete w p cc un uc pr l s inW inP u v (null_empty w) (fn (x : X) (n : (Not False)) => (cut_complex_below cc un uc pr co (shift_measurable cc un uc pr l s co mW) (fst e0)))) b)) ;
+Schema complex_cut_function_zero : ((Same ((Mul Cut) f)) Zero) :=
+  (exists_elim (y. u. (exists_elim (z. v. (zero_function em complete w p cc un uc pr l s inW (transport (r. ((R ((Mul Cut) f)) r)) (complex_cut_zero co mW e0 i b a u v) u))) (function_has_class em complete w p cc un uc pr l s inP))) (function_has_class em complete w p cc un uc pr l s inW)) ;
+Schema complex_near_part_zero : (IsNull K X L I (fn (x : X) => (Both ((Size D) x < e) (Not (f x =_Z 0_Z))))) :=
+  (null_subset (complex_cut_function_zero co mW e0 i b a)
+    (fn (x : X) (n : (Both ((Size D) x < e) (Not (f x =_Z 0_Z)))) (o : (Id Number (((Mul Cut) f) x) (Zero x))) =>
+      ((snd n) (real_factor_cancels em complete w p (cut_not_zero (flt_eq (eq_sym size_abs) refl (fst n))) (eq_trans o (eq_sym (ring_mul_zero (cf_ring Z) (complex (Cut x))))))))) ;
+End ;
+Schema complex_near_null (seen : (SeenBySquares em Z complete X L I w rpart ipart join p)) : (IsNull K X L I (fn (x : X) => (sqabs (D x)) < (half * e) * (half * e))) :=
+  (null_subset (seen (fn (x : X) => (Size D) x < e) (fn (f : Fun) (a : (InL2 f)) => (complex_near_part_zero co mW e0 i b a)))
+    (fn (x : X) (k : (sqabs (D x)) < (half * e) * (half * e)) => (half_parts_below e0 (eq_sym (square_by_parts p)) k))) ;
+End ;
+Schema essential_number_in_spectrum (seen : (SeenBySquares em Z complete X L I w rpart ipart join p)) (c : Complex) (v : (EssentialNumber em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W c)) : (InGraphSpectrum Space (Graph W) c) :=
+  (fn (r : (InGraphResolvent Space (Graph W) c)) => (exists_elim (d. r1. (exists_elim (S'. i.
+      ((v (half * (smallEnough K d)) (fmul_pos fhalf_pos (small_enough_pos (fst (snd (snd i)))))) (complex_near_null co mW (small_enough_pos (fst (snd (snd i)))) i (small_enough_factor K d (fst (snd (snd i)))) seen))) r1)) r)) ;
+# The spectrum of the multiplication by W is the essential range of W.
+Schema complex_multiplier_spectrum (h : (HilbertSpace Space)) (uv : (UniqueChoice Vec Vec)) (seen : (SeenBySquares em Z complete X L I w rpart ipart join p)) (c : Complex) :
+    (Both (Forall (n : (InGraphSpectrum Space (Graph W) c)) -> (EssentialNumber em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W c)) (Forall (v : (EssentialNumber em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W c)) -> (InGraphSpectrum Space (Graph W) c))) :=
+  (both (fn (n : (InGraphSpectrum Space (Graph W) c)) => (fn (e : Scalar) (e0 : 0 < e) (null : (IsNull K X L I (fn (x : X) => (sqabs (c -_Z (W x))) < e * e))) => (n (complex_multiplier_resolvent co mW h uv e0 null))))
+    (fn (v : (EssentialNumber em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W c)) => (essential_number_in_spectrum co mW seen v))) ;
+End ;
+End ;
+End ;
+End ;

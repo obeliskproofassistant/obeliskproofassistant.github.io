@@ -1,0 +1,54 @@
+# texts/functional_analysis/moving_vector.obt
+# The value a(x)[F(x)] of bounded functionals a(x) at a moving vector F(x) is a measurable function of x, if x -> a(x)[v] is measurable for each vector v and all distances |F(x) - b(i)| are measurable.
+#
+#   lowerValue i x      a(x)[b(i)] - C |F(x) - b(i)|, at most a(x)[F(x)]
+#   highestLower n x    the largest of these numbers for i = 0, ..., n
+#   moving_value_measurable     the theorem: the highest lower values tend to a(x)[F(x)], as the b(i) are dense
+#
+# [WHY] F need not be a limit of functions with finitely many values, so no such approximation of F is made here: the largest of finitely many measurable functions is measurable.
+use "dunford_pettis.obt" ;
+use "../analysis/listed_combinations.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema lower_from_gap (t s d : Scalar) (h : |t - s| <= d) : s - d <= t :=
+  (calc s - d = (s - t) + (t - d) by algebra <= |s - t| + (t - d) by fle_add_both fle_abs fle_refl <= d + (t - d) by fle_add_both (fle_trans (fle_of_eq abs_swap) h) fle_refl = t by algebra) ;
+Schema gap_from_lower (t s d m : Scalar) (h : |t - s| <= d) (l : s - d <= m) (u : m <= t) : |m - t| <= d + d :=
+  (fle_trans (fle_of_eq (abs_swap m t)) (fle_trans (fle_of_eq (fabs_of_nonneg (fsub_nonneg u))) (calc t - m = (t - s) + (s - d) + (d - m) by algebra <= d + m + (d - m) by fle_add_both (fle_add_both (fle_trans fle_abs h) l) fle_refl = d + d by algebra))) ;
+Schema twice_share (C d g : Scalar) (h : d <= g) (C0 : 0 <= C) : C * d + C * d <= g * (C + C) := (calc C * d + C * d = d * (C + C) by algebra <= g * (C + C) by fmul_le_right (fadd_nonneg C0 C0) h) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (E : NormedSpace K) (b : (Pi (i : Nat) -> el (vecs E))) (a : (Pi (x : X) -> Functional K E)) (C : (rel (ring K))) (C0 : fle K (rzero (ring K)) C)
+  (ha : (Forall (x : X) -> BoundedFunctional K E (a x) C)) (F : (Pi (x : X) -> el (vecs E))) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: F(x) = b(i): the number a(x)[b(i)].
+abbrevTerm lowerValue (i : Nat) (x : X) : Scalar := (a x (b i) - C * |F x -_E b i|_E) ;
+# See the head of the file.
+# Example: n = 0: lowerValue 0 x.
+abbrevTerm highestLower (n : Nat) (x : X) : Scalar := (nat_rec (n. Scalar) (lowerValue em K complete X E b a C C0 ha F zero x) (n. s. max s (lowerValue em K complete X E b a C C0 ha F (succ n) x)) n) ;
+let lower i x := (lowerValue em K complete X E b a C C0 ha F i x) ;
+let highest n x := (highestLower em K complete X E b a C C0 ha F n x) ;
+Schema moving_value_gap (i : Nat) (x : X) : |a x (F x) - a x (b i)| <= C * |F x -_E b i|_E :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (calc a x (F x) - a x (b i) = (a x (F x -_E b i) + a x (b i)) - a x (b i) by functional_step (ha x) = a x (F x -_E b i) by algebra))) ((snd (ha x)) (F x -_E b i))) ;
+Schema lower_below (i : Nat) (x : X) : lower i x <= a x (F x) := (lower_from_gap (moving_value_gap em complete C0 ha)) ;
+Schema highest_below (n : Nat) (x : X) : highest n x <= a x (F x) :=
+  (nat_rec (n. highest n x <= a x (F x)) lower_below (n. h. fmax_le h lower_below) n) ;
+Schema highest_reaches (i : Nat) (x : X) : lower i x <= highest i x := (nat_rec (i. lower i x <= highest i x) fle_refl (i. h. fle_max_right) i) ;
+Schema highest_grows (i k : Nat) (x : X) : lower i x <= highest (nadd i k) x := (nat_rec (k. lower i x <= highest (nadd i k) x) highest_reaches (k. h. fle_trans h fle_max_left) k) ;
+Schema highest_tends (dense : IsDenseSequence K E b) (x : X) : TendsTo K (fn (n : Nat) => highest n x) (a x (F x)) :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_elim (i. h. exists_intro i (fn (k : Nat) => fle_trans (gap_from_lower (moving_value_gap em complete C0 ha) (highest_grows em complete b C0 ha F i k x) highest_below)
+      (fle_trans (twice_share h C0) (snd (share_of_size (fn (n : Nat) => 0) b (fadd_nonneg C0 C0) e0)))))
+    (dense (F x) (e * inv ((C + C) + 1)) (fst (share_of_size (fn (n : Nat) => 0) b (fadd_nonneg C0 C0) e0)))) ;
+Section (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K)))
+  (ma : (Forall (v : el (vecs E)) -> IsMeasurable K X L I (fn (x : X) => a x v))) (mF : (Forall (i : Nat) -> IsMeasurable K X L I (fn (x : X) => |F x -_E b i|_E))) ;
+Schema lower_measurable (i : Nat) : IsMeasurable K X L I (fn (x : X) => lower i x) :=
+  (measurable_difference em complete w cc un uc (ma (b i)) (measurable_multiple em complete w cc un uc C (mF i))) ;
+Schema highest_measurable (n : Nat) : IsMeasurable K X L I (fn (x : X) => highest n x) :=
+  (nat_rec (n. IsMeasurable K X L I (fn (x : X) => highest n x)) (lower_measurable w cc un uc ma mF)
+    (n. h. measurable_max em complete w cc un uc h (lower_measurable em complete C0 ha w cc un uc ma mF (succ n))) n) ;
+Schema moving_value_measurable (dense : IsDenseSequence K E b) : IsMeasurable K X L I (fn (x : X) => a x (F x)) :=
+  (measurable_limit em K complete X L I w cc un uc (fn (n : Nat) (x : X) => highest n x) (fn (n : Nat) => highest_measurable w cc un uc ma mF) (fn (x : X) => False) (null_empty w) (fn (x : X) => a x (F x))
+    (fn (x : X) (n : Not False) => highest_tends dense)) ;
+End ;
+End ;

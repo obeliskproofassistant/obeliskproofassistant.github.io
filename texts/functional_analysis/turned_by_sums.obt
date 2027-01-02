@@ -1,0 +1,71 @@
+# texts/functional_analysis/turned_by_sums.obt
+# If a group of maps turns a complex number by an angle for each of finitely many vectors, it turns it by the sum of the angles for the sum of the vectors.
+# This step goes from the shifts along the coordinates to the shifts by all vectors (fourier_of_shift.obt).
+#
+# How to read the names (move c s is the state s after the shift by the vector c; re s + i im s is a complex number for each state s):
+#   IsTurnedBy c w           re (move c s) + i im (move c s) = (cos w + i sin w) (re s + i im s) for all s
+# Proved, if move 0 s = s and move b (move c s) = move (b + c) s:
+# - turned_by_sum: if IsTurnedBy b w and IsTurnedBy c u, then IsTurnedBy (b + c) (w + u);
+# - turned_by_combination: if IsTurnedBy (r e_i) (w_i r) for all i < n and all r, then IsTurnedBy (sum of the c_i e_i) (sum of the w_i c_i).
+use "../analysis/partial_derivative.obt" ;
+use "../analysis/cosine_laws.obt" ;
+use "steps_in_turn.obt" ;
+
+Section (n : Nat) ;
+Schema first_of_more : IsOneOfFirst (succ n) 0 :=
+  (nat_rec (n. IsOneOfFirst (succ n) 0) (or_right refl) (n. h. or_left h) n) ;
+Schema next_of_more (j : Nat) : (Forall (h : IsOneOfFirst n j) -> IsOneOfFirst (succ n) (succ j)) :=
+  (nat_rec (n. (Forall (h : IsOneOfFirst n j) -> IsOneOfFirst (succ n) (succ j))) (fn (h : IsOneOfFirst 0 j) => false_elim h)
+    (n. i. (fn (h : IsOneOfFirst (succ n) j) => or_elim (o. or_left (i o)) (e. or_right (eq_map (z. succ z) e)) h)) n) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (X : (LargeType 0)) (move : (Pi (c : el (vecs E)) (s : X) -> X)) (re im : (Pi (s : X) -> rel (ring K)))
+  (Co Si : (Pi (t : rel (ring K)) -> rel (ring K))) ;
+open normed_signs K ;
+# Example: X the complex numbers, E = K, move c s = e^(i c) s and w = c.
+# Counterexample: the same with w = 2 c, if e^(i c) is not 1.
+abbrevFm IsTurnedBy (c : Vec E) (w : Scalar) := (Forall (s : X) -> Both (re (move c s) = Co w * re s - Si w * im s) (im (move c s) = Si w * re s + Co w * im s)) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (X : (LargeType 0)) (move : (Pi (c : el (vecs E)) (s : X) -> X)) (re im : (Pi (s : X) -> rel (ring K)))
+  (Co Si : (Pi (t : rel (ring K)) -> rel (ring K))) (cs : IsCosineSine K Co Si) (still : (Forall (s : X) -> Id X (move (gzero (vecs E)) s) s))
+  (twice : (Forall (b c : el (vecs E)) (s : X) -> Id X (move b (move c s)) (move (gadd (vecs E) b c) s))) ;
+open normed_signs K ;
+let Turned c w := (IsTurnedBy K E X move re im Co Si c w) ;
+Schema turned_by_zero : Turned 0_E 0 :=
+  (fn (s : X) => both
+    (calc re (move 0_E s) = re s by eq_map (z. re z) (still s) at re (move 0_E s) = 1 * re s - 0 * im s by algebra = Co 0 * re s - 0 * im s by sym cosine_of_zero cs
+      = Co 0 * re s - Si 0 * im s by sym sine_of_zero cs)
+    (calc im (move 0_E s) = im s by eq_map (z. im z) (still s) at im (move 0_E s) = 0 * re s + 1 * im s by algebra = Si 0 * re s + 1 * im s by sym sine_of_zero cs
+      = Si 0 * re s + Co 0 * im s by sym cosine_of_zero cs)) ;
+Schema turned_by_sum (b c : Vec E) (w u : Scalar) (h : Turned b w) (k : Turned c u) : Turned (b +_E c) (w + u) :=
+  (fn (s : X) => both
+    (calc re (move (b +_E c) s) = re (move b (move c s)) by eq_map (z. re z) (eq_sym (twice b c s)) at re (move (b +_E c) s)
+      = Co w * re (move c s) - Si w * im (move c s) by fst (h (move c s))
+      = Co w * (Co u * re s - Si u * im s) - Si w * im (move c s) by fst (k s)
+      = Co w * (Co u * re s - Si u * im s) - Si w * (Si u * re s + Co u * im s) by snd (k s)
+      = (Co w * Co u - Si w * Si u) * re s - (Si w * Co u + Co w * Si u) * im s by algebra
+      = Co (w + u) * re s - (Si w * Co u + Co w * Si u) * im s by sym cosine_sum cs
+      = Co (w + u) * re s - Si (w + u) * im s by sym sine_sum cs)
+    (calc im (move (b +_E c) s) = im (move b (move c s)) by eq_map (z. im z) (eq_sym (twice b c s)) at im (move (b +_E c) s)
+      = Si w * re (move c s) + Co w * im (move c s) by snd (h (move c s))
+      = Si w * (Co u * re s - Si u * im s) + Co w * im (move c s) by fst (k s)
+      = Si w * (Co u * re s - Si u * im s) + Co w * (Si u * re s + Co u * im s) by snd (k s)
+      = (Si w * Co u + Co w * Si u) * re s + (Co w * Co u - Si w * Si u) * im s by algebra
+      = Si (w + u) * re s + (Co w * Co u - Si w * Si u) * im s by sym sine_sum cs
+      = Si (w + u) * re s + Co (w + u) * im s by sym cosine_sum cs)) ;
+Schema turned_by_combination (n : Nat) : (Forall (e : (Pi (i : Nat) -> Vec E)) (w c : (Pi (i : Nat) -> Scalar))
+  (h : (Forall (i : Nat) (o : IsOneOfFirst n i) (r : Scalar) -> Turned (r (e i)) (w i * r))) ->
+    Turned (sumOver (vecs E) n (fn (i : Nat) => (c i) (e i))) (sumOver Group n (fn (i : Nat) => w i * c i))) :=
+  (nat_rec (n. (Forall (e : (Pi (i : Nat) -> Vec E)) (w c : (Pi (i : Nat) -> Scalar))
+      (h : (Forall (i : Nat) (o : IsOneOfFirst n i) (r : Scalar) -> Turned (r (e i)) (w i * r))) ->
+        Turned (sumOver (vecs E) n (fn (i : Nat) => (c i) (e i))) (sumOver Group n (fn (i : Nat) => w i * c i))))
+    (fn (e : (Pi (i : Nat) -> Vec E)) (w c : (Pi (i : Nat) -> Scalar))
+      (h : (Forall (i : Nat) (o : IsOneOfFirst zero i) (r : Scalar) -> Turned (r (e i)) (w i * r))) => turned_by_zero re im cs still twice)
+    (n. g. (fn (e : (Pi (i : Nat) -> Vec E)) (w c : (Pi (i : Nat) -> Scalar))
+      (h : (Forall (i : Nat) (o : IsOneOfFirst (succ n) i) (r : Scalar) -> Turned (r (e i)) (w i * r))) =>
+      turned_by_sum cs still twice
+        (g (fn (i : Nat) => e (succ i)) (fn (i : Nat) => w (succ i)) (fn (i : Nat) => c (succ i))
+          (fn (i : Nat) (o : IsOneOfFirst n i) (r : Scalar) => h (succ i) ((next_of_more n i) o) r))
+        (h zero first_of_more (c zero)))) n) ;
+End ;

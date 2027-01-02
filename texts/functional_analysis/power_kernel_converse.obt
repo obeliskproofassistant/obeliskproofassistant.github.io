@@ -1,0 +1,169 @@
+# texts/functional_analysis/power_kernel_converse.obt
+# The converse of power_kernel.obt, and the uniqueness of the kernel, for each exponent P > 1 and 1/P + 1/Q = 1.
+# A measurable function k on a product E x F, with the integral of |k(x, y)|^Q over y at most C^Q for almost every x,
+# is the kernel of a linear operator A from L^P of F to the bounded functions on E, with |A f| <= C |f|. Two such kernels of one operator are equal almost everywhere.
+#
+#   bounded_row_value              the inequality of Hoelder: |the integral of r f| <= C |f|, for a row r
+#   rows_times_bump              k u is integrable on E x F for each bump u
+#   power_kernel_gives_operator    the first statement
+#   power_kernels_equal            the second one
+#
+# [WHY] The steps of the first are those of operator_of_square_kernel.obt. For the second, k - l need not have an integrable square, so null_from_local_tests (../integration/tested_by_bumps.obt) takes the place of equal_from_local_squares.
+use "power_kernel.obt" ;
+use "operator_of_rows.obt" ;
+use "../integration/integrable_rows.obt" ;
+use "../integration/kernel_images.obt" ;
+
+Section (K : OrderedField) (pw : (Pi (x a : rel (ring K)) -> rel (ring K))) (Y : (LargeType 0)) (L : (Pi (f : NumFun K Y) -> prop)) (I : (Pi (f : NumFun K Y) -> (rel (ring K)))) ;
+open normed_signs K ;
+# r is measurable, and the integral of |r|^Q is at most C^Q.
+# Example: r = 0. Counterexample: on the line, r = 1.
+abbrevFm IsPowerBoundedRow (Q C : Scalar) (r : NumFun K Y) := (Both (IsMeasurable K Y L I r) (Exists (G : Scalar) * Both (IntegralIs K Y L I (fn (x : Y) => pw (|r x|) Q) G) (G <= pw C Q))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (w : BumpIntegral K E I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K))) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+Schema equal_from_local_tests (k l : NumFun K (Vec E)) (i : (Forall (z : NumFun K (Vec E)) (bz : Bump z) -> IsIntegrable K (Vec E) Bump I (fn (x : Vec E) => (k x - l x) * z x))) (t : (Forall (z : NumFun K (Vec E)) (bz : Bump z) -> IntegralIs K (Vec E) Bump I (fn (x : Vec E) => (k x - l x) * z x) 0)) : HoldsAlmost K (Vec E) Bump I (fn (x : Vec E) => k x = l x) :=
+  (null_subset (null_from_local_tests em K complete E I w cc un uc (fn (x : Vec E) => k x - l x) (fn (r : Scalar) (r0 : 0 <= r) => i (fn (x : Vec E) => plateau K E r x) (plateau_is_bump r0)) t)
+    (fn (x : Vec E) (n : Not (k x = l x)) (z : k x - l x = 0) => n (group_sub_zero z))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (Pi (t : rel (ring K)) -> rel (ring K))) (ex : IsRealExponential K X)
+  (pw : (Pi (x a : rel (ring K)) -> rel (ring K))) (p : IsPowerFunction K X pw) (a b : rel (ring K)) (a0 : flt K (rzero (ring K)) a) (b0 : flt K (rzero (ring K)) b) (e1 : Id (rel (ring K)) (radd (ring K) a b) (rone (ring K)))
+  (P Q : rel (ring K)) (P0 : flt K (rzero (ring K)) P) (Q0 : flt K (rzero (ring K)) Q) (pa : Id (rel (ring K)) (rmul (ring K) P a) (rone (ring K))) (qb : Id (rel (ring K)) (rmul (ring K) Q b) (rone (ring K))) ;
+open normed_signs K ;
+Section (Y : Large) (L : (Pi (f : NumFun K Y) -> prop)) (I : (Pi (f : NumFun K Y) -> (rel (ring K)))) (w : IsSimpleIntegral K Y L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K Y)) (pr : SimpleProducts K Y L) (all : (Forall (A : Large) -> UniqueChoice A (rel (ring K)))) (co : (Forall (c : rel (ring K)) -> IsMeasurable K Y L I (fn (x : Y) => c))) ;
+Section (M : NormedSpace K) (R : (Pi (f : NumFun K Y) (x : el (vecs M)) -> prop)) (m : IsPowerSpace K pw Y L I P M R) (V : (Pi (f : NumFun K Y) -> el (vecs M))) (hV : (Forall (f : NumFun K Y) (i : HasPower K pw Y L I P f) -> R f (V f))) ;
+let Is f J := (IntegralIs K Y L I f J) ;
+Section (C : rel (ring K)) (C0 : 0 <= C) (r : NumFun K Y) (br : IsPowerBoundedRow K pw Y L I Q C r) ;
+Schema bounded_row_value (f : NumFun K Y) (v : Vec M) (hf : R f v) (t : Scalar) (j : Is (fn (x : Y) => r x * f x) t) : |t| <= C * |v|_M :=
+  (exists_elim (G. g. fle_trans (power_product_below em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (fst br) (fst (fst ((snd (snd m)) f v hf))) (fst g) (snd ((snd (snd m)) f v hf)) j)
+      (fle_trans (fmul_le_both (real_power_nonneg em ex p (real_power_nonneg em ex p norm_nonneg P0) a0) (fle_of_eq (root_then_power em complete ex p a0 b0 e1 P0 Q0 pa qb norm_nonneg P0 a0 (eq_trans (calc a * P = P * a by algebra) pa)))
+        (real_power_nonneg em ex p (integral_is_nonneg em complete w (fst g) (fn (x : Y) => real_power_nonneg em ex p fabs_nonneg Q0)) b0)
+        (fle_trans (power_increases em ex p (integral_is_nonneg em complete w (fst g) (fn (x : Y) => real_power_nonneg em ex p fabs_nonneg Q0)) (snd g) b0) (fle_of_eq (second_power_undone em complete ex p a0 b0 e1 P0 Q0 pa qb C0))))
+        (fle_of_eq (calc |v|_M * C = C * |v|_M by algebra)))) (snd br)) ;
+Schema bounded_row_gap (f g : NumFun K Y) (u v : Vec M) (hf : R f u) (hg : R g v) (t s : Scalar) (i : Is (fn (x : Y) => r x * f x) t) (j : Is (fn (x : Y) => r x * g x) s) : |t - s| <= C * |u -_M v|_M :=
+  (bounded_row_value em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 br (fst (power_space_difference em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hf hg))
+    (integral_is_same em complete w (integral_is_difference em complete w i j) (fn (x : Y) => (calc r x * f x - r x * g x = r x * (f x + (-1) * g x) by algebra)))) ;
+Schema bounded_row_integrable (f : NumFun K Y) (v : Vec M) (hf : R f v) : (Exists (t : Scalar) * Is (fn (x : Y) => r x * f x) t) :=
+  (exists_elim (G. g. power_product_integrable em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co (fst br) (fst (fst ((snd (snd m)) f v hf))) (fst g) (snd ((snd (snd m)) f v hf))) (snd br)) ;
+Schema bounded_row_determined (f g : NumFun K Y) (v : Vec M) (hf : R f v) (hg : R g v) (t s : Scalar) (i : Is (fn (x : Y) => r x * f x) t) (j : Is (fn (x : Y) => r x * g x) s) : t = s :=
+  (group_sub_zero (fabs_definite (fle_antisym (fle_trans (bounded_row_gap em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 br hf hg i j) (fle_of_eq (eq_trans (eq_map (z. C * z) (norm_sub_itself v)) (calc C * 0 = 0 by algebra)))) (fabs_nonneg (t - s))))) ;
+Schema bounded_row_sizes : IsPowerBoundedRow K pw Y L I Q C (fn (x : Y) => |r x|) :=
+  (both (measurable_abs em complete w cc (all Nat) (all Y) (fst br)) (exists_elim (G. g. exists_intro G (both (integral_is_same em complete w (fst g) (fn (x : Y) => eq_map (z. pw z Q) (eq_sym (fabs_of_nonneg (fabs_nonneg (r x)))))) (snd g))) (snd br))) ;
+End ;
+# two rows with the same values on a dense list have the same values
+Schema listed_rows_agree (u : (Pi (j : Nat) -> NumFun K Y)) (iu : (Forall (j : Nat) -> HasPower K pw Y L I P (u j))) (dn : IsPowerDenseList em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb Y L I w cc pr all co M R m V hV u) (C D : Scalar) (C0 : 0 <= C) (D0 : 0 <= D) (r s : NumFun K Y) (br : IsPowerBoundedRow K pw Y L I Q C r) (bs : IsPowerBoundedRow K pw Y L I Q D s)
+    (c : (Pi (j : Nat) -> Scalar)) (ir : (Forall (j : Nat) -> Is (fn (x : Y) => r x * u j x) (c j))) (is : (Forall (j : Nat) -> Is (fn (x : Y) => s x * u j x) (c j))) (f : NumFun K Y) (v : Vec M) (hf : R f v) (t t' : Scalar) (i : Is (fn (x : Y) => r x * f x) t) (i' : Is (fn (x : Y) => s x * f x) t') : t = t' :=
+  (group_sub_zero (small_is_zero em (fadd_nonneg C0 D0) (fn (e : Scalar) (e0 : 0 < e) => exists_elim (j. l. (calc |t - t'| = |(t - c j) - (t' - c j)| by algebra <= |t - c j| + |t' - c j| by gap_of_sizes
+      <= C * e + D * e by fle_add_both (fle_trans (bounded_row_gap em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV C0 br hf (hV (u j) (iu j)) i (ir j)) (fmul_le C0 l)) (fle_trans (bounded_row_gap em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m hV D0 bs hf (hV (u j) (iu j)) i' (is j)) (fmul_le D0 l))
+      = (C + D) * e by algebra)) (dn v e e0)))) ;
+End ;
+End ;
+
+Section (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E I) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
+  (M : NormedSpace K) (R : (Pi (f : NumFun K (el (vecs F))) (x : el (vecs M)) -> prop)) (m : IsPowerSpace K pw (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J P M R)
+  (V : (Pi (f : NumFun K (el (vecs F))) -> el (vecs M))) (hV : (Forall (f : NumFun K (el (vecs F))) (i : HasPower K pw (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J P f) -> R f (V f)))
+  (ccF : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs F)))) (all : (Forall (A : Large) -> UniqueChoice A (rel (ring K)))) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (cp : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) (cn : CountableChoice Nat) ;
+let Pt := (XYPairs (Vec E) (Vec F)) ;
+let BumpE := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let BumpF := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
+let BumpP := (fn (f : NumFun K Pt) => IsBump K (normedProduct K E F) f) ;
+let Double := (fn (f : NumFun K Pt) => iterated K (Vec E) (Vec F) I J f) ;
+let count n := (psum K (fn (i : Nat) => 1) n) ;
+let row k x := (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y)) ;
+# k is measurable, and almost every row has the bound C.
+# Example: E = F = the line, k(x, y) = tent(x - y), C = 1. Counterexample: k = 1, for each C.
+abbrevFm HasPowerRows (C : Scalar) (k : NumFun K Pt) := (Both (IsMeasurable K Pt BumpP Double k) (HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IsPowerBoundedRow K pw (Vec F) BumpF J Q C (row k x)))) ;
+Section (C : (rel (ring K))) (C0 : 0 <= C) (k : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) (h : HasPowerRows em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all cc cp cn C k) ;
+let absOf u := (fn (q : Pt) => |u q|) ;
+Schema bump_sizes (u : NumFun K Pt) (bu : BumpP u) : BumpP (absOf u) := (simple_abs (bump_product S T) bu) ;
+Schema row_times_bump (u : NumFun K Pt) (bu : BumpP u) (x : Vec E) (br : IsPowerBoundedRow K pw (Vec F) BumpF J Q C (row k x)) : HasRowBound em K complete E F I S J T cc ccF cp cn all (fn (q : Pt) => k q * u q) (fn (x : Vec E) => C * |powerColumn em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all (absOf u) x|_M) x :=
+  (exists_elim (t. j. exists_intro t (both (integral_is_same em complete T j (fn (y : Vec F) => eq_sym fabs_mul))
+      (fle_trans fle_abs (bounded_row_value em complete ex p a0 b0 e1 P0 Q0 pa qb T ccF bump_products all (fn (c : Scalar) => bump_constant_measurable em complete T ccF (all Nat) (all (Vec F))) m hV C0 (bounded_row_sizes em complete ex p a0 b0 e1 P0 Q0 pa qb T ccF bump_products all (fn (c : Scalar) => bump_constant_measurable em complete T ccF (all Nat) (all (Vec F))) m hV C0 br) (power_column_function em complete ex p a0 b0 e1 P0 Q0 pa qb S T m hV ccF all (bump_sizes C0 h bu) x) j))))
+    (bounded_row_integrable em complete ex p a0 b0 e1 P0 Q0 pa qb T ccF bump_products all (fn (c : Scalar) => bump_constant_measurable em complete T ccF (all Nat) (all (Vec F))) m hV C0 (bounded_row_sizes em complete ex p a0 b0 e1 P0 Q0 pa qb T ccF bump_products all (fn (c : Scalar) => bump_constant_measurable em complete T ccF (all Nat) (all (Vec F))) m hV C0 br) (power_column_function em complete ex p a0 b0 e1 P0 Q0 pa qb S T m hV ccF all (bump_sizes C0 h bu) x))) ;
+Schema bump_measurable_on_pairs (u : NumFun K Pt) (bu : BumpP u) : IsMeasurable K Pt BumpP Double u := (simple_measurable em complete (bump_product S T) cp (all Nat) (all Pt) (bump_products (normedProduct K E F)) bu) ;
+Schema column_bound_total (u : NumFun K Pt) (bu : BumpP u) : IntegralIs K (Vec E) BumpE I (fn (x : Vec E) => C * |powerColumn em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all (absOf u) x|_M) (C * I (fn (x : Vec E) => |powerColumn em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all (absOf u) x|_M)) :=
+  (integral_is_multiple em complete S C (integral_is_simple em K complete (Vec E) BumpE I S (fn (x : Vec E) => |powerColumn em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all (absOf u) x|_M) (snd (power_columns_slow em complete ex p a0 b0 e1 P0 Q0 pa qb S T m hV ccF all (bump_sizes C0 h bu))))) ;
+Schema rows_times_bump (u : NumFun K Pt) (bu : BumpP u) : IsIntegrable K Pt BumpP Double (fn (q : Pt) => k q * u q) :=
+  (integrable_by_rows em K complete E F I S J T cc ccF cp cn all (fn (q : Pt) => k q * u q) (measurable_product em complete (bump_product S T) cp (all Nat) (all Pt) (bump_products (normedProduct K E F)) (fst h) (bump_measurable_on_pairs C0 h bu))
+    (fn (x : Vec E) => C * |powerColumn em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all (absOf u) x|_M) (C * I (fn (x : Vec E) => |powerColumn em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all (absOf u) x|_M)) (column_bound_total C0 h bu)
+    (null_subset (snd h) (fn (x : Vec E) (z : Not (HasRowBound em K complete E F I S J T cc ccF cp cn all (fn (q : Pt) => k q * u q) (fn (x : Vec E) => C * |powerColumn em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all (absOf u) x|_M) x)) (br : IsPowerBoundedRow K pw (Vec F) BumpF J Q C (row k x)) => z (row_times_bump C0 h bu br)))) ;
+# ---- the operator ----
+Schema power_rows_exist (f : NumFun K (Vec F)) (v : Vec M) (r : R f v) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => (Exists (t : Scalar) * HasRowAt K E F J k f x t)) :=
+  (null_subset (snd h) (fn (x : Vec E) (z : Not (Exists (t : Scalar) * HasRowAt K E F J k f x t)) (br : IsPowerBoundedRow K pw (Vec F) BumpF J Q C (row k x)) => z (bounded_row_integrable em complete ex p a0 b0 e1 P0 Q0 pa qb T ccF bump_products all (fn (c : Scalar) => bump_constant_measurable em complete T ccF (all Nat) (all (Vec F))) m hV C0 br r))) ;
+Schema power_rows_same (v : Vec M) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => HasEqualVectorRows K E F J M R k v x) :=
+  (null_subset (snd h) (fn (x : Vec E) (z : Not (HasEqualVectorRows K E F J M R k v x)) (br : IsPowerBoundedRow K pw (Vec F) BumpF J Q C (row k x)) =>
+    z (fn (s t : Scalar) (i : HasVectorRow K E F J M R k v x s) (j : HasVectorRow K E F J M R k v x t) => exists_elim (f. o. exists_elim (g. c. bounded_row_determined em complete ex p a0 b0 e1 P0 Q0 pa qb T ccF bump_products all (fn (c : Scalar) => bump_constant_measurable em complete T ccF (all Nat) (all (Vec F))) m hV C0 br (fst o) (fst c) (snd o) (snd c)) j) i))) ;
+Schema power_row_operator_exists : (Exists (A : (Pi (v : Vec M) -> NumFun K (Vec E))) * IsRowOperator K E F I J M R k A) :=
+  (row_operator_exists em complete S T cc (all (XYPairs (Vec M) (Vec E))) (fn (f : NumFun K (Vec F)) (v : Vec M) (r : R f v) => power_rows_exist C0 h r) (fn (v : Vec M) => power_rows_same C0 h)) ;
+Section (A : (Pi (v : el (vecs M)) -> NumFun K (el (vecs E)))) (o : IsRowOperator K E F I J M R k A) ;
+Schema power_values_bounded (v : Vec M) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => |A v x| <= C * |v|_M) :=
+  (exists_elim (f. r. almost_two em complete S cc (snd h) (o f v r) (fn (x : Vec E) (br : IsPowerBoundedRow K pw (Vec F) BumpF J Q C (row k x)) (t : HasRowAt K E F J k f x (A v x)) => bounded_row_value em complete ex p a0 b0 e1 P0 Q0 pa qb T ccF bump_products all (fn (c : Scalar) => bump_constant_measurable em complete T ccF (all Nat) (all (Vec F))) m hV C0 br r t)) ((snd (fst m)) v)) ;
+Schema bump_power_values_measurable (f : NumFun K (Vec F)) (bf : BumpF f) (v : Vec M) (r : R f v) : IsMeasurable K (Vec E) BumpE I (A v) :=
+  (bump_image_measurable em complete S T cc (all Nat) (all (Vec E)) (fn (u : NumFun K Pt) (bu : BumpP u) => rows_times_bump C0 h bu) bf (o f v r)) ;
+# The bumps u(n) tend to v in L^P.
+# Example: v = 0 and u(n) = 0. Counterexample: v = 0 and u(n) the same bump for all n, not 0.
+abbrevFm IsPowerApproach (v : Vec M) (u : (Pi (n : Nat) -> NumFun K (Vec F))) := (Forall (n : Nat) -> Both (Both (BumpF (u n)) (HasPower K pw (Vec F) BumpF J P (u n))) (|v -_M (V (u n))|_M <= freciprocal K n)) ;
+Schema power_approach_exists (v : Vec M) : (Exists (u : (Pi (n : Nat) -> NumFun K (Vec F))) * IsPowerApproach em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all cc cp cn C C0 k h A o v u) :=
+  (function_choice K (Vec F) ccF (fn (n : Nat) (r : NumFun K (Vec F)) => Both (Both (BumpF r) (HasPower K pw (Vec F) BumpF J P r)) (|v -_M (V r)|_M <= freciprocal K n)) (fn (n : Nat) => bump_near_vector em complete ex p a0 b0 e1 P0 Q0 pa qb S T m hV ccF all cc cp cn (freciprocal_pos K n))) ;
+Section (v : Vec M) (u : (Pi (n : Nat) -> NumFun K (Vec F))) (ap : IsPowerApproach em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all cc cp cn C C0 k h A o v u) ;
+Schema power_approach_rows : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => (Forall (n : Nat) -> HasRowAt K E F J k (u n) x (A (V (u n)) x))) :=
+  (almost_each em K complete (Vec E) BumpE I S cc (fn (n : Nat) (x : Vec E) => HasRowAt K E F J k (u n) x (A (V (u n)) x)) (fn (n : Nat) => o (u n) (V (u n)) (hV (u n) (snd (fst (ap n)))))) ;
+Schema power_approach_tends (f : NumFun K (Vec F)) (r : R f v) (x : Vec E) (br : IsPowerBoundedRow K pw (Vec F) BumpF J Q C (row k x)) (i : HasRowAt K E F J k f x (A v x)) (j : (Forall (n : Nat) -> HasRowAt K E F J k (u n) x (A (V (u n)) x))) : TendsTo K (fn (n : Nat) => A (V (u n)) x) (A v x) :=
+  (fn (e : Scalar) (e0 : 0 < e) => eventually_map (n. l. fle_trans (bounded_row_gap em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb (Vec F) BumpF J T ccF bump_products all (fn (c : Scalar) => bump_constant_measurable em complete T ccF (all Nat) (all (Vec F))) M R m V hV C C0 (row k x) br (u n) f (V (u n)) v (hV (u n) (snd (fst (ap n)))) r (A (V (u n)) x) (A v x) (j n) i) (fle_trans (fmul_le C0 (fle_trans (fle_of_eq norm_sub_flip) (snd (ap n)))) l)) (share_vanishes em complete C0 e0)) ;
+Schema power_approach_almost (f : NumFun K (Vec F)) (r : R f v) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => TendsTo K (fn (n : Nat) => A (V (u n)) x) (A v x)) :=
+  (almost_two em complete S cc (snd h) (almost_both em complete S cc (o f v r) (power_approach_rows ap))
+    (fn (x : Vec E) (br : IsPowerBoundedRow K pw (Vec F) BumpF J Q C (row k x)) (i : Both (HasRowAt K E F J k f x (A v x)) (Forall (n : Nat) -> HasRowAt K E F J k (u n) x (A (V (u n)) x))) => power_approach_tends ap r br (fst i) (snd i))) ;
+Schema power_limit_measurable (f : NumFun K (Vec F)) (r : R f v) : IsMeasurable K (Vec E) BumpE I (A v) :=
+  (measurable_limit em K complete (Vec E) BumpE I S cc (all Nat) (all (Vec E)) (fn (n : Nat) => A (V (u n))) (fn (n : Nat) => bump_power_values_measurable em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all cc cp cn C C0 k h A o (u n) (fst (fst (ap n))) (V (u n)) (hV (u n) (snd (fst (ap n)))))
+      (fn (x : Vec E) => Not (TendsTo K (fn (n : Nat) => A (V (u n)) x) (A v x))) (power_approach_almost ap r) (A v) (fn (x : Vec E) (z : Not (Not (TendsTo K (fn (n : Nat) => A (V (u n)) x) (A v x)))) => by_contradiction em (d. z d))) ;
+End ;
+Schema power_values_measurable (v : Vec M) : IsMeasurable K (Vec E) BumpE I (A v) :=
+  (exists_elim (f. r. exists_elim (u. ap. power_limit_measurable ap r) (power_approach_exists C0 h o v)) ((snd (fst m)) v)) ;
+Schema power_operator_bounded : IsOperatorToBounded K M (Vec E) BumpE I A C :=
+  (both (fn (v : Vec M) => power_values_measurable C0 h o) (both (both (fn (u v : Vec M) => row_values_added em complete S T cc o (snd (fst m)) (fst (fst (snd m)))) (fn (c : Scalar) (v : Vec M) => row_values_scaled em complete S T cc o (snd (fst m)) (snd (fst (snd m))))) (fn (v : Vec M) => power_values_bounded C0 h o))) ;
+End ;
+End ;
+# ---- two kernels ----
+Section (A : (Pi (v : el (vecs M)) -> NumFun K (el (vecs E)))) (k l : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) (C D : (rel (ring K))) (C0 : 0 <= C) (D0 : 0 <= D) (hk : HasPowerRows em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all cc cp cn C k) (hl : HasPowerRows em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all cc cp cn D l) (ok : IsRowOperator K E F I J M R k A) (ol : IsRowOperator K E F I J M R l A)
+  (u : (Pi (j : Nat) -> NumFun K (el (vecs F)))) (lu : (Forall (j : Nat) -> Both (IsBump K F (u j)) (HasPower K pw (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J P (u j)))) (dn : IsPowerDenseList em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb (Vec F) BumpF J T ccF (bump_products K F) all (fn (c : Scalar) => bump_constant_measurable em K complete F J T ccF (all Nat) (all (Vec F)) c) M R m V hV u) ;
+let Listed k x := (Forall (j : Nat) -> HasRowAt K E F J k (u j) x (A (V (u j)) x)) ;
+Schema values_on_list (n : NumFun K Pt) (on : IsRowOperator K E F I J M R n A) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => Listed n x) :=
+  (almost_each em K complete (Vec E) BumpE I S cc (fn (j : Nat) (x : Vec E) => HasRowAt K E F J n (u j) x (A (V (u j)) x)) (fn (j : Nat) => on (u j) (V (u j)) (hV (u j) (snd (lu j))))) ;
+Schema difference_row_zero (f : NumFun K (Vec F)) (i : HasPower K pw (Vec F) BumpF J P f) (x : Vec E) (br : IsPowerBoundedRow K pw (Vec F) BumpF J Q C (row k x)) (bs : IsPowerBoundedRow K pw (Vec F) BumpF J Q D (row l x)) (hr : Listed k x) (hs : Listed l x) : IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => (k (xyPair (Vec E) (Vec F) x y) - l (xyPair (Vec E) (Vec F) x y)) * f y) 0 :=
+  (exists_elim (t. i1. exists_elim (s. i2. transport (z. IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => (k (xyPair (Vec E) (Vec F) x y) - l (xyPair (Vec E) (Vec F) x y)) * f y) z)
+        (eq_trans (eq_map (z. z - s) (listed_rows_agree em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb (Vec F) BumpF J T ccF bump_products all (fn (c : Scalar) => bump_constant_measurable em complete T ccF (all Nat) (all (Vec F))) M R m V hV u (fn (j : Nat) => snd (lu j)) dn C D C0 D0 (row k x) (row l x) br bs (fn (j : Nat) => A (V (u j)) x) hr hs f (V f) (hV f i) t s i1 i2)) (calc s - s = 0 by algebra))
+        (integral_is_same em complete T (integral_is_difference em complete T i1 i2) (fn (y : Vec F) => (calc k (xyPair (Vec E) (Vec F) x y) * f y - l (xyPair (Vec E) (Vec F) x y) * f y = (k (xyPair (Vec E) (Vec F) x y) - l (xyPair (Vec E) (Vec F) x y)) * f y by algebra))))
+      (bounded_row_integrable em complete ex p a0 b0 e1 P0 Q0 pa qb T ccF bump_products all (fn (c : Scalar) => bump_constant_measurable em complete T ccF (all Nat) (all (Vec F))) m hV D0 bs (hV f i))) (bounded_row_integrable em complete ex p a0 b0 e1 P0 Q0 pa qb T ccF bump_products all (fn (c : Scalar) => bump_constant_measurable em complete T ccF (all Nat) (all (Vec F))) m hV C0 br (hV f i))) ;
+Schema difference_rows_zero (z : NumFun K Pt) (bz : BumpP z) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => (k (xyPair (Vec E) (Vec F) x y) - l (xyPair (Vec E) (Vec F) x y)) * z (xyPair (Vec E) (Vec F) x y)) 0) :=
+  (almost_two em complete S cc (almost_both em complete S cc (snd hk) (snd hl)) (almost_both em complete S cc (values_on_list C0 D0 hk hl ok ol lu dn ok) (values_on_list C0 D0 hk hl ok ol lu dn ol))
+    (fn (x : Vec E) (br : Both (IsPowerBoundedRow K pw (Vec F) BumpF J Q C (row k x)) (IsPowerBoundedRow K pw (Vec F) BumpF J Q D (row l x))) (hr : Both (Listed k x) (Listed l x)) => difference_row_zero C0 D0 hk hl ok ol lu dn (bump_has_power em complete ex p a0 b0 e1 P0 Q0 pa qb T ccF all (bump_slice bz x)) (fst br) (snd br) (fst hr) (snd hr))) ;
+Schema difference_integrable (z : NumFun K Pt) (bz : BumpP z) : IsIntegrable K Pt BumpP Double (fn (q : Pt) => (k q - l q) * z q) :=
+  (exists_elim (s. i. exists_elim (t. j. exists_intro (s - t) (integral_is_same em complete (bump_product S T) (integral_is_difference em complete (bump_product S T) i j) (fn (q : Pt) => (calc k q * z q - l q * z q = (k q - l q) * z q by algebra)))) (rows_times_bump D0 hl bz)) (rows_times_bump C0 hk bz)) ;
+Schema difference_tested (z : NumFun K Pt) (bz : BumpP z) : IntegralIs K Pt BumpP Double (fn (q : Pt) => (k q - l q) * z q) 0 :=
+  (exists_elim (t. j. transport (s. IntegralIs K Pt BumpP Double (fn (q : Pt) => (k q - l q) * z q) s) (zero_by_rows em complete S T cc ccF cp cn all j (difference_rows_zero C0 D0 hk hl ok ol lu dn bz)) j) (difference_integrable C0 D0 hk hl ok ol lu dn bz)) ;
+Schema listed_kernels_equal : HoldsAlmost K Pt BumpP Double (fn (q : Pt) => k q = l q) :=
+  (equal_from_local_tests em K complete (normedProduct K E F) Double (bump_product S T) cp (all Nat) (all Pt) k l (fn (z : NumFun K Pt) (bz : BumpP z) => difference_integrable C0 D0 hk hl ok ol lu dn bz) (fn (z : NumFun K Pt) (bz : BumpP z) => difference_tested C0 D0 hk hl ok ol lu dn bz)) ;
+End ;
+End ;
+
+# ---- the theorems ----
+Section (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E I) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
+  (M : NormedSpace K) (R : (Pi (f : NumFun K (el (vecs F))) (x : el (vecs M)) -> prop)) (m : IsPowerSpace K pw (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J P M R)
+  (ccF : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs F)))) (all : (Forall (A : Large) -> UniqueChoice A (rel (ring K)))) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (cp : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) (cn : CountableChoice Nat) ;
+let Pt := (XYPairs (Vec E) (Vec F)) ;
+let BumpE := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let BumpF := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
+let BumpP := (fn (f : NumFun K Pt) => IsBump K (normedProduct K E F) f) ;
+let Double := (fn (f : NumFun K Pt) => iterated K (Vec E) (Vec F) I J f) ;
+let count n := (psum K (fn (i : Nat) => 1) n) ;
+Schema power_kernel_gives_operator (uv : UniqueChoice (NumFun K (Vec F)) (Vec M)) (C : Scalar) (C0 : 0 <= C) (k : NumFun K Pt) (mk : IsMeasurable K Pt BumpP Double k) (h : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IsPowerBoundedRow K pw (Vec F) BumpF J Q C (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y)))) :
+    (Exists (A : (Pi (v : Vec M) -> NumFun K (Vec E))) * Both (IsOperatorToBounded K M (Vec E) BumpE I A C) (IsKernelWithPowerBound em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m ccF all cc cp cn A C k)) :=
+  (exists_elim (V. hV. exists_elim (A. o. exists_intro A (both (power_operator_bounded em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all cc cp cn C C0 k (both mk h) A o) (both (both mk h) o))) (power_row_operator_exists em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all cc cp cn C C0 k (both mk h))) (power_vector_choice em complete ex p a0 b0 e1 P0 Q0 pa qb S T m ccF all cc cp cn uv)) ;
+Schema power_kernels_equal (bs : (Pi (i : Nat) -> Vec M)) (dense : IsDenseSequence K M bs) (uv : UniqueChoice (NumFun K (Vec F)) (Vec M)) (A : (Pi (v : Vec M) -> NumFun K (Vec E))) (C D : Scalar) (C0 : 0 <= C) (D0 : 0 <= D) (k l : NumFun K Pt) (hk : IsKernelWithPowerBound em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m ccF all cc cp cn A C k) (hl : IsKernelWithPowerBound em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m ccF all cc cp cn A D l) : HoldsAlmost K Pt BumpP Double (fn (q : Pt) => k q = l q) :=
+  (exists_elim (V. hV. exists_elim (u. o. listed_kernels_equal em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all cc cp cn A k l C D C0 D0 (fst hk) (fst hl) (snd hk) (snd hl) u (fst o) (snd o)) (power_list_exists em complete ex p a0 b0 e1 P0 Q0 pa qb S T m hV ccF all cc cp cn dense)) (power_vector_choice em complete ex p a0 b0 e1 P0 Q0 pa qb S T m ccF all cc cp cn uv)) ;
+End ;
+End ;

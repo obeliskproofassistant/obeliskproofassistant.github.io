@@ -2,6 +2,8 @@
 # kernel_series.obt with the premises in the bundled form that L^2 gives (HasOrderedRows of perturbed_order.obt, AreComparable of bundled_rows.obt), and with the existence of the terms
 # of the Dyson series. From section 6.5 of the author's thesis on Schroedinger operators (#19).
 #
+#   iteratedTerm            the terms of the Dyson series, as a function of the perturbation V
+#   IsTermSeries            a power series whose coefficients are limits of numbers from these terms
 #   kernel_series_exists    kernel_series without a given Dyson series
 #   coupled_series          the same with the premises on V (IsCoupling) and on T(e) (IsCoupledFamily) in one part each
 #   bundled_series          p(e)(t, x, y) = g(kk(e)(t/2, x), kk(e)(t/2, y)) is a power series in e for |e| <= 1, with the bounds of kernel_series.obt; kk(e)(s, x) are the rows of T(e)
@@ -9,6 +11,28 @@
 use "kernel_series.obt";
 use "bundled_rows.obt";
 use "weighted_rows.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+# The terms A(0) = P, A(n + 1)(t) x = -I(s -> t P(t - t s) V A(n)(t s) x), where I is the integral over [0, 1]. They are the terms dysonTerm of dyson.obt.
+# [WHY] Written without the premises on P and V: so the terms for different V are one function of V.
+# Example: n = 0: P.
+abbrevTerm iteratedTerm (I : (Pi (u : Path K E) -> Vec E)) (P : TimeFamily K E) (V : Fun K E E) (n : Nat) : TimeFamily K E :=
+  (nat_rec (k. TimeFamily K E) P (k. A. (fn (t : Scalar) (x : Vec E) => -_E (I (fn (s : Scalar) => t \Scaling_E ((duhamelCurve K E P V A t x) (t * s)))))) n) ;
+Section (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) ;
+# d(t - 2s)^(-1) g(A(m)(t - 2s) u(s), v(s)) for the terms A(m) of d(t) S(t) and V
+# Example: m = 0: g(S(t - 2s) u(s), v(s)).
+abbrevTerm cutCoefficient (I : (Pi (u : Path K E) -> Vec E)) (d : NumFun K Scalar) (S : TimeFamily K E) (V : Fun K E E) (u v : Path K E) (t s : Scalar) (m : Nat) : Scalar := (inv (d (t - (s + s))) * g (((iteratedTerm K E I (timesNumbers K E d S) V m) (t - (s + s))) (u s)) (v s)) ;
+# c(m) is the limit of these numbers for s = 2^(-k) t/2, k -> infinity.
+# Example: V = 0 and c(m) = 0 for m >= 1, c(0) = g(u(t/2), v(t/2)) if S(0) = 1 and the numbers g(S(t - 2s) u(s), v(s)) do not depend on s. Counterexample: the same with c(1) = 1.
+abbrevFm AreCutLimits (I : (Pi (u : Path K E) -> Vec E)) (d : NumFun K Scalar) (S : TimeFamily K E) (V : Fun K E E) (u v : Path K E) (t : Scalar) (c : (Pi (m : Nat) -> Scalar)) :=
+  (Forall (m : Nat) -> TendsTo K (fn (k : Nat) => cutCoefficient K E (x. y. g x y) I d S V u v t (powered K half (half * t) k) m) (c m)) ;
+# The numbers f(e) for |e| <= 1 are a power series in e with these coefficients c(m), |c(m)| <= (h t)^m/m! v0, and the rest |e|^n (h t)^n/n! q v0 after n terms.
+# Example: V = 0 and f(e) = v0 = g(S(t - 2s) u(s), v(s)) for all s. Counterexample: the same with f(e) = |e|.
+abbrevFm IsTermSeries (I : (Pi (u : Path K E) -> Vec E)) (d : NumFun K Scalar) (S : TimeFamily K E) (V : Fun K E E) (u v : Path K E) (h t q v0 : Scalar) (f : (Pi (e : Scalar) -> Scalar)) :=
+  (Exists (c : (Pi (m : Nat) -> Scalar)) * Both (AreCutLimits K E (x. y. g x y) I d S V u v t c) (Both (Forall (m : Nat) -> |c m| <= expTerm K (h * t) m * v0) (IsExpansion K (fn (n : Nat) => expTerm K (h * t) n * (q * v0)) c f))) ;
+End ;
+End ;
 
 Section (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E : (NormedSpace K)) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (D : (Pi (x : (el (vecs E))) -> prop)) (pos : (Forall (x y : (el (vecs E))) (a : D x) (b : D y) -> (fle K (rzero (ring K)) (g x y)))) (kD : IsClosedCone K E D)
   (M : (rel (ring K))) (M0 : (fle K (rzero (ring K)) M)) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K M d)
@@ -25,12 +49,11 @@ Section (em : ExcludedMiddle) (K : OrderedField) (complete : (SupremumLaw K)) (E
   (u' v' : (Pi (e : (rel (ring K))) -> Path K E)) (ou' : (Forall (e : (rel (ring K))) (e1 : (fle K (fabs K e) (rone (ring K)))) -> IsOrbit K E (T e) (u' e))) (ov' : (Forall (e : (rel (ring K))) (e1 : (fle K (fabs K e) (rone (ring K)))) -> IsOrbit K E (T e) (v' e))) (ku' : (Forall (e : (rel (ring K))) (e1 : (fle K (fabs K e) (rone (ring K)))) (s : (rel (ring K))) (s0 : (flt K (rzero (ring K)) s)) -> D ((u' e) s))) (kv' : (Forall (e : (rel (ring K))) (e1 : (fle K (fabs K e) (rone (ring K)))) (s : (rel (ring K))) (s0 : (flt K (rzero (ring K)) s)) -> D ((v' e) s)))
   (l1 : (Forall (e : (rel (ring K))) (e1 : (fle K (fabs K e) (rone (ring K)))) (s : (rel (ring K))) (s0 : (flt K (rzero (ring K)) s)) -> D (gadd (vecs E) (scaled E (finv K (a s)) (u s)) (gneg (vecs E) ((u' e) s))))) (l2 : (Forall (e : (rel (ring K))) (e1 : (fle K (fabs K e) (rone (ring K)))) (s : (rel (ring K))) (s0 : (flt K (rzero (ring K)) s)) -> D (gadd (vecs E) (scaled E (finv K (a s)) ((u' e) s)) (gneg (vecs E) (u s)))))
   (l3 : (Forall (e : (rel (ring K))) (e1 : (fle K (fabs K e) (rone (ring K)))) (s : (rel (ring K))) (s0 : (flt K (rzero (ring K)) s)) -> D (gadd (vecs E) (scaled E (finv K (a s)) (v s)) (gneg (vecs E) ((v' e) s))))) (l4 : (Forall (e : (rel (ring K))) (e1 : (fle K (fabs K e) (rone (ring K)))) (s : (rel (ring K))) (s0 : (flt K (rzero (ring K)) s)) -> D (gadd (vecs E) (scaled E (finv K (a s)) ((v' e) s)) (gneg (vecs E) (v s)))))
-  (ban : IsBanach K E) (cc : CountableChoice (Path K E)) (uv : UniqueChoice (rel (ring K)) (el (vecs E))) (uj : UniqueChoice (Path K E) (el (vecs E))) (un : UniqueChoice Nat (rel (ring K))) ;
+  (ban : IsBanach K E) (cc : CountableChoice (Path K E)) (uv : UniqueChoice (rel (ring K)) (el (vecs E))) (I : (Pi (u : Path K E) -> (el (vecs E)))) (z : IsUnitIntegral em K E I) (un : UniqueChoice Nat (rel (ring K))) ;
 open normed_signs K ;
 let start_value := (g (u (half * t)) (v (half * t))) ;
-let bounds_of c := (Both (Forall (m : Nat) -> |c m| <= expTerm K (h * t) m * start_value) (IsExpansion K (fn (n : Nat) => expTerm K (h * t) n * (inv (a b) * start_value)) c (fn (e : Scalar) => g ((u' e) (half * t)) ((v' e) (half * t))))) ;
-Schema kernel_series_exists : (Exists (c : (Pi (m : Nat) -> Scalar)) * bounds_of c) :=
-  (exists_elim (I. z. (kernel_series em K complete E (x. y. g x y) ig D pos kD M M0 d i S lS sS cS bS syS kS V lV h h0 vh sV lo up b b0 (fn (n : Nat) => dysonTerm em K E complete (timesNumbers K E d S) (times_numbers_linear lS) (times_numbers_semigroup (fst (fst i)) (snd (fst i)) lS sS) (continuous_multiplied M0 i cS) (damped_contraction M0 i bS) V lV h h0 vh b b0 I z n) (dyson_terms_exist ban cc uv) r r0 a j u v ou ov ku kv t t0 tb T lT sT cT bT kT syT k k0 near slope o u' v' ou' ov' ku' kv' l1 l2 l3 l4 un)) (unit_integral_exists em complete uj)) ;
+Schema kernel_series_exists : IsTermSeries K E (x. y. g x y) I d S V u v h t (inv (a b)) start_value (fn (e : Scalar) => g ((u' e) (half * t)) ((v' e) (half * t))) :=
+  (kernel_series em K complete E (x. y. g x y) ig D pos kD M M0 d i S lS sS cS bS syS kS V lV h h0 vh sV lo up b b0 (fn (n : Nat) => dysonTerm em K E complete (timesNumbers K E d S) (times_numbers_linear lS) (times_numbers_semigroup (fst (fst i)) (snd (fst i)) lS sS) (continuous_multiplied M0 i cS) (damped_contraction M0 i bS) V lV h h0 vh b b0 I z n) (dyson_terms_exist ban cc uv) r r0 a j u v ou ov ku kv t t0 tb T lT sT cT bT kT syT k k0 near slope o u' v' ou' ov' ku' kv' l1 l2 l3 l4 un) ;
 End ;
 
 Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (P : TimeFamily K E) (S : TimeFamily K E) (F : NormedSpace K) (act : (Pi (x : (el (vecs F))) -> Fun K E E)) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E))))
@@ -48,14 +71,14 @@ Schema later_row_orbit (x : Vec F) (e : Scalar) (e1 : |e| <= 1) : IsOrbit K E (T
 Schema rows_not_larger (x : Vec F) (e : Scalar) (e1 : |e| <= 1) (s : Scalar) (s0 : 0 < s) : D (inv (a s) \Scaling_E (kk s) x -_E ((kkT e) s) x) := (cone_families_ordered em complete (fst hr) (fst (snd hr)) (fst (snd (hrT e e1))) (fst (snd (snd hr))) (fst (snd (snd (hrT e e1)))) (fst (snd (snd (snd hr)))) (snd (snd (snd (snd hr)))) h0 j (fst (snd (snd (com e e1)))) fam (famT e e1) s0) ;
 Schema rows_not_smaller (x : Vec F) (e : Scalar) (e1 : |e| <= 1) (s : Scalar) (s0 : 0 < s) : D (inv (a s) \Scaling_E ((kkT e) s) x -_E (kk s) x) := (cone_families_ordered em complete (fst hr) (fst (snd (hrT e e1))) (fst (snd hr)) (fst (snd (snd (hrT e e1)))) (fst (snd (snd hr))) (fst (snd (snd (snd hr)))) (snd (snd (snd (snd hr)))) h0 j (snd (snd (snd (com e e1)))) (famT e e1) fam s0) ;
 let start_value x y := (g ((kk (half * t)) x) ((kk (half * t)) y)) ;
-Schema bundled_series (ban : IsBanach K E) (cc : CountableChoice (Path K E)) (uv : UniqueChoice Scalar (Vec E)) (uj : UniqueChoice (Path K E) (Vec E)) (un : UniqueChoice Nat Scalar) (x y : Vec F) :
-    (Exists (c : (Pi (m : Nat) -> Scalar)) * Both (Forall (m : Nat) -> |c m| <= expTerm K (h * t) m * start_value x y) (IsExpansion K (fn (n : Nat) => expTerm K (h * t) n * (inv (a t) * start_value x y)) c (fn (e : Scalar) => g (((kkT e) (half * t)) x) (((kkT e) (half * t)) y)))) :=
+Schema bundled_series (ban : IsBanach K E) (cc : CountableChoice (Path K E)) (uv : UniqueChoice Scalar (Vec E)) (I : (Pi (u : Path K E) -> Vec E)) (z : IsUnitIntegral em K E I) (un : UniqueChoice Nat Scalar) (x y : Vec F) :
+    IsTermSeries K E (x. y. g x y) I d S V (fn (s : Scalar) => (kk s) x) (fn (s : Scalar) => (kk s) y) h t (inv (a t)) (start_value x y) (fn (e : Scalar) => g (((kkT e) (half * t)) x) (((kkT e) (half * t)) y)) :=
   (kernel_series_exists em K complete E (x. y. g x y) (fst (fst hr)) D (snd (snd (fst hr))) (fst (snd (fst hr))) M (fst (fst (snd hr))) d (fst (snd (fst (snd hr)))) S (fst (snd (snd (fst (snd hr))))) (fst (snd (snd (snd (fst (snd hr)))))) cS (fst (snd (snd (snd (snd (fst (snd hr))))))) syS (snd (snd (snd (snd (snd (fst (snd hr))))))) V lV h h0 vh sV lo up t (fst t0)
     h h0 a j (fn (s : Scalar) => (kk s) x) (fn (s : Scalar) => (kk s) y) (start_row_orbit em complete hr cS syS fam lV h0 vh sV lo up j hrT com famT k0 t0 near slope) (start_row_orbit em complete hr cS syS fam lV h0 vh sV lo up j hrT com famT k0 t0 near slope) (fn (s : Scalar) (s0 : 0 < s) => (start_row_kept em complete hr cS syS fam lV h0 vh sV lo up j hrT com famT k0 t0 near slope s0)) (fn (s : Scalar) (s0 : 0 < s) => (start_row_kept em complete hr cS syS fam lV h0 vh sV lo up j hrT com famT k0 t0 near slope s0)) t t0 fle_refl
     T (fn (e : Scalar) (e1 : |e| <= 1) => (fst (snd (snd (fst (snd (hrT e e1))))))) (fn (e : Scalar) (e1 : |e| <= 1) => (fst (snd (snd (snd (fst (snd (hrT e e1)))))))) (fn (e : Scalar) (e1 : |e| <= 1) => (snd (fst (com e e1)))) (fn (e : Scalar) (e1 : |e| <= 1) => (fst (snd (snd (snd (snd (fst (snd (hrT e e1))))))))) (fn (e : Scalar) (e1 : |e| <= 1) => (snd (snd (snd (snd (snd (fst (snd (hrT e e1))))))))) (fn (e : Scalar) (e1 : |e| <= 1) => (snd (fst (snd (com e e1))))) k k0 near slope (fn (e : Scalar) (e1 : |e| <= 1) => (fst (snd (snd (com e e1)))))
     (fn (e s : Scalar) => ((kkT e) s) x) (fn (e s : Scalar) => ((kkT e) s) y) (fn (e : Scalar) (e1 : |e| <= 1) => (later_row_orbit em complete hr cS syS fam lV h0 vh sV lo up j hrT com famT k0 t0 near slope e1)) (fn (e : Scalar) (e1 : |e| <= 1) => (later_row_orbit em complete hr cS syS fam lV h0 vh sV lo up j hrT com famT k0 t0 near slope e1)) (fn (e : Scalar) (e1 : |e| <= 1) (s : Scalar) (s0 : 0 < s) => (later_row_kept em complete hr cS syS fam lV h0 vh sV lo up j hrT com famT k0 t0 near slope e1 s0)) (fn (e : Scalar) (e1 : |e| <= 1) (s : Scalar) (s0 : 0 < s) => (later_row_kept em complete hr cS syS fam lV h0 vh sV lo up j hrT com famT k0 t0 near slope e1 s0))
     (fn (e : Scalar) (e1 : |e| <= 1) (s : Scalar) (s0 : 0 < s) => (rows_not_larger em complete hr cS syS fam lV h0 vh sV lo up j hrT com famT k0 t0 near slope x e1 s0)) (fn (e : Scalar) (e1 : |e| <= 1) (s : Scalar) (s0 : 0 < s) => (rows_not_smaller em complete hr cS syS fam lV h0 vh sV lo up j hrT com famT k0 t0 near slope x e1 s0)) (fn (e : Scalar) (e1 : |e| <= 1) (s : Scalar) (s0 : 0 < s) => (rows_not_larger em complete hr cS syS fam lV h0 vh sV lo up j hrT com famT k0 t0 near slope y e1 s0)) (fn (e : Scalar) (e1 : |e| <= 1) (s : Scalar) (s0 : 0 < s) => (rows_not_smaller em complete hr cS syS fam lV h0 vh sV lo up j hrT com famT k0 t0 near slope y e1 s0))
-    ban cc uv uj un) ;
+    ban cc uv I z un) ;
 End ;
 
 Section (K : OrderedField) ;
@@ -63,6 +86,8 @@ open normed_signs K ;
 # The numbers f(e) for |e| <= 1 are a power series in e with the coefficients |c(m)| <= (h t)^m/m! v0 and the rest |e|^n (h t)^n/n! q v0 after n terms.
 # Example: f(e) = e^(e h t) with v0 = 1 and q = e^(ht). Counterexample: f(e) = |e| with v0 = 1, because it has no slope at 0.
 abbrevFm IsBoundedSeries (h t q v0 : Scalar) (f : (Pi (e : Scalar) -> Scalar)) := (Exists (c : (Pi (m : Nat) -> Scalar)) * Both (Forall (m : Nat) -> |c m| <= expTerm K (h * t) m * v0) (IsExpansion K (fn (n : Nat) => expTerm K (h * t) n * (q * v0)) c f)) ;
+Schema bounded_of_terms (E : NormedSpace K) (g(x : Vec E)(y : Vec E) : Scalar) (I : (Pi (u : Path K E) -> Vec E)) (d : NumFun K Scalar) (S : TimeFamily K E) (V : Fun K E E) (u v : Path K E) (h t q v0 : Scalar) (f : (Pi (e : Scalar) -> Scalar))
+    (a : IsTermSeries K E (x. y. g x y) I d S V u v h t q v0 f) : IsBoundedSeries K h t q v0 f := (exists_elim (c. l. (exists_intro c (snd l))) a) ;
 End ;
 
 Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) (h : (rel (ring K))) (V : Fun K E E) ;
@@ -95,7 +120,7 @@ Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E :
 open normed_signs K ;
 Schema coupled_series (hr : (HasOrderedRows K E (x. y. g x y) D M d P S F act rho)) (cS : StronglyContinuous K E S) (syS : (IsSymmetricFamily K E (x. y. g x y) D S)) (kk : (Pi (t : Scalar) (x : (Vec F)) -> (Vec E))) (fam : (IsRowFamily K E F M d S act rho kk)) (V : Fun K E E) (h : Scalar) (h0 : 0 <= h) (vv : (IsCoupling K E (x. y. g x y) D h V)) (a : (Pi (t : Scalar) -> Scalar)) (j : (IsDecay K h a))
     (T : (Pi (e : Scalar) -> TimeFamily K E)) (kkT : (Pi (e t : Scalar) (x : (Vec F)) -> (Vec E))) (k : Scalar) (k0 : 0 <= k) (t : Scalar) (t0 : 0 < t) (cf : (IsCoupledFamily K E (x. y. g x y) D M d P S F act rho V a k t T kkT))
-    (ban : IsBanach K E) (cc : CountableChoice (Path K E)) (uv : UniqueChoice Scalar (Vec E)) (uj : UniqueChoice (Path K E) (Vec E)) (un : UniqueChoice Nat Scalar) (x y : Vec F) :
-    IsBoundedSeries K h t (inv (a t)) (g ((kk (half * t)) x) ((kk (half * t)) y)) (fn (e : Scalar) => g (((kkT e) (half * t)) x) (((kkT e) (half * t)) y)) :=
-  (bundled_series em complete hr cS syS fam (fst vv) h0 (fst (snd vv)) (fst (snd (snd vv))) (fst (snd (snd (snd vv)))) (snd (snd (snd (snd vv)))) j (fst cf) (fst (snd cf)) (fst (snd (snd cf))) k0 t0 (fst (snd (snd (snd cf)))) (snd (snd (snd (snd cf)))) ban cc uv uj un x y) ;
+    (ban : IsBanach K E) (cc : CountableChoice (Path K E)) (uv : UniqueChoice Scalar (Vec E)) (I : (Pi (u : Path K E) -> Vec E)) (z : IsUnitIntegral em K E I) (un : UniqueChoice Nat Scalar) (x y : Vec F) :
+    IsTermSeries K E (x. y. g x y) I d S V (fn (s : Scalar) => (kk s) x) (fn (s : Scalar) => (kk s) y) h t (inv (a t)) (g ((kk (half * t)) x) ((kk (half * t)) y)) (fn (e : Scalar) => g (((kkT e) (half * t)) x) (((kkT e) (half * t)) y)) :=
+  (bundled_series complete hr cS syS fam (fst vv) h0 (fst (snd vv)) (fst (snd (snd vv))) (fst (snd (snd (snd vv)))) (snd (snd (snd (snd vv)))) j (fst cf) (fst (snd cf)) (fst (snd (snd cf))) k0 t0 (fst (snd (snd (snd cf)))) (snd (snd (snd (snd cf)))) ban cc uv z un x y) ;
 End ;

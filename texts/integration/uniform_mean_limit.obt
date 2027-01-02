@@ -1,7 +1,7 @@
 # texts/integration/uniform_mean_limit.obt
 # A function that is a uniform limit of integrable functions is integrable, if the constant 1 is. Letters as in base.obt; unit is the integral of 1, for a probability measure the number 1.
 #
-#   IsNearFunction A t e      some h with an integral t' has |t' - t| <= e and |A(x) - h(x)| <= e for all x
+#   HasNearbyMean A t e      some h with an integral t' has |t' - t| <= e and |A(x) - h(x)| <= e for all x
 #   uniform_mean_limit        if this holds for each e > 0, then A has the integral t
 use "dominated_convergence.obt";
 use "../functional_analysis/hilbert_space.obt";
@@ -10,7 +10,7 @@ Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop
 open normed_signs K ;
 # h has some integral t' with |t' - t| <= e, and |A(x) - h(x)| <= e for all x
 # Example: A = h + e/2 for a function h with the integral t. Counterexample: A(x) = 1 and h = 0 with e = 1/2.
-abbrevFm IsNearFunction (A : NumFun K X) (t e : Scalar) (h : NumFun K X) := Both (Exists (t' : Scalar) * Both (IntegralIs K X L I h t') (|t' - t| <= e)) (Forall (x : X) -> |A x - h x| <= e) ;
+abbrevFm HasNearbyMean (A : NumFun K X) (t e : Scalar) (h : NumFun K X) := Both (Exists (t' : Scalar) * Both (IntegralIs K X L I h t') (|t' - t| <= e)) (Forall (x : X) -> |A x - h x| <= e) ;
 End ;
 
 Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
@@ -27,9 +27,9 @@ Schema three_step_bound (a b c : Scalar) (l : |c - a| <= 1) (k : |c - b| <= 1) :
     (fle_trans fabs_triangle
       (fle_add_both (fle_refl (|b|)) (fle_trans (fabs_triangle (c - b) (-(c - a)))
         (fle_add_both k (fle_eq K (|c - a|) (| -(c - a)|) 1 1 (eq_sym fabs_neg) refl l)))))) ;
-Schema uniform_mean_limit (n : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (h : NumFun K X) * IsNearFunction K X L I A t e h))) : IntegralIs K X L I A t :=
+Schema uniform_mean_limit (n : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (h : NumFun K X) * HasNearbyMean K X L I A t e h))) : IntegralIs K X L I A t :=
   proof
-    obtain (F : (Pi (n : Nat) -> NumFun K X)) where o : (Forall (n : Nat) -> IsNearFunction K X L I A t (freciprocal K n) (F n)) by ch (fn (n : Nat) (h : NumFun K X) => IsNearFunction K X L I A t (freciprocal K n) h) (fn (m : Nat) => n (freciprocal K m) (freciprocal_pos K m))
+    obtain (F : (Pi (n : Nat) -> NumFun K X)) where o : (Forall (n : Nat) -> HasNearbyMean K X L I A t (freciprocal K n) (F n)) by ch (fn (n : Nat) (h : NumFun K X) => HasNearbyMean K X L I A t (freciprocal K n) h) (fn (m : Nat) => n (freciprocal K m) (freciprocal_pos K m))
     obtain (J : (Pi (n : Nat) -> Scalar)) where j : (Forall (n : Nat) -> IntegralIs K X L I (F n) (J n)) by integrals_exist em K complete X L I w un F (fn (n : Nat) => (exists_elim (t'. a. (exists_intro t' (fst a))) (fst (o n))))
     have near : TendsTo K J t by limit_by_reciprocals em complete w cc ch un uc i1 A t (fn (n : Nat) => (exists_elim (t'. a. (transport (z. |z - t| <= freciprocal K n) (integral_determined em complete w (fst a) (j n)) (snd a))) (fst (o n))))
     obtain (H : Scalar) where h : IntegralIs K X L I (fn (x : X) => |(F zero) x|) H and hh : |J zero| <= H by integral_is_abs em complete w (j zero)

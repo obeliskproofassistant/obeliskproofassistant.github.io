@@ -1,0 +1,118 @@
+# texts/integration/bump_near_function.obt
+# A continuous function f on a normed space E that is 0 outside of a ball is near to bumps, uniformly. From the author's thesis on Schroedinger operators (#19), for the
+# continuity of the density of states in all its data (section 6.6), where the test functions are continuous with compact support.
+#
+#   IsEnvelope f N g       g(x) is the supremum over y of f(y) - N |x - y|, for each x
+# Proved:
+# - envelope_exists, envelope_above, envelope_slope, envelope_near: for |f| <= C there is such a g, g >= f, g has the Lipschitz constant N, and g <= f + e if f moves by at most e on steps
+#   below d and 2 C <= N d;
+# - bump_near_function: for each e > 0 there is a bump h with |f - h| <= e that is 0 for |x| >= r + 1, if f is 0 for |x| > r. The radius does not depend on e.
+#
+# [WHY] The supremum needs no integral and no base of E, unlike an average of f; bounded sequences must have cluster points only for the uniform continuity of f.
+use "continuous_vanishing.obt" ;
+use "tent_average.obt" ;
+use "../functional_analysis/vanishing_uniform.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema less_by_nonneg (p q c : Scalar) (q0 : 0 <= q) (h : p <= c) : p - q <= c :=
+  (fsub_le_of_le_add (fle_trans h (fle_trans (fle_add_nonneg q0) (fle_of_eq (calc c + q = q + c by algebra))))) ;
+Schema passed_bound (p g N u v t : Scalar) (N0 : 0 <= N) (k : p - N * u <= g) (l : u <= t + v) : p - N * v <= g + N * t :=
+  (fsub_le_of_le_add (fle_trans (fle_add_of_sub_le k) (fle_trans (fle_add_both fle_refl (fmul_le N0 l)) (fle_of_eq (calc g + N * (t + v) = N * v + (g + N * t) by algebra))))) ;
+Schema far_bound (p q C N d t e : Scalar) (N0 : 0 <= N) (e0 : 0 <= e) (h : p <= C) (k : -C <= q) (l : d <= t) (s : C + C <= N * d) : p - N * t <= q + e :=
+  (fsub_le_of_le_add (fle_trans h (fle_trans (fle_of_eq (calc C = C + C + (-C) by algebra))
+    (fle_add_both (fle_trans s (fmul_le N0 l)) (fle_trans k (fle_add_nonneg e0)))))) ;
+Schema lower_from_size (x C : Scalar) (h : |x| <= C) : -C <= x :=
+  (fle_trans (fle_neg (fle_trans (fneg_le_abs x) h)) (fle_of_eq (calc -(-x) = x by algebra))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (f : (Pi (x : el (vecs E)) -> rel (ring K))) (N : (rel (ring K))) ;
+open normed_signs K ;
+let RealMap := (Pi (x : Vec E) -> Scalar) ;
+# See the head of the file.
+# Example: f(x) = x^2 on [-1, 1] and 1 elsewhere, N = 2: g = f. With N = 1: g(x) = |x| on [-1, 1].
+# Counterexample: for the same f and N = 1 the function g = f, as f(1) - |1/2 - 1| = 1/2 > f(1/2).
+abbrevFm IsEnvelope (g : RealMap) := (Forall (x : Vec E) -> IsSupremum K (s. (Exists (y : Vec E) * s <= f y - N * |x -_E y|_E)) (g x)) ;
+Section (N0 : 0 <= N) ;
+Schema under_bounded (C : Scalar) (h : (Forall (x : Vec E) -> f x <= C)) (x : Vec E) : UpperBound K (s. (Exists (y : Vec E) * s <= f y - N * |x -_E y|_E)) C :=
+  (fn (s : Scalar) (i : (Exists (y : Vec E) * s <= f y - N * |x -_E y|_E)) => exists_elim (y. l. fle_trans l (less_by_nonneg (fmul_nonneg N0 (norm_nonneg (x -_E y))) (h y))) i) ;
+Schema envelope_exists (complete : SupremumLaw K) (uc : UniqueChoice (Vec E) Scalar) (C : Scalar) (h : (Forall (x : Vec E) -> f x <= C)) : (Exists (g : RealMap) * IsEnvelope K E f N g) :=
+  (uc (fn (x : Vec E) (z : Scalar) => IsSupremum K (s. (Exists (y : Vec E) * s <= f y - N * |x -_E y|_E)) z)
+    (fn (x : Vec E) => exists_elim (z. k. exists_intro z (both k (fn (z' : Scalar) (k' : IsSupremum K (s. (Exists (y : Vec E) * s <= f y - N * |x -_E y|_E)) z') => supremum_unique k' k)))
+      (complete (fn (s : Scalar) => (Exists (y : Vec E) * s <= f y - N * |x -_E y|_E)) (exists_intro (f x - N * |x -_E x|_E) (exists_intro x fle_refl)) (exists_intro C (under_bounded N0 h))))) ;
+Section (g : RealMap) (v : IsEnvelope K E f N g) ;
+Schema distance_to_itself (x : Vec E) : |x -_E x|_E = 0 := (eq_trans (norm_eq (calc x -_E x =_E 0_E by algebra)) norm_zero) ;
+Schema envelope_above (x : Vec E) : f x <= g x :=
+  ((fst (v x)) (f x) (exists_intro x (fle_of_eq (eq_sym (eq_trans (eq_map (z. f x - N * z) (distance_to_itself N0 v x)) (calc f x - N * 0 = f x by algebra)))))) ;
+Schema envelope_below (x : Vec E) (b : Scalar) (h : (Forall (y : Vec E) -> f y - N * |x -_E y|_E <= b)) : g x <= b :=
+  ((snd (v x)) b (fn (s : Scalar) (i : (Exists (y : Vec E) * s <= f y - N * |x -_E y|_E)) => exists_elim (y. l. fle_trans l (h y)) i)) ;
+Schema envelope_value (x y : Vec E) : f y - N * |x -_E y|_E <= g x := ((fst (v x)) (f y - N * |x -_E y|_E) (exists_intro y fle_refl)) ;
+Schema distance_by_step (x z y : Vec E) : |z -_E y|_E <= |x -_E z|_E + |x -_E y|_E :=
+  (fle_trans (fle_of_eq (norm_eq (calc z -_E y =_E (z -_E x) +_E (x -_E y) by algebra))) (fle_trans (norm_triangle (z -_E x) (x -_E y)) (fle_of_eq (eq_map (a. a + |x -_E y|_E) (norm_swap_change x z))))) ;
+Schema envelope_moves (x z : Vec E) : g x <= g z + N * |x -_E z|_E :=
+  (envelope_below N0 v (fn (y : Vec E) => passed_bound N0 (envelope_value N0 v) (distance_by_step N0 v x z y))) ;
+Schema envelope_slope : BumpSlope K E g N :=
+  (fn (x y : Vec E) => abs_of_both (fsub_le_of_le_add (envelope_moves N0 v))
+    (fsub_le_of_le_add (fle_trans (envelope_moves N0 v) (fle_of_eq (eq_map (a. g x + N * a) (norm_swap_change x y)))))) ;
+Schema envelope_near (C d e : Scalar) (e0 : 0 <= e) (h : (Forall (x : Vec E) -> |f x| <= C)) (s : C + C <= N * d) (near : (Forall (x y : Vec E) (l : |y -_E x|_E < d) -> |f y - f x| <= e)) (x : Vec E) : g x <= f x + e :=
+  (envelope_below N0 v (fn (y : Vec E) => or_elim
+    (l. far_bound N0 e0 (fle_trans (fle_abs (f y)) (h y)) (lower_from_size (h x)) l s)
+    (l. less_by_nonneg (fmul_nonneg N0 (norm_nonneg (x -_E y))) (fle_trans (fle_add_of_sub_le (fle_trans (fle_abs (f y - f x)) (near x y (flt_eq norm_swap_change refl l)))) (fle_of_eq (calc e + f x = f x + e by algebra))))
+    (fle_or_lt d (|x -_E y|_E)))) ;
+Schema envelope_size (C : Scalar) (h : (Forall (x : Vec E) -> |f x| <= C)) (x : Vec E) : |g x| <= C :=
+  (fabs_le (envelope_below N0 v (fn (y : Vec E) => less_by_nonneg (fmul_nonneg N0 (norm_nonneg (x -_E y))) (fle_trans fle_abs (h y))))
+    (fle_trans (fle_neg (envelope_above N0 v)) (fle_trans (fneg_le_abs (f x)) (h x)))) ;
+End ;
+End ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (f : (Pi (x : el (vecs E)) -> rel (ring K))) (r C e : (rel (ring K))) ;
+open normed_signs K ;
+let RealMap := (Pi (x : Vec E) -> Scalar) ;
+Section (r0 : 0 <= r) (e0 : 0 <= e) (z : IsZeroBeyond K E f r) (h : (Forall (x : Vec E) -> |f x| <= C)) (g : RealMap) (above : (Forall (x : Vec E) -> f x <= g x)) (near : (Forall (x : Vec E) -> g x <= f x + e)) ;
+Schema cut_near (x : Vec E) : |f x - g x * plateau K E r x| <= e :=
+  (fle_trans (fle_of_eq (eq_map (a. |a|) (or_elim
+      (l. (calc f x - g x * plateau K E r x = f x * 1 - g x * plateau K E r x by algebra = (f x * plateau K E r x) - g x * plateau K E r x by sym plateau_one l = (f x - g x) * plateau K E r x by algebra))
+      (l. (calc f x - g x * plateau K E r x = 0 - g x * plateau K E r x by z x l = (0 - g x) * plateau K E r x by algebra = (f x - g x) * plateau K E r x by sym z x l))
+      (fle_or_lt (|x|_E) r))))
+    (fle_trans (product_abs_below
+        (abs_of_both (fsub_le_of_le_add (fle_trans (above x) (fle_add_nonneg e0))) (fsub_le_of_le_add (near x)))
+        (fabs_le plateau_le_one (fle_trans (fneg_nonpos plateau_nonneg) (fst (fzero_lt_one K)))))
+      (fle_of_eq (calc e * 1 = e by algebra)))) ;
+End ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (f h : (Pi (x : el (vecs E)) -> rel (ring K))) (r e : (rel (ring K))) ;
+# h is a bump that differs from f by at most e, and h(x) = 0 for |x| >= r + 1.
+# Example: f = h, a bump that is 0 for |x| >= r.
+# Counterexample: f(x) = sqrt(1 - |x|) on [-1, 1], r = 1, e = 1/4 and h = f, which has no Lipschitz constant.
+open normed_signs K ;
+abbrevFm IsNearBump := (Both (Both (IsBump K E h) (VanishesFrom K E h (r + 1))) (Forall (x : Vec E) -> |f x - h x| <= e)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (cl : AlwaysClusters K E) (uc : UniqueChoice (el (vecs E)) (rel (ring K)))
+  (f : (Pi (x : el (vecs E)) -> rel (ring K))) (r : (rel (ring K))) ;
+open normed_signs K ;
+let RealMap := (Pi (x : Vec E) -> Scalar) ;
+Schema room_for_size (C d : Scalar) (C0 : 0 <= C) (d0 : 0 < d) : (Exists (N : Scalar) * Both (0 <= N) (C + C <= N * d)) :=
+  (exists_intro ((C + C) * inv d) (both (fmul_nonneg (fadd_nonneg C0 C0) (fst (finv_pos d0))) (fle_of_eq (calc C + C = (C + C) * 1 by algebra = (C + C) * (inv d * d) by sym (finv_left (fpos_ne_zero d0)) = (C + C) * inv d * d by algebra)))) ;
+Section (r0 : 0 <= r) (z : IsZeroBeyond K E f r) ;
+Schema bump_from_envelope (C N d e : Scalar) (C0 : 0 <= C) (N0 : 0 <= N) (e0 : 0 <= e) (h : (Forall (x : Vec E) -> |f x| <= C)) (s : C + C <= N * d) (near : (Forall (x y : Vec E) (l : |y -_E x|_E < d) -> |f y - f x| <= e))
+    (g : RealMap) (v : IsEnvelope K E f N g) : IsNearBump K E f (fn (x : Vec E) => g x * plateau K E r x) r e :=
+  (both (both
+      (make_bump (fadd_nonneg (fmul_nonneg C0 (fst (fzero_lt_one K))) (fmul_nonneg (fst (fzero_lt_one K)) N0)) (fadd_nonneg r0 (fst (fzero_lt_one K)))
+        (tame_product_slope K E g (fn (x : Vec E) => plateau K E r x) N 1 C 1 (envelope_slope N0 v) plateau_slope (fn (x : Vec E) => envelope_size N0 v h)
+          (fn (x : Vec E) => fabs_le plateau_le_one (fle_trans (fneg_nonpos plateau_nonneg) (fst (fzero_lt_one K)))))
+        (fn (x : Vec E) (l : r + 1 <= |x|_E) => (calc g x * plateau K E r x = g x * 0 by (plateau_vanishes E r) x l = 0 by algebra)))
+      (fn (x : Vec E) (l : r + 1 <= |x|_E) => (calc g x * plateau K E r x = g x * 0 by (plateau_vanishes E r) x l = 0 by algebra)))
+    (fn (x : Vec E) => cut_near r0 e0 z h (fn (x : Vec E) => envelope_above N0 v) (fn (x : Vec E) => envelope_near N0 v e0 h s near))) ;
+Schema bump_near_function (c : IsContinuousMap K E (fieldNormed K) f) (e : Scalar) (e0 : 0 < e) : (Exists (h : RealMap) * IsNearBump K E f h r e) :=
+  (exists_elim (C. h. exists_elim (d. u. exists_elim (N. m. exists_elim (g. v.
+        exists_intro (fn (x : Vec E) => g x * plateau K E r x) (bump_from_envelope em complete cl uc r0 z (fle_trans fabs_nonneg (h 0_E)) (fst m) (fst e0) h (snd m)
+          (fn (x y : Vec E) (l : |y -_E x|_E < d) => fst ((snd u) x y l)) v))
+      (envelope_exists (fst m) complete uc (fn (x : Vec E) => fle_trans (fle_abs (f x)) (h x))))
+    (room_for_size em K complete E cl uc f r C d (fle_trans fabs_nonneg (h 0_E)) (fst u)))
+    ((vanishing_is_uniform em cl c (zero_beyond_small z)) e e0))
+    (vanishing_function_bounded em cl c (zero_beyond_small z))) ;
+End ;
+End ;

@@ -1,0 +1,362 @@
+# texts/functional_analysis/smooth_slopes.obt
+# A function with a continuous derivative and compact support, and its derivative, are uniform limits of smooth functions and their derivatives, all 0 outside of one interval.
+# For the examples 2.6 and 2.7 of E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020).
+#
+# How to read the names (IsDerivativeChain: smooth_function_space.obt; ZeroAround: compact_curves.obt; IsHump, Averages: self_similar_bump.obt; copyOf F s b = F(s x - b), gridSum: bump_copies.obt, hump_sums.obt):
+#   IsSmoothSlopePair a b f f'    f and f' are the first two of a chain of derivatives, all 0 for t <= a and for t >= b
+# Proved:
+# - smooth_function_near: a continuous f that is 0 outside of [a1, b1], a < a1 and b1 < b, is uniformly near a smooth function that is 0 outside of [a, b];
+# - smooth_pair_near: if also f = F' and F is 0 outside of [a1, b1], then one smooth pair (p, p') is near (F, f), uniformly in both parts.
+#
+# [WHY] The notes take the convolution with an approximate identity. A sum of copies of one smooth hump over a grid needs no integral with a parameter.
+# The primitive of such a sum need not be 0 at the right end, so a small multiple of one hump is subtracted before.
+use "smooth_test_functions.obt" ;
+use "compact_curves.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema two_zeros_added (x y : Scalar) (h : x = 0) (k : y = 0) : x + y = 0 := (eq_trans (eq_map2 (r. s. r + s) h k) (calc 0 + 0 = 0 by algebra)) ;
+Schema zero_value_multiplied (c x : Scalar) (h : x = 0) : c * x = 0 := (eq_trans (eq_map (r. c * r) h) ring_mul_zero) ;
+Schema far_to_the_left (u : Scalar) (l : u <= -1) : 1 <= |u| := (calc 1 = -(-1) by algebra <= -u by fle_neg l <= |u| by fneg_le_abs) ;
+Schema copy_left_side (s t a c : Scalar) (s0 : 0 <= s) (l : t <= a) (m : s * a <= c - 1) : s * t + (-c) <= -1 :=
+  (order_from_gap (fle_trans (fmul_le s0 l) m) (calc c - 1 - s * t = -1 - (s * t + (-c)) by algebra)) ;
+Schema copy_right_side (s t b c : Scalar) (s0 : 0 <= s) (l : b <= t) (m : c + 1 <= s * b) : 1 <= s * t + (-c) :=
+  (order_from_gap (fle_trans m (fmul_le s0 l)) (calc s * t - (c + 1) = s * t + (-c) - 1 by algebra)) ;
+Schema below_smaller (b x y : Scalar) (l : x <= y) : b - y <= b - x := (order_from_gap l (calc y - x = b - x - (b - y) by algebra)) ;
+Schema times_inverse_times (s c : Scalar) (s0 : 0 < s) : s * (inv s * c) = c :=
+  (calc s * (inv s * c) = s * inv s * c by algebra = 1 * c by finv_right (fpos_ne_zero s0) = c by algebra) ;
+Schema unit_below_gap (s x y : Scalar) (s0 : 0 < s) (l : inv s <= y - x) : 1 <= s * y - s * x :=
+  (calc 1 = s * inv s by sym finv_right (fpos_ne_zero s0) <= s * (y - x) by fmul_le (fst s0) l = s * y - s * x by algebra) ;
+Schema room_on_left (a a1 s u c : Scalar) (s0 : 0 < s) (l : inv s <= a1 - a) (o : a1 <= u) (e : s * u = c) : s * a <= c - 1 :=
+  (order_from_gap (unit_below_gap s0 (fle_trans l (fle_add o))) (calc s * u - s * a - 1 = c - s * a - 1 by e at s * u = c - 1 - s * a by algebra)) ;
+Schema room_on_right (b b1 s u c : Scalar) (s0 : 0 < s) (l : inv s <= b - b1) (o : u <= b1) (e : s * u = c) : c + 1 <= s * b :=
+  (order_from_gap (unit_below_gap s0 (fle_trans l (below_smaller b o))) (calc s * b - s * u - 1 = s * b - c - 1 by e at s * u = s * b - (c + 1) by algebra)) ;
+Schema two_zeros_near (x y e : Scalar) (e0 : 0 <= e) (h : x = 0) (k : y = 0) : |x - y| <= e :=
+  proof
+    have d : x - y = 0 by eq_trans (eq_map2 (r. s. r - s) h k) (calc 0 - 0 = 0 by algebra)
+    show |x - y| <= e by (calc |x - y| = |0| by d = 0 by fabs_zero <= e by e0)
+  qed ;
+Schema near_stays_left (p q d a a1 : Scalar) (l : p <= a) (n : |p - q| < d) (m : d <= a1 - a) : q <= a1 :=
+  (calc q = p + (-(p - q)) by algebra <= a + (a1 - a) by fle_add_both l (fle_trans fneg_le_abs (fle_trans (fst n) m)) = a1 by algebra) ;
+Schema near_stays_right (p q d b b1 : Scalar) (l : b <= p) (n : |p - q| < d) (m : d <= b - b1) : b1 <= q :=
+  proof
+    have k : p - q <= p - b1 by (calc p - q <= |p - q| by fle_abs <= d by fst n <= b - b1 by m <= p - b1 by fle_add l)
+    show b1 <= q by order_from_gap k (calc p - b1 - (p - q) = q - b1 by algebra)
+  qed ;
+Schema inverse_taken_back (x : Scalar) (x0 : 0 < x) : inv (inv x) = x :=
+  (calc inv (inv x) = inv (inv x) * (inv x * x) by (calc inv (inv x) = inv (inv x) * 1 by algebra = inv (inv x) * (inv x * x) by sym finv_left
+    (fpos_ne_zero x0))
+    = inv (inv x) * inv x * x by algebra = 1 * x by finv_left (fpos_ne_zero (finv_pos x0)) = x by algebra) ;
+Schema two_over_length (x y : Scalar) (l : x < y) : inv (y - x) * (1 + 1) * y - inv (y - x) * (1 + 1) * x = 1 + 1 :=
+  (calc inv (y - x) * (1 + 1) * y - inv (y - x) * (1 + 1) * x = inv (y - x) * (y - x) * (1 + 1) by algebra = 1 * (1 + 1) by finv_left
+    (fpos_ne_zero (fsub_pos l)) = 1 + 1 by algebra) ;
+Schema hump_left_end (x : Scalar) : x + (-(x + 1)) = -1 := (calc x + (-(x + 1)) = -1 by algebra) ;
+Schema hump_right_end (x y : Scalar) (w : y - x = 1 + 1) : y + (-(x + 1)) = 1 := (calc y + (-(x + 1)) = y - x - 1 by algebra = 1 + 1 - 1 by w = 1 by algebra) ;
+Schema difference_at_zeros (x y v w : Scalar) (h : v = 0) (k : w = 0) : x + (-v) - (y + (-w)) = x - y :=
+  (calc x + (-v) - (y + (-w)) = x + (-0) - (y + (-w)) by h = x + (-0) - (y + (-0)) by k = x - y by algebra) ;
+Schema difference_from_zeros (x y v w : Scalar) (h : y = 0) (k : w = 0) : x + (-v) - (y + (-w)) = x - v :=
+  (calc x + (-v) - (y + (-w)) = x + (-v) - (0 + (-w)) by h = x + (-v) - (0 + (-0)) by k = x - v by algebra) ;
+Schema corrected_growth (x y c : Scalar) : y - x = y + (-c) - (x + (-c)) := (calc y - x = y + (-c) - (x + (-c)) by algebra) ;
+Schema at_least_one_more (x : Scalar) (x0 : 0 <= x) : 1 <= x + 1 := (calc 1 = 0 + 1 by algebra <= x + 1 by fle_add x0) ;
+Schema corrected_total (Ga Gb Ha Hb J : Scalar) (e : Gb - Ga = J) (k : Hb - Ha = 1) : Gb + (-J) * Hb + (-(Ga + (-J) * Ha)) = 0 :=
+  (calc Gb + (-J) * Hb + (-(Ga + (-J) * Ha)) = Gb - Ga - J * (Hb - Ha) by algebra = J - J * (Hb - Ha) by e = J - J * 1 by k = 0 by algebra) ;
+Schema corrected_near (g f J h1 d L s : Scalar) (n : |g - f| <= d) (m : |J| <= L * d) (o : |h1| <= s) (l0 : 0 <= L * d) : |g + (-J) * h1 - f| <=
+  (L * s + 1) * d :=
+  (calc |g + (-J) * h1 - f| = |g - f + (-J) * h1| by algebra <= |g - f| + |(-J) * h1| by fabs_triangle <= d + L * d * s by
+      fle_add_both n (fle_eq (eq_trans (eq_map2 (r. t. r * t) (eq_sym (fabs_neg J)) (refl (|h1|))) (eq_sym (fabs_mul (-J) h1))) refl
+        (fmul_le_both fabs_nonneg m fabs_nonneg o))
+    = (L * s + 1) * d by algebra) ;
+Schema both_shares (L x e : Scalar) (L0 : 0 <= L) (x0 : 0 <= x) (h : (L + 1) * x <= e) : Both (x <= e) (L * x <= e) :=
+  (both (calc x = 0 + x by algebra <= L * x + x by fle_add (fmul_nonneg L0 x0) = (L + 1) * x by algebra <= e by h)
+    (calc L * x = L * x + 0 by algebra <= L * x + x by fle_add_both fle_refl x0 = (L + 1) * x by algebra <= e by h)) ;
+Schema minus_size_below (a : Scalar) : -|a| <= a := (order_from_gap (fneg_le_abs a) (calc |a| - (-a) = a - (-|a|) by algebra)) ;
+Schema grid_room_left (a b : Scalar) : -(|a| + |b|) <= a := (calc -(|a| + |b|) = -|a| + (-|b|) by algebra <= a + 0 by fle_add_both (minus_size_below a)
+  (fneg_nonpos fabs_nonneg) = a by algebra) ;
+Schema grid_room_right (a b : Scalar) : b <= |a| + |b| := (calc b = 0 + b by algebra <= |a| + |b| by fle_add_both fabs_nonneg fle_abs) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (O : (Pi (a : (rel (ring K))) -> prop))
+  (F : (Pi (t : rel (ring K)) -> rel (ring K)))
+  (h : IsHump K F) (av : Averages K F F) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+# Example: a = -1, b = 1, f a smooth hump F and f' its derivative.
+# Counterexample: f(t) = max(0, 1 - |t|), which has no derivative at 0.
+abbrevFm IsSmoothChain (a b : Scalar) (c : Derivatives K) := (Both (IsDerivativeChain K c) (Forall (k : Nat) -> ZeroAround K O (c k) a b)) ;
+abbrevFm IsSmoothSlopePair (a b : Scalar) (f f' : RealMap) := (Exists (c : Derivatives K) * Both (IsSmoothChain em K complete O F h av a b c)
+  (Both (Forall (t : Scalar) -> f t = (c zero) t) (Forall (t : Scalar) -> f' t = (c (succ zero)) t))) ;
+let Smooth a b f := (Exists (c : Derivatives K) * Both (IsSmoothChain em K complete O F h av a b c) (Forall (t : Scalar) -> f t = (c zero) t)) ;
+let Ch c := (IsSmoothChain em K complete O F h av c) ;
+Section (a b : Scalar) ;
+let Chain c := (IsSmoothChain em K complete O F h av a b c) ;
+Schema chain_sum (c d : Derivatives K) (p : Chain c) (q : Chain d) : Chain (fn (k : Nat) (t : Scalar) => (c k) t + (d k) t) :=
+  (both (fn (k : Nat) (u v : Scalar) => primitive_sum ((fst p) k u v) ((fst q) k u v))
+    (fn (k : Nat) => both (fn (t : Scalar) (l : t <= a) => two_zeros_added ((fst ((snd p) k)) t l) ((fst ((snd q) k)) t l))
+      (fn (t : Scalar) (l : b <= t) => two_zeros_added ((snd ((snd p) k)) t l) ((snd ((snd q) k)) t l)))) ;
+Schema chain_multiple (r : Scalar) (c : Derivatives K) (p : Chain c) : Chain (fn (k : Nat) (t : Scalar) => r * (c k) t) :=
+  (both (fn (k : Nat) (u v : Scalar) => primitive_through (product_with_linear em complete r) (fabs_nonneg r)
+      (fn (x : Scalar) => fle_of_eq fabs_mul) ((fst p) k u v))
+    (fn (k : Nat) => both (fn (t : Scalar) (l : t <= a) => zero_value_multiplied r ((fst ((snd p) k)) t l))
+      (fn (t : Scalar) (l : b <= t) => zero_value_multiplied r ((snd ((snd p) k)) t l)))) ;
+Schema chain_nothing : Chain (fn (k : Nat) (t : Scalar) => 0) :=
+  (both (fn (k : Nat) (u v : Scalar) => primitive_same_both
+      (fn (t : Scalar) => refl) (fn (t : Scalar) => ring_mul_zero) (primitive_constant K Line 0 u v))
+    (fn (k : Nat) => both (fn (t : Scalar) (l : t <= a) => refl) (fn (t : Scalar) (l : b <= t) => refl))) ;
+Schema smooth_sum_within (f g : RealMap) (p : Smooth a b f) (q : Smooth a b g) : Smooth a b (fn (t : Scalar) => f t + g t) :=
+  (exists_elim (c. p. exists_elim (d. q. exists_intro (fn (k : Nat) (t : Scalar) => (c k) t + (d k) t) (both (chain_sum (fst p) (fst q))
+    (fn (t : Scalar) => eq_map2 (r. s. r + s) ((snd p) t) ((snd q) t)))) q) p) ;
+Schema smooth_multiple_within (r : Scalar) (f : RealMap) (p : Smooth a b f) : Smooth a b (fn (t : Scalar) => r * f t) :=
+  (exists_elim (c. p. exists_intro (fn (k : Nat) (t : Scalar) => r * (c k) t) (both (chain_multiple (fst p))
+    (fn (t : Scalar) => eq_map (z. r * z) ((snd p) t)))) p) ;
+Schema smooth_nothing_within (f : RealMap) (z : (Forall (t : Scalar) -> f t = 0)) : Smooth a b f :=
+  (exists_intro (fn (k : Nat) (t : Scalar) => 0) (both chain_nothing z)) ;
+Schema smooth_same_within (f g : RealMap) (e : (Forall (t : Scalar) -> g t = f t)) (p : Smooth a b f) : Smooth a b g :=
+  (exists_elim (c. p. exists_intro c (both (fst p) (fn (t : Scalar) => eq_trans (e t) ((snd p) t)))) p) ;
+Schema smooth_copy_within (s c : Scalar) (s0 : 0 <= s) (l : s * a <= c - 1) (m : c + 1 <= s * b) : Smooth a b (copyOf K F s c) :=
+  (exists_intro (copyChain em K complete F h av s (-c)) (both
+    (both copy_chain_slope (fn (k : Nat) => both
+      (fn (t : Scalar) (i : t <= a) => zero_value_multiplied (powered K s 1 k)
+        ((chain_far em complete h av k) (s * t + (-c)) (far_to_the_left (copy_left_side s0 i l))))
+      (fn (t : Scalar) (i : b <= t) => zero_value_multiplied (powered K s 1 k)
+        ((chain_far em complete h av k) (s * t + (-c)) (fle_trans (copy_right_side s0 i m) fle_abs)))))
+    (fn (t : Scalar) => (calc F (s * t + (-c)) = 1 * F (s * t + (-c)) by algebra)))) ;
+Schema scaled_copy_nothing (y s c : Scalar) (e : y = 0) : Smooth a b (fn (t : Scalar) => (copyOf K F s c) t * y) :=
+  (smooth_nothing_within (fn (t : Scalar) => zero_value_multiplied ((copyOf K F s c) t) e)) ;
+Schema scaled_copy_within (y s c : Scalar) (s0 : 0 <= s) (l : s * a <= c - 1) (m : c + 1 <= s * b) : Smooth a b (fn (t : Scalar) => (copyOf K F s c) t * y) :=
+  (smooth_same_within (fn (t : Scalar) => rmul_comm ((copyOf K F s c) t) y)
+    (smooth_multiple_within y (smooth_copy_within em complete O h av s0 l m))) ;
+Schema smooth_grid_term_within (f : RealMap) (a1 b1 s : Scalar) (s0 : 0 < s) (l : inv s <= a1 - a) (m : inv s <= b - b1) (z : ZeroAround K O f a1 b1)
+  (c : Scalar) :
+  Smooth a b (fn (t : Scalar) => (copyOf K F s c) t * f (inv s * c)) :=
+  proof
+    let u := (inv s * c)
+    have e : s * u = c by times_inverse_times s0
+    show Smooth a b (fn (t : Scalar) => (copyOf K F s c) t * f u) by or_elim
+      (o. scaled_copy_nothing ((fst z) u o))
+      (o. or_elim (o'. scaled_copy_nothing ((snd z) u o'))
+        (o'. scaled_copy_within (fst s0) (room_on_left s0 l o e) (room_on_right s0 m o' e)) (fle_total b1 u)) (fle_total u a1)
+  qed ;
+Schema smooth_grid_within (f : RealMap) (a1 b1 s R : Scalar) (s0 : 0 < s) (l : inv s <= a1 - a) (m : inv s <= b - b1) (z : ZeroAround K O f a1 b1) (n : Nat)
+  : Smooth a b (fn (t : Scalar) => gridSum K F f s R n t) :=
+  (nat_rec (n. Smooth a b (fn (t : Scalar) => gridSum K F f s R n t)) (smooth_nothing_within (fn (t : Scalar) => refl))
+    (n. i. smooth_sum_within i
+      (smooth_grid_term_within em complete h av s0 l m z (gridShift K s R n))) n) ;
+let Prim f G := (Forall (u v : Scalar) -> IsCurvePrimitive K Line f G u v) ;
+abbrevFm IsUnitHump (g G : RealMap) (B : Scalar) := (Both (Both (Smooth a b g) (Prim g G))
+  (Both (G b - G a = 1) (Both (0 <= B) (Forall (t : Scalar) -> |g t| <= B)))) ;
+Section (P : (Pi (t : rel (ring K)) -> rel (ring K))) (p : Both (IsLinePrimitive K F P) (Forall (x : Scalar) -> F x = P (x + x + 1) - P (x + x + (-1))))
+  (s c : rel (ring K)) (s0 : flt K (rzero (ring K)) s) ;
+let g := (fn (t : Scalar) => s * (copyOf K F s c) t) ;
+let G := (fn (t : Scalar) => P (s * t + (-c))) ;
+let Four := (1 + 1 + (1 + 1)) ;
+Schema hump_growth_from_minus_one : P 1 - P (-1) = 1 :=
+  proof
+    have e1 : P 1 = P (0 + 0 + 1) by eq_map (z. P z) (calc 1 = 0 + 0 + 1 by algebra)
+    have e2 : P (-1) = P (0 + 0 + (-1)) by eq_map (z. P z) (calc -1 = 0 + 0 + (-1) by algebra)
+    show P 1 - P (-1) = 1 by eq_trans (eq_map2 (y. z. y - z) e1 e2) (eq_trans (eq_sym ((snd p) 0)) (hump_at_zero h))
+  qed ;
+Schema scaled_hump_primitive : Prim g G :=
+  proof
+    take u v
+    have four0 : 0 <= Four by four_at_least_zero
+    have q : HasQuadraticSlope K G g (Four * (s * s)) by quadratic_after_line (primitive_quadratic em complete h (fst p))
+    have m : MovesAtMost K g (|s| * (Four * |s|)) by multiple_moves (moves_after_line (snd (snd (snd h))))
+    show IsCurvePrimitive K Line g G u v by slope_in_full (fmul_nonneg four0 fsquare_nonneg)
+      (fmul_nonneg fabs_nonneg (fmul_nonneg four0 fabs_nonneg)) q m
+  qed ;
+Schema scaled_hump_bounded (t : Scalar) : |g t| <= s :=
+  (calc |s * F (s * t + (-c))| = s * F (s * t + (-c)) by fabs_of_nonneg (fmul_nonneg (fst s0) (fst ((fst h) (s * t + (-c)))))
+    <= s * 1 by fmul_le (fst s0) (snd ((fst h) (s * t + (-c)))) = s by algebra) ;
+Schema scaled_hump_is_unit (ea : s * a + (-c) = -1) (eb : s * b + (-c) = 1) : IsUnitHump em K complete O F h av a b g G s :=
+  proof
+    have l : s * a <= c - 1 by fle_of_eq (calc s * a = s * a + (-c) + c by algebra = -1 + c by ea = c - 1 by algebra)
+    have m : c + 1 <= s * b by fle_of_eq (calc c + 1 = c + (s * b + (-c)) by sym eb = s * b by algebra)
+    have t1 : G b - G a = 1 by eq_trans (eq_map2 (y. z. P y - P z) eb ea) (hump_growth_from_minus_one em complete O h av a b p c s0)
+    show IsUnitHump em K complete O F h av a b g G s by both (both (smooth_multiple_within (smooth_copy_within (fst s0) l m))
+      (scaled_hump_primitive em complete O h av a b p s0)) (both t1 (both (fst s0) (fn (t : Scalar) => scaled_hump_bounded em complete O h av a b p s0)))
+  qed ;
+End ;
+# A smooth function with the integral 1 and values between -s and s.
+Schema unit_hump_with_bound (s : Scalar) (s0 : 0 < s) (w : s * b - s * a = 1 + 1) :
+  (Exists (g G : RealMap) * IsUnitHump em K complete O F h av a b g G s) :=
+  proof
+    obtain (P : RealMap) where p by av
+    let c := (s * a + 1)
+    show (Exists (g G : RealMap) * IsUnitHump em K complete O F h av a b g G s) by
+      exists_intro (fn (t : Scalar) => s * (copyOf K F s c) t) (exists_intro (fn (t : Scalar) => P (s * t + (-c))) (scaled_hump_is_unit p s0
+        hump_left_end (hump_right_end w)))
+  qed ;
+Schema unit_hump_of_scale (s : Scalar) (s0 : 0 < s) (w : s * b - s * a = 1 + 1) :
+  (Exists (g G : RealMap) (B : Scalar) * IsUnitHump em K complete O F h av a b g G B) :=
+  (exists_elim (g. q. exists_elim (G. q. exists_intro g (exists_intro G (exists_intro s q))) q) (unit_hump_with_bound em complete O h av s0 w)) ;
+Schema unit_hump (l : a < b) : (Exists (g G : RealMap) (B : Scalar) * IsUnitHump em K complete O F h av a b g G B) :=
+  (unit_hump_of_scale (fmul_pos (finv_pos (fsub_pos l)) (fadd_pos_right (fst (fzero_lt_one K)) fzero_lt_one)) (two_over_length l)) ;
+Schema smooth_is_curve (g : RealMap) (p : Smooth a b g) (u v : Scalar) : CurveContinuous K Line g u v :=
+  (exists_elim (c. q. curve_same_continuous em (fn (t : Scalar) => eq_sym ((snd q) t)) (primitive_continuous ((fst (fst q)) zero u v))) p) ;
+Schema smooth_primitive (g G : RealMap) (p : Smooth a b g) (q : Prim g G) (z : ZeroAround K O G a b) : IsSmoothSlopePair em K complete O F h av a b G g :=
+  proof
+    obtain (c : Derivatives K) where r by p
+    let d := (fn (k : Nat) => nat_rec (k. RealMap) G (k. i. c k) k)
+    have i : IsDerivativeChain K d by (fn (k : Nat) => nat_rec (k. (Forall (u v : Scalar) -> IsCurvePrimitive K Line (d (succ k)) (d k) u v))
+      (fn (u v : Scalar) => primitive_same_both (snd r) (fn (t : Scalar) => refl) (q u v)) (k. i. (fst (fst r)) k) k)
+    have o : (Forall (k : Nat) -> ZeroAround K O (d k) a b) by (fn (k : Nat) => nat_rec (k. ZeroAround K O (d k) a b) z (k. i. (snd (fst r)) k) k)
+    show IsSmoothSlopePair em K complete O F h av a b G g by exists_intro d (both (both i o) (both (fn (t : Scalar) => refl) (snd r)))
+  qed ;
+Section (f : (Pi (t : rel (ring K)) -> rel (ring K))) (fc : (Forall (u v : rel (ring K)) -> CurveContinuous K (fieldNormed K) f u v)) (a1 b1 : rel (ring K))
+  (ab : fle K a b)
+  (la : flt K a a1) (lb : flt K b1 b) (z : ZeroAround K O f a1 b1) ;
+Schema evenly_steady (e : Scalar) (e0 : 0 < e) : (Exists (d : Scalar) * Both (0 < d)
+  (Both (Both (d <= a1 - a) (d <= b - b1)) (Forall (p q : Scalar) (n : |p - q| < d) -> |f p - f q| <= e))) :=
+  proof
+    obtain (c : Scalar) where cc : Both (0 < c) (Forall (p q : Scalar) (ap : a <= p) (pb : p <= b) (aq : a <= q) (qb : q <= b)
+      (h : |q - p| < c) -> IsNear K Line e (f q) (f p)) by
+      evenly_continuous em complete ab (fc a b) e0
+    obtain (d1 : Scalar) where p1 by smaller_above (fst cc) (fsub_pos la)
+    obtain (d : Scalar) where p2 by smaller_above (fst p1) (fsub_pos lb)
+    have da : d <= a1 - a by fle_trans (fst (snd p2)) (snd (snd p1))
+    have db : d <= b - b1 by snd (snd p2)
+    have dc : d <= c by fle_trans (fst (snd p2)) (fst (snd p1))
+    let Goal p q := (|f p - f q| <= e)
+    let turn p q n := (transport (r. r < d) (distance_flipped p q) n)
+    have w : (Forall (p q : Scalar) (n : |p - q| < d) -> |f p - f q| <= e) by (fn (p q : Scalar) (n : |p - q| < d) =>
+      or_elim (o. two_zeros_near (fst e0) ((fst z) p (fle_trans o (fst la))) ((fst z) q (near_stays_left o n da)))
+      (ap. or_elim (o. two_zeros_near (fst e0) ((snd z) p (fle_trans (fst lb) o)) ((snd z) q (near_stays_right o n db)))
+      (pb. or_elim (o. two_zeros_near (fst e0) ((fst z) p (near_stays_left o (turn p q n) da)) ((fst z) q (fle_trans o (fst la))))
+      (aq. or_elim (o. two_zeros_near (fst e0) ((snd z) p (near_stays_right o (turn p q n) db)) ((snd z) q (fle_trans (fst lb) o)))
+      (qb. (snd cc) q p aq qb ap pb (flt_le_trans n dc)) (fle_total b q)) (fle_total q a)) (fle_total b p)) (fle_total p a))
+    show (Exists (d : Scalar) * Both (0 < d) (Both (Both (d <= a1 - a) (d <= b - b1)) (Forall (p q : Scalar) (n : |p - q| < d) -> |f p - f q| <= e))) by
+      exists_intro d (both (fst p2) (both (both da db) w))
+  qed ;
+# See the head of the file.
+Schema smooth_function_near (e : Scalar) (e0 : 0 < e) : (Exists (g : RealMap) * Both (Smooth a b g) (Forall (t : Scalar) -> |g t - f t| <= e)) :=
+  proof
+    obtain (d : Scalar) where p by evenly_steady em complete h av fc ab la lb z e0
+    let d' := (half * d)
+    have d0 : 0 < d' by fhalf_of_pos (fst p)
+    have dd : d' < d by fhalf_less (fst p)
+    let s := (inv d')
+    have s0 : 0 < s by finv_pos d0
+    have is : inv s = d' by inverse_taken_back d0
+    let R := (|a1| + |b1|)
+    obtain (N : Nat) where big by naturals_reach em complete (s * R + s * R) (fzero_lt_one K)
+    let M := (nadd N zero)
+    have big' : s * R + s * R <= fnat K M by (calc s * R + s * R <= fnat K M * 1 by big zero = fnat K M by algebra)
+    have near : (Forall (p1 q1 : Scalar) (m : |p1 - q1| <= inv s) -> |f p1 - f q1| <= e) by
+      (fn (p1 q1 : Scalar) (m : |p1 - q1| <= inv s) => (snd (snd p)) p1 q1 (fle_lt_trans m (transport (r. r < d) (eq_sym is) dd)))
+    have la' : inv s <= a1 - a by fle_trans (fle_of_eq is) (fle_trans (fst dd) (fst (fst (snd p))))
+    have lb' : inv s <= b - b1 by fle_trans (fle_of_eq is) (fle_trans (fst dd) (snd (fst (snd p))))
+    show (Exists (g : RealMap) * Both (Smooth a b g) (Forall (t : Scalar) -> |g t - f t| <= e)) by exists_intro
+      (fn (t : Scalar) => gridSum K F f s R (succ M) t)
+      (both (smooth_grid_within s0 la' lb' z)
+        (fn (t : Scalar) => grid_sum_near_evenly h (fst e0) near s0 big'
+          (fn (x : Scalar) (k : x <= -R) => (fst z) x (fle_trans k grid_room_left)) (fn (x : Scalar) (k : R <= x) => (snd z) x (fle_trans grid_room_right k))))
+  qed ;
+Section (W : (Pi (t : rel (ring K)) -> rel (ring K))) (wp : (Forall (u v : rel (ring K)) -> IsCurvePrimitive K (fieldNormed K) f W u v))
+  (wz : ZeroAround K O W a1 b1) ;
+Schema zeros_wider (w : ZeroAround K O W a1 b1) : ZeroAround K O W a b := (zero_around_wider (fst la) (fst lb) w) ;
+Schema error_primitive (g G : RealMap) (gp : Prim g G) (u v : Scalar) : IsCurvePrimitive K Line (fn (t : Scalar) => g t + (-f t))
+  (fn (t : Scalar) => G t + (-W t)) u v :=
+  (primitive_sum (gp u v) (primitive_minus em (wp u v))) ;
+Schema total_error_near (g G : RealMap) (gp : Prim g G) (d : Scalar) (near : (Forall (t : Scalar) -> |g t - f t| <= d)) (x : Scalar) (l : a <= x)
+  (wx : W x = 0) :
+  |G x - G a| <= (x - a) * d :=
+  (fle_eq (eq_map (r. |r|) (difference_at_zeros (G x) (G a) wx ((fst (zeros_wider em complete h av fc ab la lb z wp wz wz)) a (fle_refl a)))) refl
+    (flat_bound em K Line complete (fn (t : Scalar) => g t + (-f t)) (fn (t : Scalar) => G t + (-W t)) d a x l
+      (error_primitive em complete h av fc ab la lb z wp wz gp)
+      (fn (t : Scalar) (i : a <= t) (j : t <= x) => near t))) ;
+# If G is 0 for t <= a and for t >= b, then |G - W| <= (b - a) d.
+Schema error_within (g G : RealMap) (gp : Prim g G) (d : Scalar) (d0 : 0 <= d) (near : (Forall (t : Scalar) -> |g t - f t| <= d)) (gz : ZeroAround K O G a b)
+  (t : Scalar) :
+  |G t - W t| <= (b - a) * d :=
+  proof
+    have wide : ZeroAround K O W a b by zeros_wider em complete h av fc ab la lb z wp wz wz
+    have b0 : 0 <= (b - a) * d by fmul_nonneg (fsub_nonneg ab) d0
+    show |G t - W t| <= (b - a) * d by or_elim (o. two_zeros_near b0 ((fst gz) t o) ((fst wide) t o))
+      (o. or_elim (o'. two_zeros_near b0 ((snd gz) t o') ((snd wide) t o'))
+        (o'. fle_trans (transport (r. |r| <= (t - a) * d)
+            (difference_from_zeros (G t) (W t) ((fst gz) a (fle_refl a)) ((fst wide) a (fle_refl a)))
+            (flat_bound em K Line complete (fn (t : Scalar) => g t + (-f t)) (fn (t : Scalar) => G t + (-W t)) d a t o
+              (error_primitive em complete h av fc ab la lb z wp wz gp)
+              (fn (r : Scalar) (i : a <= r) (j : r <= t) => near r)))
+          (fmul_le_right d0 (fle_add o'))) (fle_total b t)) (fle_total t a)
+  qed ;
+Section (g G : (Pi (t : rel (ring K)) -> rel (ring K))) (gs : (Exists (c : Derivatives K) * Both (IsSmoothChain em K complete O F h av a b c)
+  (Forall (t : rel (ring K)) -> Id (rel (ring K)) (g t) ((c zero) t))))
+  (gp : (Forall (u v : rel (ring K)) -> IsCurvePrimitive K (fieldNormed K) g G u v)) (d : rel (ring K)) (d0 : fle K (rzero (ring K)) d)
+  (near : (Forall (t : rel (ring K)) -> fle K (fabs K (rsub (ring K) (g t) (f t))) d)) (u U : (Pi (t : rel (ring K)) -> rel (ring K))) (B : rel (ring K))
+  (hu : IsUnitHump em K complete O F h av a b u U B) ;
+let J := (G b - G a) ;
+let q := (fn (t : Scalar) => g t + (-J) * u t) ;
+let r := (G a + (-J) * U a) ;
+let Q := (fn (t : Scalar) => G t + (-J) * U t + (-r)) ;
+Schema corrected_smooth : Smooth a b q :=
+  (smooth_sum_within gs (smooth_multiple_within (-J) (fst (fst hu)))) ;
+Schema corrected_primitive : Prim q Q :=
+  (fn (x y : Scalar) => primitive_same_growth
+    (fn (x1 y1 : Scalar) (i : x <= x1) (j : x1 <= y1) (k : y1 <= y) => corrected_growth (G x1 + (-J) * U x1) (G y1 + (-J) * U y1) r)
+    (primitive_sum (gp x y)
+      (primitive_through (product_with_linear em complete (-J)) (fabs_nonneg (-J))
+        (fn (x : Scalar) => fle_of_eq fabs_mul) ((snd (fst hu)) x y)))) ;
+Schema corrected_zero : ZeroAround K O Q a b :=
+  proof
+    obtain (c : Derivatives K) where p by corrected_smooth fc ab la lb z wp wz gs gp d0 near hu
+    have at_a : Q a = 0 by (calc r + (-r) = 0 by algebra)
+    have at_b : Q b = 0 by corrected_total refl (fst (snd hu))
+    have qp : Prim q Q by corrected_primitive fc ab la lb z wp wz gs gp d0 near hu
+    have left : (Forall (t : Scalar) (l : t <= a) -> Q t = 0) by (fn (t : Scalar) (l : t <= a) => eq_trans (eq_sym (flat_where_zero em complete O l qp
+      (fn (x : Scalar) (i : t <= x) (j : x <= a) => eq_trans ((snd p) x) ((fst ((snd (fst p)) zero)) x j)))) at_a)
+    have right : (Forall (t : Scalar) (l : b <= t) -> Q t = 0) by (fn (t : Scalar) (l : b <= t) => eq_trans (flat_where_zero em complete O l qp
+      (fn (x : Scalar) (i : b <= x) (j : x <= t) => eq_trans ((snd p) x) ((snd ((snd (fst p)) zero)) x i))) at_b)
+    show ZeroAround K O Q a b by both left right
+  qed ;
+Schema corrected_error (t : Scalar) : |q t - f t| <= ((b - a) * B + 1) * d :=
+  (corrected_near (near t)
+    (total_error_near em complete h av fc ab la lb z wp wz gp near ab ((snd wz) b (fst lb)))
+    ((snd (snd (snd hu))) t) (fmul_nonneg (fsub_nonneg ab) d0)) ;
+Schema corrected_pair (e : Scalar) (l : ((b - a) + 1) * (((b - a) * B + 1) * d) <= e) :
+  (Exists (p p' : RealMap) * Both (IsSmoothSlopePair em K complete O F h av a b p p')
+  (Forall (t : Scalar) -> Both (|p t - W t| <= e) (|p' t - f t| <= e))) :=
+  proof
+    let k := (((b - a) * B + 1) * d)
+    have b0 : 0 <= b - a by fsub_nonneg ab
+    have k0 : 0 <= k by fmul_nonneg (fadd_nonneg (fmul_nonneg b0 (fst (snd (snd hu)))) (fst (fzero_lt_one K))) d0
+    have two : Both (k <= e) ((b - a) * k <= e) by both_shares b0 k0 l
+    have qz : ZeroAround K O Q a b by corrected_zero fc ab la lb z wp wz gs gp d0 near hu
+    have qp : Prim q Q by corrected_primitive fc ab la lb z wp wz gs gp d0 near hu
+    show (Exists (p p' : RealMap) * Both (IsSmoothSlopePair em K complete O F h av a b p p')
+      (Forall (t : Scalar) -> Both (|p t - W t| <= e) (|p' t - f t| <= e))) by
+      exists_intro Q (exists_intro q (both (smooth_primitive (corrected_smooth fc ab la lb z wp wz gs gp d0 near hu) qp qz)
+        (fn (t : Scalar) => both (fle_trans (error_within em complete h av fc ab la lb z wp wz qp k0
+          (fn (t : Scalar) => corrected_error fc ab la lb z wp wz gs gp d0 near hu) qz) (snd two))
+          (fle_trans (corrected_error fc ab la lb z wp wz gs gp d0 near hu) (fst two)))))
+  qed ;
+End ;
+# See the head of the file.
+Schema smooth_pair_near (ab1 : a1 <= b1) (cc : CountableChoice (Path K (fieldNormed K))) (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K))))
+  (e : Scalar) (e0 : 0 < e) : (Exists (p p' : RealMap) * Both (IsSmoothSlopePair em K complete O F h av a b p p')
+  (Forall (t : Scalar) -> Both (|p t - W t| <= e) (|p' t - f t| <= e))) :=
+  proof
+    obtain (u : RealMap) where hu1 by unit_hump em complete O h av (flt_le_trans la (fle_trans ab1 (fst lb)))
+    obtain (U : RealMap) where hu2 by hu1
+    obtain (B : Scalar) where hu by hu2
+    have b0 : 0 <= b - a by fsub_nonneg ab
+    let C1 := ((b - a) + 1)
+    let C2 := ((b - a) * B + 1)
+    have c1 : 0 <= C1 by fadd_nonneg b0 (fst (fzero_lt_one K))
+    have c2 : 0 <= C2 by fadd_nonneg (fmul_nonneg b0 (fst (snd (snd hu)))) (fst (fzero_lt_one K))
+    let e1 := (inv (C1 + 1) * e)
+    have e1p : 0 < e1 by fmul_pos (finv_pos (flt_le_trans fzero_lt_one (at_least_one_more c1))) e0
+    let d := (inv (C2 + 1) * e1)
+    have dp : 0 < d by fmul_pos (finv_pos (flt_le_trans fzero_lt_one (at_least_one_more c2))) e1p
+    have l : C1 * (C2 * d) <= e by fle_trans (fmul_le c1 (share_total c2 e1p)) (share_total c1 e0)
+    obtain (g : RealMap) where p by smooth_function_near em complete h av fc ab la lb z dp
+    obtain (G : RealMap) where gp by line_primitive_exists em complete cc us (fn (u v : Scalar) => smooth_is_curve (fst p) u v)
+    show (Exists (p p' : RealMap) * Both (IsSmoothSlopePair em K complete O F h av a b p p')
+      (Forall (t : Scalar) -> Both (|p t - W t| <= e) (|p' t - f t| <= e))) by
+      corrected_pair fc ab la lb z wp wz (fst p) (fst gp) (fst dp) (snd p) hu l
+  qed ;
+End ;
+End ;
+End ;
+End ;

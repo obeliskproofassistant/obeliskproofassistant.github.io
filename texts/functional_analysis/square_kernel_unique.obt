@@ -1,0 +1,63 @@
+# texts/functional_analysis/square_kernel_unique.obt
+# The kernel of an operator from L^2 to the bounded functions (square_kernel.obt) is unique up to a null set.
+#
+#   IsOrthogonalRow d x       the integral of d(x, y) f(y) over y is 0 for each square-integrable f
+#   square_kernels_equal      two measurable kernels k and l of A with square-integrable rows are equal almost everywhere on E x F
+#
+# Idea: a square-integrable function whose integrals with a dense list of functions are 0 has the integral 0 with every square-integrable function. The list is countable, so almost every row of k - l is such a function.
+# By the theorem of Fubini the integral of (k - l) u is 0 for each bump u(x, y).
+use "square_kernel.obt" ;
+use "../integration/integrable_rows.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (cn : CountableChoice Nat) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (pr : SimpleProducts K X L)
+  (M : NormedSpace K) (R : (Pi (f : NumFun K X) (x : el (vecs M)) -> prop)) (m : IsSquareSpace K X L I M R) (V : (Pi (f : NumFun K X) -> el (vecs M))) (hV : (Forall (f : NumFun K X) (i : IsSquareIntegrable K X L I f) -> R f (V f))) ;
+open normed_signs K ;
+Schema zero_functional (C : Scalar) (C0 : 0 <= C) : BoundedFunctional K M (fn (v : Vec M) => 0) C :=
+  (both (both (fn (u v : Vec M) => (calc 0 = 0 + 0 by algebra)) (fn (c : Scalar) (v : Vec M) => (calc 0 = c * 0 by algebra))) (fn (v : Vec M) => fle_trans (fle_of_eq fabs_zero) (fmul_nonneg C0 (norm_nonneg v)))) ;
+Schema zero_against_all (u : (Pi (j : Nat) -> NumFun K X)) (du : IsSquareDenseList em K complete X L I w cc cn un uc pr M R m V hV u) (g : NumFun K X) (sg : IsSquareIntegrable K X L I g) (t : (Forall (j : Nat) -> IntegralIs K X L I (fn (x : X) => g x * (u j) x) 0)) (f : NumFun K X) (sf : IsSquareIntegrable K X L I f) : IntegralIs K X L I (fn (x : X) => g x * f x) 0 :=
+  (row_gives_functional du (norm_nonneg (V g)) (zero_functional em complete w cc cn un uc pr m hV (norm_nonneg (V g))) sg fle_refl t (hV f sf)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E I) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
+  (M : NormedSpace K) (R : (Pi (f : NumFun K (el (vecs F))) (x : el (vecs M)) -> prop)) (m : IsSquareSpace K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J M R)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (ccF : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs F)))) (cp : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) (cn : CountableChoice Nat) (all : (Forall (A : (LargeType 0)) -> UniqueChoice A (rel (ring K)))) ;
+open normed_signs K ;
+let Pt := (XYPairs (Vec E) (Vec F)) ;
+let BumpE := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let BumpF := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
+let BumpP := (fn (f : NumFun K Pt) => IsBump K (normedProduct K E F) f) ;
+let Double := (fn (f : NumFun K Pt) => iterated K (Vec E) (Vec F) I J f) ;
+# See the head of the file.
+# Example: d = 0, for each x. Counterexample: d = 1, for each x.
+abbrevFm IsOrthogonalRow (d : NumFun K Pt) (x : Vec E) := (Forall (f : NumFun K (Vec F)) (i : IsSquareIntegrable K (Vec F) BumpF J f) -> IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => d (xyPair (Vec E) (Vec F) x y) * f y) 0) ;
+Schema orthogonal_rows (d : NumFun K Pt) (V : (Pi (f : NumFun K (Vec F)) -> Vec M)) (hV : (Forall (f : NumFun K (Vec F)) (i : IsSquareIntegrable K (Vec F) BumpF J f) -> R f (V f))) (u : (Pi (j : Nat) -> NumFun K (Vec F))) (du : IsSquareDenseList em K complete (Vec F) BumpF J T ccF cn (all Nat) (all (Vec F)) (bump_products K F) M R m V hV u)
+    (s : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IsSquareIntegrable K (Vec F) BumpF J (fn (y : Vec F) => d (xyPair (Vec E) (Vec F) x y))))
+    (z : (Forall (j : Nat) -> HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => d (xyPair (Vec E) (Vec F) x y) * (u j) y) 0))) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IsOrthogonalRow em K complete E F I S J T M R m cc ccF cp cn all d x) :=
+  (almost_two em complete S cc s (almost_each em K complete (Vec E) BumpE I S cc (fn (j : Nat) (x : Vec E) => IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => d (xyPair (Vec E) (Vec F) x y) * (u j) y) 0) z)
+    (fn (x : Vec E) (g : IsSquareIntegrable K (Vec F) BumpF J (fn (y : Vec F) => d (xyPair (Vec E) (Vec F) x y))) (t : (Forall (j : Nat) -> IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => d (xyPair (Vec E) (Vec F) x y) * (u j) y) 0)) =>
+      (fn (f : NumFun K (Vec F)) (i : IsSquareIntegrable K (Vec F) BumpF J f) => zero_against_all du g t i))) ;
+Schema orthogonal_rows_test (d : NumFun K Pt) (z : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IsOrthogonalRow em K complete E F I S J T M R m cc ccF cp cn all d x)) (u : NumFun K Pt) (bu : BumpP u) (Q : Scalar) (q : IntegralIs K Pt BumpP Double (fn (p : Pt) => d p * u p) Q) : Q = 0 :=
+  (zero_by_rows em complete S T cc ccF cp cn all q (null_subset z (fn (x : Vec E) (n : Not (IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => d (xyPair (Vec E) (Vec F) x y) * u (xyPair (Vec E) (Vec F) x y)) 0)) (o : IsOrthogonalRow em K complete E F I S J T M R m cc ccF cp cn all d x) =>
+    n (o (slice K (Vec E) (Vec F) u x) (bump_square_integrable em complete T (bump_slice bu)))))) ;
+# ---- two kernels ----
+Section (A : (Pi (v : el (vecs M)) -> NumFun K (el (vecs E)))) (k l : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) (C D : (rel (ring K))) (hk : IsKernelWithSquareBound em K complete E F I S J T M R m cc ccF cp cn all A C k) (hl : IsKernelWithSquareBound em K complete E F I S J T M R m cc ccF cp cn all A D l) ;
+let row k x := (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y)) ;
+Schema difference_rows_square : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IsSquareIntegrable K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) - l (xyPair (Vec E) (Vec F) x y))) :=
+  (almost_two em complete S cc (snd (fst hk)) (snd (fst hl))
+    (fn (x : Vec E) (p : Both (IsSquareIntegrable K (Vec F) BumpF J (row k x)) (Exists (G : Scalar) * Both (IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * k (xyPair (Vec E) (Vec F) x y)) G) (G <= C * C)))
+        (q : Both (IsSquareIntegrable K (Vec F) BumpF J (row l x)) (Exists (G : Scalar) * Both (IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => l (xyPair (Vec E) (Vec F) x y) * l (xyPair (Vec E) (Vec F) x y)) G) (G <= D * D))) =>
+      square_integrable_difference em complete T ccF (all Nat) (all (Vec F)) bump_products (fst p) (fst q))) ;
+Schema difference_rows_tested (f : NumFun K (Vec F)) (v : Vec M) (r : R f v) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => (k (xyPair (Vec E) (Vec F) x y) - l (xyPair (Vec E) (Vec F) x y)) * f y) 0) :=
+  (almost_two em complete S cc ((snd hk) f v r) ((snd hl) f v r)
+      (fn (x : Vec E) (p : IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * f y) (A v x)) (q : IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => l (xyPair (Vec E) (Vec F) x y) * f y) (A v x)) =>
+        transport (t. IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => (k (xyPair (Vec E) (Vec F) x y) - l (xyPair (Vec E) (Vec F) x y)) * f y) t) (calc A v x - A v x = 0 by algebra)
+          (integral_is_same em complete T (integral_is_difference em complete T p q) (fn (y : Vec F) => (calc k (xyPair (Vec E) (Vec F) x y) * f y - l (xyPair (Vec E) (Vec F) x y) * f y = (k (xyPair (Vec E) (Vec F) x y) - l (xyPair (Vec E) (Vec F) x y)) * f y by algebra))))) ;
+Schema difference_orthogonal (b : (Pi (i : Nat) -> Vec M)) (dense : IsDenseSequence K M b) (uv : UniqueChoice (NumFun K (Vec F)) (Vec M)) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IsOrthogonalRow em K complete E F I S J T M R m cc ccF cp cn all (fn (p : Pt) => k p - l p) x) :=
+  (exists_elim (V. hV. exists_elim (u. du. orthogonal_rows du (difference_rows_square hk hl)
+      (fn (j : Nat) => difference_rows_tested hk hl (hV (u j) (bump_square_integrable em complete T ((fst du) j))))) (dense_list_exists em complete T ccF cn (all Nat) (all (Vec F)) bump_products m hV dense)) (square_vector_choice em complete S T m cc ccF cp cn all uv)) ;
+Schema square_kernels_equal (b : (Pi (i : Nat) -> Vec M)) (dense : IsDenseSequence K M b) (uv : UniqueChoice (NumFun K (Vec F)) (Vec M)) : HoldsAlmost K Pt BumpP Double (fn (p : Pt) => k p = l p) :=
+  (equal_from_local_squares em complete (bump_product S T) cp cn (all Nat) (all Pt) (bump_products (normedProduct K E F)) product_cuts (fn (n : Nat) => cut_kernel_square em K complete E F I S J T cc ccF cp cn all C k (fst hk) n) (fn (n : Nat) => cut_kernel_square em K complete E F I S J T cc ccF cp cn all D l (fst hl) n)
+    (fn (u : NumFun K Pt) (bu : BumpP u) (Q : Scalar) (q : IntegralIs K Pt BumpP Double (fn (p : Pt) => (k p - l p) * u p) Q) => orthogonal_rows_test (difference_orthogonal hk hl dense uv) bu q)) ;
+End ;
+End ;

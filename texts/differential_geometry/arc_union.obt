@@ -4,6 +4,7 @@
 #   later_longer    s(m + k) extends s(m)
 #   union_map       the map F that is on each interval the map of the arc s(n)
 #   union_ends      the infimum A and the supremum B of the ends
+#   IsUnionOfArcs   F is the map of each s(n), and A and B are the ends of the union
 #   union_is_arc    F is an arc from A to B
 use "arc_sequences.obt";
 
@@ -13,157 +14,150 @@ open normed_signs K ;
 # Example: w = (f, 0, 1) and x = 0.5.
 # Counterexample: w = (f, 0, 1) and x = 1.
 abbrevFm IsWithinEnds (w : (ArcData K M)) (x : Scalar) := Both (fst (snd w) < x) (x < snd (snd w)) ;
+# F is the map of the arc s(n) between the ends of s(n), for each n, and the interval from A to B is the union of the intervals of the arcs s(n).
+# Example: M = R, s(n) the map x to x between 1/(n + 2) and 1, with F(x) = x, A = 0 and B = 1.
+# Counterexample: the same with A = -1: the number -1/2 lies in no interval.
+abbrevFm IsUnionOfArcs (s : (Pi (n : Nat) -> (ArcData K M))) (F : (Pi (x : Scalar) -> pt M)) (A B : Scalar) :=
+  (Both (Forall (x : Scalar) (n : Nat) (i : (IsWithinEnds K M (s n) x)) -> Id (pt M) (F x) ((fst (s n)) x))
+      (Both (Forall (n : Nat) -> A <= (fst (snd (s n)))) (Both (Forall (n : Nat) -> (snd (snd (s n))) <= B)
+        (Forall (x : Scalar) (l : A < x) (r : x < B) -> (Exists (n : Nat) * (IsWithinEnds K M (s n) x)))))) ;
+Schema union_of_arcs (s : (Pi (n : Nat) -> (ArcData K M))) (F : (Pi (x : Scalar) -> pt M)) (A B : Scalar)
+    (fv : (Forall (x : Scalar) (n : Nat) (i : (IsWithinEnds K M (s n) x)) -> Id (pt M) (F x) ((fst (s n)) x)))
+      (ea : (Forall (n : Nat) -> A <= (fst (snd (s n))))) (eb : (Forall (n : Nat) -> (snd (snd (s n))) <= B))
+        (inside_some : (Forall (x : Scalar) (l : A < x) (r : x < B) -> (Exists (n : Nat) * (IsWithinEnds K M (s n) x)))) : IsUnionOfArcs K M s F A B :=
+  (both fv (both ea (both eb inside_some))) ;
+
 End ;
 
 Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (M : TopSpace) (lo hi : (rel (ring K))) (s : (Pi (n : Nat) -> (ArcData K M)))
   (gd : (Forall (n : Nat) -> (IsGoodArc K M lo hi (s n)))) (st : (Forall (n : Nat) -> (IsLongerData K M lo hi (s n) (s (succ n))))) ;
 open normed_signs K ;
 Schema later_longer (m k : Nat) : (IsLongerData K M lo hi (s m) (s (nadd m k))) :=
-  (nat_rec (k. (IsLongerData K M lo hi (s m) (s (nadd m k)))) (data_refl K M lo hi (s m) (gd m))
-    (k. h. (data_trans K M lo hi (s m) (s (nadd m k)) (s (succ (nadd m k))) h (st (nadd m k)))) k) ;
+  (nat_rec (k. (IsLongerData K M lo hi (s m) (s (nadd m k)))) (data_refl (gd m))
+    (k. h. (data_trans h (st (nadd m k)))) k) ;
 Schema later_within (m k : Nat) (x : Scalar) (i : (IsWithinEnds K M (s m) x)) : (IsWithinEnds K M (s (nadd m k)) x) :=
-  (both ((fst (snd (s (nadd m k)))) < x) (x < (snd (snd (s (nadd m k)))))
-    (fle_lt_trans K (fst (snd (s (nadd m k)))) (fst (snd (s m))) x (snd (fst (fst (snd (later_longer em K complete M lo hi s gd st m k))))) (fst i))
-    (flt_le_trans K x (snd (snd (s m))) (snd (snd (s (nadd m k)))) (snd i) (fst (snd (fst (snd (later_longer em K complete M lo hi s gd st m k))))))) ;
+  (both
+    (fle_lt_trans (snd (fst (fst (snd (later_longer em complete gd st m k))))) (fst i))
+    (flt_le_trans (snd i) (fst (snd (fst (snd (later_longer em complete gd st m k))))))) ;
 Schema later_equal (m k : Nat) (x : Scalar) (i : (IsWithinEnds K M (s m) x)) : Id (pt M) ((fst (s (nadd m k))) x) ((fst (s m)) x) :=
-  ((((snd (snd (later_longer em K complete M lo hi s gd st m k))) x) (fst i)) (snd i)) ;
+  ((((snd (snd (later_longer em complete gd st m k))) x) (fst i)) (snd i)) ;
 Schema arcs_agree (m n : Nat) (x : Scalar) (i : (IsWithinEnds K M (s m) x)) (j : (IsWithinEnds K M (s n) x)) : Id (pt M) ((fst (s m)) x) ((fst (s n)) x) :=
-  (eq_trans (pt M) ((fst (s m)) x) ((fst (s (nadd m n))) x) ((fst (s n)) x)
-    (eq_sym (pt M) ((fst (s (nadd m n))) x) ((fst (s m)) x) (later_equal em K complete M lo hi s gd st m n x i))
-    (transport Nat (z. Id (pt M) ((fst (s z)) x) ((fst (s n)) x)) (nadd n m) (nadd m n) (nadd_comm n m) (later_equal em K complete M lo hi s gd st n m x j))) ;
+  (eq_trans
+    (eq_sym (later_equal em complete gd st i))
+    (transport (z. Id (pt M) ((fst (s z)) x) ((fst (s n)) x)) (nadd_comm n m) (later_equal em complete gd st j))) ;
 Schema union_value (x : Scalar) : (Exists (y : pt M) * Both (Both (Forall (n : Nat) (i : (IsWithinEnds K M (s n) x)) -> Id (pt M) y ((fst (s n)) x))
   (Forall (i : Not (Exists (n : Nat) * (IsWithinEnds K M (s n) x))) -> Id (pt M) y ((fst (s zero)) x)))
   (Forall (z : pt M) (k : Both (Forall (n : Nat) (i : (IsWithinEnds K M (s n) x)) -> Id (pt M) z ((fst (s n)) x))
   (Forall (i : Not (Exists (n : Nat) * (IsWithinEnds K M (s n) x))) -> Id (pt M) z ((fst (s zero)) x))) -> Id (pt M) z y)) :=
-  (or_elim (Exists (n : Nat) * (IsWithinEnds K M (s n) x)) (Not (Exists (n : Nat) * (IsWithinEnds K M (s n) x)))
-    (Exists (y : pt M) * Both (Both (Forall (n : Nat) (i : (IsWithinEnds K M (s n) x)) -> Id (pt M) y ((fst (s n)) x))
-    (Forall (i : Not (Exists (n : Nat) * (IsWithinEnds K M (s n) x))) -> Id (pt M) y ((fst (s zero)) x)))
-    (Forall (z : pt M) (k : Both (Forall (n : Nat) (i : (IsWithinEnds K M (s n) x)) -> Id (pt M) z ((fst (s n)) x))
-    (Forall (i : Not (Exists (n : Nat) * (IsWithinEnds K M (s n) x))) -> Id (pt M) z ((fst (s zero)) x))) -> Id (pt M) z y))
-    (h. (exists_elim (m. j. (exists_intro (y. Both (Both (Forall (n : Nat) (i : (IsWithinEnds K M (s n) x)) -> Id (pt M) y ((fst (s n)) x))
-      (Forall (i : Not (Exists (n : Nat) * (IsWithinEnds K M (s n) x))) -> Id (pt M) y ((fst (s zero)) x)))
-      (Forall (z : pt M) (k : Both (Forall (n : Nat) (i : (IsWithinEnds K M (s n) x)) -> Id (pt M) z ((fst (s n)) x))
-      (Forall (i : Not (Exists (n : Nat) * (IsWithinEnds K M (s n) x))) -> Id (pt M) z ((fst (s zero)) x))) -> Id (pt M) z y)) ((fst (s m)) x)
-      (both (Both (Forall (n : Nat) (i : (IsWithinEnds K M (s n) x)) -> Id (pt M) ((fst (s m)) x) ((fst (s n)) x))
-      (Forall (i : Not (Exists (n : Nat) * (IsWithinEnds K M (s n) x))) -> Id (pt M) ((fst (s m)) x) ((fst (s zero)) x)))
-      (Forall (z : pt M) (k : Both (Forall (n : Nat) (i : (IsWithinEnds K M (s n) x)) -> Id (pt M) z ((fst (s n)) x))
-      (Forall (i : Not (Exists (n : Nat) * (IsWithinEnds K M (s n) x))) -> Id (pt M) z ((fst (s zero)) x))) -> Id (pt M) z ((fst (s m)) x))
-      (both (Forall (n : Nat) (i : (IsWithinEnds K M (s n) x)) -> Id (pt M) ((fst (s m)) x) ((fst (s n)) x))
-        (Forall (i : Not (Exists (n : Nat) * (IsWithinEnds K M (s n) x))) -> Id (pt M) ((fst (s m)) x) ((fst (s zero)) x))
-        (fn (n : Nat) (i : (IsWithinEnds K M (s n) x)) => (arcs_agree em K complete M lo hi s gd st m n x j i))
-          (fn (i : Not (Exists (n : Nat) * (IsWithinEnds K M (s n) x))) => (false_elim (Id (pt M) ((fst (s m)) x) ((fst (s zero)) x)) (i h))))
+  (or_elim
+    (h. (exists_elim (m. j. (exists_intro ((fst (s m)) x)
+      (both
+      (both
+        (fn (n : Nat) (i : (IsWithinEnds K M (s n) x)) => (arcs_agree em complete gd st j i))
+          (fn (i : Not (Exists (n : Nat) * (IsWithinEnds K M (s n) x))) => (false_elim (i h))))
       (fn (z : pt M) (k : Both (Forall (n : Nat) (i : (IsWithinEnds K M (s n) x)) -> Id (pt M) z ((fst (s n)) x))
         (Forall (i : Not (Exists (n : Nat) * (IsWithinEnds K M (s n) x))) -> Id (pt M) z ((fst (s zero)) x))) => (((fst k) m) j))))) h))
-    (h. (exists_intro (y. Both (Both (Forall (n : Nat) (i : (IsWithinEnds K M (s n) x)) -> Id (pt M) y ((fst (s n)) x))
-      (Forall (i : Not (Exists (n : Nat) * (IsWithinEnds K M (s n) x))) -> Id (pt M) y ((fst (s zero)) x)))
-      (Forall (z : pt M) (k : Both (Forall (n : Nat) (i : (IsWithinEnds K M (s n) x)) -> Id (pt M) z ((fst (s n)) x))
-      (Forall (i : Not (Exists (n : Nat) * (IsWithinEnds K M (s n) x))) -> Id (pt M) z ((fst (s zero)) x))) -> Id (pt M) z y)) ((fst (s zero)) x)
-      (both (Both (Forall (n : Nat) (i : (IsWithinEnds K M (s n) x)) -> Id (pt M) ((fst (s zero)) x) ((fst (s n)) x))
-      (Forall (i : Not (Exists (n : Nat) * (IsWithinEnds K M (s n) x))) -> Id (pt M) ((fst (s zero)) x) ((fst (s zero)) x)))
-      (Forall (z : pt M) (k : Both (Forall (n : Nat) (i : (IsWithinEnds K M (s n) x)) -> Id (pt M) z ((fst (s n)) x))
-      (Forall (i : Not (Exists (n : Nat) * (IsWithinEnds K M (s n) x))) -> Id (pt M) z ((fst (s zero)) x))) -> Id (pt M) z ((fst (s zero)) x))
-      (both (Forall (n : Nat) (i : (IsWithinEnds K M (s n) x)) -> Id (pt M) ((fst (s zero)) x) ((fst (s n)) x))
-        (Forall (i : Not (Exists (n : Nat) * (IsWithinEnds K M (s n) x))) -> Id (pt M) ((fst (s zero)) x) ((fst (s zero)) x))
-        (fn (n : Nat) (i : (IsWithinEnds K M (s n) x)) => (false_elim (Id (pt M) ((fst (s zero)) x) ((fst (s n)) x))
-          (h (exists_intro (n. (IsWithinEnds K M (s n) x)) n i)))) (fn (i : Not (Exists (n : Nat) * (IsWithinEnds K M (s n) x))) => (refl ((fst (s zero)) x))))
+    (h. (exists_intro ((fst (s zero)) x)
+      (both
+      (both
+        (fn (n : Nat) (i : (IsWithinEnds K M (s n) x)) => (false_elim
+          (h (exists_intro n i)))) (fn (i : Not (Exists (n : Nat) * (IsWithinEnds K M (s n) x))) => refl))
       (fn (z : pt M) (k : Both (Forall (n : Nat) (i : (IsWithinEnds K M (s n) x)) -> Id (pt M) z ((fst (s n)) x))
         (Forall (i : Not (Exists (n : Nat) * (IsWithinEnds K M (s n) x))) -> Id (pt M) z ((fst (s zero)) x))) => ((snd k) h)))))
     (em (Exists (n : Nat) * (IsWithinEnds K M (s n) x)))) ;
 Schema union_map (uc : UniqueChoice Scalar (pt M)) : (Exists (F : (Pi (x : Scalar) -> pt M)) *
   (Forall (x : Scalar) (n : Nat) (i : (IsWithinEnds K M (s n) x)) -> Id (pt M) (F x) ((fst (s n)) x))) :=
-  (exists_elim (F. h. (exists_intro (F. (Forall (x : Scalar) (n : Nat) (i : (IsWithinEnds K M (s n) x)) -> Id (pt M) (F x) ((fst (s n)) x))) F
+  (exists_elim (F. h. (exists_intro F
     (fn (x : Scalar) => (fst (h x)))))
     ((uc (fn (x : Scalar) (y : pt M) => Both (Forall (n : Nat) (i : (IsWithinEnds K M (s n) x)) -> Id (pt M) y ((fst (s n)) x))
       (Forall (i : Not (Exists (n : Nat) * (IsWithinEnds K M (s n) x))) -> Id (pt M) y ((fst (s zero)) x))))
-      (fn (x : Scalar) => (union_value em K complete M lo hi s gd st x)))) ;
+      (fn (x : Scalar) => (union_value em complete gd st)))) ;
 
 # ---- the ends ----
 Schema sup_of_sequence (e(n : Nat) : Scalar) (m : Scalar) (bd(n : Nat) : e n <= m) :
   (Exists (B : Scalar) * Both (Forall (n : Nat) -> e n <= B) (Forall (x : Scalar) (l : x < B) -> (Exists (n : Nat) * x < e n))) :=
-  (exists_elim (B. h. (exists_intro (B. Both (Forall (n : Nat) -> e n <= B) (Forall (x : Scalar) (l : x < B) -> (Exists (n : Nat) * x < e n))) B
-      (both (Forall (n : Nat) -> e n <= B) (Forall (x : Scalar) (l : x < B) -> (Exists (n : Nat) * x < e n))
-        (fn (n : Nat) => (((fst h) (e n)) (exists_intro (n1. e n = e n1) n (refl (e n)))))
-        (fn (x : Scalar) (l : x < B) => (by_contradiction em (Exists (n : Nat) * x < e n)
-          (no. (flt_not_le K x B l (((snd h) x) (fn (y : Scalar) (k : (Exists (n1 : Nat) * y = e n1)) =>
-          (exists_elim (n. q. (fle_of_not_lt K y x (fn (z : x < y) => (no
-            (exists_intro (n. x < e n) n (transport Scalar (w. x < w) y (e n) q z)))))) k))))))))))
-    (((complete (fn (y : Scalar) => (Exists (n1 : Nat) * y = e n1))) (exists_intro (y. (Exists (n1 : Nat) * y = e n1)) (e zero)
-      (exists_intro (n1. e zero = e n1) zero (refl (e zero)))))
-      (exists_intro (b. UpperBound K (y. (Exists (n1 : Nat) * y = e n1)) b) m
+  (exists_elim (B. h. (exists_intro B
+      (both
+        (fn (n : Nat) => (((fst h) (e n)) (exists_intro n refl)))
+        (fn (x : Scalar) (l : x < B) => (by_contradiction em
+          (no. (flt_not_le l (((snd h) x) (fn (y : Scalar) (k : (Exists (n1 : Nat) * y = e n1)) =>
+          (exists_elim (n. q. (fle_of_not_lt (fn (z : x < y) => (no
+            (exists_intro n (transport (w. x < w) q z)))))) k))))))))))
+    (((complete (fn (y : Scalar) => (Exists (n1 : Nat) * y = e n1))) (exists_intro (e zero)
+      (exists_intro zero refl)))
+      (exists_intro m
         (fn (y : Scalar) (k : (Exists (n1 : Nat) * y = e n1)) => (exists_elim
-        (n. q. (transport Scalar (w. w <= m) (e n) y (eq_sym Scalar y (e n) q) (bd n))) k))))) ;
+        (n. q. (transport (w. w <= m) (eq_sym q) (bd n))) k))))) ;
 Schema within_common (m n : Nat) (x : Scalar) (l : (fst (snd (s m))) < x) (r : x < (snd (snd (s n)))) : (Exists (n : Nat) * (IsWithinEnds K M (s n) x)) :=
-  (exists_intro (n. (IsWithinEnds K M (s n) x)) (nadd m n) (both ((fst (snd (s (nadd m n)))) < x) (x < (snd (snd (s (nadd m n)))))
-    (fle_lt_trans K (fst (snd (s (nadd m n)))) (fst (snd (s m))) x (snd (fst (fst (snd (later_longer em K complete M lo hi s gd st m n))))) l)
-    (transport Nat (z. x < (snd (snd (s z)))) (nadd n m) (nadd m n) (nadd_comm n m)
-      (flt_le_trans K x (snd (snd (s n))) (snd (snd (s (nadd n m)))) r (fst (snd (fst (snd (later_longer em K complete M lo hi s gd st n m))))))))) ;
+  (exists_intro (nadd m n) (both
+    (fle_lt_trans (snd (fst (fst (snd (later_longer em complete gd st m n))))) l)
+    (transport (z. x < (snd (snd (s z)))) (nadd_comm n m)
+      (flt_le_trans r (fst (snd (fst (snd (later_longer em complete gd st n m))))))))) ;
 Schema union_ends : (Exists (A B : Scalar) * Both (Both (Forall (n : Nat) -> A <= (fst (snd (s n)))) (Forall (n : Nat) -> (snd (snd (s n))) <= B))
   (Forall (x : Scalar) (l : A < x) (r : x < B) -> (Exists (n : Nat) * (IsWithinEnds K M (s n) x)))) :=
-  (exists_elim (B. h. (exists_elim (A. k. (exists_intro (A. (Exists (B : Scalar) * Both
-    (Both (Forall (n : Nat) -> A <= (fst (snd (s n)))) (Forall (n : Nat) -> (snd (snd (s n))) <= B))
-    (Forall (x : Scalar) (l : A < x) (r : x < B) -> (Exists (n : Nat) * (IsWithinEnds K M (s n) x))))) (-A)
-   (exists_intro (B. Both (Both (Forall (n : Nat) -> (-A) <= (fst (snd (s n)))) (Forall (n : Nat) -> (snd (snd (s n))) <= B))
-     (Forall (x : Scalar) (l : (-A) < x) (r : x < B) -> (Exists (n : Nat) * (IsWithinEnds K M (s n) x)))) B
-     (both (Both (Forall (n : Nat) -> -A <= (fst (snd (s n)))) (Forall (n : Nat) -> (snd (snd (s n))) <= B))
-     (Forall (x : Scalar) (l : -A < x) (r : x < B) -> (Exists (n : Nat) * (IsWithinEnds K M (s n) x)))
-      (both (Forall (n : Nat) -> -A <= (fst (snd (s n)))) (Forall (n : Nat) -> (snd (snd (s n))) <= B)
-        (fn (n : Nat) => (fle_eq K (-A) (-A) (-(-(fst (snd (s n))))) (fst (snd (s n))) (refl (-A)) (double_negative K (fst (snd (s n))))
-        (fle_neg K (-(fst (snd (s n)))) A ((fst k) n)))) (fst h))
+  (exists_elim (B. h. (exists_elim (A. k. (exists_intro (-A)
+   (exists_intro B
+     (both
+      (both
+        (fn (n : Nat) => (fle_eq refl double_negative
+        (fle_neg ((fst k) n)))) (fst h))
       (fn (x : Scalar) (l : -A < x) (r : x < B) => (exists_elim (n. i. (exists_elim
-        (m. j. (within_common em K complete M lo hi s gd st m n x (flt_eq K (-(-(fst (snd (s m))))) (fst (snd (s m))) (-(-x)) x
-        (double_negative K (fst (snd (s m)))) (double_negative K x) (flt_neg K (-x) (-(fst (snd (s m)))) j)) i))
-        (((snd k) (-x)) (flt_neg_left K A x l)))) (((snd h) x) r)))))))
-          (sup_of_sequence em K complete M lo hi s gd st (n. -(fst (snd (s n)))) (-lo) (n. (fst (flt_neg K lo (fst (snd (s n))) (fst (snd (gd n)))))))))
-          (sup_of_sequence em K complete M lo hi s gd st (n. (snd (snd (s n)))) hi (n. (fst (snd (snd (gd n))))))) ;
+        (m. j. (within_common em complete gd st (flt_eq
+        (double_negative (fst (snd (s m)))) (double_negative x) (flt_neg j)) i))
+        (((snd k) (-x)) (flt_neg_left l)))) (((snd h) x) r)))))))
+          (sup_of_sequence em complete gd st (n. (fst (flt_neg (fst (snd (gd n)))))))))
+          (sup_of_sequence em complete gd st (n. (fst (snd (snd (gd n))))))) ;
 End ;
 
 Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (M : TopSpace) (lo hi : (rel (ring K))) (s : (Pi (n : Nat) -> (ArcData K M)))
   (gd : (Forall (n : Nat) -> (IsGoodArc K M lo hi (s n)))) (st : (Forall (n : Nat) -> (IsLongerData K M lo hi (s n) (s (succ n)))))
-  (F : (Pi (x : (rel (ring K))) -> pt M)) (fv : (Forall (x : (rel (ring K))) (n : Nat) (i : (IsWithinEnds K M (s n) x)) -> Id (pt M) (F x) ((fst (s n)) x)))
-  (A B : (rel (ring K))) (ea : (Forall (n : Nat) -> fle K A (fst (snd (s n))))) (eb : (Forall (n : Nat) -> fle K (snd (snd (s n))) B))
-  (inside_some : (Forall (x : (rel (ring K))) (l : (flt K A x)) (r : (flt K x B)) -> (Exists (n : Nat) * (IsWithinEnds K M (s n) x)))) ;
+  (F : (Pi (x : (rel (ring K))) -> pt M)) (A B : (rel (ring K))) (un : IsUnionOfArcs K M s F A B) ;
 open normed_signs K ;
+let fv := (fst un) ;
+let ea := (fst (snd un)) ;
+let eb := (fst (snd (snd un))) ;
+let inside_some := (snd (snd (snd un))) ;
 Schema union_on_arc (n : Nat) (l r : Scalar) (al : (fst (snd (s n))) <= l) (rb : r <= (snd (snd (s n)))) (l1 r1 : Scalar) (ll : l1 <= l) (rr : r <= r1)
   (p : pt M) (h : ((pointsOn K M (fst (s n)) l r) p)) : ((pointsOn K M F l1 r1) p) :=
-  (exists_elim (x. i. (transport (pt M) (z. ((pointsOn K M F l1 r1) z)) (F x) p
-    (eq_trans (pt M) (F x) ((fst (s n)) x) p (((fv x) n) (both ((fst (snd (s n))) < x) (x < (snd (snd (s n))))
-    (fle_lt_trans K (fst (snd (s n))) l x al (fst (fst i))) (flt_le_trans K x r (snd (snd (s n))) (snd (fst i)) rb))) (snd i))
-    (point_on K M F l1 r1 x (fle_lt_trans K l1 l x ll (fst (fst i))) (flt_le_trans K x r r1 (snd (fst i)) rr)))) h) ;
+  (exists_elim (x. i. (transport (z. ((pointsOn K M F l1 r1) z))
+    (eq_trans (((fv x) n) (both
+    (fle_lt_trans al (fst (fst i))) (flt_le_trans (snd (fst i)) rb))) (snd i))
+    (point_on (fle_lt_trans ll (fst (fst i))) (flt_le_trans (snd (fst i)) rr)))) h) ;
 Schema arc_in_union (n : Nat) (p : pt M) (h : ((onArc K M (s n)) p)) : ((pointsOn K M F A B) p) :=
-  (union_on_arc em K complete M lo hi s gd st F fv A B ea eb inside_some n (fst (snd (s n))) (snd (snd (s n))) (fle_refl K (fst (snd (s n))))
-    (fle_refl K (snd (snd (s n)))) A B (ea n) (eb n) p h) ;
+  (union_on_arc em complete gd st un fle_refl
+    fle_refl (ea n) (eb n) h) ;
 Schema union_in_arc (p : pt M) (h : ((pointsOn K M F A B) p)) : (Exists (n : Nat) * ((onArc K M (s n)) p)) :=
-  (exists_elim (x. i. (exists_elim (n. j. (exists_intro (n. ((onArc K M (s n)) p)) n
-    (transport (pt M) (z. ((onArc K M (s n)) z)) ((fst (s n)) x) p (eq_trans (pt M) ((fst (s n)) x) (F x) p
-    (eq_sym (pt M) (F x) ((fst (s n)) x) (((fv x) n) j)) (snd i))
-    (point_on K M (fst (s n)) (fst (snd (s n))) (snd (snd (s n))) x (fst j) (snd j))))) (((inside_some x) (fst (fst i))) (snd (fst i))))) h) ;
+  (exists_elim (x. i. (exists_elim (n. j. (exists_intro n
+    (transport (z. ((onArc K M (s n)) z)) (eq_trans
+    (eq_sym (((fv x) n) j)) (snd i))
+    (point_on (fst j) (snd j))))) (((inside_some x) (fst (fst i))) (snd (fst i))))) h) ;
 Schema union_continuous (x : Scalar) (i : Both (A < x) (x < B)) : IsContinuousAt K M F x :=
-  (exists_elim (n. j. (continuous_if_equal K M F (fst (s n)) x (fst (snd (s n))) (snd (snd (s n))) (fst j) (snd j)
-    (y. l. r. (((fv y) n) (both ((fst (snd (s n))) < y) (y < (snd (snd (s n)))) l r))) (((fst (snd (fst (gd n)))) x) j))) (((inside_some x) (fst i)) (snd i))) ;
+  (exists_elim (n. j. (continuous_if_equal (fst j) (snd j)
+    (y. l. r. (((fv y) n) (both l r))) (((fst (snd (fst (gd n)))) x) j))) (((inside_some x) (fst i)) (snd i))) ;
 Schema union_injective_at (n : Nat) (x y : Scalar) (i : (IsWithinEnds K M (s n) x)) (j : (IsWithinEnds K M (s n) y)) (e : Id (pt M) (F x) (F y)) : x = y :=
-  (((((snd (fst (fst (gd n)))) x y) i) j) (eq_trans (pt M) ((fst (s n)) x) (F x) ((fst (s n)) y) (eq_sym (pt M) (F x) ((fst (s n)) x) (((fv x) n) i))
-    (eq_trans (pt M) (F x) (F y) ((fst (s n)) y) e (((fv y) n) j)))) ;
+  (((((snd (fst (fst (gd n)))) x y) i) j) (eq_trans (eq_sym (((fv x) n) i))
+    (eq_trans e (((fv y) n) j)))) ;
 Schema union_injective : InjectiveBetween K M F A B :=
   (fn (x y : Scalar) (i : Both (A < x) (x < B)) (j : Both (A < y) (y < B)) (e : Id (pt M) (F x) (F y)) => (exists_elim (m. k. (exists_elim (n. l.
-    (union_injective_at em K complete M lo hi s gd st F fv A B ea eb inside_some (nadd m n) x y (later_within em K complete M lo hi s gd st m n x k)
-      (transport Nat (z. (IsWithinEnds K M (s z) y)) (nadd n m) (nadd m n) (nadd_comm n m) (later_within em K complete M lo hi s gd st n m y l)) e))
+    (union_injective_at em complete gd st un (later_within em complete gd st k)
+      (transport (z. (IsWithinEnds K M (s z) y)) (nadd_comm n m) (later_within em complete gd st l)) e))
     (((inside_some y) (fst j)) (snd j)))) (((inside_some x) (fst i)) (snd i)))) ;
 Schema union_open : OpenBetween K M F A B :=
-  (fn (l r : Scalar) (al : A <= l) (rb : r <= B) => (open_local M (pointsOn K M F l r)
+  (fn (l r : Scalar) (al : A <= l) (rb : r <= B) => (open_local
     (p. h. (exists_elim (x. i. (exists_elim (n. j. (exists_elim (m. k. (exists_elim (w. q.
-    (inside (pt M) (opens M) (pointsOn K M F l r) p (pointsOn K M (fst (s n)) m w) ((((snd (snd (fst (gd n)))) m w) (snd (snd k))) (snd (snd q)))
-      (transport (pt M) (z. ((pointsOn K M (fst (s n)) m w) z)) ((fst (s n)) x) p
-        (eq_trans (pt M) ((fst (s n)) x) (F x) p (eq_sym (pt M) (F x) ((fst (s n)) x) (((fv x) n) j)) (snd i)) (point_on K M (fst (s n)) m w x (fst k) (fst q)))
-      (fn (p : pt M) (h : ((pointsOn K M (fst (s n)) m w) p)) => (union_on_arc em K complete M lo hi s gd st F fv A B ea eb inside_some n m w (snd (snd k))
-        (snd (snd q)) l r (fst (snd k)) (fst (snd q)) p h))))
-    (smaller_above K r (snd (snd (s n))) x (snd (fst i)) (snd j)))) (larger_below K l (fst (snd (s n))) x (fst (fst i)) (fst j))))
-    (((inside_some x) (fle_lt_trans K A l x al (fst (fst i)))) (flt_le_trans K x r B (snd (fst i)) rb)))) h)))) ;
+    (inside ((((snd (snd (fst (gd n)))) m w) (snd (snd k))) (snd (snd q)))
+      (transport (z. ((pointsOn K M (fst (s n)) m w) z))
+        (eq_trans (eq_sym (((fv x) n) j)) (snd i)) (point_on (fst k) (fst q)))
+      (fn (p : pt M) (h : ((pointsOn K M (fst (s n)) m w) p)) => (union_on_arc em complete gd st un (snd (snd k))
+        (snd (snd q)) (fst (snd k)) (fst (snd q)) h))))
+    (smaller_above (snd (fst i)) (snd j)))) (larger_below (fst (fst i)) (fst j))))
+    (((inside_some x) (fle_lt_trans al (fst (fst i)))) (flt_le_trans (snd (fst i)) rb)))) h)))) ;
 Schema union_is_arc : (IsArc K M F A B) :=
-  (both (Both (A < B) (InjectiveBetween K M F A B)) (Both (Forall (x : Scalar) (i : Both (A < x) (x < B)) -> IsContinuousAt K M F x) (OpenBetween K M F A B))
-    (both (A < B) (InjectiveBetween K M F A B) (fle_lt_trans K A (fst (snd (s zero))) B (ea zero)
-      (flt_le_trans K (fst (snd (s zero))) (snd (snd (s zero))) B (fst (fst (fst (gd zero)))) (eb zero)))
-      (union_injective em K complete M lo hi s gd st F fv A B ea eb inside_some))
-    (both (Forall (x : Scalar) (i : Both (A < x) (x < B)) -> IsContinuousAt K M F x) (OpenBetween K M F A B)
-      (fn (x : Scalar) (i : Both (A < x) (x < B)) => (union_continuous em K complete M lo hi s gd st F fv A B ea eb inside_some x i))
-      (union_open em K complete M lo hi s gd st F fv A B ea eb inside_some))) ;
+  (both
+    (both (fle_lt_trans (ea zero)
+      (flt_le_trans (fst (fst (fst (gd zero)))) (eb zero)))
+      (union_injective em complete gd st un))
+    (both
+      (fn (x : Scalar) (i : Both (A < x) (x < B)) => (union_continuous em complete gd st un i))
+      (union_open em complete gd st un))) ;
 End ;

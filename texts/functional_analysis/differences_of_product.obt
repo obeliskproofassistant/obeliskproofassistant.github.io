@@ -1,0 +1,102 @@
+# texts/functional_analysis/differences_of_product.obt
+# The difference of order n + 1 of w -> M(w)(q(w)) with the steps h_0, .., h_n, where M is additive in both places and q has a degree below n + 1 (difference_degree.obt):
+#   it is the sum over j <= n of M(h_j)(the difference of order n of q with the other steps).
+# So the differences of order n of products M(w) M(w) .. M(w) x are sums over all orders of the steps. For the formula of Theorem frechet_analyticity_in_v, section 6.5 of the author's
+# thesis on Schroedinger operators (#19).
+#
+#   groupDifferences     the difference of order n with the steps hs(n - 1), .., hs(0)
+#   stepsWithout j hs    the sequence hs without hs(j)
+#   sumOfSteps n f          f(0) + .. + f(n - 1)
+#   product_differences  the differences of a product, with an additional term for a general q
+#   differences_of_image  the differences of L(q(w)) for an additive L
+#   highest_difference   the statement above
+use "difference_degree.obt" ;
+use "../common/nat_addition.obt" ;
+use "../common/natural_successor.obt" ;
+
+# The numbers without j, in their order.
+# Example: j = 1: 0, 2, 3, ..
+abbrevTerm skipIndex (j : Nat) : (Pi (k : Nat) -> Nat) := (nat_rec (k. (Pi (k : Nat) -> Nat)) (fn (k : Nat) => (succ k)) (j. R. (fn (k : Nat) => (nat_rec (i. Nat) 0 (i. x. (succ (R i))) k))) j) ;
+Schema skip_above (i : Nat) (j : Nat) : (Id Nat ((skipIndex j) (nadd i j)) (succ (nadd i j))) := (nat_rec (j. (Id Nat ((skipIndex j) (nadd i j)) (succ (nadd i j)))) refl (j. h. (eq_map (x. (succ x)) h)) j) ;
+Schema skip_below (i : Nat) (k : Nat) : (Id Nat ((skipIndex (succ (nadd i k))) k) k) := (nat_rec (k. (Id Nat ((skipIndex (succ (nadd i k))) k) k)) refl (k. h. (eq_map (x. (succ x)) h)) k) ;
+
+Section (W V : AbelianGroup) ;
+open groups_signs ;
+let Map := (Pi (w : el W) -> el V) ;
+let StepsOf := (Pi (k : Nat) -> el W) ;
+# Example: q(w) = w^2 on the numbers, n = 2: the constant 2 hs(0) hs(1).
+abbrevTerm groupDifferences (hs : StepsOf) (n : Nat) (q : Map) : Map := (nat_rec (k. (Pi (q : Map) -> Map)) (fn (q : Map) => q) (k. R. (fn (q : Map) => R (fn (w : el W) => q (w +_W hs k) -_V q w))) n) q ;
+# Example: hs(k) = k on the numbers, j = 1: 0, 2, 3, ..
+abbrevTerm stepsWithout (j : Nat) (hs : StepsOf) : StepsOf := (fn (k : Nat) => hs ((skipIndex j) k)) ;
+# Example: f(k) = k on the numbers, n = 3: then it is 3.
+abbrevTerm sumOfSteps (n : Nat) (f : (Pi (k : Nat) -> el V)) : el V := nat_rec (k. el V) 0_V (k. x. x +_V f k) n ;
+let Dn hs n q := (groupDifferences W V hs n q) ;
+Schema sums_equal (f f' : (Pi (k : Nat) -> el V)) (n : Nat) : (Forall (e : (Forall (i k : Nat) (o : (Id Nat n (succ (nadd i k)))) -> f k =_V f' k)) -> sumOfSteps W V n f =_V sumOfSteps W V n f') :=
+  (nat_rec (n. (Forall (e : (Forall (i k : Nat) (o : (Id Nat n (succ (nadd i k)))) -> f k =_V f' k)) -> sumOfSteps W V n f =_V sumOfSteps W V n f')) (fn (e : (Forall (i k : Nat) (o : (Id Nat 0 (succ (nadd i k)))) -> f k =_V f' k)) => refl)
+    (n. g. (fn (e : (Forall (i k : Nat) (o : (Id Nat (succ n) (succ (nadd i k)))) -> f k =_V f' k)) => (eq_map2 (x. y. x +_V y) (g (fn (i k : Nat) (o : (Id Nat n (succ (nadd i k)))) => (e (succ i) k (eq_map (x. (succ x)) (eq_trans o (eq_sym (nadd_succ_left i k))))))) (e 0 n (eq_map (x. (succ x)) (eq_sym (nadd_zero_left n))))))) n) ;
+Schema group_differences_same (hs : StepsOf) (n : Nat) : (Forall (q q' : Map) (e : (Forall (w : el W) -> q w =_V q' w)) (w : el W) -> (Dn hs n q) w =_V (Dn hs n q') w) :=
+  (nat_rec (n. (Forall (q q' : Map) (e : (Forall (w : el W) -> q w =_V q' w)) (w : el W) -> (Dn hs n q) w =_V (Dn hs n q') w)) (fn (q q' : Map) (e : (Forall (w : el W) -> q w =_V q' w)) (w : el W) => (e w))
+    (n. f. (fn (q q' : Map) (e : (Forall (w : el W) -> q w =_V q' w)) (w : el W) => (f (fn (w : el W) => q (w +_W hs n) -_V q w) (fn (w : el W) => q' (w +_W hs n) -_V q' w) (fn (w : el W) => (eq_map2 (x. y. x -_V y) (e (w +_W hs n)) (e w))) w))) n) ;
+Schema group_differences_steps (hs hs' : StepsOf) (n : Nat) : (Forall (e : (Forall (i k : Nat) (o : (Id Nat n (succ (nadd i k)))) -> hs k =_W hs' k)) (q : Map) (w : el W) -> (Dn hs n q) w =_V (Dn hs' n q) w) :=
+  (nat_rec (n. (Forall (e : (Forall (i k : Nat) (o : (Id Nat n (succ (nadd i k)))) -> hs k =_W hs' k)) (q : Map) (w : el W) -> (Dn hs n q) w =_V (Dn hs' n q) w)) (fn (e : (Forall (i k : Nat) (o : (Id Nat 0 (succ (nadd i k)))) -> hs k =_W hs' k)) (q : Map) (w : el W) => refl)
+    (n. f. (fn (e : (Forall (i k : Nat) (o : (Id Nat (succ n) (succ (nadd i k)))) -> hs k =_W hs' k)) (q : Map) (w : el W) =>
+      (eq_trans (f (fn (i k : Nat) (o : (Id Nat n (succ (nadd i k)))) => (e (succ i) k (eq_map (x. (succ x)) (eq_trans o (eq_sym (nadd_succ_left i k)))))) (fn (w : el W) => q (w +_W hs n) -_V q w) w)
+        ((group_differences_same V hs' n) (fn (w : el W) => q (w +_W hs n) -_V q w) (fn (w : el W) => q (w +_W hs' n) -_V q w) (fn (w : el W) => (eq_map (x. q (w +_W x) -_V q w) (e 0 n (eq_map (x. (succ x)) (eq_sym (nadd_zero_left n)))))) w)))) n) ;
+Schema group_differences_moved (hs : StepsOf) (h : el W) (n : Nat) : (Forall (q : Map) (w : el W) -> (Dn hs n (fn (w : el W) => q (w +_W h) -_V q w)) w =_V (Dn hs n q) (w +_W h) -_V (Dn hs n q) w) :=
+  (nat_rec (n. (Forall (q : Map) (w : el W) -> (Dn hs n (fn (w : el W) => q (w +_W h) -_V q w)) w =_V (Dn hs n q) (w +_W h) -_V (Dn hs n q) w)) (fn (q : Map) (w : el W) => refl)
+    (n. f. (fn (q : Map) (w : el W) => (eq_trans ((group_differences_same V hs n) (fn (w : el W) => (q ((w +_W hs n) +_W h) -_V q (w +_W hs n)) -_V (q (w +_W h) -_V q w)) (fn (w : el W) => (q ((w +_W h) +_W hs n) -_V q (w +_W h)) -_V (q (w +_W hs n) -_V q w))
+        (fn (w : el W) => (eq_trans (eq_map (x. (q x -_V q (w +_W hs n)) -_V (q (w +_W h) -_V q w)) (calc (w +_W hs n) +_W h =_W (w +_W h) +_W hs n by algebra)) (calc (q ((w +_W h) +_W hs n) -_V q (w +_W hs n)) -_V (q (w +_W h) -_V q w) =_V (q ((w +_W h) +_W hs n) -_V q (w +_W h)) -_V (q (w +_W hs n) -_V q w) by algebra))) w)
+      (f (fn (w : el W) => q (w +_W hs n) -_V q w) w)))) n) ;
+let Everywhere := (fn (w : el W) => (Id Nat 0 0)) ;
+Schema group_differences_vanish (hs : StepsOf) (n : Nat) : (Forall (q : Map) (d : HasDegreeBelow W V Everywhere n q) (w : el W) -> (Dn hs n q) w =_V 0_V) :=
+  (nat_rec (n. (Forall (q : Map) (d : HasDegreeBelow W V Everywhere n q) (w : el W) -> (Dn hs n q) w =_V 0_V)) (fn (q : Map) (d : HasDegreeBelow W V Everywhere 0 q) (w : el W) => (d w refl))
+    (n. f. (fn (q : Map) (d : HasDegreeBelow W V Everywhere (succ n) q) (w : el W) => (f (fn (w : el W) => q (w +_W hs n) -_V q w) (d (hs n) refl) w))) n) ;
+Schema highest_difference_constant (hs : StepsOf) (n : Nat) (q : Map) (d : HasDegreeBelow W V Everywhere (succ n) q) (w h : el W) : (Dn hs n q) (w +_W h) =_V (Dn hs n q) w :=
+  (eq_trans (calc (Dn hs n q) (w +_W h) =_V ((Dn hs n q) (w +_W h) -_V (Dn hs n q) w) +_V (Dn hs n q) w by algebra) (eq_trans (eq_map (x. x +_V (Dn hs n q) w) (eq_trans (eq_sym ((group_differences_moved V hs h n) q w)) ((group_differences_vanish V hs n) (fn (w : el W) => q (w +_W h) -_V q w) (d h refl) w))) (calc 0_V +_V (Dn hs n q) w =_V (Dn hs n q) w by algebra))) ;
+End ;
+
+Section (W V U : AbelianGroup) (L : (Pi (x : (el V)) -> (el U))) (l : IsAdditiveMap V U L) ;
+open groups_signs ;
+Schema differences_of_image (hs : (Pi (k : Nat) -> el W)) (n : Nat) : (Forall (q : (Pi (w : el W) -> el V)) (w : el W) -> (groupDifferences W U hs n (fn (w : el W) => L (q w))) w =_U L ((groupDifferences W V hs n q) w)) :=
+  (nat_rec (n. (Forall (q : (Pi (w : el W) -> el V)) (w : el W) -> (groupDifferences W U hs n (fn (w : el W) => L (q w))) w =_U L ((groupDifferences W V hs n q) w))) (fn (q : (Pi (w : el W) -> el V)) (w : el W) => refl)
+    (n. f. (fn (q : (Pi (w : el W) -> el V)) (w : el W) => (eq_trans ((group_differences_same U hs n) (fn (w : el W) => L (q (w +_W hs n)) -_U L (q w)) (fn (w : el W) => L (q (w +_W hs n) -_V q w)) (fn (w : el W) => (eq_sym (additive_difference l))) w) (f (fn (w : el W) => q (w +_W hs n) -_V q w) w)))) n) ;
+End ;
+
+Section (W V U : AbelianGroup) (M : (Pi (w : (el W)) (x : (el V)) -> (el U))) (m : (Forall (w : (el W)) -> IsAdditiveMap V U (M w))) (p : (Forall (w h : (el W)) (x : (el V)) -> (Id (el U) ((M (gadd W w h)) x) (gadd U ((M w) x) ((M h) x))))) ;
+open groups_signs ;
+let Map := (Pi (w : el W) -> el V) ;
+let StepsOf := (Pi (k : Nat) -> el W) ;
+let Dn hs n q := (groupDifferences W V hs n q) ;
+let DU hs n q := (groupDifferences W U hs n q) ;
+let Product q := (fn (w : el W) => (M w) (q w)) ;
+let onePart hs n q w := (fn (j : Nat) => (M (hs j)) ((Dn (stepsWithout W V j hs) n q) (w +_W hs j))) ;
+let parts hs n q w := (sumOfSteps W U (succ n) (onePart hs n q w)) ;
+let Everywhere := (fn (w : el W) => (Id Nat 0 0)) ;
+Schema one_product_step (q : Map) (h w : el W) : (M (w +_W h)) (q (w +_W h)) -_U (M w) (q w) =_U (M w) (q (w +_W h) -_V q w) +_U (M h) (q (w +_W h)) :=
+  (eq_sym (difference_of_product W V U Everywhere (fn (w h : el W) (o o' : (Id Nat 0 0)) => refl) M (fn (w : el W) (o : (Id Nat 0 0)) => (m w)) (fn (w h : el W) (o o' : (Id Nat 0 0)) (x : el V) => (p w h x)) q h w refl refl)) ;
+Schema same_part_one_later (hs : StepsOf) (n : Nat) (q : Map) (w : el W) (i k : Nat) (o : (Id Nat (succ n) (succ (nadd i k)))) : (onePart hs n (fn (w : el W) => q (w +_W hs (succ n)) -_V q w) w) k =_U (onePart hs (succ n) q w) k :=
+  (eq_map (x. (M (hs k)) x) ((group_differences_same V (stepsWithout W V k hs) n) (fn (w : el W) => q (w +_W hs (succ n)) -_V q w) (fn (w : el W) => q (w +_W (stepsWithout W V k hs) n) -_V q w)
+    (fn (w : el W) => (eq_map (x. q (w +_W hs x) -_V q w) (eq_sym (transport (x. (Id Nat ((skipIndex k) x) (succ x))) (eq_sym (succ_injective o)) skip_above)))) (w +_W hs k))) ;
+Schema last_part_same (hs : StepsOf) (n : Nat) (q : Map) (w : el W) : (M (hs n)) ((Dn hs n q) (w +_W hs n)) =_U (onePart hs n q w) n :=
+  (eq_map (x. (M (hs n)) x) ((group_differences_steps V hs (stepsWithout W V n hs) n) (fn (i k : Nat) (o : (Id Nat n (succ (nadd i k)))) => (eq_map (x. hs x) (eq_sym (transport (x. (Id Nat ((skipIndex x) k) k)) (eq_sym o) skip_below)))) q (w +_W hs n))) ;
+Schema differences_of_sum (hs : StepsOf) (n : Nat) : (Forall (a b : (Pi (w : el W) -> el U)) (w : el W) -> (DU hs n (fn (w : el W) => a w +_U b w)) w =_U (DU hs n a) w +_U (DU hs n b) w) :=
+  (nat_rec (n. (Forall (a b : (Pi (w : el W) -> el U)) (w : el W) -> (DU hs n (fn (w : el W) => a w +_U b w)) w =_U (DU hs n a) w +_U (DU hs n b) w)) (fn (a b : (Pi (w : el W) -> el U)) (w : el W) => refl)
+    (n. f. (fn (a b : (Pi (w : el W) -> el U)) (w : el W) => (eq_trans ((group_differences_same U hs n) (fn (w : el W) => (a (w +_W hs n) +_U b (w +_W hs n)) -_U (a w +_U b w)) (fn (w : el W) => (a (w +_W hs n) -_U a w) +_U (b (w +_W hs n) -_U b w)) (fn (w : el W) => (calc (a (w +_W hs n) +_U b (w +_W hs n)) -_U (a w +_U b w) =_U (a (w +_W hs n) -_U a w) +_U (b (w +_W hs n) -_U b w) by algebra)) w)
+      (f (fn (w : el W) => a (w +_W hs n) -_U a w) (fn (w : el W) => b (w +_W hs n) -_U b w) w)))) n) ;
+Schema differences_of_moved_image (hs : StepsOf) (h : el W) (n : Nat) : (Forall (q : Map) (w : el W) -> (DU hs n (fn (w : el W) => (M h) (q (w +_W h)))) w =_U (M h) ((Dn hs n q) (w +_W h))) :=
+  (nat_rec (n. (Forall (q : Map) (w : el W) -> (DU hs n (fn (w : el W) => (M h) (q (w +_W h)))) w =_U (M h) ((Dn hs n q) (w +_W h)))) (fn (q : Map) (w : el W) => refl)
+    (n. f. (fn (q : Map) (w : el W) => (eq_trans ((group_differences_same U hs n) (fn (w : el W) => (M h) (q ((w +_W hs n) +_W h)) -_U (M h) (q (w +_W h))) (fn (w : el W) => (M h) (q ((w +_W h) +_W hs n) -_V q (w +_W h)))
+        (fn (w : el W) => (eq_trans (eq_map (x. (M h) (q x) -_U (M h) (q (w +_W h))) (calc (w +_W hs n) +_W h =_W (w +_W h) +_W hs n by algebra)) (eq_sym (additive_difference (m h))))) w)
+      (f (fn (w : el W) => q (w +_W hs n) -_V q w) w)))) n) ;
+Schema product_differences (hs : StepsOf) (n : Nat) : (Forall (q : Map) (w : el W) -> (DU hs (succ n) (Product q)) w =_U (M w) ((Dn hs (succ n) q) w) +_U parts hs n q w) :=
+  (nat_rec (n. (Forall (q : Map) (w : el W) -> (DU hs (succ n) (Product q)) w =_U (M w) ((Dn hs (succ n) q) w) +_U parts hs n q w))
+    (fn (q : Map) (w : el W) => (eq_trans (one_product_step m p) (eq_map (x. (M w) (q (w +_W hs 0) -_V q w) +_U x) (calc (M (hs 0)) (q (w +_W hs 0)) =_U 0_U +_U (M (hs 0)) (q (w +_W hs 0)) by algebra))))
+    (n. f. (fn (q : Map) (w : el W) => (eq_trans ((group_differences_same U hs (succ n)) (fn (w : el W) => (M (w +_W hs (succ n))) (q (w +_W hs (succ n))) -_U (M w) (q w)) (fn (w : el W) => (M w) (q (w +_W hs (succ n)) -_V q w) +_U (M (hs (succ n))) (q (w +_W hs (succ n)))) (fn (w : el W) => (one_product_step m p)) w)
+      (eq_trans ((differences_of_sum m p hs (succ n)) (fn (w : el W) => (M w) (q (w +_W hs (succ n)) -_V q w)) (fn (w : el W) => (M (hs (succ n))) (q (w +_W hs (succ n)))) w)
+        (eq_trans (eq_map2 (x. y. x +_U y) (f (fn (w : el W) => q (w +_W hs (succ n)) -_V q w) w) ((differences_of_moved_image m p hs (hs (succ n)) (succ n)) q w))
+          (eq_trans (calc ((M w) ((Dn hs (succ (succ n)) q) w) +_U parts hs n (fn (w : el W) => q (w +_W hs (succ n)) -_V q w) w) +_U (M (hs (succ n))) ((Dn hs (succ n) q) (w +_W hs (succ n))) =_U (M w) ((Dn hs (succ (succ n)) q) w) +_U (parts hs n (fn (w : el W) => q (w +_W hs (succ n)) -_V q w) w +_U (M (hs (succ n))) ((Dn hs (succ n) q) (w +_W hs (succ n)))) by algebra)
+            (eq_map2 (x. y. (M w) ((Dn hs (succ (succ n)) q) w) +_U (x +_U y)) ((sums_equal W (onePart hs n (fn (w : el W) => q (w +_W hs (succ n)) -_V q w) w) (onePart hs (succ n) q w) (succ n)) (fn (i k : Nat) (o : (Id Nat (succ n) (succ (nadd i k)))) => (same_part_one_later m p o))) (last_part_same m p hs (succ n) q w)))))))) n) ;
+Schema highest_difference (hs : StepsOf) (n : Nat) (q : Map) (d : HasDegreeBelow W V Everywhere (succ n) q) (w : el W) : (DU hs (succ n) (Product q)) w =_U sumOfSteps W U (succ n) (fn (j : Nat) => (M (hs j)) ((Dn (stepsWithout W V j hs) n q) w)) :=
+  (eq_trans ((product_differences m p hs n) q w) (eq_trans (eq_map2 (x. y. (M w) x +_U y) ((group_differences_vanish V hs (succ n)) q d w) ((sums_equal W (onePart hs n q w) (fn (j : Nat) => (M (hs j)) ((Dn (stepsWithout W V j hs) n q) w)) (succ n)) (fn (i k : Nat) (o : (Id Nat (succ n) (succ (nadd i k)))) => (eq_map (x. (M (hs k)) x) (highest_difference_constant (stepsWithout W V k hs) d w (hs k))))))
+    (eq_trans (eq_map (x. x +_U sumOfSteps W U (succ n) (fn (j : Nat) => (M (hs j)) ((Dn (stepsWithout W V j hs) n q) w))) (additive_at_zero (m w))) (calc 0_U +_U sumOfSteps W U (succ n) (fn (j : Nat) => (M (hs j)) ((Dn (stepsWithout W V j hs) n q) w)) =_U sumOfSteps W U (succ n) (fn (j : Nat) => (M (hs j)) ((Dn (stepsWithout W V j hs) n q) w)) by algebra)))) ;
+End ;

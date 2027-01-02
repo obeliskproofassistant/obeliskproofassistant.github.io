@@ -1,0 +1,67 @@
+# texts/integration/rows_from_tests.obt
+# A function k(x, y) on a product E x F, tested with products r(x) f(y) of bumps, determines the integrals of its rows y -> k(x, y) f(y).
+#
+#   IsTestedByRows k f A    for each bump r on E, k(x, y) r(x) f(y) on E x F and r(x) A(x) on E have the same integral
+#   rows_from_tests         then the integral of k(x, .) f is A(x), for almost every x
+#
+# [WHY] kernel_rows.obt proves this for bounded k and A. Here only these integrals must exist. Then the integral h of the row of k(x, y) chi(x) f(y) and chi A,
+# for a plateau chi, are integrable functions of x with the same tests, so they are equal by tested_by_bumps.obt.
+use "product_tents.obt" ;
+use "tonelli.obt" ;
+use "tested_by_bumps.obt" ;
+use "almost_all.obt" ;
+use "test_sequences.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E I) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K))) ;
+open normed_signs K ;
+let Pt := (XYPairs (Vec E) (Vec F)) ;
+let BumpE := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let BumpF := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
+let BumpP := (fn (f : NumFun K Pt) => IsBump K (normedProduct K E F) f) ;
+let Double := (fn (f : NumFun K Pt) => iterated K (Vec E) (Vec F) I J f) ;
+let chi n x := (plateau K E (psum K (fn (i : Nat) => 1) n) x) ;
+let IsE f J := (IntegralIs K (Vec E) BumpE I f J) ;
+let IsF f s := (IntegralIs K (Vec F) BumpF J f s) ;
+# See the head of the file.
+# Example: k = 0 and A = 0, for each f. Counterexample: k = 0 and A = 1.
+abbrevFm IsTestedByRows (k : NumFun K Pt) (f : NumFun K (Vec F)) (A : NumFun K (Vec E)) := (Forall (r : NumFun K (Vec E)) (br : IsBump K E r) -> (Exists (Q : Scalar) * Both (IntegralIs K Pt BumpP Double (fn (p : Pt) => k p * (r (fst p) * f (snd p))) Q) (IsE (fn (x : Vec E) => r x * A x) Q))) ;
+Section (k : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) (f : NumFun K (el (vecs F))) (A : NumFun K (el (vecs E))) (t : IsTestedByRows em K complete E F I S J T cc un uc k f A) ;
+# h is a function of the integrals of the rows y -> k(x, y) r(x) f(y), and Q its integral.
+# Example: h = 0, Q = 0 and r = 0. Counterexample: h = 0 and Q = 1.
+abbrevFm AreRowTotals (r h : NumFun K (Vec E)) (Q : Scalar) := (Both (IsE h Q) (HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IsF (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (r x * f y)) (h x)))) ;
+Schema row_totals_exist (r : NumFun K (Vec E)) (Q : Scalar) (q : IntegralIs K Pt BumpP Double (fn (p : Pt) => k p * (r (fst p) * f (snd p))) Q) : (Exists (h : NumFun K (Vec E)) * AreRowTotals em K complete E F I S J T cc un uc k f A t r h Q) :=
+  (exists_elim (h. o. exists_elim (N. n. exists_intro h (both (fst o) (null_subset (fst n) (fn (x : Vec E) (z : Not (IsF (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (r x * f y)) (h x))) => by_contradiction em (m. z ((snd n) x m)))))) (snd o))
+    (finite_of_integral em complete S T (bump_slices T) (bumps_are_a_class (normedProduct K E F)) uc q)) ;
+Schema test_cut_is_bump (n : Nat) : IsBump K E (fn (x : Vec E) => chi n x) := (plateau_is_bump (psum_nonneg (fn (i : Nat) => fst (fzero_lt_one K)))) ;
+Schema test_cuts_reach (x : Vec E) : (Exists (n : Nat) * chi n x = 1) := (exists_elim (n. h. exists_intro (nadd n zero) (plateau_one (h zero))) (constant_sums_exceed em complete (fzero_lt_one K) (|x|_E))) ;
+Schema row_total_scaled (x : Vec E) (c r g h : Scalar) (p : IsF (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * ((c * r) * f y)) g) (q : IsF (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (c * f y)) h) : g = h * r :=
+  (eq_trans (integral_determined em complete T p (integral_is_same em complete T (integral_is_multiple em complete T r q) (fn (y : Vec F) => (calc r * (k (xyPair (Vec E) (Vec F) x y) * (c * f y)) = k (xyPair (Vec E) (Vec F) x y) * ((c * r) * f y) by algebra)))) (calc r * h = h * r by algebra)) ;
+# the function h(x) - chi(x) A(x) has the integral 0 with each bump r
+Schema row_gap_tested (n : Nat) (h : NumFun K (Vec E)) (Q : Scalar) (o : AreRowTotals em K complete E F I S J T cc un uc k f A t (fn (x : Vec E) => chi n x) h Q) (r : NumFun K (Vec E)) (br : IsBump K E r) : IsE (fn (x : Vec E) => (h x - chi n x * A x) * r x) 0 :=
+  proof
+    obtain (s : Scalar) where a : Both (IntegralIs K Pt BumpP Double (fn (p : Pt) => k p * ((chi n (fst p) * r (fst p)) * f (snd p))) s) (IsE (fn (x : Vec E) => (chi n x * r x) * A x) s) by (t (fn (x : Vec E) => chi n x * r x) (bump_product_is_bump (test_cut_is_bump t n) br))
+    obtain (g : NumFun K (Vec E)) where b : AreRowTotals em K complete E F I S J T cc un uc k f A t (fn (x : Vec E) => chi n x * r x) g s by (row_totals_exist em K complete E F I S J T cc un uc k f A t (fn (x : Vec E) => chi n x * r x) s (fst a))
+    have e : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => g x = h x * r x) by (almost_two em complete S cc (snd b) (snd o)
+      (fn (x : Vec E) (p : IsF (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * ((chi n x * r x) * f y)) (g x)) (q : IsF (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y)) (h x)) => row_total_scaled t p q))
+    have c : IsE (fn (x : Vec E) => h x * r x) s by (integral_is_same_outside em complete S e (fst b) (fn (x : Vec E) (z : Not (Not (g x = h x * r x))) => by_contradiction em (m. z m)))
+    show IsE (fn (x : Vec E) => (h x - chi n x * A x) * r x) 0 by (transport (z. IsE (fn (x : Vec E) => (h x - chi n x * A x) * r x) z) (calc s - s = 0 by algebra)
+      (integral_is_same em complete S (integral_is_difference em complete S c (snd a)) (fn (x : Vec E) => (calc h x * r x - (chi n x * r x) * A x = (h x - chi n x * A x) * r x by algebra))))
+  qed ;
+Schema cut_row_equal (n : Nat) (h : NumFun K (Vec E)) (Q : Scalar) (o : AreRowTotals em K complete E F I S J T cc un uc k f A t (fn (x : Vec E) => chi n x) h Q) (i : IsE (fn (x : Vec E) => chi n x * A x) Q) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => h x = chi n x * A x) :=
+  (null_subset (null_from_tests em complete S cc un uc (fn (r : NumFun K (Vec E)) (br : IsBump K E r) => row_gap_tested o br) (integral_is_difference em complete S (fst o) i))
+    (fn (x : Vec E) (z : Not (h x = chi n x * A x)) (e : h x - chi n x * A x = 0) => z (group_sub_zero e))) ;
+Schema cut_row_value (n : Nat) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IsF (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y)) (chi n x * A x)) :=
+  (exists_elim (Q. q. exists_elim (h. o. almost_two em complete S cc (snd o) (cut_row_equal o (snd q))
+      (fn (x : Vec E) (j : IsF (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y)) (h x)) (e : h x = chi n x * A x) => transport (z. IsF (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y)) z) e j))
+    (row_totals_exist t (fst q))) (t (fn (x : Vec E) => chi n x) (test_cut_is_bump t))) ;
+Schema rows_from_tests : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IsF (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * f y) (A x)) :=
+  (null_subset
+    (almost_each em K complete (Vec E) BumpE I S cc (fn (n : Nat) (x : Vec E) => IsF (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y)) (chi n x * A x)) (fn (n : Nat) => cut_row_value t))
+    (fn (x : Vec E) (z : Not (IsF (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * f y) (A x))) (h : (Forall (n : Nat) -> IsF (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y)) (chi n x * A x))) =>
+      exists_elim (n. e. z (transport (s. IsF (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * f y) s) (eq_trans (eq_map (s. s * A x) e) (calc 1 * A x = A x by algebra))
+        (integral_is_same em complete T (h n)
+          (fn (y : Vec F) => eq_trans (eq_map (s. k (xyPair (Vec E) (Vec F) x y) * (s * f y)) e) (calc k (xyPair (Vec E) (Vec F) x y) * (1 * f y) = k (xyPair (Vec E) (Vec F) x y) * f y by algebra)))))
+      (test_cuts_reach t x))) ;
+End ;
+End ;

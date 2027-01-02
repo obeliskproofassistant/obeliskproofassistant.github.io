@@ -1,0 +1,62 @@
+# texts/integration/sign_function.obt
+# The sign of a measurable function is measurable, and the integral of |f| is the largest integral of g f for measurable g with |g| <= 1.
+#
+#   signOf f                 |f| / f, and 0 where f is 0
+#   sign_of_measurable          it is measurable, as the limit of the functions n f cut off at -1 and 1
+#   sign_attains             sign(f) f = |f|
+#   test_integrable          g f is integrable for measurable g with |g| <= 1 and integrable f
+#   test_below_mean          and its integral is at most that of |f| in absolute value
+# Premise unit: the constant 1 is measurable.
+use "measurable_products.obt" ;
+use "../functional_analysis/hilbert_space.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# Example: signOf 3 = 1, signOf (-3) = -1 and signOf 0 = 0.
+abbrevTerm signOf (y : Scalar) : Scalar := (|y| * inv y) ;
+Schema sign_times (y : Scalar) (n : y ≠ 0) : signOf K y * y = |y| := (calc |y| * inv y * y = |y| * (inv y * y) by algebra = |y| * 1 by finv_left n = |y| by algebra) ;
+Schema sign_of_zero (y : Scalar) (z : y = 0) : signOf K y = 0 := (calc |y| * inv y = 0 * inv y by eq_trans (eq_map (t. |t|) z) fabs_zero = 0 by algebra) ;
+Schema sign_attains (em : ExcludedMiddle) (y : Scalar) : signOf K y * y = |y| :=
+  (or_elim (z. eq_trans (eq_trans (eq_map (t. t * y) (sign_of_zero z)) (calc 0 * y = 0 by algebra)) (eq_sym (eq_trans (eq_map (t. |t|) z) fabs_zero))) (n. sign_times n) (em (y = 0))) ;
+Schema sign_of_pos (y : Scalar) (h : 0 < y) : signOf K y = 1 := (calc |y| * inv y = y * inv y by fabs_of_nonneg (fst h) = 1 by finv_right (fpos_ne_zero h)) ;
+Schema sign_of_neg (y : Scalar) (h : y < 0) : signOf K y = -1 :=
+  (calc |y| * inv y = (-y) * inv y by fabs_of_nonpos (fst h) = -(y * inv y) by algebra = -1 by finv_right (fn (e : y = 0) => (snd h) e)) ;
+Schema sign_of_bounded (em : ExcludedMiddle) (y : Scalar) : |signOf K y| <= 1 :=
+  (or_elim (z. fle_trans (fle_of_eq (eq_trans (eq_map (t. |t|) (sign_of_zero z)) fabs_zero)) (fst (fzero_lt_one K)))
+    (n. or_elim (h. fle_of_eq (eq_trans (eq_map (t. |t|) (sign_of_pos (fpos_of_nonneg h n))) (fabs_of_nonneg (fst (fzero_lt_one K)))))
+      (h. fle_of_eq (eq_trans (eq_map (t. |t|) (sign_of_neg h)) (eq_trans fabs_neg (fabs_of_nonneg (fst (fzero_lt_one K)))))) (fle_or_lt 0 y)) (em (y = 0))) ;
+Schema neg_is_pos (y : Scalar) (h : y < 0) : 0 < -y := (transport (z. 0 < z) (calc 0 - y = -y by algebra) (fsub_pos h)) ;
+Schema large_multiple (n : Nat) (t : Scalar) (h : freciprocal K n <= t) : 1 <= fnat K (succ n) * t :=
+  (calc 1 = fnat K (succ n) * freciprocal K n by eq_sym (finv_right (fpos_ne_zero (fnat_succ_pos K n))) <= fnat K (succ n) * t by fmul_le (fst (fnat_succ_pos K n)) h) ;
+Section (em : ExcludedMiddle) (complete : SupremumLaw K) ;
+Schema cut_multiple_pos (y : Scalar) (h : 0 < y) : Eventually (n. clip K 1 (fnat K (succ n) * y) = signOf K y) :=
+  (exists_elim (N. j. exists_intro N (fn (k : Nat) => eq_trans (clip_high (fst (fzero_lt_one K)) (large_multiple (j k))) (eq_sym (sign_of_pos h)))) (freciprocals_vanish em K complete y h)) ;
+Schema cut_multiple_neg (y : Scalar) (h : y < 0) : Eventually (n. clip K 1 (fnat K (succ n) * y) = signOf K y) :=
+  (exists_elim (N. j. exists_intro N (fn (k : Nat) => eq_trans (clip_low (fst (fzero_lt_one K)) (calc fnat K (succ (nadd N k)) * y = -(fnat K (succ (nadd N k)) * (-y)) by algebra <= -1 by fle_neg (large_multiple (j k)))) (eq_sym (sign_of_neg h))))
+    (freciprocals_vanish em K complete (-y) (neg_is_pos h))) ;
+Schema cut_multiple_zero (y : Scalar) (z : y = 0) (n : Nat) : clip K 1 (fnat K (succ n) * y) = signOf K y :=
+  (eq_trans (clip_inside (fle_trans (fle_of_eq (eq_trans (eq_map (t. |fnat K (succ n) * t|) z) (eq_trans (eq_map (t. |t|) (calc fnat K (succ n) * 0 = 0 by algebra)) fabs_zero))) (fst (fzero_lt_one K))))
+    (eq_trans (eq_map (t. fnat K (succ n) * t) z) (eq_trans (calc fnat K (succ n) * 0 = 0 by algebra) (eq_sym (sign_of_zero z))))) ;
+Schema cut_multiples_tend (y : Scalar) : TendsTo K (fn (n : Nat) => clip K 1 (fnat K (succ n) * y)) (signOf K y) :=
+  (tends_eventually (or_elim (z. exists_intro zero (fn (k : Nat) => cut_multiple_zero em complete z))
+    (n. or_elim (h. cut_multiple_pos em complete (fpos_of_nonneg h n)) (h. cut_multiple_neg em complete h) (fle_or_lt 0 y)) (em (y = 0)))) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (unit : IsMeasurable K X L I (fn (x : X) => rone (ring K))) ;
+open normed_signs K ;
+Schema clip_measurable (c : Scalar) (f : NumFun K X) (m : IsMeasurable K X L I f) : IsMeasurable K X L I (fn (x : X) => clip K c (f x)) :=
+  proof
+    have k : (Forall (d : Scalar) -> IsMeasurable K X L I (fn (x : X) => d)) by (fn (d : Scalar) => measurable_same em complete w (measurable_multiple em complete w cc un uc d unit) (fn (x : X) => (calc d * 1 = d by algebra)))
+    show IsMeasurable K X L I (fn (x : X) => clip K c (f x)) by (measurable_max em complete w cc un uc (k (-c)) (measurable_min em complete w cc un uc m (k c)))
+  qed ;
+Schema sign_of_measurable (f : NumFun K X) (m : IsMeasurable K X L I f) : IsMeasurable K X L I (fn (x : X) => signOf K (f x)) :=
+  (measurable_limit em K complete X L I w cc un uc (fn (n : Nat) (x : X) => clip K 1 (fnat K (succ n) * f x)) (fn (n : Nat) => clip_measurable em complete w cc un uc unit 1 (measurable_multiple em complete w cc un uc (fnat K (succ n)) m))
+    (fn (x : X) => False) (null_empty w) (fn (x : X) => signOf K (f x)) (fn (x : X) (t : Not False) => cut_multiples_tend em complete)) ;
+Schema test_integrable (pr : SimpleProducts K X L) (g : NumFun K X) (m : IsMeasurable K X L I g) (b : (Forall (x : X) -> |g x| <= 1)) (f : NumFun K X) (J : Scalar) (j : IntegralIs K X L I f J) : IsIntegrable K X L I (fn (x : X) => g x * f x) :=
+  (measurable_is_integrable em complete w (null_empty w) (measurable_product em complete w cc un uc pr m (integrable_is_measurable em complete w (exists_intro J j))) (integral_has_abs em complete w j) (fn (x : X) (t : Not False) => (calc |g x * f x| = |g x| * |f x| by fabs_mul <= 1 * |f x| by fmul_le_right fabs_nonneg (b x) = |f x| by algebra))) ;
+Schema test_below_mean (g : NumFun K X) (b : (Forall (x : X) -> |g x| <= 1)) (f : NumFun K X) (A : Scalar) (a : IntegralIs K X L I (fn (x : X) => |f x|) A) (J : Scalar) (j : IntegralIs K X L I (fn (x : X) => g x * f x) J) : |J| <= A :=
+  (exists_elim (H. h. fle_trans (snd h) (integral_is_monotone em complete w (fst h) a (fn (x : X) => (calc |g x * f x| = |g x| * |f x| by fabs_mul <= 1 * |f x| by fmul_le_right fabs_nonneg (b x) = |f x| by algebra))))
+    (integral_is_abs em complete w j)) ;
+End ;

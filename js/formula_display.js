@@ -279,7 +279,7 @@ for (const comment of document.querySelectorAll('.ol-comment')) {
 
 // Statements of MKTD3 and of the libraries over it: each sign gets a class for its role, and css/formula_display.css has the colours.
 // MKTD1A has its colours from its own printer (set_theory_prover/program/shared/libs/colors.ML).
-const COLOURED = ['MKTD3', 'Analysis', 'FunctionalAnalysis', 'DifferentialGeometry', 'MKTDS', 'SelectorProofs'];
+const COLOURED = ['MKTD3', 'Analysis', 'FunctionalAnalysis', 'DifferentialGeometry', 'Thesis', 'MKTDS', 'SelectorProofs'];
 // The class theories among them write predicates and connectives with signs of their own, and every variable is a link.
 const CLASS_THEORIES = ['MKTDS', 'SelectorProofs'];
 // [text, role] for the signs of a formula in a comment, "" for what has no colour of its own, such as a bracket or a number.

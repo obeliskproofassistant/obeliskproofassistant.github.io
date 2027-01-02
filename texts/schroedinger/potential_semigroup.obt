@@ -1,0 +1,178 @@
+# texts/schroedinger/potential_semigroup.obt
+# For a measurable function V >= 0, which need not be bounded, the multiplications A(t) by e^(-t V) on L^2 are the semigroup e^(-t V): its operator is the
+# multiplication by V, with the domain of all f with V f in L^2. Used in chapter 2 of the author's thesis on Schroedinger operators (#19) with V(v) = |v|^2.
+# For a bounded V that may be negative see potential_factor.obt.
+#
+# How to read the names:
+#   IsPotentialSemigroup V A   A(t) is the multiplication by e^(-|t| V), for each number t
+# Proved:
+#   potential_heat_like        the A(t) are symmetric contractions with the laws of commuting_semigroups.obt
+#   potential_slope_on_cuts    A(t) u = u - t V u + o(t) for u = max(0, N - |V|) g, so generator_on_cuts.obt gives the operator
+#   multiplication_semigroup_exists there are such A(t)
+# [WHY] |t| in place of t: the laws are about t >= 0 only, and e^(-t V) is bounded for these t only, so the family needs some other value for t < 0.
+use "multiplier_algebra.obt" ;
+use "exponential_rates.obt" ;
+use "generator_on_cuts.obt" ;
+use "../integration/measurable_exponential.obt" ;
+use "../functional_analysis/wave_multiplier.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (X : (Pi (t : rel (ring K)) -> rel (ring K))) (ex : IsRealExponential K X) ;
+open normed_signs K ;
+let add := (fst (fst ex)) ;
+let positive := (snd (fst ex)) ;
+let above := (fst (snd ex)) ;
+Schema exponent_not_above (t v : Scalar) (v0 : 0 <= v) : -(|t| * v) <= 0 := (fle_trans (fle_neg (fmul_nonneg (fabs_nonneg t) v0)) (fle_of_eq (calc -0 = 0 by algebra))) ;
+Schema decaying_below_one (t v : Scalar) (v0 : 0 <= v) : |X (-(|t| * v))| <= 1 :=
+  (fle_trans (fle_of_eq (fabs_of_nonneg (fst (positive (-(|t| * v)))))) (fle_trans (exponential_increases add positive above (exponent_not_above em ex t v0)) (fle_of_eq (real_exponential_at_zero add positive above)))) ;
+Schema gap_from_tangent (c w : Scalar) (a : 1 + (-w) <= c) : 1 - c <= w := (fsub_le_of_le_add (fle_trans (fle_of_eq (calc 1 = (1 + (-w)) + w by algebra)) (fle_add_both a fle_refl))) ;
+Schema decaying_first (t v : Scalar) (v0 : 0 <= v) : |X (-(|t| * v)) - 1| <= |t| * v :=
+  (fle_trans (fle_of_eq (size_turned add positive above (X (-(|t| * v))) 1)) (fle_trans (fle_of_eq (fabs_of_nonneg (fsub_nonneg (fle_trans fle_abs (decaying_below_one em ex t v0))))) (gap_from_tangent em ex (above (-(|t| * v)))))) ;
+Schema decaying_second (t v : Scalar) (v0 : 0 <= v) : |(X (-(|t| * v)) - 1) + |t| * v| <= (|t| * v) * (|t| * v) :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (calc (X (-(|t| * v)) - 1) + |t| * v = (X (-(|t| * v)) - 1) - (-(|t| * v)) by algebra))) (fle_trans (tangent_gap_size em ex (-(|t| * v)))
+    (fmul_le_both (fabs_nonneg (-(|t| * v))) (fle_of_eq (eq_trans (fabs_neg (|t| * v)) (fabs_of_nonneg (fmul_nonneg (fabs_nonneg t) v0)))) (fabs_nonneg (X (-(|t| * v)) - 1)) (decaying_first em ex t v0)))) ;
+Schema cut_error_form (c t u v : Scalar) : (c * u + (-1) * u) + t * (u * v) = ((c - 1) + t * v) * u := (calc (c * u + (-1) * u) + t * (u * v) = ((c - 1) + t * v) * u by algebra) ;
+Schema cut_error_size (t u v : Scalar) : ((t * v) * (t * v)) * u = (t * t) * ((v * v) * u) := (calc ((t * v) * (t * v)) * u = (t * t) * ((v * v) * u) by algebra) ;
+Schema square_on_cut (v N : Scalar) (v0 : 0 <= v) (N0 : 0 <= N) : (v * v) * cut K N v <= (N * N) * N :=
+  (or_elim (l. (fle_trans (fle_of_eq (eq_trans (eq_map (z. (v * v) * z) (cut_zero l)) (calc (v * v) * 0 = 0 by algebra))) (fmul_nonneg (fmul_nonneg N0 N0) N0)))
+    (l. (fmul_le_both (fsquare_nonneg v) (fsquare_le v0 (fle_trans fle_abs l)) cut_nonneg (cut_below N0))) (fle_total N (|v|))) ;
+Schema decaying_error_on_cut (t v N : Scalar) (v0 : 0 <= v) (N0 : 0 <= N) : |(X (-(|t| * v)) * cut K N v + (-1) * cut K N v) + |t| * (cut K N v * v)| <= (|t| * |t|) * ((N * N) * N) :=
+  (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (cut_error_form em ex (X (-(|t| * v))) (|t|) (cut K N v) v)) (eq_trans fabs_mul (eq_map (z. |(X (-(|t| * v)) - 1) + |t| * v| * z) (fabs_of_nonneg (cut_nonneg N v))))))
+    (fle_trans (fmul_le_right (cut_nonneg N v) (decaying_second em ex t v0)) (fle_trans (fle_of_eq (cut_error_size em ex (|t|) (cut K N v) v)) (fmul_le (fmul_nonneg (fabs_nonneg t) (fabs_nonneg t)) (square_on_cut em ex v0 N0))))) ;
+Schema exponents_joined (s t v : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) : X (-(|s| * v)) * X (-(|t| * v)) = X (-(|s + t| * v)) :=
+  (eq_trans (eq_sym (add (-(|s| * v)) (-(|t| * v)))) (eq_map (z. X z) (eq_trans (calc -(|s| * v) + (-(|t| * v)) = -((|s| + |t|) * v) by algebra) (eq_map (z. -(z * v)) (eq_trans (eq_map2 (x. y. x + y) (fabs_of_nonneg s0) (fabs_of_nonneg t0)) (eq_sym (fabs_of_nonneg (fadd_nonneg s0 t0)))))))) ;
+Schema first_gap_number (t v : Scalar) (v0 : 0 <= v) : (X (-(|t| * v)) + (-1) * 1) * (X (-(|t| * v)) + (-1) * 1) <= (|t| * |t|) * (v * v) :=
+  (fle_trans (fle_of_eq (eq_trans (eq_map (z. z * z) (calc X (-(|t| * v)) + (-1) * 1 = X (-(|t| * v)) - 1 by algebra)) (eq_sym (fabs_square (X (-(|t| * v)) - 1))))) (fle_trans (fsquare_le (fabs_nonneg (X (-(|t| * v)) - 1)) (decaying_first em ex t v0)) (fle_of_eq (calc (|t| * v) * (|t| * v) = (|t| * |t|) * (v * v) by algebra)))) ;
+Schema sign_taken_out (a v : Scalar) : (-a) * v = -(a * v) := (calc (-a) * v = -(a * v) by algebra) ;
+Schema exponent_at_start (v : Scalar) : 1 = X (-(|0| * v)) := (eq_trans (eq_sym (real_exponential_at_zero add positive above)) (eq_map (z. X z) (eq_trans (calc 0 = -(0 * v) by algebra) (eq_map (z. -(z * v)) (eq_sym (fabs_of_nonneg (fle_refl 0))))))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema first_gap_form (a x : Vec E) : a +_E (-1) \Scaling_E (1 \Scaling_E x) =_E a -_E x :=
+  (eq_trans (eq_map (y. a +_E y) (eq_trans (neg_scaled 1 (1 \Scaling_E x)) (eq_map (y. -_E y) (eq_trans (one_scaled (1 \Scaling_E x)) (one_scaled x))))) (calc a +_E (-_E x) =_E a -_E x by algebra)) ;
+Schema collected_gap (a b z : Vec E) : (a +_E (-1) \Scaling_E b) +_E z =_E a -_E (b -_E z) :=
+  (eq_trans (eq_map (y. (a +_E y) +_E z) (eq_trans (neg_scaled 1 b) (eq_map (y. -_E y) (one_scaled b)))) (calc (a +_E (-_E b)) +_E z =_E a -_E (b -_E z) by algebra)) ;
+Schema squares_regrouped (h c v : Scalar) : ((h * h) * c) * v = h * (h * (c * v)) := (calc ((h * h) * c) * v = h * (h * (c * v)) by algebra) ;
+Schema potential_squares_paired (h c : Scalar) : (h * h) * (c * c) = (h * c) * (h * c) := (calc (h * h) * (c * c) = (h * c) * (h * c) by algebra) ;
+Schema slope_by_square_rate (T : TimeFamily K E) (x z : Vec E) (c v : Scalar) (c0 : 0 <= c) (v0 : 0 <= v) (b : (Forall (h : Scalar) (h0 : 0 <= h) -> |(T h) x -_E (x -_E h \Scaling_E z)|_E <= ((h * h) * c) * v)) : HasSlope0 K E T x z :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_elim (d1. j. exists_intro d1 (both (fst j) (fn (h : Scalar) (h0 : 0 <= h) (i1 : h <= d1) =>
+      (fle_trans (b h h0) (fle_trans (fle_of_eq (squares_regrouped E)) (fmul_le h0 (fle_trans (fmul_le_right (fmul_nonneg c0 v0) i1) (snd (snd j)))))))
+    )) (small_factor K (c * v) e (fmul_nonneg c0 v0) e0)) ;
+End ;
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
+open inner_signs E ;
+Schema norm_below_from_squares (x z : Vec) (c : Real) (c0 : 0_R <=_R c) (h : sqnorm x <=_R (c *_R c) *_R sqnorm z) : n x <=_R c *_R n z :=
+  (fle_of_square_le (fmul_nonneg c0 (snd (nq z))) (fle_eq (eq_sym (fst (nq x)))
+    (eq_trans (eq_map (r. (c *_R c) *_R r) (eq_sym (fst (nq z)))) (potential_squares_paired (normedFrom E n nq))) h)) ;
+End ;
+
+Section (Z : ComplexField) (X : (LargeType 0)) (L : (Pi (f : NumFun (cf_reals Z) X) -> prop)) (I : (Pi (f : NumFun (cf_reals Z) X) -> (rel (ring (cf_reals Z))))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (V : (NumFun (cf_reals Z) X)) (Xp : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) ;
+open normed_signs (cf_reals Z) ;
+# Example: V = 0 and A(t) = 1. Counterexample: V = 1 and A(t) = 1.
+abbrevFm IsPotentialSemigroup (A : (Pi (h : Scalar) -> (Map G G))) := (Forall (h : Scalar) -> (MapsVectors (ComplexFun Z X) (IsL2 Z X L I rpart ipart) G R (mulReal Z X (fn (x : X) => Xp (-(|h| * V x)))) (A h))) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
+  (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R))
+  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X)))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z))))) (pr : (SimpleProducts (cf_reals Z) X L)) (q : (SpaceLaws Z G m B Q)) ;
+open l2_signs Z X L I rpart ipart ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+let Gr := (fst (snd l)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let real c v := ((m ((cf_real Z) c)) v) ;
+Section (co : (Forall (c : (rel (ring (cf_reals Z)))) -> (IsMeasurable (cf_reals Z) X L I (fn (x : X) => c)))) (V : (NumFun (cf_reals Z) X)) (mV : (IsMeasurable (cf_reals Z) X L I V)) (V0 : (Forall (x : X) -> (fle (cf_reals Z) (rzero (ring (cf_reals Z))) (V x))))
+  (Xp : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (ex : IsRealExponential (cf_reals Z) Xp) ;
+let Never := (fn (x : X) => False) ;
+let Is u U := (IsMultiplierBy em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q co (fn (x : X) => False) (null_empty K X L I w) u U) ;
+let fac h := (fn (x : X) => Xp (-(|h| * V x))) ;
+Schema decaying_measurable (h : Scalar) : (IsMeasurable K X L I (fac h)) :=
+  (exponential_measurable em complete ex w cc un uc co (measurable_same em K complete X L I w (fn (x : X) => (-(|h|)) * V x) (measurable_multiple em complete w cc un uc (-(|h|)) mV) (fn (x : X) => -(|h| * V x)) (fn (x : X) => sign_taken_out em ex (|h|) (V x)))) ;
+Schema decaying_bounded (h : Scalar) : (BoundedOutside K X (fac h) 1 Never) := (fn (x : X) (o : (Not False)) => decaying_below_one em ex h (V0 x)) ;
+# ---- the family exists ----
+Section (ug : UniqueChoice (Sigma (t : (rel (ring (cf_reals Z)))) * (el G)) (el G)) (uv : UniqueChoice (el G) (el G)) ;
+Schema potential_value_exists (c : (Sigma (t : Scalar) * (el G))) : (Exists (y : (el G)) * Both (Forall (f : Fun) (a : (InL2 f)) (u : (R f (snd c))) -> (R ((mulReal Z X (fac (fst c))) f) y)) (Forall (z : (el G)) (k : (Forall (f : Fun) (a : (InL2 f)) (u : (R f (snd c))) -> (R ((mulReal Z X (fac (fst c))) f) z))) -> Id (el G) z y)) :=
+  (exists_elim (U. j. (exists_intro (U (snd c)) (both (fn (f : Fun) (a : (InL2 f)) (u : (R f (snd c))) => j f a (snd c) u)
+    (fn (z : (el G)) (k : (Forall (f : Fun) (a : (InL2 f)) (u : (R f (snd c))) -> (R ((mulReal Z X (fac (fst c))) f) z))) => (exists_elim (f. i. (l2_vectors_equal l s (l2_multiplied_in em complete w p (null_empty w) cc un uc pr (decaying_measurable em complete w p l s cc un uc pr q co mV V0 ex (fst c)) (decaying_bounded em complete w p l s cc un uc pr q co mV V0 ex (fst c)) (fst i)) (k f (fst i) (snd i))
+       (l2_multiplied_in em complete w p (null_empty w) cc un uc pr (decaying_measurable em complete w p l s cc un uc pr q co mV V0 ex (fst c)) (decaying_bounded em complete w p l s cc un uc pr q co mV V0 ex (fst c)) (fst i)) (j f (fst i) (snd c) (snd i)) (same_everywhere w (fn (x : X) => refl)))) (class_has_function em complete w p cc un uc pr l s (snd c)))))))
+    (multiplier_operator_exists em complete w p (null_empty w) cc un uc pr (decaying_measurable em complete w p l s cc un uc pr q co mV V0 ex (fst c)) (decaying_bounded em complete w p l s cc un uc pr q co mV V0 ex (fst c)) l s uv)) ;
+Schema multiplication_semigroup_exists : (Exists (A : (Pi (h : Scalar) -> (Map G G))) * (IsPotentialSemigroup Z X L I rpart ipart G R V Xp A)) :=
+  (exists_elim (A. h. (exists_intro (fn (h : Scalar) (v : (el G)) => A (pair h v)) (fn (t : Scalar) (f : Fun) (a : (InL2 f)) (v : (el G)) (u : (R f v)) => h (pair t v) f a u)))
+    (ug (fn (c : (Sigma (t : Scalar) * (el G))) (y : (el G)) => (Forall (f : Fun) (a : (InL2 f)) (u : (R f (snd c))) -> (R ((mulReal Z X (fac (fst c))) f) y))) (fn (c : (Sigma (t : Scalar) * (el G))) => potential_value_exists em complete w p l s cc un uc pr q co mV V0 ex ug uv c))) ;
+End ;
+# ---- the laws ----
+Section (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) (A : (Pi (h : (rel (ring (cf_reals Z)))) -> (Map G G))) (jA : (IsPotentialSemigroup Z X L I rpart ipart G R V Xp A)) ;
+let H := (normedFrom Space n nq) ;
+Schema decaying_multiplies (h : Scalar) : Is (fac h) (A h) := (both (decaying_measurable em complete w p l s cc un uc pr q co mV V0 ex h) (both (exists_intro 1 (decaying_bounded em complete w p l s cc un uc pr q co mV V0 ex h)) (jA h))) ;
+Schema decaying_starts (v : (el G)) : (A 0) v =_H v :=
+  (eq_trans (multiplier_only (decaying_multiplies em complete w p l s cc un uc pr co mV V0 ex nq jA 0) (multiplier_as (multiplier_number em complete w p l s cc un uc pr q co (null_empty w) 1) (fn (x : X) => exponent_at_start em ex (V x))) v) (one_scaled K H v)) ;
+Schema decaying_adds (s8 t8 : Scalar) (s0 : 0 <= s8) (t0 : 0 <= t8) (v : (el G)) : (A (s8 + t8)) v =_H (A s8) ((A t8) v) :=
+  (multiplier_only em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q co Never (null_empty w) (fac (s8 + t8)) (A (s8 + t8)) (fn (v : (el G)) => (A s8) ((A t8) v)) (decaying_multiplies em complete w p l s cc un uc pr co mV V0 ex nq jA (s8 + t8))
+    (multiplier_as (multiplier_product (decaying_multiplies em complete w p l s cc un uc pr co mV V0 ex nq jA s8) (decaying_multiplies em complete w p l s cc un uc pr co mV V0 ex nq jA t8)) (fn (x : X) => exponents_joined em ex (V x) s0 t0)) v) ;
+Schema decaying_contracts (h : Scalar) : BoundedBy K H H (A h) 1 := (multiplier_norm (decaying_multiplies em complete w p l s cc un uc pr co mV V0 ex nq jA h) (fst (fzero_lt_one K)) (decaying_bounded em complete w p l s cc un uc pr q co mV V0 ex h) nq) ;
+Schema decaying_linear : FamilyLinear K H A := (fn (h : Scalar) => symmetric_linear nq (multiplier_is_symmetric (decaying_multiplies em complete w p l s cc un uc pr co mV V0 ex nq jA h))) ;
+# ---- the slope on the functions max(0, N - |V|) g ----
+Section (N : (rel (ring (cf_reals Z)))) (N0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) N)) (C1 C2 : (Map G G)) ;
+let Cut := (fn (x : X) => cut K N (V x)) ;
+let P := (fn (x : X) => cut K N (V x) * V x) ;
+Section (j1 : Is Cut C1) (j2 : Is P C2) ;
+Schema cut_gap_multiplies (h : Scalar) : Is (fn (x : X) => (fac h x * Cut x + (-1) * Cut x) + |h| * P x) (fn (v : (el G)) => ((A h) (C1 v) +_H (-1) \Scaling_H (C1 v)) +_H |h| \Scaling_H (C2 v)) :=
+  (multiplier_sum j2 (multiplier_sum j1 (multiplier_product (decaying_multiplies em complete w p l s cc un uc pr co mV V0 ex nq jA h) j1) (-1)) (|h|)) ;
+Schema cut_gap_bound (h : Scalar) (h0 : 0 <= h) (v : (el G)) : |(A h) (C1 v) -_H (C1 v -_H h \Scaling_H (C2 v))|_H <= ((h * h) * ((N * N) * N)) * |v|_H :=
+  (transport (t. |(A h) (C1 v) -_H (C1 v -_H t \Scaling_H (C2 v))|_H <= ((t * t) * ((N * N) * N)) * |v|_H) (fabs_of_nonneg h0)
+    (fle_trans (fle_of_eq (eq_map (z. |z|_H) (eq_sym (collected_gap ((A h) (C1 v)) (C1 v) (|h| \Scaling_H (C2 v))))))
+      ((multiplier_norm (cut_gap_multiplies mV V0 ex nq jA N0 j1 j2 h) (fmul_nonneg (fmul_nonneg (fabs_nonneg h) (fabs_nonneg h)) (fmul_nonneg (fmul_nonneg N0 N0) N0)) (fn (x : X) (o : (Not False)) => decaying_error_on_cut em ex h (V0 x) N0) nq) v))) ;
+Schema cut_slope (v : (el G)) : HasSlope0 K H A (C1 v) (C2 v) :=
+  (slope_by_square_rate (fmul_nonneg (fmul_nonneg N0 N0) N0) norm_nonneg (fn (h : Scalar) (h0 : 0 <= h) => cut_gap_bound mV V0 ex nq jA N0 j1 j2 h0 v)) ;
+End ;
+End ;
+Schema cut_bounded_outside (N : Scalar) (N0 : 0 <= N) : (BoundedOutside K X (fn (x : X) => cut K N (V x)) N Never) := (fn (x : X) (o : (Not False)) => cut_bounded N0) ;
+Schema cut_multiple_bounded (N : Scalar) (N0 : 0 <= N) : (BoundedOutside K X (fn (x : X) => cut K N (V x) * V x) (N * N) Never) :=
+  (fn (x : X) (o : (Not False)) => (fle_trans (fle_of_eq (fabs_of_nonneg (fmul_nonneg (cut_nonneg N (V x)) (V0 x)))) (or_elim
+    (i. (fle_trans (fle_of_eq (eq_trans (eq_map (z. z * V x) (cut_zero i)) (calc 0 * V x = 0 by algebra))) (fmul_nonneg N0 N0)))
+    (i. (fmul_le_both cut_nonneg (cut_below N0) (V0 x) (fle_trans fle_abs i))) (fle_total N (|V x|))))) ;
+Schema cut_multiple_measurable (N : Scalar) (N0 : 0 <= N) : (IsMeasurable K X L I (fn (x : X) => cut K N (V x) * V x)) := (measurable_product em complete w cc un uc pr (cut_measurable em complete w p cc un uc pr l s co mV N0) mV) ;
+Schema cut_multiplies (N : Scalar) (N0 : 0 <= N) (C : (Map G G)) (j : (MapsVectors Fun InL2 G R (mulReal Z X (fn (x : X) => cut K N (V x))) C)) : Is (fn (x : X) => cut K N (V x)) C :=
+  (both (cut_measurable em complete w p cc un uc pr l s co mV N0) (both (exists_intro N (cut_bounded_outside em complete w p l s cc un uc pr co mV V0 ex nq jA N0)) j)) ;
+Schema cut_product_multiplies (N : Scalar) (N0 : 0 <= N) (C : (Map G G)) (j : (MapsVectors Fun InL2 G R (mulReal Z X (fn (x : X) => cut K N (V x) * V x)) C)) : Is (fn (x : X) => cut K N (V x) * V x) C :=
+  (both (cut_multiple_measurable em complete w p l s cc un uc pr co mV V0 ex nq jA N0) (both (exists_intro (N * N) (cut_multiple_bounded em complete w p l s cc un uc pr co mV V0 ex nq jA N0)) j)) ;
+# See the head of the file.
+Schema potential_slope_on_cuts (uv : UniqueChoice (el G) (el G)) : IsSlopeOnCuts Z X L I rpart ipart G m B Q R q V n nq A :=
+  (fn (N : Scalar) (N0 : 0 <= N) (g : Fun) (a : (InL2 g)) (y z : (el G)) (i : (R ((mulReal Z X (fn (x : X) => cut K N (V x))) g) y)) (j : (R ((mulReal Z X (fn (x : X) => cut K N (V x) * V x)) g) z)) =>
+    (exists_elim (v. r. (exists_elim (C1. j1. (exists_elim (C2. j2. (transport (z. HasSlope0 K H A y z)
+         (l2_vectors_equal l s (cut_product_in em complete w p cc un uc pr l s co mV N0 a) (j2 g a v r) (cut_product_in em complete w p cc un uc pr l s co mV N0 a) j (same_everywhere w (fn (x : X) => refl)))
+       (transport (y. HasSlope0 K H A y (C2 v)) (l2_vectors_equal l s (cut_in em complete w p cc un uc pr l s co mV N0 a) (j1 g a v r) (cut_in em complete w p cc un uc pr l s co mV N0 a) i (same_everywhere w (fn (x : X) => refl)))
+         (cut_slope mV V0 ex nq jA N0 (cut_multiplies em complete w p l s cc un uc pr co mV V0 ex nq jA N0 j1) (cut_product_multiplies em complete w p l s cc un uc pr co mV V0 ex nq jA N0 j2) v))))
+      (multiplier_operator_exists em complete w p (null_empty w) cc un uc pr (cut_multiple_measurable em complete w p l s cc un uc pr co mV V0 ex nq jA N0) (cut_multiple_bounded em complete w p l s cc un uc pr co mV V0 ex nq jA N0) l s uv)))
+      (multiplier_operator_exists em complete w p (null_empty w) cc un uc pr (cut_measurable em complete w p cc un uc pr l s co mV N0) (cut_bounded_outside em complete w p l s cc un uc pr co mV V0 ex nq jA N0) l s uv))) (function_has_class em complete w p cc un uc pr l s a))) ;
+# ---- continuity: |e^(-hV) f - f| <= h |V f| ----
+let Multiple := (MultiplierGraph em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V) ;
+Schema first_gap_multiplies (h : Scalar) : Is (fn (x : X) => fac h x + (-1) * 1) (fn (v : (el G)) => (A h) v +_H (-1) \Scaling_H (1 \Scaling_H v)) :=
+  (multiplier_sum (multiplier_number em complete w p l s cc un uc pr q co (null_empty w) 1) (decaying_multiplies em complete w p l s cc un uc pr co mV V0 ex nq jA h) (-1)) ;
+Schema first_gap_squares (h : Scalar) (x z : (el G)) (g : Multiple x z) : Q ((A h) x +_H (-1) \Scaling_H (1 \Scaling_H x)) <= (|h| * |h|) * Q z :=
+  (exists_elim (f. i. (square_below_pointwise em complete w p cc un uc pr l s (snd (fst i)) (multiplier_in (first_gap_multiplies em complete w p l s cc un uc pr co mV V0 ex nq jA h) (fst (fst i))) (snd (snd i))
+      ((snd (snd (first_gap_multiplies em complete w p l s cc un uc pr co mV V0 ex nq jA h))) f (fst (fst i)) x (fst (snd i))) (null_empty w)
+      (fn (t : X) (o : (Not False)) => (fle_trans (fle_of_eq (real_times_square p (fac h t + (-1) * 1) (f t))) (fle_trans (fmul_le_right (square_nonneg_parts p (f t)) (first_gap_number em ex h (V0 t)))
+         (fle_of_eq (eq_trans rmul_assoc (eq_map (z. (|h| * |h|) * z) (eq_sym (real_times_square p (V t) (f t))))))))))) g) ;
+Schema first_gap_norm (h : Scalar) (x z : (el G)) (g : Multiple x z) : |(A h) x -_H x|_H <= |h| * |z|_H :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|_H) (eq_sym (first_gap_form K H ((A h) x) x)))) (norm_below_from_squares Space n nq ((A h) x +_H (-1) \Scaling_H (1 \Scaling_H x)) z (|h|) (fabs_nonneg h) (first_gap_squares co mV V0 ex nq jA h g))) ;
+Schema still_near_on_domain (x z : (el G)) (g : Multiple x z) (e : Scalar) (e0 : 0 < e) : (Exists (r : Scalar) * Both (0 < r) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= r) -> IsNear K H e ((A h) x) x)) :=
+  (exists_elim (d1. j. exists_intro d1 (both (fst j) (fn (h : Scalar) (h0 : 0 <= h) (i1 : h <= d1) =>
+      (fle_trans (first_gap_norm co mV V0 ex nq jA h g) (fle_trans (fle_of_eq (eq_map (r. r * |z|_H) (fabs_of_nonneg h0))) (fle_trans (fmul_le_right (norm_nonneg K H z) i1) (snd (snd j))))))))
+    (small_factor K (|z|_H) e norm_nonneg e0)) ;
+Section (hs : HilbertSpace (mkInnerProductSpace Z G m B Q q)) ;
+Schema decaying_continuous : StronglyContinuous K H A :=
+  (continuous_by_dense_set (decaying_linear em complete w p l s cc un uc pr co mV V0 ex nq jA) (fn (h : Scalar) (h0 : 0 <= h) => decaying_contracts em complete w p l s cc un uc pr co mV V0 ex nq jA h)
+    (dense_domain_in_norm nq (multiplier_domain_dense em complete w p cc un uc pr l s co mV hs)) (fn (v : (el G)) (g : (Exists (z : (el G)) * Multiple v z)) => (exists_elim (z. i. (fn (e : Scalar) (e0 : 0 < e) => still_near_on_domain co mV V0 ex nq jA i e0)) g))) ;
+# See the head of the file.
+Schema potential_heat_like : IsHeatLike Space n nq A :=
+  (heat_like_intro (decaying_linear em complete w p l s cc un uc pr co mV V0 ex nq jA) (both (fn (v : (el G)) => decaying_starts em complete w p l s cc un uc pr co mV V0 ex nq jA v) (fn (s8 t8 : Scalar) (s0 : 0 <= s8) (t0 : 0 <= t8) (v : (el G)) => decaying_adds em complete w p l s cc un uc pr co mV V0 ex nq jA s0 t0 v))
+    (fn (h : Scalar) (h0 : 0 <= h) => decaying_contracts em complete w p l s cc un uc pr co mV V0 ex nq jA h) (decaying_continuous em complete w p l s cc un uc pr co mV V0 ex nq jA hs) (fn (h : Scalar) (h0 : 0 <= h) => (multiplier_is_symmetric (decaying_multiplies em complete w p l s cc un uc pr co mV V0 ex nq jA h)))) ;
+End ;
+End ;
+End ;
+End ;

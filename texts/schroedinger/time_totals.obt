@@ -1,0 +1,51 @@
+# texts/schroedinger/time_totals.obt
+# The integrals of t e^(-ct) and of t^(3/2) e^(-ct) over t > 0 are at most 1/c^2 and (3/4) pi^(1/2)/c^(5/2). They give the constants of the bound of the kernel of the resolvent as a function of
+# the potential, in chapter 6 of the author's thesis on Schroedinger operators (#19). A is the integral of e^(-y^2), pi^(1/2).
+#
+#   time_itself_total, three_halves_total   the two bounds. time_powers.obt has them for c = 1
+#   bracket_total                    the integral of (t + C t^(3/2)) e^(-ct)
+#   later_sum, later_product         sums and products of functions that are continuous for t > 0
+use "heat_kernel_in_time.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema later_sum (q p : (Pi (t : Scalar) -> Scalar)) (c : ContinuousLater K q) (e : ContinuousLater K p) : ContinuousLater K (fn (t : Scalar) => q t + p t) :=
+  (fn (t : Scalar) (t0 : 0 < t) => sum_near_point (c t t0) (e t t0)) ;
+Schema later_product (q p : (Pi (t : Scalar) -> Scalar)) (c : ContinuousLater K q) (e : ContinuousLater K p) : ContinuousLater K (fn (t : Scalar) => q t * p t) :=
+  (fn (t : Scalar) (t0 : 0 < t) => times_continuous (c t t0) (e t t0)) ;
+Schema later_constant (x : Scalar) : ContinuousLater K (fn (t : Scalar) => x) := (fn (t : Scalar) (t0 : 0 < t) => (constant_continuous K (fieldNormed K) (fieldNormed K) x) t) ;
+Schema later_itself : ContinuousLater K (fn (t : Scalar) => t) := (fn (t : Scalar) (t0 : 0 < t) (r : Scalar) (r0 : 0 < r) => exists_intro r (both r0 (fn (s : Scalar) (l : |s - t| < r) => l))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (rel (ring K)) (rel (ring K)))
+  (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (rt : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ir : IsRootFunction K rt)
+  (A : (rel (ring K))) (jA : IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (fn (y : (rel (ring K))) => d (rmul (ring K) y y)) A) (c : (rel (ring K))) (c0 : flt K (rzero (ring K)) c) ;
+open normed_signs K ;
+let T1 := (inv c * inv c) ;
+let T2 := (inv (c * rt c) * (inv c * ((1 + half) * (half * A)))) ;
+Schema root_later : ContinuousLater K (fn (t : Scalar) => rt t) := (later_from_sizes em complete v cc un uc i (fzero_lt_one K) (root_of_size_continuous em complete v cc un uc i ir)) ;
+Schema root_later_positive (t : Scalar) (t0 : 0 < t) : 0 < rt t := (both (fst (ir t (fst t0))) (fn (e : 0 = rt t) => (snd t0) (eq_trans (calc 0 = 0 * 0 by algebra) (eq_trans (eq_map2 (y. z. y * z) e e) (snd (ir t (fst t0))))))) ;
+Schema root_of_scaled_time (t : Scalar) (t0 : 0 <= t) : rt (c * t) = rt c * rt t :=
+  (fsquare_cancel (fst (ir (c * t) (fmul_nonneg (fst c0) t0))) (fmul_nonneg (fst (ir c (fst c0))) (fst (ir t t0)))
+    (eq_trans (snd (ir (c * t) (fmul_nonneg (fst c0) t0))) (eq_sym (eq_trans (calc (rt c * rt t) * (rt c * rt t) = (rt c * rt c) * (rt t * rt t) by algebra) (eq_map2 (x. y. x * y) (snd (ir c (fst c0))) (snd (ir t t0))))))) ;
+Schema time_itself_total : (Exists (g : Scalar) * Both (IsTimeIntegral K I d c (fn (t : Scalar) => t) g) (g <= T1)) :=
+  (exists_elim (g. j. exists_intro (inv c * (inv c * g)) (both
+      (time_integral_rewritten em complete v cc un uc i c0 (fn (t : Scalar) (t0 : 0 < t) => (calc inv c * (c * t) = (inv c * c) * t by algebra = 1 * t by finv_left (fpos_ne_zero c0) = t by algebra)) (time_integral_multiple em complete v cc un uc i c0 (inv c) (time_integral_scaled em complete v cc un uc i c0 j)))
+      (fmul_le (fst (finv_pos c0)) (fle_trans (fmul_le (fst (finv_pos c0)) (total_of_time em complete v cc un uc i j)) (fle_of_eq (calc inv c * 1 = inv c by algebra))))))
+    (growing_time_integral em K complete I v cc un uc d i 1 fzero_lt_one (fn (t : Scalar) => t) later_itself 1 (fst (fzero_lt_one K)) (succ zero) (fn (t : Scalar) (t0 : 0 < t) => first_power_bound em complete v cc un uc i (fst t0)))) ;
+Schema three_halves_scaled (t : Scalar) (t0 : 0 < t) : inv (c * rt c) * ((c * t) * rt (c * t)) = t * rt t :=
+  (eq_trans (eq_map (z. inv (c * rt c) * ((c * t) * z)) (root_of_scaled_time em complete v cc un uc i ir jA c0 (fst t0)))
+    (calc inv (c * rt c) * ((c * t) * (rt c * rt t)) = (inv (c * rt c) * (c * rt c)) * (t * rt t) by algebra
+      = 1 * (t * rt t) by finv_left (fpos_ne_zero (fmul_pos c0 (root_later_positive em complete v cc un uc i ir jA c0 c0))) = t * rt t by algebra)) ;
+Schema three_halves_total : (Exists (g : Scalar) * Both (IsTimeIntegral K I d c (fn (t : Scalar) => t * rt t) g) (g <= T2)) :=
+  (exists_elim (g. j. exists_intro (inv (c * rt c) * (inv c * g)) (both
+      (time_integral_rewritten em complete v cc un uc i c0 (fn (t : Scalar) (t0 : 0 < t) => three_halves_scaled em complete v cc un uc i ir jA c0 t0) (time_integral_multiple em complete v cc un uc i c0 (inv (c * rt c)) (time_integral_scaled em complete v cc un uc i c0 j)))
+      (fmul_le (fst (finv_pos (fmul_pos c0 (root_later_positive em complete v cc un uc i ir jA c0 c0)))) (fmul_le (fst (finv_pos c0)) (total_of_three_halves em complete v cc un uc i ir jA j)))))
+    (growing_time_integral em K complete I v cc un uc d i 1 fzero_lt_one (fn (t : Scalar) => t * rt t) (later_product (later_itself K) (root_later em complete v cc un uc i ir jA c0)) 1 (fst (fzero_lt_one K)) (succ (succ zero)) (fn (t : Scalar) (t0 : 0 < t) => three_halves_bound em complete v cc un uc i ir (fst t0)))) ;
+Schema bracket_total (C B : Scalar) (C0 : 0 <= C) (B0 : 0 <= B) : (Exists (g : Scalar) * Both (IsTimeIntegral K I d c (fn (t : Scalar) => B * (t + C * (t * rt t))) g) (g <= B * (T1 + C * T2))) :=
+  (exists_elim (g. j. exists_elim (h. k. exists_intro (B * (g + C * h)) (both
+      (time_integral_multiple em complete v cc un uc i c0 B (time_integral_sum em complete v cc un uc i c0 (fst j)
+        (time_integral_multiple em complete v cc un uc i c0 C (fst k))))
+      (fmul_le B0 (fle_add_both (snd j) (fmul_le C0 (snd k)))))) (three_halves_total em complete v cc un uc i ir jA c0)) (time_itself_total em complete v cc un uc i ir jA c0)) ;
+End ;

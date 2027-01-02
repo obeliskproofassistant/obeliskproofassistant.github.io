@@ -1,0 +1,57 @@
+# texts/schroedinger/pair_derivatives.obt
+# For two orbits X and Y of a semigroup T of symmetric operators, p(t) = <X(t/2), Y(t/2)> has derivatives of all orders at each t > 0 if X has them. This is so if
+# T(r) maps into the domain of the generator for r > 0 (HasSlopeMaps, orbit_slopes.obt). The kernel p(t, x, y) of e^(-tH) is such a product of rows.
+# For chapter 3 of the author's thesis on Schroedinger operators (#19).
+#
+#   AreTimeDerivatives G     G(n + 1) is the derivative of G(n) at each t > 0, for each n
+#   pair_by_sum              <X(s), Y(u)> depends on s + u only
+#   pair_derivatives         G(n)(t) = <X(n)(t/2), Y(t/2)> for orbits X(n) with X(n + 1) the slope of X(n), such as orbitDerivatives
+#
+# [WHY] Only X is derived, not Y. This is enough because the product depends on the sum of the times.
+use "orbit_slopes.obt" ;
+use "../functional_analysis/real_form.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# Example: G(n)(t) = (-1)^n e^(-t) on R. Counterexample: G(n)(t) = t for each n.
+abbrevFm AreTimeDerivatives (G : (Pi (n : Nat) (t : Scalar) -> Scalar)) :=
+  (Forall (n : Nat) (t : Scalar) (t0 : 0 < t) (e : Scalar) (e0 : 0 < e) -> (Exists (b : Scalar) * Both (0 < b) (Forall (h : Scalar) (l : |h| <= b) -> |(G n) (t + h) - ((G n) t + h * (G (succ n)) t)| <= |h| * e))) ;
+Schema positive_after_step (a h : Scalar) (a0 : 0 < a) (l : |h| <= half * a) : 0 < a + h :=
+  (transport (z. 0 < z) (calc a - (-h) = a + h by algebra) (fsub_pos (fle_lt_trans (fle_trans (fneg_le_abs h) l) (fhalf_less a0)))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (T : TimeFamily K E) (sy : (Forall (h : (rel (ring K))) (h0 : (fle K (rzero (ring K)) h)) (x y : (el (vecs E))) -> (Id (rel (ring K)) (g ((T h) x) y) (g x ((T h) y))))) ;
+open normed_signs K ;
+Section (X Y : Path K E) (o : IsOrbit K E T X) (o' : IsOrbit K E T Y) ;
+Schema pair_time_shifted (h s u : Scalar) (h0 : 0 <= h) (s0 : 0 < s) (u0 : 0 < u) : g (X (h + s)) (Y u) = g (X s) (Y (h + u)) :=
+  (eq_trans (eq_map (z. g z (Y u)) (eq_sym (o h s h0 s0))) (eq_trans (sy h h0 (X s) (Y u)) (eq_map (z. g (X s) z) (o' h u h0 u0)))) ;
+Schema pair_by_sum_ordered (s u s' u' : Scalar) (u0 : 0 < u) (s0 : 0 < s') (l : s' <= s) (e : s + u = s' + u') : g (X s) (Y u) = g (X s') (Y u') :=
+  (eq_trans (eq_map (z. g (X z) (Y u)) (calc s = s - s' + s' by algebra)) (eq_trans (pair_time_shifted ig sy o o' (fsub_nonneg l) s0 u0)
+    (eq_map (z. g (X s') (Y z)) (calc s - s' + u = s + u - s' by algebra = s' + u' - s' by e = u' by algebra)))) ;
+Schema pair_by_sum (s u s' u' : Scalar) (s0 : 0 < s) (u0 : 0 < u) (s0' : 0 < s') (u0' : 0 < u') (e : s + u = s' + u') : g (X s) (Y u) = g (X s') (Y u') :=
+  (or_elim (l. (eq_sym (pair_by_sum_ordered ig sy o o' u0' s0 l (eq_sym e))))
+    (l. (pair_by_sum_ordered ig sy o o' u0 s0' l e)) (fle_total s s')) ;
+Schema pair_time_moved (t h : Scalar) (t0 : 0 < t) (l : |h| <= half * (half * t)) : g (X (half * (t + h))) (Y (half * (t + h))) = g (X (half * t + h)) (Y (half * t)) :=
+  ((fn (p : 0 < half * t + h) => ((fn (q : 0 < half * (t + h)) => (pair_by_sum ig sy o o' q q p (half_time_positive t0)
+      (eq_trans fhalf_sum (eq_trans (eq_map (z. z + h) (eq_sym (fhalf_sum t))) (calc half * t + half * t + h = half * t + h + half * t by algebra)))))
+      (half_time_positive (transport (z. 0 < z) (eq_trans (calc half * t + (half * t + h) = half * t + half * t + h by algebra) (eq_map (z. z + h) (fhalf_sum t)))
+        (flt_le_trans p (fle_of_sub (transport (z. 0 <= z) (calc half * t = half * t + (half * t + h) - (half * t + h) by algebra) (fst (half_time_positive t0)))))))))
+    (positive_after_step (half_time_positive t0) l)) ;
+End ;
+Schema form_near_slope (A B C y : Vec E) (h q e : Scalar) (b : |y|_E * q <= e) (n : IsNear K E (|h| * q) A (B +_E h \Scaling_E C)) : |g A y - (g B y + h * g C y)| <= |h| * e :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (eq_sym (eq_trans (form_left_gap ig A (B +_E h \Scaling_E C) y) (eq_map (z. g A y - z) (eq_trans (form_left_sum ig B (h \Scaling_E C) y) (eq_map (z. g B y + z) (form_left_multiple ig h C y))))))))
+    (fle_trans (form_abs_below ig) (fle_trans (fmul_le_right (norm_nonneg y) n)
+      (fle_trans (fle_of_eq (calc |h| * q * |y|_E = |h| * (|y|_E * q) by algebra)) (fmul_le (fabs_nonneg h) b))))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (T : TimeFamily K E) (sy : (Forall (h : (rel (ring K))) (h0 : (fle K (rzero (ring K)) h)) (x y : (el (vecs E))) -> (Id (rel (ring K)) (g ((T h) x) y) (g x ((T h) y))))) ;
+open normed_signs K ;
+Schema pair_derivatives (X : (Pi (n : Nat) -> Path K E)) (Y : Path K E) (o : (Forall (n : Nat) -> IsOrbit K E T (X n))) (o' : IsOrbit K E T Y) (sl : (Forall (n : Nat) -> IsSlopeCurve K E (X n) (X (succ n)))) : AreTimeDerivatives K (fn (n : Nat) (t : Scalar) => g ((X n) (half * t)) (Y (half * t))) :=
+  (fn (n : Nat) (t : Scalar) (t0 : 0 < t) (e : Scalar) (e0 : 0 < e) => (exists_elim (q. hq. (exists_elim (b1. h1. (exists_elim (b. hb. (exists_intro b (both (fst hb) (fn (h : Scalar) (l : |h| <= b) =>
+      (transport (z. |z - (g ((X n) (half * t)) (Y (half * t)) + h * g ((X (succ n)) (half * t)) (Y (half * t)))| <= |h| * e)
+        (eq_sym (pair_time_moved ig sy (o n) o' t0 (fle_trans l (snd (snd hb)))))
+        (form_near_slope ig T sy (snd hq) ((snd h1) h (fle_trans l (fst (snd hb))))))))))
+    (smaller_above (fst h1) (half_time_positive (half_time_positive t0)))))
+    ((sl n) (half * t) (half_time_positive t0) q (fst hq))))
+    (short_enough (norm_nonneg (Y (half * t))) e0))) ;
+End ;

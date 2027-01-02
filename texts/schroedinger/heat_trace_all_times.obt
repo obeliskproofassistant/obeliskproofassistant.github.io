@@ -1,0 +1,145 @@
+# texts/schroedinger/heat_trace_all_times.obt
+# The heat trace per unit volume at one point, for all times at once, and the density of states at one point: from the Theorem of Pastur and Shubin, section 6.4 of the
+# author's thesis on Schroedinger operators (#19). Letters and premises: as in heat_trace_limit.obt.
+#
+#   volume j         the volume (j + 1)^r of the cube with side j + 1
+#   (A j t) z        the integral of p_z(t, g, g) over g in this cube, the trace of e^(-t H_z) cut to the cube
+#   L t              the mean of p_z(t, 0, 0) over z
+# Proved:
+# - weighted_family, cube_trace_family: e^(-Mt) (A j t) z is alternating in t (exponential_sums.obt), so it falls, and it is the transform of a measure;
+# - heat_trace_at_all_times: outside of one null set of points z, (A j t) z / volume j tends to L t for all t > 0;
+# - densities_at_almost_every_point: outside of one null set the measures whose transforms are e^(-Mt) (A j t) z / volume j tend, on each bump, to the density of states,
+#   the measure whose transform is e^(-Mt) L t (heat_trace_measure.obt).
+use "heat_trace_limit.obt" ;
+use "heat_trace_measure.obt" ;
+use "../integration/dense_times.obt" ;
+
+Section (K : OrderedField) (h : (rel (ring K))) (c : (rel (ring K))) ;
+open normed_signs K ;
+let Fn := (NumFun K Scalar) ;
+Schema differences_same (m : Nat) : (Forall (l l' : Fn) (e : (Forall (y : Scalar) -> l y = l' y)) (y : Scalar) -> ((manyDifferences K h m) l) y = ((manyDifferences K h m) l') y) :=
+  (nat_rec (m. (Forall (l l' : Fn) (e : (Forall (y : Scalar) -> l y = l' y)) (y : Scalar) -> ((manyDifferences K h m) l) y = ((manyDifferences K h m) l') y)) (fn (l l' : Fn) (e : (Forall (y : Scalar) -> l y = l' y)) => e)
+    (m. u. (fn (l l' : Fn) (e : (Forall (y : Scalar) -> l y = l' y)) => u (firstDifference K h l) (firstDifference K h l') (fn (y : Scalar) => (eq_map2 (a. b. a - b) (e y) (e (y + h)))))) m) ;
+Schema differences_scaled (m : Nat) : (Forall (l : Fn) (y : Scalar) -> ((manyDifferences K h m) (fn (y : Scalar) => c * l y)) y = c * ((manyDifferences K h m) l) y) :=
+  (nat_rec (m. (Forall (l : Fn) (y : Scalar) -> ((manyDifferences K h m) (fn (y : Scalar) => c * l y)) y = c * ((manyDifferences K h m) l) y)) (fn (l : Fn) (y : Scalar) => refl)
+    (m. u. (fn (l : Fn) (y : Scalar) => (eq_trans ((differences_same h c m) (firstDifference K h (fn (y : Scalar) => c * l y)) (fn (y : Scalar) => c * (firstDifference K h l) y) (fn (y : Scalar) => (calc c * l y - c * l (y + h) = c * (l y - l (y + h)) by algebra)) y)
+      (u (firstDifference K h l) y)))) m) ;
+Schema scaled_alternating (c0 : 0 <= c) (l : Fn) (a : IsAlternating K h l) : IsAlternating K h (fn (y : Scalar) => c * l y) :=
+  (fn (m : Nat) (y : Scalar) (y0 : 0 < y) => (fle_eq refl (eq_sym ((differences_scaled h c m) l y)) (fmul_nonneg c0 (a m y y0)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (Om : (LargeType 0)) (LO : (Pi (f : NumFun K Om) -> prop)) (E : (Pi (f : NumFun K Om) -> (rel (ring K)))) (SO : IsSimpleIntegral K Om LO E) (dm : (Pi (t : (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+Schema weighted_family (k : (Pi (z : Om) (t : Scalar) -> Scalar)) (al : (Forall (z : Om) (h : Scalar) (h0 : 0 < h) -> IsAlternating K h (fn (t : Scalar) => dm t * (k z) t))) (w : NumFun K Om) (w0 : (Forall (z : Om) -> 0 <= w z)) (c : Scalar) (c0 : 0 <= c) (A : NumFun K Scalar)
+    (j : (Forall (t : Scalar) (t0 : 0 < t) -> IntegralIs K Om LO E (fn (z : Om) => w z * (k z) t) (A t))) : IsMonotoneFamily K (fn (t : Scalar) => dm t * (c * A t)) :=
+  (alternating_family (fn (h : Scalar) (h0 : 0 < h) => mean_alternating em K complete Om LO E SO h h0 (fn (z : Om) (t : Scalar) => c * w z * (dm t * (k z) t)) (fn (t : Scalar) => dm t * (c * A t))
+      (fn (t : Scalar) (t0 : 0 < t) => (integral_is_same em complete SO
+        (integral_is_multiple em complete SO (dm t) (integral_is_multiple em complete SO c (j t t0))) (fn (z : Om) => (calc dm t * (c * (w z * (k z) t)) = c * w z * (dm t * (k z) t) by algebra))))
+      (fn (z : Om) => (scaled_alternating (fmul_nonneg c0 (w0 z)) (al z h h0)))) em complete) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (dm : (Pi (t : (rel (ring K))) -> (rel (ring K))))
+  (Om : (LargeType 0)) (LO : (Pi (f : NumFun K Om) -> prop)) (E : (Pi (f : NumFun K Om) -> (rel (ring K)))) (L : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ln : (Pi (z : Om) (j : Nat) (t : (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+Schema measures_tend_almost_everywhere (fam : IsMonotoneFamily K (fn (t : Scalar) => dm t * L t)) (fams : (Forall (z : Om) (j : Nat) -> IsMonotoneFamily K (fn (t : Scalar) => dm t * ln z j t))) (null : IsNull K Om LO E (fn (z : Om) => Not (Forall (t : Scalar) (t0 : 0 < t) -> TendsTo K (fn (j : Nat) => ln z j t) (L t))))
+    (I : (Pi (f : NumFun K Scalar) -> Scalar)) (hI : IsTransformMeasure K d (fn (t : Scalar) => dm t * L t) I) (Iz : (Pi (z : Om) (j : Nat) (f : NumFun K Scalar) -> Scalar))
+    (hz : (Forall (z : Om) (j : Nat) -> IsTransformMeasure K d (fn (t : Scalar) => dm t * ln z j t) (Iz z j))) :
+    IsNull K Om LO E (fn (z : Om) => Not (Forall (f : NumFun K Scalar) (b : IsBump K (fieldNormed K) f) -> TendsTo K (fn (j : Nat) => (Iz z j) f) (I f))) :=
+  (null_subset null
+    (fn (z : Om) (n : Not (Forall (f : NumFun K Scalar) (b : IsBump K (fieldNormed K) f) -> TendsTo K (fn (j : Nat) => (Iz z j) f) (I f))) (a : (Forall (t : Scalar) (t0 : 0 < t) -> TendsTo K (fn (j : Nat) => ln z j t) (L t))) =>
+      (n (fn (f : NumFun K Scalar) (b : IsBump K (fieldNormed K) f) => densities_tend em complete i fam hI (fn (j : Nat) => fams z j) (hz z) a b)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (r : Nat) (J : (Pi (f : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (v : GivesLineValues (cf_reals Z) J) (complete : (SupremumLaw (cf_reals Z)))
+  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice (el (vecs (normedPower (cf_reals Z) r))) (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r))))) (v : (el G)) -> prop))
+  (s : (IsL2Space Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+  (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
+  (d : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (i : IsDecay (cf_reals Z) (rone (ring (cf_reals Z))) d)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z))))))
+  (cl : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) (ux : UniqueChoice (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (uq : UniqueChoice (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (rel (ring (cf_reals Z))))
+  (up : UniqueChoice (rel (ring (cf_reals Z))) (PairOf (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) (fieldNormed (cf_reals Z))))
+  (V : (Pi (c : (el (vecs (normedPower (cf_reals Z) r)))) -> (Map G G))) (jV : (AreTranslations Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G R V))
+  (D : (Pi (j : Nat) -> (Pi (y : (rel (ring (cf_reals Z)))) -> (Map G G)))) (h : (IsHeatOf Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R q n nq d J (fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) D))
+  (cns : (Forall (n : Nat) -> (CountableChoice (Pi (i : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) n)))))))) (uxs : (Forall (n : Nat) -> (UniqueChoice (el (vecs (normedPower (cf_reals Z) n))) (rel (ring (cf_reals Z))))))
+  (Om : (LargeType 0)) (act : (Pi (u : (el (vecs (normedPower (cf_reals Z) r)))) (z : Om) -> Om)) (v1 : (Pi (z : Om) -> (rel (ring (cf_reals Z)))))
+  (M : (rel (ring (cf_reals Z)))) (bv : (Forall (z : Om) -> (fle (cf_reals Z) (fabs (cf_reals Z) (v1 z)) M))) (M0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) M)) (dm : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (im : (IsDecay (cf_reals Z) M dm))
+  (mz : (Forall (z : Om) -> (IsMeasurable (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) (fn (u : (el (vecs (normedPower (cf_reals Z) r)))) => (v1 ((act u) z))))))
+  (Wz : (Pi (z : Om) -> (Map G G))) (jz : (Forall (z : Om) -> (MapsVectors (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r)))) (IsL2 Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart) G R (mulReal Z (el (vecs (normedPower (cf_reals Z) r))) (fn (u : (el (vecs (normedPower (cf_reals Z) r)))) => (v1 ((act u) z)))) (Wz z))))
+  (cq : CountableChoice (Path (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq))) (ut : (UniqueChoice (Sigma (y : (rel (ring (cf_reals Z)))) * (el G)) (el G))) (uv : (UniqueChoice (el G) (el G)))
+  (Sz : (Pi (z : Om) (t : (rel (ring (cf_reals Z)))) -> (Map G G))) (gz : (Forall (z : Om) -> (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq (familyProduct (mkInnerProductSpace Z G m B Q q) n nq D r)) (Wz z)) dm (Sz z))))
+  (ur : (UniqueChoice (rel (ring (cf_reals Z))) (el G))) ;
+let K := (cf_reals Z) ;
+let F := (normedPower (cf_reals Z) r) ;
+let Whole := (powerIntegral (cf_reals Z) J r) ;
+let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let H := (powerHilbert Z rpart ipart join r J G m B Q R q n nq) ;
+let val x y := (powerValue Z rpart ipart join r J G m B Q R q n nq x y) ;
+let ig := (real_part_form Space rpart ipart join p n nq) ;
+let simple := (power_simple_integral em Z complete rpart ipart join p J v r) ;
+let moves := (power_translated em (cf_reals Z) complete J v r) ;
+let laws := (power_l2_laws em Z complete rpart ipart join p J v r cp un uc) ;
+let ax j := (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j)) ;
+let P := (familyProduct Space n nq D r) ;
+Section (a : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (ja : (Forall (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) -> (IntegralIs (cf_reals Z) (rel (ring (cf_reals Z))) (fn (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) => (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) J (bell (cf_reals Z) d (heatRate (cf_reals Z) t)) (a t))))
+  (rho : (Pi (t : (rel (ring (cf_reals Z)))) -> (el G))) (rows : (Forall (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) -> (IsHeatRow Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R q n nq V ((familyProduct (mkInnerProductSpace Z G m B Q q) n nq D r) t) (powerWeight (cf_reals Z) (gaussWeight (cf_reals Z) d (a t) (heatRate (cf_reals Z) t)) r) (rho t))))
+  (kz : (Pi (z : Om) (t : (rel (ring (cf_reals Z)))) (x : (el (vecs (normedPower (cf_reals Z) r)))) -> (el G))) (fz : (Forall (z : Om) -> ((IsRowFamily (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) (normedPower (cf_reals Z) r) M dm (Sz z) V rho (kz z)))))
+  (pz : (Forall (z : Om) -> (IsPerturbedKernel Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R q n nq V rho dm (Sz z) (kz z))))
+  (ck : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (XYPairs (el (vecs (normedPower (cf_reals Z) r))) (el (vecs (normedPower (cf_reals Z) r)))))))) (ukk : (UniqueChoice (XYPairs (el (vecs (normedPower (cf_reals Z) r))) (el (vecs (normedPower (cf_reals Z) r)))) (rel (ring (cf_reals Z))))) (uf : (UniqueChoice (XYPairs (rel (ring (cf_reals Z))) (el (vecs (normedPower (cf_reals Z) r)))) (rel (ring (cf_reals Z)))))
+  (cn : (CountableChoice Nat)) (cv : (CountableChoice (el G))) (uvc : UniqueChoice (el G) (rel (cf_ring Z))) ;
+open normed_signs K ;
+let X := (el (vecs F)) ;
+let Never := (fn (x : X) => False) ;
+let never := (null_empty K X Bump Whole simple) ;
+let potz z := (fn (u : X) => (v1 ((act u) z))) ;
+let InSpace := (IsL2 Z X Bump Whole rpart ipart) ;
+let gauss t := (powerWeight K (gaussWeight K d (a t) (heatRate K t)) r) ;
+let N := (normedFrom Space n nq) ;
+let one1 := (fzero_lt_one K) ;
+let orders := (fn (f : (NumFun K (XYPairs (el (vecs (normedPower (cf_reals Z) r))) (el (vecs (normedPower (cf_reals Z) r)))))) (o : (rel (ring (cf_reals Z)))) (j : (IntegralIs K (XYPairs (el (vecs (normedPower (cf_reals Z) r))) (el (vecs (normedPower (cf_reals Z) r)))) (fn (f : (NumFun K (XYPairs (el (vecs (normedPower (cf_reals Z) r))) (el (vecs (normedPower (cf_reals Z) r)))))) => (IsBump K (normedProduct K F F) f)) (fn (f : (NumFun K (XYPairs (el (vecs (normedPower (cf_reals Z) r))) (el (vecs (normedPower (cf_reals Z) r)))))) => (iterated K (el (vecs (normedPower (cf_reals Z) r))) (el (vecs (normedPower (cf_reals Z) r))) Whole Whole f)) f o)) => (snd (fubini_powers em K complete J v r r up uf f o j))) ;
+let diag z t c := (rpart (kernelOf Z X G B (kz z) t c c)) ;
+Section (law : (Forall (u u' : (el (vecs (normedPower (cf_reals Z) r)))) (z : Om) -> (Id Om ((act (gadd (vecs (normedPower (cf_reals Z) r)) u u')) z) ((act u) ((act u') z))))) ;
+Section (dist(z : Om)(w : Om) : (rel (ring (cf_reals Z)))) (dn : (Forall (z w : Om) -> (fle (cf_reals Z) (rzero (ring (cf_reals Z))) (dist z w)))) (L1 C1 : (rel (ring (cf_reals Z)))) (L0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) L1)) (C0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) C1))
+  (lv : (Forall (z w : Om) -> (fle (cf_reals Z) (fabs (cf_reals Z) (rsub (ring (cf_reals Z)) (v1 z) (v1 w))) (rmul (ring (cf_reals Z)) L1 (dist z w)))))
+  (la : (Forall (u : (el (vecs (normedPower (cf_reals Z) r)))) (z w : Om) -> (fle (cf_reals Z) (dist ((act u) z) ((act u) w)) (rmul (ring (cf_reals Z)) (rmul (ring (cf_reals Z)) C1 (radd (ring (cf_reals Z)) (rone (ring (cf_reals Z))) (norm (normedPower (cf_reals Z) r) u))) (dist z w))))) ;
+Section (LO : (Pi (f : NumFun (cf_reals Z) Om) -> prop)) (E : (Pi (f : NumFun (cf_reals Z) Om) -> (rel (ring (cf_reals Z))))) (SO : IsSimpleIntegral (cf_reals Z) Om LO E) (unit : IntegralIs (cf_reals Z) Om LO E (fn (x : Om) => (rone (ring (cf_reals Z)))) (rone (ring (cf_reals Z)))) ;
+Section (keeps : KeepsMean (cf_reals Z) Om (normedPower (cf_reals Z) r) act LO E) (even : MovesAllLittle (cf_reals Z) Om (normedPower (cf_reals Z) r) act (z. w. dist z w))
+  (ce : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) Om)) (ch : CountableChoice (NumFun (cf_reals Z) Om)) (uo : UniqueChoice Om (rel (ring (cf_reals Z)))) ;
+Section (l : Nat) (er : (Id Nat (succ l) r)) (Hs : (Pi (s : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (iH : IsIndicator (cf_reals Z) (rel (ring (cf_reals Z))) (fn (s : (rel (ring (cf_reals Z)))) => (fle (cf_reals Z) (rzero (ring (cf_reals Z))) s)) Hs) ;
+let co := (powerCoordinate K r) ;
+let axs := (powerAxis K r) ;
+let side := (fn (N : Nat) => largeBox K F co Hs (fnat K N) (succ l)) ;
+
+let volume := (fn (j : Nat) => cubeSize K (succ l) (succ j)) ;
+Schema orbit_row_alternating (z : Om) (g : X) (h1 : Scalar) (h2 : 0 < h1) : IsAlternating K h1 (fn (t : Scalar) => dm t * diag z t g) :=
+  (row_values_alternating em complete (orbit_ordered_rows em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc z) (orbit_symmetric_family em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc) (fz z) g h2) ;
+Schema side_nonneg (N : Nat) (g : X) : 0 <= (side N) g := ((large_box_nonneg co iH N (succ l)) g) ;
+Schema cube_trace_family (z : Om) (N : Nat) (c : Scalar) (c0 : 0 <= c) (A : NumFun K Scalar) (av : (Forall (t : Scalar) (t0 : 0 < t) -> IntegralIs K X Bump Whole (fn (g : X) => (side N) g * diag z t g) (A t))) : IsMonotoneFamily K (fn (t : Scalar) => dm t * (c * A t)) :=
+  (weighted_family em K complete X Bump Whole simple dm (fn (g : X) (t : Scalar) => diag z t g) (fn (g : X) (h1 : Scalar) (h2 : 0 < h1) => (orbit_row_alternating em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc law dn L0 C0 lv la SO unit keeps even ce ch uo er iH z g h2)) (side N) (fn (g : X) => (side_nonneg em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc law dn L0 C0 lv la SO unit keeps even ce ch uo er iH N g)) c c0 A av) ;
+Section (L : (Pi (t : Scalar) -> Scalar)) (iL : (Forall (t : Scalar) (t0 : 0 < t) -> IntegralIs K Om LO E (fn (z : Om) => diag z t 0_F) (L t))) (A : (Pi (j : Nat) (t : Scalar) -> NumFun K Om))
+  (av : (Forall (j : Nat) (t : Scalar) (t0 : 0 < t) (z : Om) -> IntegralIs K X Bump Whole (fn (g : X) => (side (succ j)) g * diag z t g) (((A j) t) z))) (pr : SimpleProducts K Om LO)
+  (erg : IsErgodicFor em K complete Om LO E SO (fn (S1 : (Pi (x : Om) -> Om)) => (Exists (u : Vec F) * (Forall (x : Om) -> (Id Om ((act u) x) (S1 x)))))) ;
+let perVolume := (fn (z : Om) (j : Nat) (t : Scalar) => inv (volume j) * ((A j) t) z) ;
+Schema volume_inverse_nonneg (j : Nat) : 0 <= inv (volume j) := (fst (finv_pos (cube_size_positive K (fn (j : Nat) (z : Om) => z) (succ l) j))) ;
+Schema each_cube_family (z : Om) (j : Nat) : IsMonotoneFamily K (fn (t : Scalar) => dm t * perVolume z j t) :=
+  (cube_trace_family em Z rpart ipart join p r J v complete cp un uc G m B Q R s q hE n nq d i cc cl ux uq up V jV D h cns uxs Om act v1 M bv M0 dm im mz Wz jz cq ut uv Sz gz ur a ja rho rows kz fz pz ck ukk uf cn cv uvc law dist dn L1 C1 L0 C0 lv la LO E SO unit keeps even ce ch uo l er Hs iH z (succ j) (inv (volume j)) (volume_inverse_nonneg p v cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc law dn L0 C0 lv la unit keeps even ce ch uo er iH iL av pr erg j) (fn (t : Scalar) => ((A j) t) z) (fn (t : Scalar) (t0 : 0 < t) => av j t t0 z)) ;
+Schema mean_trace_family : IsMonotoneFamily K (fn (t : Scalar) => dm t * L t) := (heat_trace_family em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc SO iL) ;
+Schema limit_at_one_time (t : Scalar) (t0 : 0 < t) : IsNull K Om LO E (fn (z : Om) => Not (TendsTo K (fn (j : Nat) => perVolume z j t) (L t))) :=
+  (heat_trace_per_volume em Z rpart ipart join p r J v complete cp un uc G m B Q R s q hE n nq d i cc cl ux uq up V jV D h cns uxs Om act v1 M bv M0 dm im mz Wz jz cq ut uv Sz gz ur a ja rho rows kz fz pz ck ukk uf cn cv uvc law t t0 dist dn L1 C1 L0 C0 lv la LO E SO unit keeps even ce ch uo l er Hs iH pr erg (L t) (iL t t0) (fn (j : Nat) (z : Om) => ((A j) t) z) (fn (j : Nat) (z : Om) => av j t t0 z)) ;
+Schema damping_above_zero (t : Scalar) (t0 : 0 < t) : 0 < dm t := (fst ((fst (snd im)) t (fst t0))) ;
+Schema heat_trace_at_all_times : IsNull K Om LO E (fn (z : Om) => Not (Forall (t : Scalar) (t0 : 0 < t) -> TendsTo K (fn (j : Nat) => perVolume z j t) (L t))) :=
+  (null_for_monotone_families em complete SO ce (fn (t : Scalar) (t0 : 0 < t) => damping_above_zero p v cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc law dn L0 C0 lv la unit keeps even ce ch uo er iH iL av pr erg t0) (mean_trace_family p v cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc law dn L0 C0 lv la unit keeps even ce ch uo er iH iL av pr erg) (fn (z : Om) (j : Nat) => each_cube_family p v cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc law dn L0 C0 lv la unit keeps even ce ch uo er iH iL av pr erg z j) (fn (t : Scalar) (t0 : 0 < t) => limit_at_one_time p v cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc law dn L0 C0 lv la unit keeps even ce ch uo er iH iL av pr erg t0)) ;
+Schema densities_at_almost_every_point (I : (Pi (f : NumFun K Scalar) -> Scalar)) (hI : IsTransformMeasure K d (fn (t : Scalar) => dm t * L t) I) (Iz : (Pi (z : Om) (j : Nat) (f : NumFun K Scalar) -> Scalar))
+    (hz : (Forall (z : Om) (j : Nat) -> IsTransformMeasure K d (fn (t : Scalar) => dm t * perVolume z j t) (Iz z j))) :
+    IsNull K Om LO E (fn (z : Om) => Not (Forall (f : NumFun K Scalar) (b : IsBump K (fieldNormed K) f) -> TendsTo K (fn (j : Nat) => (Iz z j) f) (I f))) :=
+  (measures_tend_almost_everywhere em complete i (mean_trace_family p v cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc law dn L0 C0 lv la unit keeps even ce ch uo er iH iL av pr erg) (fn (z : Om) (j : Nat) => each_cube_family p v cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc law dn L0 C0 lv la unit keeps even ce ch uo er iH iL av pr erg z j) (heat_trace_at_all_times p v cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc law dn L0 C0 lv la unit keeps even ce ch uo er iH iL av pr erg) hI hz) ;
+End ;
+End ;
+End ;
+End ;
+End ;
+End ;
+End ;
+End ;

@@ -1,0 +1,169 @@
+# texts/integration/l2_complex_multiplier.obt
+# The multiplication A : f -> W f by a measurable complex function W on the space L^2, bounded or not. Its domain is the set of all f in L^2 for which W f is in L^2.
+# From chapter 1 of the author's thesis on Schroedinger operators (#19), theorem "Spectrum of a multiplication operator", step 1. For real W: l2_unbounded_multiplier.obt.
+#
+#   ComplexGraph W               the graph of A: x is the class of some f and z that of W f, where both are in L^2
+#   complex_adjoint_contains, complex_adjoint_contained     the adjoint of A is the multiplication by conj(W)
+#   complex_graph_linear, complex_graph_closed              the graph is a closed subspace
+#   complex_domain_dense         the domain is dense
+#   complex_graph_normal         A and its adjoint have the same domain, and |A x| = |A* x|: so A is normal
+# The spectrum: l2_complex_spectrum.obt.
+#
+# The proof of the adjoint is that of l2_unbounded_multiplier.obt, with the factor max(0, n - |Re W| - |Im W|), which is not 0 where |Re W| + |Im W| < n.
+# Letters and premises: as in l2_unbounded_multiplier.obt.
+use "complex_multiplier.obt";
+
+Section (E : InnerProductSpace) (G H : Relation E) ;
+open inner_signs E ;
+# G is the graph of the adjoint of H.
+# Example: H = G for a self-adjoint operator. Counterexample: G = H for the quarter turn (x1, x2) -> (-x2, x1) on R^2.
+abbrevFm AreAdjointGraphs := (Both (Forall (x z : Vec) (g : G x z) -> (AdjointGraph E H) x z) (Forall (x z : Vec) (g : (AdjointGraph E H) x z) -> G x z)) ;
+Section (t : AreAdjointGraphs E G H) ;
+Schema adjoint_pair_linear : IsGraphSubspace E G :=
+  (both ((snd t) 0 0 (fst (adjoint_graph_linear H))) (both
+    (fn (x x' z z' : Vec) (a : G x z) (b : G x' z') => ((snd t) (vsub E x x') (vsub E z z') ((fst (snd (adjoint_graph_linear H))) x x' z z' ((fst t) x z a) ((fst t) x' z' b))))
+    (fn (c : Complex) (x z : Vec) (a : G x z) => (snd t) (c x) (c z) ((snd (snd (adjoint_graph_linear H))) c x z ((fst t) x z a))))) ;
+Schema adjoint_pair_closed : GraphIsClosed E G := (closed_of_same (fst t) (snd t) adjoint_graph_closed) ;
+# if only 0 is the value of G at 0, then only 0 is orthogonal to the domain of H, which is dense
+Schema adjoint_pair_perp (one : (Forall (z : Vec) (g : G 0 z) -> z = 0)) : OnlyZeroPerp E (DomainOf E H) :=
+  (fn (w : Vec) (o : (PerpOf E (DomainOf E H)) w) => (one w ((snd t) 0 w (fn (x z : Vec) (g : H x z) =>
+    (eq_trans inner_zero_left (eq_sym (o x (exists_intro z g)))))))) ;
+Schema adjoint_pair_dense (em : ExcludedMiddle) (h : HilbertSpace E) (l : IsGraphSubspace E H) (one : (Forall (z : Vec) (g : G 0 z) -> z = 0)) : DenseDomain E H :=
+  (fn (v : Vec) => ((fst (closed_double_perp em h closure_closed (closure_subspace (graph_domain_subspace l)))) v
+    (double_perp_full (fn (w : Vec) (o : (PerpOf E (Closure E (DomainOf E H))) w) => ((adjoint_pair_perp t one) w (fn (x : Vec) (a : (DomainOf E H) x) => (o x ((closure_contains (DomainOf E H)) x a)))))))) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
+  (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) ;
+open l2_signs Z X L I rpart ipart ;
+open scalar_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+Section (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X))))
+  (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z)))))
+  (pr : (SimpleProducts (cf_reals Z) X L)) (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup)
+  (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z))))
+  (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop))
+  (s : (IsL2Space Z X L I rpart ipart G m B Q R)) ;
+let Vec := (el G) ;
+let Mul V := (mulReal Z X V) ;
+let MulC W := (mulComplex Z X W) ;
+let Meas f := (IsMeasurable K X L I f) ;
+let Parts f := (HasMeasurableParts em Z complete X L I w rpart ipart join p f) ;
+let Size W := (partsSize em Z complete X L I w rpart ipart join p W) ;
+
+Section (W : (ComplexFun Z X)) ;
+# See the head of the file.
+# Example: on L^2(K) with W(t) = i t: f(t) = 1/(1 + t^2) and i t/(1 + t^2). Counterexample: for the same W the class of f(t) = 1/(1 + |t|) has no z.
+abbrevTerm ComplexGraph : (Pi (x z : (el G)) -> prop) :=
+  (fn (x z : (el G)) => (Exists (f : (ComplexFun Z X)) * (Both (Both (InL2 f) (InL2 (MulC W f))) (Both ((R f) x) ((R (MulC W f)) z))))) ;
+End ;
+let Graph W := (ComplexGraph em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W) ;
+
+Schema complex_multiplier_pair (W f h : Fun) (a : (InL2 f)) (b : (InL2 h)) (e : ((Same h) (MulC W f))) (x z : Vec) (u : ((R f) x)) (v : ((R h) z)) : ((Graph W) x z) :=
+  (exists_elim (y. i. (exists_intro f (both (both a (l2_same_outside em complete w p b e)) (both u (transport (r. ((R (MulC W f)) r))
+      (l2_vectors_equal l s (l2_same_outside em complete w p b e) i b v (functions_same_flip em complete w p e)) i)))))
+    (function_has_class em complete w p cc un uc pr l s (l2_same_outside em complete w p b e))) ;
+# U is the function conj(W).
+# Example: W(x) = i x and U(x) = -i x. Counterexample: W(x) = U(x) = i.
+abbrevFm AreConjugateFunctions (U W : Fun) := (Forall (x : X) -> (conj (U x)) =_Z (W x)) ;
+Schema conjugate_flip (U W : Fun) (e : (AreConjugateFunctions em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s U W)) : (AreConjugateFunctions em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W U) := (fn (x : X) => (eq_trans (eq_map (z. (conj z)) (eq_sym (e x))) (conj_of_conj p))) ;
+Schema opposite_part_square (a b : Scalar) : a * a + b * b = a * a + (- b) * (- b) := (calc a * a + b * b = a * a + (- b) * (- b) by algebra) ;
+Schema conjugate_size (U W : Fun) (e : (AreConjugateFunctions em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s U W)) (x : X) : (sqabs (U x)) = (sqabs (W x)) :=
+  (eq_trans (square_by_parts p) (eq_trans (opposite_part_square em complete w p cc un uc pr l s (rpart (U x)) (ipart (U x))) (eq_trans (eq_map (y. (rpart (U x)) * (rpart (U x)) + y * y) (eq_sym (conj_imag_part p (U x))))
+    (eq_trans (eq_map (y. y * y + (ipart (conj (U x))) * (ipart (conj (U x)))) (eq_sym (conj_real_part p (U x)))) (eq_trans (eq_sym (square_by_parts p (conj (U x)))) (eq_map (z. (sqabs z)) (e x))))))) ;
+Schema conjugate_product_size (U W : Fun) (e : (AreConjugateFunctions em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s U W)) (f : Fun) (x : X) : (sqabs ((MulC U f) x)) = (sqabs ((MulC W f) x)) :=
+  (eq_trans (product_square_size em complete w p) (eq_trans (eq_map (y. y * (sqabs (f x))) (conjugate_size e x)) (eq_sym (product_square_size em complete w p (W x) (f x))))) ;
+Schema conjugate_parts (U W : Fun) (e : (AreConjugateFunctions em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s U W)) (mW : (Parts W)) : (Parts U) :=
+  (both (measurable_same em complete w (fst (conj_parts_measurable cc un uc pr mW)) (fn (x : X) => (eq_map (z. (rpart z)) ((conjugate_flip e) x))))
+    (measurable_same em complete w (snd (conj_parts_measurable cc un uc pr mW)) (fn (x : X) => (eq_map (z. (ipart z)) ((conjugate_flip e) x))))) ;
+# U f is in L^2, if W f is
+Schema conjugate_product_in (U W : Fun) (e : (AreConjugateFunctions em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s U W)) (mW : (Parts W)) (f : Fun) (a : (InL2 f)) (b : (InL2 (MulC W f))) : (InL2 (MulC U f)) :=
+  (l2_dominated em Z complete X L I w rpart ipart join p cc un uc pr (MulC W f) b 1 (fn (x : X) => False) (null_empty w) (MulC U f) (product_parts_measurable cc un uc pr (conjugate_parts e mW) (l2_parts_measurable cc un uc pr a))
+    (fn (x : X) (n : (Not False)) => (fle_of_eq (eq_trans (conjugate_product_size e) (calc (sqabs ((MulC W f) x)) = 1 * (sqabs ((MulC W f) x)) by algebra))))) ;
+# conj(U f) g = conj(f) (W g)
+Schema conjugate_moved (U W : Fun) (e : (AreConjugateFunctions em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s U W)) (y z : Complex) (x : X) : (conj ((U x) *_Z y)) *_Z z =_Z (conj y) *_Z ((W x) *_Z z) :=
+  (eq_trans (eq_map (r. r *_Z z) (eq_trans (conj_of_product p (U x) y) (eq_map (r. r *_Z (conj y)) (e x)))) moved_factor) ;
+
+Section (co : (Forall (c : (rel (ring (cf_reals Z)))) -> (IsMeasurable (cf_reals Z) X L I (fn (x : X) => c)))) (q : (SpaceLaws Z G m B Q)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+Schema conjugate_factor_products (U W : Fun) (e : (AreConjugateFunctions em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s U W)) (f g : Fun) (a : (InL2 f)) (b : (InL2 g)) (a' : (InL2 (MulC U f))) (b' : (InL2 (MulC W g)))
+    (x x' y y' : Vec) (i : ((R f) x)) (i' : ((R (MulC U f)) x')) (j : ((R g) y)) (j' : ((R (MulC W g)) y')) : (Id Number ((B x) y') ((B x') y)) :=
+  (l2_inner l s a i b' j'
+    (complex_integral_same em complete w p ((fst (snd s)) (MulC U f) g a' b x' y i' j) (fn (x : X) => (conjugate_moved e)))) ;
+Schema complex_adjoint_contains (U W : Fun) (e : (AreConjugateFunctions em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s U W)) (w' v : Vec) (a : ((Graph U) w' v)) : ((AdjointGraph Space (Graph W)) w' v) :=
+  (fn (x z : Vec) (b : ((Graph W) x z)) => (exists_elim (f. i. (exists_elim (g. j.
+      (conjugate_factor_products co q e (fst (fst i)) (fst (fst j)) (snd (fst i)) (snd (fst j)) (fst (snd i)) (snd (snd i)) (fst (snd j)) (snd (snd j)))) b)) a)) ;
+
+# ---- the adjoint is not larger ----
+Section (U W : Fun) (e : (AreConjugateFunctions em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s U W)) (mW : (Parts W)) (w' v : (el G)) (a : (Forall (x z : (el G)) (g : ((Graph W) x z)) -> (Id (rel (cf_ring Z)) ((B w') z) ((B v) x))))
+  (f h : (ComplexFun Z X)) (f2 : ((IsL2 Z X L I rpart ipart) f)) (h2 : ((IsL2 Z X L I rpart ipart) h)) (i : ((R f) w')) (j : ((R h) v)) ;
+Section (N : (rel (ring (cf_reals Z)))) (N0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) N)) ;
+let Cut := (fn (x : X) => (cut K N ((Size W) x))) ;
+Schema complex_cut_pair (g : Fun) (b : (InL2 g)) (y z : Vec) (y1 : ((R ((Mul Cut) g)) y)) (z1 : ((R (MulC W ((Mul Cut) g))) z)) : ((Graph W) y z) :=
+  (exists_intro ((Mul Cut) g) (both (both (size_cut_in cc un uc pr co mW N0 b) (cut_complex_in cc un uc pr co mW N0 b)) (both y1 z1))) ;
+Schema conjugate_cut_in (g : Fun) (b : (InL2 g)) : (InL2 (MulC U ((Mul Cut) g))) := (conjugate_product_in e mW (size_cut_in cc un uc pr co mW N0 b) (cut_complex_in cc un uc pr co mW N0 b)) ;
+# conj(U c f) g = conj(f) (W c g) for the real factor c
+Schema conjugate_cut_moved (r : Scalar) (y z : Complex) (x : X) : (conj ((U x) *_Z (complex r *_Z y))) *_Z z =_Z (conj y) *_Z ((W x) *_Z (complex r *_Z z)) :=
+  (eq_trans (conjugate_moved e) (eq_trans (real_moved p r y ((W x) *_Z z)) (eq_map (u. (conj y) *_Z u) (ring_mul_left_comm (complex r) (W x) z)))) ;
+Section (c d : (el G)) (c1 : ((R (MulC U ((Mul Cut) f))) c)) (d1 : ((R ((Mul Cut) h)) d)) ;
+Schema complex_cut_products (u : Vec) : (Id Number ((B c) u) ((B d) u)) :=
+  (exists_elim (g. g1. (exists_elim (y. y1. (exists_elim (z. z1.
+      (eq_trans (eq_sym (l2_inner l s f2 i (cut_complex_in cc un uc pr co mW N0 (fst g1)) z1
+          (complex_integral_same em complete w p ((fst (snd s)) (MulC U ((Mul Cut) f)) g (conjugate_cut_in co q e mW a f2 h2 i j N0 f2) (fst g1) c u c1 (snd g1)) (fn (x : X) => (conjugate_cut_moved co q e mW a f2 h2 i j N0)))))
+        (eq_trans (a y z (complex_cut_pair co q e mW a f2 h2 i j N0 (fst g1) y1 z1))
+          (eq_sym (multiplied_products em complete w p cc un uc pr l s h2 (fst g1) (size_cut_in cc un uc pr co mW N0 h2) (size_cut_in cc un uc pr co mW N0 (fst g1)) j d1 (snd g1) y1)))))
+      (function_has_class em complete w p cc un uc pr l s (cut_complex_in cc un uc pr co mW N0 (fst g1)))))
+    (function_has_class em complete w p cc un uc pr l s (size_cut_in cc un uc pr co mW N0 (fst g1))))) (class_has_function em complete w p cc un uc pr l s u)) ;
+Schema complex_cut_same : ((Same (MulC U ((Mul Cut) f))) ((Mul Cut) h)) :=
+  (l2_functions_same l s (conjugate_cut_in co q e mW a f2 h2 i j N0 f2)
+    (transport (y. ((R (MulC U ((Mul Cut) f))) y)) (products_determine Space c d (fn (u : Vec) => (complex_cut_products co q e mW a f2 h2 i j N0 c1 d1 u))) c1) (size_cut_in cc un uc pr co mW N0 h2) d1) ;
+End ;
+Schema complex_cut_adjoint : ((Same (MulC U ((Mul Cut) f))) ((Mul Cut) h)) :=
+  (exists_elim (c. c1. (exists_elim (d. d1. (complex_cut_same co q e mW a f2 h2 i j N0 c1 d1)) (function_has_class em complete w p cc un uc pr l s (size_cut_in cc un uc pr co mW N0 h2)))) (function_has_class em complete w p cc un uc pr l s (conjugate_cut_in co q e mW a f2 h2 i j N0 f2))) ;
+End ;
+let CutAt n := (fn (x : X) => (cut K (fnat K n) ((Size W) x))) ;
+let CutEqual n x := (Id Number ((MulC U ((Mul (CutAt n)) f)) x) (((Mul (CutAt n)) h) x)) ;
+# where |Re W| + |Im W| < n, the equality with the factor gives U f = h
+Schema complex_cut_cancels (n : Nat) (x : X) (k : |(Size W) x| < (fnat K n)) (o : (CutEqual n x)) : (Id Number (h x) ((MulC U f) x)) :=
+  (eq_sym (real_factor_cancels em complete w p (cut_not_zero k) (eq_trans ring_mul_left_comm o))) ;
+Schema complex_adjoint_same : ((Same h) (MulC U f)) :=
+  (null_subset (null_union em K complete X L I w cc (fn (n : Nat) (x : X) => (Not (CutEqual n x))) (fn (n : Nat) => (complex_cut_adjoint co q e mW a f2 h2 i j (fnat_nonneg K n)))) (fn (x : X) (no : (Not (Id Number (h x) ((MulC U f) x)))) =>
+      (exists_elim (n. k. (exists_intro n (fn (o : (CutEqual n x)) => (no (complex_cut_cancels co q e mW a f2 h2 i j k o))))) (archimedean em (mkCompleteOrderedField K complete) (|(Size W) x|))))) ;
+End ;
+Schema complex_adjoint_contained (U W : Fun) (e : (AreConjugateFunctions em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s U W)) (mW : (Parts W)) (w' v : Vec) (a : ((AdjointGraph Space (Graph W)) w' v)) : ((Graph U) w' v) :=
+  (exists_elim (f. i. (exists_elim (h. j. (complex_multiplier_pair (fst i) (fst j) (complex_adjoint_same co q e mW a (fst i) (fst j) (snd i) (snd j)) (snd i) (snd j))) (class_has_function em complete w p cc un uc pr l s v))) (class_has_function em complete w p cc un uc pr l s w')) ;
+
+# ---- the graph ----
+Section (W : Fun) (mW : (Parts W)) ;
+let U := (fn (x : X) => (conj (W x))) ;
+Schema conjugate_function : (AreConjugateFunctions em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s U W) := (fn (x : X) => (conj_of_conj p)) ;
+Schema complex_graph_pair : (AreAdjointGraphs Space (Graph W) (Graph U)) :=
+  (both (fn (x z : Vec) (g : ((Graph W) x z)) => (complex_adjoint_contains co (conjugate_flip (conjugate_function co q mW)) g)) (fn (x z : Vec) (g : ((AdjointGraph Space (Graph U)) x z)) => (complex_adjoint_contained co (conjugate_flip (conjugate_function co q mW)) (conj_parts_measurable cc un uc pr mW) g))) ;
+Schema conjugate_graph_pair : (AreAdjointGraphs Space (Graph U) (Graph W)) :=
+  (both (fn (x z : Vec) (g : ((Graph U) x z)) => (complex_adjoint_contains co (conjugate_function co q mW) g)) (fn (x z : Vec) (g : ((AdjointGraph Space (Graph W)) x z)) => (complex_adjoint_contained co (conjugate_function co q mW) mW g))) ;
+Schema complex_graph_linear : (IsGraphSubspace Space (Graph W)) := (adjoint_pair_linear (complex_graph_pair cc un uc pr l s co q mW)) ;
+Schema complex_graph_closed : (GraphIsClosed Space (Graph W)) := (adjoint_pair_closed (complex_graph_pair cc un uc pr l s co q mW)) ;
+Schema complex_one_value (V : Fun) (z : Vec) (g : ((Graph V) (gzero G) z)) : (Id Vec z (gzero G)) :=
+  (exists_elim (f. i.
+      ((fst (snd (snd (snd (fst s))))) (MulC V f) (snd (fst i)) z (snd (snd i))
+        (same_from_one w (zero_function em complete w p cc un uc pr l s (fst (fst i)) (fst (snd i)))
+          (fn (x : X) (e : (Id Number (f x) (Zero x))) => (eq_trans (eq_map (y. (V x) *_Z y) e) ring_mul_zero))))) g) ;
+Schema complex_domain_dense (h : (HilbertSpace Space)) : (DenseDomain Space (Graph W)) :=
+  (adjoint_pair_dense (conjugate_graph_pair cc un uc pr l s co q mW) em h (complex_graph_linear co mW) (fn (z : Vec) (g : ((Graph U) (gzero G) z)) => (complex_one_value co q mW g))) ;
+# A and its adjoint have the same domain, and values with the same norm.
+Schema complex_graph_normal (x z : Vec) (g : ((Graph W) x z)) : (Exists (z' : Vec) * (Both ((Graph U) x z') (Q z' = Q z))) :=
+  (exists_elim (f. i. (exists_elim (z'. j. (exists_intro z' (both
+      (exists_intro f (both (both (fst (fst i)) (conjugate_product_in (conjugate_function cc un uc pr l s co q mW) mW (fst (fst i)) (snd (fst i)))) (both (fst (snd i)) j)))
+      (integral_determined em complete w (class_square_integral em complete w p cc un uc pr l s (conjugate_product_in (conjugate_function cc un uc pr l s co q mW) mW (fst (fst i)) (snd (fst i))) j)
+        (integral_is_same em complete w (class_square_integral em complete w p cc un uc pr l s (snd (fst i)) (snd (snd i)))
+          (fn (x : X) => (eq_sym (conjugate_product_size (conjugate_function cc un uc pr l s co q mW)))))))))
+    (function_has_class em complete w p cc un uc pr l s (conjugate_product_in (conjugate_function cc un uc pr l s co q mW) mW (fst (fst i)) (snd (fst i)))))) g) ;
+End ;
+End ;
+End ;
+End ;

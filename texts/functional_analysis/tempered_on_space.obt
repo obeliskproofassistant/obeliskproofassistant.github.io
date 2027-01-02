@@ -1,0 +1,383 @@
+# texts/functional_analysis/tempered_on_space.obt
+# The Fourier transform of the tempered distributions on K^n is one to one and onto, and changes derivatives into products with the coordinates.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Definition 3.47 with Theorem 3.46.
+# The case of one variable is in tempered_fourier.obt.
+#
+# A complex tempered distribution L + i M is a pair of real ones, and (x, y) stands for the test function x + i y. How to read the names:
+#   realOn L M (x, y)       L x - M y, the real part of (L + i M)(x + i y)
+#   imaginaryOn L M (x, y)  M x + L y, the imaginary part
+#   movedRe P L M, movedIm P L M   the two parts of the functional x -> (L + i M)(P x): for the Fourier transform P the transform of L + i M
+# Proved for a linear P with P(-i s) = -i P s and bounds for the seminorms:
+# - moved_tempered: the two parts are tempered; moved_on_pairs: they give (L + i M)(P s) for each pair s;
+# - moved_and_back: if P(Q s) = b s, then the transform with Q after the one with P multiplies by b;
+# - moved_exchange: if F(P s) = P(-i H s), then the transform of (L + i M) after F is -i times the transform after H;
+# and for the Fourier transform P on K^n and its inverse Q:
+# - tempered_space_moved, tempered_space_onto, tempered_space_one_to_one: each pair of tempered distributions is the transform of exactly one pair;
+# - tempered_space_derivative: the transform of the partial derivative j is i s_j times the transform;
+# - tempered_space_product: the transform of t_j (L + i M) is i times the partial derivative j of the transform.
+use "fourier_on_space.obt" ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) ;
+open normed_signs K ;
+open groups_signs ;
+let Couple := (Sigma (x : el V) * el V) ;
+let couple x y := (pair (x. el V) x y) ;
+Section (L M : (Pi (x : el V) -> rel (ring K))) ;
+# Example: M = 0: L x.
+abbrevTerm realOn : (Pi (s : Couple) -> Scalar) := (fn (s : Couple) => L (fst s) - M (snd s)) ;
+# Example: M = 0: L y.
+abbrevTerm imaginaryOn : (Pi (s : Couple) -> Scalar) := (fn (s : Couple) => M (fst s) + L (snd s)) ;
+End ;
+Section (P : (Pi (s : (Sigma (x : el V) * el V)) -> (Sigma (x : el V) * el V))) ;
+# Example: P the Fourier transform: the real part of the transform of the real function x.
+abbrevTerm realPartOf : (Pi (x : el V) -> el V) := (fn (x : el V) => fst (P (couple x 0_V))) ;
+# Example: P the Fourier transform: the imaginary part of the transform of x.
+abbrevTerm imaginaryPartOf : (Pi (x : el V) -> el V) := (fn (x : el V) => snd (P (couple x 0_V))) ;
+# Example: P the Fourier transform and L = delta, M = 0: the real part of x^(0).
+abbrevTerm movedRe (L M : (Pi (x : el V) -> Scalar)) : (Pi (x : el V) -> Scalar) :=
+  (fn (x : el V) => L ((realPartOf K V m P) x) - M ((imaginaryPartOf K V m P) x)) ;
+# Example: P the Fourier transform and L = delta, M = 0: the imaginary part of x^(0).
+abbrevTerm movedIm (L M : (Pi (x : el V) -> Scalar)) : (Pi (x : el V) -> Scalar) :=
+  (fn (x : el V) => M ((realPartOf K V m P) x) + L ((imaginaryPartOf K V m P) x)) ;
+End ;
+Section (vl : VectorSpaceLaws K V (c. x. m c x)) ;
+let G := (sumGroup V V) ;
+let mm := (coupleMultiple K V m) ;
+let J := (quarterTurn K V m) ;
+let IsLin L := (IsLinearFunctional K V (c. x. m c x) L) ;
+Schema linear_functional_zero (L : (Pi (x : el V) -> Scalar)) (l : IsLin L) : L 0_V = 0 := (group_hom_zero V (x. y. ((fst l) x) y)) ;
+Schema linear_functional_minus (L : (Pi (x : el V) -> Scalar)) (l : IsLin L) (x : el V) : L (-_V x) = -(L x) := (group_hom_neg (x. y. ((fst l) x) y) x) ;
+Schema linear_functional_difference (L : (Pi (x : el V) -> Scalar)) (l : IsLin L) (x y : el V) : L (x -_V y) = L x - L y :=
+  (group_hom_sub (x. y. ((fst l) x) y) x y) ;
+Schema linear_nothing (F : (Pi (x : el V) -> el V)) (f : IsLinearOn K V m F) : F 0_V =_V 0_V := (group_hom_zero V (x. y. ((fst f) x) y)) ;
+Section (P : (Pi (s : (Sigma (x : el V) * el V)) -> (Sigma (x : el V) * el V))) (lP : IsLinearOn K (sumGroup V V) (coupleMultiple K V m) P)
+  (jP : (Forall (s : (Sigma (x : el V) * el V)) -> Id (Sigma (x : el V) * el V) (P ((quarterTurn K V m) s)) ((quarterTurn K V m) (P s)))) ;
+let A := (realPartOf K V m P) ;
+let B := (imaginaryPartOf K V m P) ;
+Schema couple_from_first (x y : el V) : Id Couple (couple x y) (gadd G (couple x 0_V) (J (couple (-_V y) 0_V))) :=
+  (couple_same vl (calc x =_V x +_V 0_V by algebra) (calc y =_V 0_V +_V (-_V (-_V y)) by algebra)) ;
+Schema scaled_nothing (c : Scalar) : m c 0_V =_V 0_V := (linear_nothing vl (fixed_multiple_linear vl c)) ;
+Schema real_part_linear : IsLinearOn K V m A :=
+  (both (fn (x y : el V) => eq_trans (eq_map (z. fst (P z))
+      (couple_same vl (refl (x +_V y)) (calc 0_V =_V 0_V +_V 0_V by algebra)))
+      (eq_map (z. fst z) (((fst lP) (couple x 0_V)) (couple y 0_V))))
+    (fn (c : Scalar) (x : el V) => eq_trans (eq_map (z. fst (P z))
+      (couple_same vl (refl (m c x)) (eq_sym (scaled_nothing vl lP jP c))))
+      (eq_map (z. fst z) (((snd lP) c) (couple x 0_V))))) ;
+Schema imaginary_part_linear : IsLinearOn K V m B :=
+  (both (fn (x y : el V) => eq_trans (eq_map (z. snd (P z))
+      (couple_same vl (refl (x +_V y)) (calc 0_V =_V 0_V +_V 0_V by algebra)))
+      (eq_map (z. snd z) (((fst lP) (couple x 0_V)) (couple y 0_V))))
+    (fn (c : Scalar) (x : el V) => eq_trans (eq_map (z. snd (P z))
+      (couple_same vl (refl (m c x)) (eq_sym (scaled_nothing vl lP jP c))))
+      (eq_map (z. snd z) (((snd lP) c) (couple x 0_V))))) ;
+Schema moved_couple (x y : el V) : Id Couple (P (couple x y)) (gadd G (P (couple x 0_V)) (J (P (couple (-_V y) 0_V)))) :=
+  (eq_trans (eq_map (z. P z) (couple_from_first vl lP jP x y))
+    (eq_trans (((fst lP) (couple x 0_V)) (J (couple (-_V y) 0_V))) (eq_map (z. gadd G (P (couple x 0_V)) z) (jP (couple (-_V y) 0_V))))) ;
+Schema real_part_on_pairs (x y : el V) : fst (P (couple x y)) =_V A x -_V B y :=
+  (eq_trans (eq_map (z. fst z) (moved_couple vl lP jP x y))
+    (eq_map (z. A x +_V z) (linear_of_opposite vl (imaginary_part_linear vl lP jP) y))) ;
+Schema imaginary_part_on_pairs (x y : el V) : snd (P (couple x y)) =_V B x +_V A y :=
+  (eq_trans (eq_map (z. snd z) (moved_couple vl lP jP x y))
+    (calc B x +_V (-_V A (-_V y)) =_V B x +_V (-_V (-_V A y)) by linear_of_opposite vl (real_part_linear vl lP jP) =_V B x +_V A y by algebra)) ;
+Section (L M : (Pi (x : el V) -> rel (ring K))) (l : IsLinearFunctional K V (c. x. m c x) L) (k : IsLinearFunctional K V (c. x. m c x) M) ;
+let Lp := (movedRe K V m P L M) ;
+let Mp := (movedIm K V m P L M) ;
+Schema moved_on_pairs_real (x y : el V) : Lp x - Mp y = L (fst (P (couple x y))) - M (snd (P (couple x y))) :=
+  (calc L (A x) - M (B x) - (M (A y) + L (B y)) = L (A x) - L (B y) - (M (B x) + M (A y)) by algebra
+    = L (A x -_V B y) - (M (B x) + M (A y)) by sym linear_functional_difference vl l
+    = L (A x -_V B y) - M (B x +_V A y) by sym ((fst k) (B x)) (A y)
+    = L (fst (P (couple x y))) - M (B x +_V A y) by eq_map (z. L z) (eq_sym (real_part_on_pairs vl lP jP x y)) at L (A x -_V B y) = L
+      (fst (P (couple x y))) - M (snd (P (couple x y))) by eq_map (z. M z) (eq_sym (imaginary_part_on_pairs vl lP jP x y)) at M (B x +_V A y)) ;
+Schema moved_on_pairs_imaginary (x y : el V) : Mp x + Lp y = M (fst (P (couple x y))) + L (snd (P (couple x y))) :=
+  (calc M (A x) + L (B x) + (L (A y) - M (B y)) = M (A x) - M (B y) + (L (B x) + L (A y)) by algebra
+    = M (A x -_V B y) + (L (B x) + L (A y)) by sym linear_functional_difference vl k
+    = M (A x -_V B y) + L (B x +_V A y) by sym ((fst l) (B x)) (A y)
+    = M (fst (P (couple x y))) + L (B x +_V A y) by eq_map (z. M z) (eq_sym (real_part_on_pairs vl lP jP x y)) at M (A x -_V B y) = M
+      (fst (P (couple x y))) + L (snd (P (couple x y))) by eq_map (z. L z) (eq_sym (imaginary_part_on_pairs vl lP jP x y)) at L (B x +_V A y)) ;
+Schema moved_linear : Both (IsLin Lp) (IsLin Mp) :=
+  (both (both (fn (x y : el V) => (calc L (A (x +_V y)) - M (B (x +_V y)) = L (A x +_V A y) - M (B (x +_V y)) by eq_map (z. L z)
+    (((fst (real_part_linear vl lP jP)) x) y) at L (A (x +_V y))
+        = L (A x) + L (A y) - M (B (x +_V y)) by ((fst l) (A x)) (A y) = L (A x) + L (A y) - M (B x +_V B y) by eq_map (z. M z)
+          (((fst (imaginary_part_linear vl lP jP)) x) y) at M (B (x +_V y))
+        = L (A x) + L (A y) - (M (B x) + M (B y)) by ((fst k) (B x)) (B y) = L (A x) - M (B x) + (L (A y) - M (B y)) by algebra))
+      (fn (c : Scalar) (x : el V) => (calc L (A (m c x)) - M (B (m c x)) = L (m c (A x)) - M (B (m c x)) by eq_map (z. L z)
+        (((snd (real_part_linear vl lP jP)) c) x) at L (A (m c x))
+        = c * L (A x) - M (B (m c x)) by ((snd l) c) (A x) = c * L (A x) - M (m c (B x)) by eq_map (z. M z) (((snd (imaginary_part_linear vl lP jP)) c) x) at M
+          (B (m c x))
+        = c * L (A x) - c * M (B x) by ((snd k) c) (B x) = c * (L (A x) - M (B x)) by algebra)))
+    (both (fn (x y : el V) => (calc M (A (x +_V y)) + L (B (x +_V y)) = M (A x +_V A y) + L (B (x +_V y)) by eq_map (z. M z)
+      (((fst (real_part_linear vl lP jP)) x) y) at M (A (x +_V y))
+        = M (A x) + M (A y) + L (B (x +_V y)) by ((fst k) (A x)) (A y) = M (A x) + M (A y) + L (B x +_V B y) by eq_map (z. L z)
+          (((fst (imaginary_part_linear vl lP jP)) x) y) at L (B (x +_V y))
+        = M (A x) + M (A y) + (L (B x) + L (B y)) by ((fst l) (B x)) (B y) = M (A x) + L (B x) + (M (A y) + L (B y)) by algebra))
+      (fn (c : Scalar) (x : el V) => (calc M (A (m c x)) + L (B (m c x)) = M (m c (A x)) + L (B (m c x)) by eq_map (z. M z)
+        (((snd (real_part_linear vl lP jP)) c) x) at M (A (m c x))
+        = c * M (A x) + L (B (m c x)) by ((snd k) c) (A x) = c * M (A x) + L (m c (B x)) by eq_map (z. L z) (((snd (imaginary_part_linear vl lP jP)) c) x) at L
+          (B (m c x))
+        = c * M (A x) + c * L (B x) by ((snd l) c) (B x) = c * (M (A x) + L (B x)) by algebra)))) ;
+# F and H with F(P s) = P(-i H s), as the partial derivative j and the product with the coordinate j
+Section (F H : (Pi (x : el V) -> el V)) (e : (Forall (s : (Sigma (x : el V) * el V)) -> Id (Sigma (x : el V) * el V) ((onBoth K V m F) (P s))
+  (P ((quarterTurn K V m) ((onBoth K V m H) s)))))
+  (h0 : Id (el V) (H (gzero V)) (gzero V)) ;
+Schema exchanged_couple (x : el V) : Id Couple ((onBoth K V m F) (P (couple x 0_V))) (P (couple 0_V (-_V H x))) :=
+  (eq_trans (e (couple x 0_V)) (eq_map (z. P (couple z (-_V H x))) h0)) ;
+Schema moved_exchange (x : el V) : Both (L (F (A x)) - M (F (B x)) = Mp (H x)) (M (F (A x)) + L (F (B x)) = -(Lp (H x))) :=
+  (both
+    (calc L (F (A x)) - M (F (B x)) = L (fst (P (couple 0_V (-_V H x)))) - M (snd (P (couple 0_V (-_V H x))))
+        by eq_map (z. L (fst z) - M (snd z)) (exchanged_couple vl lP jP l k e h0 x) at L (F (A x)) - M (F (B x))
+      = Lp 0_V - Mp (-_V H x) by sym moved_on_pairs_real vl lP jP l k at L (fst (P (couple 0_V (-_V H x)))) - M (snd (P (couple 0_V (-_V H x))))
+      = 0 - Mp (-_V H x) by linear_functional_zero vl (fst (moved_linear vl lP jP l k)) at Lp 0_V
+      = 0 - (-(Mp (H x))) by linear_functional_minus vl (snd (moved_linear vl lP jP l k)) at Mp (-_V H x) = Mp (H x) by algebra)
+    (calc M (F (A x)) + L (F (B x)) = M (fst (P (couple 0_V (-_V H x)))) + L (snd (P (couple 0_V (-_V H x))))
+        by eq_map (z. M (fst z) + L (snd z)) (exchanged_couple vl lP jP l k e h0 x) at M (F (A x)) + L (F (B x))
+      = Mp 0_V + Lp (-_V H x) by sym moved_on_pairs_imaginary vl lP jP l k at M (fst (P (couple 0_V (-_V H x)))) + L (snd (P (couple 0_V (-_V H x))))
+      = 0 + Lp (-_V H x) by linear_functional_zero vl (snd (moved_linear vl lP jP l k)) at Mp 0_V
+      = 0 + (-(Lp (H x))) by linear_functional_minus vl (fst (moved_linear vl lP jP l k)) at Lp (-_V H x) = -(Lp (H x)) by algebra)) ;
+End ;
+Section (Q : (Pi (s : (Sigma (x : el V) * el V)) -> (Sigma (x : el V) * el V))) (b : rel (ring K))
+  (un : (Forall (s : (Sigma (x : el V) * el V)) -> Id (Sigma (x : el V) * el V) (P (Q s)) ((coupleMultiple K V m) b s))) ;
+Schema back_couple (x : el V) : Id Couple (P (couple ((realPartOf K V m Q) x) ((imaginaryPartOf K V m Q) x))) (couple (m b x) 0_V) :=
+  (eq_trans (un (couple x 0_V)) (couple_same vl refl (scaled_nothing vl lP jP))) ;
+Schema moved_and_back (x : el V) : Both ((movedRe K V m Q Lp Mp) x = b * L x) ((movedIm K V m Q Lp Mp) x = b * M x) :=
+  (both
+    (eq_trans (moved_on_pairs_real vl lP jP l k) (eq_trans (eq_map (z. L (fst z) - M (snd z)) (back_couple vl lP jP l k un x))
+      (calc L (m b x) - M 0_V = b * L x - M 0_V by ((snd l) b) x = b * L x - 0 by linear_functional_zero vl k = b * L x by algebra)))
+    (eq_trans (moved_on_pairs_imaginary vl lP jP l k) (eq_trans (eq_map (z. M (fst z) + L (snd z)) (back_couple vl lP jP l k un x))
+      (calc M (m b x) + L 0_V = b * M x + L 0_V by ((snd k) b) x = b * M x + 0 by linear_functional_zero vl l = b * M x by algebra)))) ;
+End ;
+End ;
+End ;
+End ;
+End ;
+
+# ---- bounds ----
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x))
+  (p : (Pi (n : Nat) -> SizeOn K V m))
+  (grow : (Forall (n i : Nat) (x : el V) -> fle K ((p n) x) ((p (nadd n i)) x))) (p0 : (Forall (n : Nat) (x : el V) -> fle K (rzero (ring K)) ((p n) x)))
+  (pz : (Forall (n : Nat) -> Id (rel (ring K)) ((p n) (gzero V)) (rzero (ring K)))) ;
+open normed_signs K ;
+open groups_signs ;
+let Couple := (Sigma (x : el V) * el V) ;
+let couple x y := (pair (x. el V) x y) ;
+let G := (sumGroup V V) ;
+let mm := (coupleMultiple K V m) ;
+let q := (coupleSize K V m p) ;
+let RealOf := (Pi (x : el V) -> Scalar) ;
+let BelowSizes L := (IsBelowOne K V m p (fn (x : el V) => |L x|)) ;
+Schema bounded_after_steady (L : RealOf) (F : (Pi (x : el V) -> el V)) (b : BelowSizes L) (s : IsSteadyMap K V m p F) : IsBelowOne K V m p
+  (fn (x : el V) => |L (F x)|) :=
+  (exists_elim (n. a. exists_elim (C. c. exists_elim (N. a'. exists_elim
+    (B. c'. below_one_by K V m p grow (fn (x : el V) => |L (F x)|) N (C * B) (fmul_nonneg (fst c) (fst c'))
+    (fn (x : el V) => fle_trans ((snd c) (F x)) (fle_trans (fmul_le (fst c) ((snd c') x))
+      (fle_of_eq (calc C * (B * (p N) x) = C * B * (p N) x by algebra))))) a') (s n)) a) b) ;
+Schema bounded_together (L M N : RealOf) (b : BelowSizes L) (b' : BelowSizes M) (h : (Forall (x : el V) -> |N x| <= |L x| + |M x|)) : BelowSizes N :=
+  (exists_elim (n. a. exists_elim (C. c. below_one_by K V m p grow (fn (x : el V) => |N x|) n C (fst c) (fn (x : el V) => fle_trans (h x) ((snd c) x))) a)
+    (add_below_one grow b b')) ;
+Schema multiple_below_sizes (L : RealOf) (c : Scalar) (b : BelowSizes L) : IsBelowOne K V m p (fn (x : el V) => |c * L x|) :=
+  (exists_elim (n. a. exists_elim (C. h. below_one_by K V m p grow (fn (x : el V) => |c * L x|) n (|c| * C) (fmul_nonneg fabs_nonneg (fst h))
+    (fn (x : el V) => (calc |c * L x| = |c| * |L x| by fabs_mul <= |c| * (C * (p n) x) by fmul_le fabs_nonneg ((snd h) x) = |c| * C *
+      (p n) x by algebra))) a) b) ;
+Schema functional_multiple_linear (L : RealOf) (c : Scalar) (l : IsLinearFunctional K V (c. x. m c x) L) : IsLinearFunctional K V (c. x. m c x)
+  (fn (x : el V) => c * L x) :=
+  (both (fn (x y : el V) => (calc c * L (x +_V y) = c * (L x + L y) by ((fst l) x) y = c * L x + c * L y by algebra))
+    (fn (b : Scalar) (x : el V) => (calc c * L (m b x) = c * (b * L x) by ((snd l) b) x = b * (c * L x) by algebra))) ;
+Section (P : (Pi (s : (Sigma (x : el V) * el V)) -> (Sigma (x : el V) * el V)))
+  (sP : IsSteadyMap K (sumGroup V V) (coupleMultiple K V m) (coupleSize K V m p) P) ;
+Schema size_of_real_couple (n : Nat) (x : el V) : q n (couple x 0_V) = (p n) x := (calc (p n) x + (p n) 0_V = (p n) x + 0 by pz n = (p n) x by algebra) ;
+Schema steady_part (F : (Pi (x : el V) -> el V)) (h : (Forall (n : Nat) (x : el V) -> (p n) (F x) <= q n (P (couple x 0_V)))) : IsSteadyMap K V m p F :=
+  (fn (n : Nat) => exists_elim (N. a. exists_elim (B. b. exists_intro N
+    (exists_intro B (both (fst b) (fn (x : el V) => fle_trans ((h n) x) (fle_trans ((snd b) (couple x 0_V))
+    (fle_of_eq (eq_map (z. B * z) (size_of_real_couple vl grow p0 pz sP N x)))))))) a) (sP n)) ;
+Schema real_part_steady : IsSteadyMap K V m p (realPartOf K V m P) :=
+  (steady_part vl grow p0 pz sP (fn (n : Nat) (x : el V) => fle_add_nonneg (((p0 n) (snd (P (couple x 0_V))))))) ;
+Schema imaginary_part_steady : IsSteadyMap K V m p (imaginaryPartOf K V m P) :=
+  (steady_part vl grow p0 pz sP (fn (n : Nat) (x : el V) => fle_trans (fle_add_nonneg ((p n) (snd (P (couple x 0_V)))) (((p0 n) (fst (P (couple x 0_V))))))
+    (fle_of_eq (calc (p n) (snd (P (couple x 0_V))) + (p n) (fst (P (couple x 0_V))) = (p n) (fst (P (couple x 0_V))) + (p n)
+      (snd (P (couple x 0_V))) by algebra)))) ;
+Schema moved_real_bounded (L M : RealOf) (b : BelowSizes L) (b' : BelowSizes M) : BelowSizes (movedRe K V m P L M) :=
+  (bounded_together K V m vl p grow p0 pz (fn (x : el V) => L ((realPartOf K V m P) x)) (fn (x : el V) => M ((imaginaryPartOf K V m P) x)) (movedRe K V m P L M)
+    (bounded_after_steady vl grow p0 pz b (real_part_steady vl grow p0 pz sP)) (bounded_after_steady vl grow p0 pz b' (imaginary_part_steady vl grow p0 pz sP))
+    (fn (x : el V) => (calc |L ((realPartOf K V m P) x) - M ((imaginaryPartOf K V m P) x)| <= |L
+      ((realPartOf K V m P) x)| + | -(M ((imaginaryPartOf K V m P) x))| by fabs_triangle
+      = |L ((realPartOf K V m P) x)| + |M ((imaginaryPartOf K V m P) x)| by fabs_neg at | -(M ((imaginaryPartOf K V m P) x))|))) ;
+Schema moved_imaginary_bounded (L M : RealOf) (b : BelowSizes L) (b' : BelowSizes M) : BelowSizes (movedIm K V m P L M) :=
+  (bounded_together K V m vl p grow p0 pz (fn (x : el V) => M ((realPartOf K V m P) x)) (fn (x : el V) => L ((imaginaryPartOf K V m P) x)) (movedIm K V m P L M)
+    (bounded_after_steady vl grow p0 pz b' (real_part_steady vl grow p0 pz sP)) (bounded_after_steady vl grow p0 pz b (imaginary_part_steady vl grow p0 pz sP))
+    (fn (x : el V) => fabs_triangle)) ;
+End ;
+End ;
+
+# ---- the transform on K^n ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
+  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (uo : UniqueChoice (OrderAndTime K) (rel (ring K)))
+  (ud : UniqueChoice (Sigma (t : (rel (ring K))) * (rel (ring K))) (rel (ring K)))
+  (U : AbelianGroup) (mU : (Pi (c : rel (ring K)) (x : el U) -> el U)) (vU : VectorSpaceLaws K U (c. x. mU c x)) (eU : (Pi (x : el U) -> Derivatives K))
+  (pU : (Pi (n : Nat) -> SizeOn K U mU)) (sU : IsSchwartzLine K U mU eU pU)
+  (TU D : (Pi (y : el U) -> el U)) (mt : IsMultiplication K U mU eU pU (timeChain K (rzero (ring K))) TU) (dU : IsDifferentiation K U mU eU D)
+  (Co Si : (Pi (t : rel (ring K)) -> rel (ring K))) (cs : IsCosineSine K Co Si) (h : rel (ring K)) (qt : IsQuarterTurn K Co h)
+  (C S : (Pi (x : el U) -> el U)) (wC : IsTransformWith K U mU eU Co C) (wS : IsTransformWith K U mU eU Si S) ;
+Section (n : Nat) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x))
+  (ev : (Pi (x : el V) -> WordValues K (Coordinates K n) Nat)) (p : (Pi (n : Nat) -> SizeOn K V m))
+    (ss : IsSchwartzSpaceOn K (normedPower K n) Nat (axes K n) V m ev p)
+  (d : (Pi (i : Nat) (x : el V) -> el V)) (dd : AreDerivativesBy K (normedPower K n) Nat (axes K n) V m ev d) (T : (Pi (i : Nat) (x : el V) -> el V))
+  (pw : (Forall (i : Nat) -> IsProductWith K (normedPower K n) Nat (axes K n) V m ev (coordinateMap K n i) (T i))) ;
+open normed_signs K ;
+open groups_signs ;
+let Couple := (Sigma (x : el V) * el V) ;
+let couple x y := (pair (x. el V) x y) ;
+let G := (sumGroup V V) ;
+let mm := (coupleMultiple K V m) ;
+let J := (quarterTurn K V m) ;
+let q := (coupleSize K V m p) ;
+let b := (powered K (fullTurn K h) 1 n) ;
+let Tempered L := (IsTemperedOn K V m p L) ;
+let RealOf := (Pi (x : el V) -> Scalar) ;
+let BelowSizes L := (IsBelowOne K V m p (fn (x : el V) => |L x|)) ;
+Section (P Q : (Pi (s : (Sigma (x : el V) * el V)) -> (Sigma (x : el V) * el V))) (fo : IsFourierTransformOn K n V ev U eU C S P Q) ;
+Schema space_turned (s : Couple) : Id Couple (P (J s)) (J (P s)) := ((in_turn_turned (couple_vector_laws vl) em
+  (fourier_space_chain em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo)) s) ;
+Schema quarter_of_multiple (c : Scalar) (s : Couple) : Id Couple (J (mm c s)) (mm c (J s)) :=
+  (couple_same vl refl
+    (eq_sym (linear_of_opposite vl (fixed_multiple_linear vl c)))) ;
+Schema space_turned_back (s : Couple) : Id Couple (Q (J s)) (J (Q s)) :=
+  (fourier_space_one_to_one em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo
+    (eq_trans (snd (fourier_space_inversion em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo (J s)))
+    (eq_trans (eq_sym (quarter_of_multiple em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo))
+    (eq_trans (eq_map (z. J z) (eq_sym (snd (fourier_space_inversion em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo s))))
+      (eq_sym (space_turned em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo (Q s))))))) ;
+Schema tempered_below (L : RealOf) (l : Tempered L) : BelowSizes L := (partial_tempered_bound (gzero (vecs (normedPower K n))) vl
+  (fn (k : Nat) (t : Coordinates K n) => space_weight_large) (fn (k : Nat) (t : Coordinates K n) => space_weights_grow) (fst ss) (snd ss) l) ;
+Schema tempered_from_below (L : RealOf) (l : IsLinearFunctional K V (c. x. m c x) L) (a : BelowSizes L) : Tempered L :=
+  (partial_tempered_from_bound (gzero (vecs (normedPower K n))) vl (fn (k : Nat) (t : Coordinates K n) => space_weight_large)
+  (fn (k : Nat) (t : Coordinates K n) => space_weights_grow) (fst ss) (snd ss) l a) ;
+Schema tempered_space_moved (L M : RealOf) (l : Tempered L) (k : Tempered M) : Both (Tempered (movedRe K V m P L M)) (Tempered (movedIm K V m P L M)) :=
+  (both (tempered_from_below em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo
+    (fst (moved_linear vl (fst (fourier_space_linear em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo))
+    (fn (s : Couple) => space_turned em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo) (fst l) (fst k)))
+    (moved_real_bounded vl (fn (k i : Nat) (x : el V) => space_size_later em vl ss) (fn (k : Nat) (x : el V) => space_size_nonneg em vl ss)
+    (fn (k : Nat) => space_size_of_zero em vl ss) (fst (fourier_space_steady em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo))
+    (tempered_below em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo l)
+    (tempered_below em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo k)))
+    (tempered_from_below em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo
+      (snd (moved_linear vl (fst (fourier_space_linear em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo))
+      (fn (s : Couple) => space_turned em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo) (fst l) (fst k)))
+      (moved_imaginary_bounded vl (fn (k i : Nat) (x : el V) => space_size_later em vl ss) (fn (k : Nat) (x : el V) => space_size_nonneg em vl ss)
+      (fn (k : Nat) => space_size_of_zero em vl ss) (fst (fourier_space_steady em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo))
+      (tempered_below em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo l)
+      (tempered_below em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo k)))) ;
+Schema tempered_space_moved_back (L M : RealOf) (l : Tempered L) (k : Tempered M) : Both (Tempered (movedRe K V m Q L M)) (Tempered (movedIm K V m Q L M)) :=
+  (both (tempered_from_below em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo
+    (fst (moved_linear vl (snd (fourier_space_linear em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo))
+    (fn (s : Couple) => space_turned_back em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo) (fst l) (fst k)))
+    (moved_real_bounded vl (fn (k i : Nat) (x : el V) => space_size_later em vl ss) (fn (k : Nat) (x : el V) => space_size_nonneg em vl ss)
+    (fn (k : Nat) => space_size_of_zero em vl ss) (snd (fourier_space_steady em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo))
+    (tempered_below em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo l)
+    (tempered_below em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo k)))
+    (tempered_from_below em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo
+      (snd (moved_linear vl (snd (fourier_space_linear em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo))
+      (fn (s : Couple) => space_turned_back em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo) (fst l) (fst k)))
+      (moved_imaginary_bounded vl (fn (k i : Nat) (x : el V) => space_size_later em vl ss) (fn (k : Nat) (x : el V) => space_size_nonneg em vl ss)
+      (fn (k : Nat) => space_size_of_zero em vl ss) (snd (fourier_space_steady em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo))
+      (tempered_below em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo l)
+      (tempered_below em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo k)))) ;
+Schema tempered_space_there_and_back (L M : RealOf) (l : Tempered L) (k : Tempered M) (x : el V) :
+  Both ((movedRe K V m Q (movedRe K V m P L M) (movedIm K V m P L M)) x = b * L x) ((movedIm K V m Q (movedRe K V m P L M) (movedIm K V m P L M)) x = b * M x)
+    :=
+  (moved_and_back vl (fst (fourier_space_linear em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo))
+    (fn (s : Couple) => space_turned em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo) (fst l) (fst k)
+    (fn (s : Couple) => snd (fourier_space_inversion em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo s))) ;
+Schema tempered_space_back_and_there (L M : RealOf) (l : Tempered L) (k : Tempered M) (x : el V) :
+  Both ((movedRe K V m P (movedRe K V m Q L M) (movedIm K V m Q L M)) x = b * L x) ((movedIm K V m P (movedRe K V m Q L M) (movedIm K V m Q L M)) x = b * M x)
+    :=
+  (moved_and_back vl (snd (fourier_space_linear em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo))
+    (fn (s : Couple) => space_turned_back em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo) (fst l) (fst k)
+    (fn (s : Couple) => fst (fourier_space_inversion em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo s))) ;
+Schema space_factor_undone (x : Scalar) : inv b * (b * x) = x :=
+  (calc inv b * (b * x) = inv b * b * x by algebra = 1 * x by finv_left
+    (fpos_ne_zero (space_factor_pos em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo)) = x by algebra) ;
+Schema factor_cancelled (x y : Scalar) (e : b * x = b * y) : x = y :=
+  (eq_trans (eq_sym (space_factor_undone em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo))
+    (eq_trans (eq_map (z. inv b * z) e) (space_factor_undone em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo y))) ;
+Schema same_parts_real (L M L' M' : RealOf) (e : (Forall (x : el V) -> L x = L' x)) (e' : (Forall (x : el V) -> M x = M' x)) (x : el V) :
+  (movedRe K V m Q L M) x = (movedRe K V m Q L' M') x :=
+  (eq_map2 (y. z. y - z)
+    (e ((realPartOf K V m Q) x)) (e' ((imaginaryPartOf K V m Q) x))) ;
+Schema same_parts_imaginary (L M L' M' : RealOf) (e : (Forall (x : el V) -> L x = L' x)) (e' : (Forall (x : el V) -> M x = M' x)) (x : el V) :
+  (movedIm K V m Q L M) x = (movedIm K V m Q L' M') x :=
+  (eq_map2 (y. z. y + z)
+    (e' ((realPartOf K V m Q) x)) (e ((imaginaryPartOf K V m Q) x))) ;
+Schema tempered_space_one_to_one (L M L' M' : RealOf) (l : Tempered L) (k : Tempered M) (l' : Tempered L') (k' : Tempered M')
+  (e : (Forall (x : el V) -> (movedRe K V m P L M) x = (movedRe K V m P L' M') x))
+    (e' : (Forall (x : el V) -> (movedIm K V m P L M) x = (movedIm K V m P L' M') x)) (x : el V) :
+  Both (L x = L' x) (M x = M' x) :=
+  (both (factor_cancelled em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo
+    (eq_trans (eq_sym (fst (tempered_space_there_and_back em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo l k x)))
+      (eq_trans (same_parts_real em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo e e')
+        (fst (tempered_space_there_and_back em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo l' k' x)))))
+    (factor_cancelled em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo
+      (eq_trans (eq_sym (snd (tempered_space_there_and_back em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo l k x)))
+      (eq_trans (same_parts_imaginary em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo e e')
+        (snd (tempered_space_there_and_back em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo l' k' x)))))) ;
+Schema tempered_space_multiple (L : RealOf) (c : Scalar) (l : Tempered L) : IsTemperedOn K V m p (fn (x : el V) => c * L x) :=
+  (tempered_from_below em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo
+    (functional_multiple_linear vl (fn (k i : Nat) (x : el V) => space_size_later em vl ss) (fn (k : Nat) (x : el V) => space_size_nonneg em vl ss)
+    (fn (k : Nat) => space_size_of_zero em vl ss k) (fst l)) (multiple_below_sizes vl (fn (k i : Nat) (x : el V) => space_size_later em vl ss)
+    (fn (k : Nat) (x : el V) => space_size_nonneg em vl ss) (fn (k : Nat) => space_size_of_zero em vl ss)
+    (tempered_below em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo l))) ;
+Schema tempered_space_onto (L M : RealOf) (l : Tempered L) (k : Tempered M) : (Exists (N N' : RealOf) * Both (Both (Tempered N) (Tempered N'))
+  (Forall (x : el V) -> Both ((movedRe K V m P N N') x = L x) ((movedIm K V m P N N') x = M x))) :=
+  (exists_intro (fn (x : el V) => inv b * (movedRe K V m Q L M) x) (exists_intro (fn (x : el V) => inv b * (movedIm K V m Q L M) x)
+    (both (both (tempered_space_multiple em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo
+      (fst (tempered_space_moved_back em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo l k)))
+        (tempered_space_multiple em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo
+          (snd (tempered_space_moved_back em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo l k))))
+      (fn (x : el V) => both
+        (calc inv b * (movedRe K V m Q L M) ((realPartOf K V m P) x) - inv b * (movedIm K V m Q L M) ((imaginaryPartOf K V m P) x)
+          = inv b * ((movedRe K V m Q L M) ((realPartOf K V m P) x) - (movedIm K V m Q L M) ((imaginaryPartOf K V m P) x)) by algebra
+          = inv b * (b * L x) by eq_map (z. inv b * z) (fst (tempered_space_back_and_there em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo l k x))
+            at inv b * ((movedRe K V m Q L M) ((realPartOf K V m P) x) - (movedIm K V m Q L M) ((imaginaryPartOf K V m P) x))
+          = L x by space_factor_undone em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo)
+        (calc inv b * (movedIm K V m Q L M) ((realPartOf K V m P) x) + inv b * (movedRe K V m Q L M) ((imaginaryPartOf K V m P) x)
+          = inv b * ((movedIm K V m Q L M) ((realPartOf K V m P) x) + (movedRe K V m Q L M) ((imaginaryPartOf K V m P) x)) by algebra
+          = inv b * (b * M x) by eq_map (z. inv b * z) (snd (tempered_space_back_and_there em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo l k x))
+            at inv b * ((movedIm K V m Q L M) ((realPartOf K V m P) x) + (movedRe K V m Q L M) ((imaginaryPartOf K V m P) x))
+          = M x by space_factor_undone em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo))))) ;
+Schema tempered_space_times (j : Nat) (L : RealOf) (l : Tempered L) : IsTemperedOn K V m p (fn (x : el V) => L (T j x)) :=
+  (tempered_from_below em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo
+    (both (fn (x y : el V) => eq_trans (eq_map (z. L z) (coordinate_product_sum em vl ss dd reads_off_coordinate (pw j) x y))
+        (((fst (fst l)) (T j x)) (T j y)))
+      (fn (c : Scalar) (x : el V) => eq_trans (eq_map (z. L z) (coordinate_product_multiple em vl ss dd reads_off_coordinate (pw j) c x))
+        (((snd (fst l)) c) (T j x))))
+    (bounded_after_steady vl (fn (k i : Nat) (x : el V) => space_size_later em vl ss) (fn (k : Nat) (x : el V) => space_size_nonneg em vl ss)
+      (fn (k : Nat) => space_size_of_zero em vl ss) (tempered_below em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo l)
+      (coordinate_product_steady em vl ss dd reads_off_coordinate (pw j)))) ;
+Section (j : Nat) (o : IsOneOfFirst n j) (L M : (Pi (x : el V) -> rel (ring K))) (l : IsTemperedOn K V m p L) (k : IsTemperedOn K V m p M) ;
+Schema product_of_nothing : T j 0_V =_V 0_V := (group_hom_zero V (x. y. coordinate_product_sum em vl ss dd reads_off_coordinate (pw j) x y)) ;
+Schema tempered_space_derivative (x : el V) : Both ((movedRe K V m P (derivedFunctional K V m (d j) L)
+  (derivedFunctional K V m (d j) M)) x = -((movedIm K V m P L M) (T j x)))
+  ((movedIm K V m P (derivedFunctional K V m (d j) L) (derivedFunctional K V m (d j) M)) x = (movedRe K V m P L M) (T j x)) :=
+  (both
+    (eq_trans (calc -(L (d j ((realPartOf K V m P) x))) - (-(M (d j ((imaginaryPartOf K V m P) x)))) = -(L (d j ((realPartOf K V m P) x)) - M
+      (d j ((imaginaryPartOf K V m P) x))) by algebra)
+      (eq_map (z. -z) (fst (moved_exchange vl (fst (fourier_space_linear em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo))
+        (fn (s : Couple) => space_turned em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo) (fst l) (fst k)
+        (fn (s : Couple) => fst (fourier_space_laws em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo o s))
+        (product_of_nothing em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo o l k) x))))
+    (eq_trans (calc -(M (d j ((realPartOf K V m P) x))) + (-(L (d j ((imaginaryPartOf K V m P) x)))) = -(M (d j ((realPartOf K V m P) x)) + L
+      (d j ((imaginaryPartOf K V m P) x))) by algebra)
+      (eq_trans (eq_map (z. -z) (snd (moved_exchange vl (fst (fourier_space_linear em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo))
+        (fn (s : Couple) => space_turned em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo) (fst l) (fst k)
+        (fn (s : Couple) => fst (fourier_space_laws em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo o s))
+        (product_of_nothing em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo o l k) x)))
+        (calc -(-((movedRe K V m P L M) (T j x))) = (movedRe K V m P L M) (T j x) by algebra)))) ;
+Schema tempered_space_product (x : el V) : Both ((movedRe K V m P (fn (x : el V) => L (T j x)) (fn (x : el V) => M (T j x))) x = (movedIm K V m P L M) (d j x))
+  ((movedIm K V m P (fn (x : el V) => L (T j x)) (fn (x : el V) => M (T j x))) x = -((movedRe K V m P L M) (d j x))) :=
+  (moved_exchange vl (fst (fourier_space_linear em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo))
+    (fn (s : Couple) => space_turned em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo) (fst l) (fst k)
+    (fn (s : Couple) => snd (fourier_space_laws em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo o s))
+    (derivative_of_zero em vl ss dd reads_off_coordinate (pw j))) ;
+End ;
+End ;
+End ;
+End ;

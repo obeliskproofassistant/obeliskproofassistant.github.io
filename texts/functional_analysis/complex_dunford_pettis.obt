@@ -1,0 +1,174 @@
+# texts/functional_analysis/complex_dunford_pettis.obt
+# The theorem of Dunford and Pettis for complex numbers (B. Simon, Schroedinger semigroups, Theorem A.1.1): a bounded complex linear operator A from a complex normed
+# space E with a dense sequence to the bounded measurable functions modulo null sets is a family of complex linear functionals, (A f)(x) = a(x) f.
+# From chapter 1 of the author's thesis on Schroedinger operators (#19). For real numbers: dunford_pettis.obt.
+#
+# How to read the names (m c is the multiplication of vectors by the number c; IsNull, HoldsAlmost: ../integration/almost_all.obt):
+#   IsComplexMember l C           l is additive, l(c f) = c l(f) for complex c, and |l f|^2 <= (C |f|)^2
+#   IsComplexOperator A C         the real and the imaginary part of A f are measurable; A is additive, A(c f) = c A f and |A f|^2 <= (C |f|)^2, each outside of a null set that may depend on f
+#   IsComplexFamily A a           for each f, a(x) f = (A f)(x) outside of a null set
+# Proved:
+# - complex_dunford_pettis: there is such a family a, with IsComplexMember (a x) C for all x, and the parts of x -> a(x) f are measurable;
+# - complex_family_unique: two such families are the same outside of one null set;
+# - complex_family_norm: there is a measurable function N >= 0 such that N(x) is the least bound of a(x), and |A f| <= D |f| almost everywhere for each f, if and only if N(x) <= D for almost every x.
+#
+# [WHY] A complex functional l is determined by its real part r: l f = r(f) - i r(i f), and each bounded real functional r gives a complex one with the same bound. So the real theorem is
+# applied once, to the real part of A, and no inequality for pairs of operators is needed.
+use "family_norm.obt" ;
+use "right_half_plane.obt" ;
+use "sampled_isometry.obt" ;
+
+Section (K : OrderedField) (em : ExcludedMiddle) ;
+open normed_signs K ;
+Schema square_by_cancelling (T N C n : Scalar) (T0 : 0 < T) (h : T <= C * N) (C0 : 0 <= C) (N0 : 0 <= N) (e : N * N = T * (n * n)) : T <= (C * n) * (C * n) :=
+  (fle_trans (fle_of_eq (eq_sym (eq_trans (calc inv T * (T * T) = T * (T * inv T) by algebra) (eq_trans (eq_map (z. T * z) (finv_right (fpos_ne_zero T0))) (calc T * 1 = T by algebra)))))
+    (fle_trans (fmul_le (fst (finv_pos T0)) (fle_trans (fmul_le (fst T0) h) (fmul_le_right (fmul_nonneg C0 N0) h)))
+      (fle_of_eq (eq_trans (calc inv T * ((C * N) * (C * N)) = inv T * (C * C * (N * N)) by algebra) (eq_trans (eq_map (z. inv T * (C * C * z)) e)
+        (eq_trans (calc inv T * (C * C * (T * (n * n))) = (C * n) * (C * n) * (T * inv T) by algebra) (eq_trans (eq_map (z. (C * n) * (C * n) * z) (finv_right (fpos_ne_zero T0))) (calc (C * n) * (C * n) * 1 = (C * n) * (C * n) by algebra)))))))) ;
+Schema square_from_turned (T N C n : Scalar) (T0 : 0 <= T) (h : T <= C * N) (C0 : 0 <= C) (N0 : 0 <= N) (e : N * N = T * (n * n)) : T <= (C * n) * (C * n) :=
+  (or_elim (o. fle_trans (fle_of_eq o) (fsquare_nonneg (C * n))) (o. square_by_cancelling em o h C0 N0 e) (nothing_or_more em T0)) ;
+End ;
+Section (Z : ComplexField) (E : NormedSpace (cf_reals Z)) (m : ScalingOn Z E) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+# Example: E = C and l f = c f for a number c with |c| <= C. Counterexample: l f = conj(f), as l(i f) = -i l(f).
+abbrevFm IsComplexMember (l : (Pi (f : Vec E) -> Complex)) (C : Scalar) := (Both (Both (Forall (f g : Vec E) -> l (f +_E g) =_Z l f +_Z l g) (Forall (c : Complex) (f : Vec E) -> l ((m c) f) =_Z c *_Z l f))
+  (Forall (f : Vec E) -> sqabs (l f) <= (C * |f|_E) * (C * |f|_E))) ;
+End ;
+Section (em : ExcludedMiddle) (Z : ComplexField) (E : NormedSpace (cf_reals Z)) (m : ScalingOn Z E) (sc : ComplexScaling Z E m)
+  (rpart ipart : (Pi (z : rel (cf_ring Z)) -> rel (ring (cf_reals Z)))) (join : (Pi (s t : rel (ring (cf_reals Z))) -> rel (cf_ring Z))) (p : HasRealParts Z rpart ipart join)
+  (ji : (Forall (s t : rel (ring (cf_reals Z))) -> Id (rel (ring (cf_reals Z))) (ipart ((join s) t)) t)) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+let J := (timesImaginary Z E m join) ;
+Schema unit_times_real_part (z : Complex) : rpart (join 0 1 *_Z z) = -(ipart z) :=
+  (eq_trans (times_real_part p) (eq_trans (eq_map2 (x. y. x * rpart z - y * ipart z) (unit_real sc p ji) (unit_imag sc p ji)) (calc 0 * rpart z - 1 * ipart z = -(ipart z) by algebra))) ;
+Schema real_part_within (z : Complex) (B : Scalar) (B0 : 0 <= B) (h : sqabs z <= B * B) : |rpart z| <= B :=
+  (fabs_le_of_square B0 (fle_trans (fle_add_nonneg (rpart z * rpart z) (fsquare_nonneg (ipart z))) (fle_trans (fle_of_eq (eq_sym (square_by_parts p z))) h))) ;
+# ---- from a real functional to a complex one ----
+Section (r : Functional (cf_reals Z) E) (C : rel (ring (cf_reals Z))) (C0 : fle (cf_reals Z) (rzero (ring (cf_reals Z))) C) (h : BoundedFunctional (cf_reals Z) E r C) ;
+Schema functional_of_parts (s t : Scalar) (f g : Vec E) : r (s \Scaling_E f +_E t \Scaling_E g) = s * r f + t * r g :=
+  (eq_trans ((fst (fst h)) (s \Scaling_E f) (t \Scaling_E g)) (eq_map2 (x. y. x + y) ((snd (fst h)) s f) ((snd (fst h)) t g))) ;
+Schema functional_of_multiple (c : Complex) (f : Vec E) : r ((m c) f) = rpart c * r f + ipart c * r (J f) :=
+  (eq_trans (eq_map (z. r z) (multiple_by_parts sc p ji c f)) (functional_of_parts em sc p ji C0 h)) ;
+Schema functional_twice_turned (f : Vec E) : r (J (J f)) = -(r f) :=
+  (eq_trans (eq_map (z. r z) (times_imaginary_twice sc p ji f)) (group_hom_neg (x. y. (fst (fst h)) x y) f)) ;
+Schema functional_of_turned_multiple (c : Complex) (f : Vec E) : r (J ((m c) f)) = rpart c * r (J f) - ipart c * r f :=
+  (eq_trans (eq_map (z. r (J z)) (multiple_by_parts sc p ji c f)) (eq_trans (eq_map (z. r z) (eq_trans ((fst (imaginary_linear sc p ji)) (rpart c \Scaling_E f) (ipart c \Scaling_E J f))
+      (eq_map2 (x. y. x +_E y) (imaginary_exchange sc p ji (rpart c) f) (imaginary_exchange sc p ji (ipart c) (J f)))))
+    (eq_trans (functional_of_parts em sc p ji C0 h) (eq_trans (eq_map (z. rpart c * r (J f) + ipart c * z) (functional_twice_turned em sc p ji C0 h f))
+      (calc rpart c * r (J f) + ipart c * (-(r f)) = rpart c * r (J f) - ipart c * r f by algebra))))) ;
+Schema turned_norm (s t : Scalar) (f : Vec E) : |(m (join s t)) f|_E * |(m (join s t)) f|_E = (s * s + t * t) * (|f|_E * |f|_E) :=
+  (eq_trans ((snd (snd (snd sc))) (join s t) f) (eq_map (z. z * (|f|_E * |f|_E)) (eq_trans (square_by_parts p (join s t)) (eq_map2 (x. y. x * x + y * y) (join_real_part p s t) (ji s t))))) ;
+Schema functional_at_own_values (f : Vec E) : r ((m (join (r f) (r (J f)))) f) = r f * r f + r (J f) * r (J f) :=
+  (eq_trans (functional_of_multiple em sc p ji C0 h) (eq_map2 (x. y. x * r f + y * r (J f)) (join_real_part p (r f) (r (J f))) (ji (r f) (r (J f))))) ;
+Schema both_values_below (f : Vec E) : r f * r f + r (J f) * r (J f) <= (C * |f|_E) * (C * |f|_E) :=
+  (square_from_turned em (fadd_nonneg (fsquare_nonneg (r f)) (fsquare_nonneg (r (J f))))
+    (fle_trans (fle_of_eq (eq_sym (functional_at_own_values em sc p ji C0 h))) (fle_trans (fle_abs (r ((m (join (r f) (r (J f)))) f))) ((snd h) ((m (join (r f) (r (J f)))) f)))) C0 norm_nonneg (turned_norm em sc p ji C0 h (r f) (r (J f)) f)) ;
+let whole := (fn (f : Vec E) => join (r f) (-(r (J f)))) ;
+Schema whole_adds (f g : Vec E) : whole (f +_E g) =_Z whole f +_Z whole g :=
+  (eq_sym (eq_trans (join_sum p ji (r f) (-(r (J f))) (r g) (-(r (J g)))) (eq_map2 (x. y. join x y) (eq_sym ((fst (fst h)) f g))
+    (eq_trans (calc -(r (J f)) + (-(r (J g))) = -(r (J f) + r (J g)) by algebra) (eq_map (z. -z) (eq_sym (eq_trans (eq_map (z. r z) ((fst (imaginary_linear sc p ji)) f g)) ((fst (fst h)) (J f) (J g))))))))) ;
+Schema whole_multiplies (c : Complex) (f : Vec E) : whole ((m c) f) =_Z c *_Z whole f :=
+  (eq_sym (eq_trans (join_times p ji c (r f) (-(r (J f)))) (eq_map2 (x. y. join x y)
+    (eq_trans (calc rpart c * r f - ipart c * (-(r (J f))) = rpart c * r f + ipart c * r (J f) by algebra) (eq_sym (functional_of_multiple em sc p ji C0 h c f)))
+    (eq_trans (calc rpart c * (-(r (J f))) + ipart c * r f = -(rpart c * r (J f) - ipart c * r f) by algebra) (eq_map (z. -z) (eq_sym (functional_of_turned_multiple em sc p ji C0 h c f))))))) ;
+Schema whole_square (f : Vec E) : sqabs (whole f) = r f * r f + r (J f) * r (J f) :=
+  (eq_trans (square_by_parts p (whole f)) (eq_trans (eq_map2 (x. y. x * x + y * y) (join_real_part p (r f) (-(r (J f)))) (ji (r f) (-(r (J f))))) (calc r f * r f + (-(r (J f))) * (-(r (J f))) = r f * r f + r (J f) * r (J f) by algebra))) ;
+Schema whole_functional : IsComplexMember Z E m whole C :=
+  (both (both (fn (f g : Vec E) => whole_adds em sc p ji C0 h) (fn (c : Complex) (f : Vec E) => whole_multiplies em sc p ji C0 h)) (fn (f : Vec E) => fle_trans (fle_of_eq (whole_square em sc p ji C0 h)) (both_values_below em sc p ji C0 h f))) ;
+End ;
+# ---- from a complex functional to its real part ----
+Section (l : (Pi (f : el (vecs E)) -> rel (cf_ring Z))) (C : rel (ring (cf_reals Z))) (C0 : fle (cf_reals Z) (rzero (ring (cf_reals Z))) C) (h : IsComplexMember Z E m l C) ;
+let reOfL := (fn (f : Vec E) => rpart (l f)) ;
+Schema real_part_functional : BoundedFunctional K E reOfL C :=
+  (both (both (fn (f g : Vec E) => eq_trans (eq_map (z. rpart z) ((fst (fst h)) f g)) (sum_real_part p (l f) (l g)))
+      (fn (c : Scalar) (f : Vec E) => eq_trans (eq_map (z. rpart (l z)) (eq_sym ((fst (snd (snd sc))) c f))) (eq_trans (eq_map (z. rpart z) ((snd (fst h)) (complex c) f)) (real_times_real_part p c (l f)))))
+    (fn (f : Vec E) => real_part_within em Z E m sc rpart ipart join p ji (l f) (C * |f|_E) (fmul_nonneg C0 norm_nonneg) ((snd h) f))) ;
+Schema from_real_part (f : Vec E) : l f =_Z join (reOfL f) (-(reOfL (J f))) :=
+  (join_from_parts p ji refl (eq_sym (eq_trans (eq_map (z. -(rpart z)) ((snd (fst h)) (join 0 1) f)) (eq_trans (eq_map (z. -z) (unit_times_real_part em sc p ji (l f))) (calc -(-(ipart (l f))) = ipart (l f) by algebra))))) ;
+Schema same_bound_as_real (D : Scalar) (D0 : 0 <= D) (k : BoundedFunctional K E reOfL D) (f : Vec E) : sqabs (l f) <= (D * |f|_E) * (D * |f|_E) :=
+  (transport (z. sqabs z <= (D * |f|_E) * (D * |f|_E)) (eq_sym (from_real_part em sc p ji C0 h f)) ((snd (whole_functional em sc p ji D0 k)) f)) ;
+End ;
+End ;
+Section (Z : ComplexField) (E : NormedSpace (cf_reals Z)) (m : ScalingOn Z E) (rpart ipart : (Pi (z : rel (cf_ring Z)) -> rel (ring (cf_reals Z)))) (X : (LargeType 0))
+  (L : (Pi (f : NumFun (cf_reals Z) X) -> prop)) (I : (Pi (f : NumFun (cf_reals Z) X) -> (rel (ring (cf_reals Z))))) (A : (Pi (f : el (vecs E)) -> ComplexFun Z X)) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+# Example: E the integrable complex functions, and (A f)(x) = the integral of k(x, y) f(y) with |k| <= C. Counterexample: the same with conj(f(y)) in place of f(y).
+abbrevFm IsComplexOperator (C : Scalar) := (Both (Forall (f : Vec E) -> Both (IsMeasurable (cf_reals Z) X L I (fn (x : X) => rpart (A f x))) (IsMeasurable (cf_reals Z) X L I (fn (x : X) => ipart (A f x))))
+  (Both (Both (Forall (f g : Vec E) -> HoldsAlmost (cf_reals Z) X L I (fn (x : X) => A (f +_E g) x =_Z A f x +_Z A g x)) (Forall (c : Complex) (f : Vec E) -> HoldsAlmost (cf_reals Z) X L I (fn (x : X) => A ((m c) f) x =_Z c *_Z A f x)))
+    (Forall (f : Vec E) -> HoldsAlmost (cf_reals Z) X L I (fn (x : X) => sqabs (A f x) <= (C * |f|_E) * (C * |f|_E))))) ;
+# Example: for the same A, a(x) f = the integral of k(x, y) f(y). Counterexample: a = 0, if A is not 0.
+abbrevFm IsComplexFamily (a : (Pi (x : X) (f : Vec E) -> Complex)) := (Forall (f : Vec E) -> HoldsAlmost (cf_reals Z) X L I (fn (x : X) => a x f =_Z A f x)) ;
+End ;
+Section (em : ExcludedMiddle) (Z : ComplexField) (E : NormedSpace (cf_reals Z)) (m : ScalingOn Z E) (sc : ComplexScaling Z E m)
+  (rpart ipart : (Pi (z : rel (cf_ring Z)) -> rel (ring (cf_reals Z)))) (join : (Pi (s t : rel (ring (cf_reals Z))) -> rel (cf_ring Z))) (p : HasRealParts Z rpart ipart join)
+  (ji : (Forall (s t : rel (ring (cf_reals Z))) -> Id (rel (ring (cf_reals Z))) (ipart ((join s) t)) t)) (complete : SupremumLaw (cf_reals Z)) (b : (Pi (i : Nat) -> el (vecs E))) (dense : IsDenseSequence (cf_reals Z) E b)
+  (X : (LargeType 0)) (L : (Pi (f : NumFun (cf_reals Z) X) -> prop)) (I : (Pi (f : NumFun (cf_reals Z) X) -> (rel (ring (cf_reals Z))))) (w : IsSimpleIntegral (cf_reals Z) X L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) X)) (un : UniqueChoice Nat (rel (ring (cf_reals Z)))) (uc : UniqueChoice X (rel (ring (cf_reals Z))))
+  (A : (Pi (f : el (vecs E)) -> ComplexFun Z X)) (C : rel (ring (cf_reals Z))) (C0 : fle (cf_reals Z) (rzero (ring (cf_reals Z))) C) (o : IsComplexOperator Z E m rpart ipart X L I A C) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let K := (cf_reals Z) ;
+let J := (timesImaginary Z E m join) ;
+let Almost P := (HoldsAlmost K X L I P) ;
+let realA := (fn (f : Vec E) (x : X) => rpart (A f x)) ;
+Schema real_part_operator : IsOperatorToBounded K E X L I realA C :=
+  (both (fn (f : Vec E) => fst ((fst o) f)) (both (both
+      (fn (f g : Vec E) => almost_two em complete w cc ((fst (fst (snd o))) f g) ((fst (fst (snd o))) f g) (fn (x : X) (h k : A (f +_E g) x =_Z A f x +_Z A g x) => eq_trans (eq_map (z. rpart z) h) (sum_real_part p (A f x) (A g x))))
+      (fn (c : Scalar) (f : Vec E) => almost_two em complete w cc ((snd (fst (snd o))) (complex c) f) ((snd (fst (snd o))) (complex c) f) (fn (x : X) (h k : A ((m (complex c)) f) x =_Z complex c *_Z A f x) =>
+        eq_trans (eq_map (z. rpart (A z x)) (eq_sym ((fst (snd (snd sc))) c f))) (eq_trans (eq_map (z. rpart z) h) (real_times_real_part p c (A f x))))))
+    (fn (f : Vec E) => almost_two em complete w cc ((snd (snd o)) f) ((snd (snd o)) f) (fn (x : X) (h k : sqabs (A f x) <= (C * |f|_E) * (C * |f|_E)) => real_part_within em Z E m sc rpart ipart join p ji (A f x) (C * |f|_E) (fmul_nonneg C0 norm_nonneg) h)))) ;
+Section (r : (Pi (x : X) -> Functional (cf_reals Z) E)) (br : (Forall (x : X) -> BoundedFunctional (cf_reals Z) E (r x) C)) (mr : (Forall (f : Vec E) -> IsMeasurable K X L I (fn (x : X) => r x f))) (g : IsFamilyOf K E X L I realA r) ;
+let whole := (fn (x : X) (f : Vec E) => join (r x f) (-(r x (J f)))) ;
+Schema turned_family (f : Vec E) : Almost (fn (x : X) => -(r x (J f)) = ipart (A f x)) :=
+  (almost_two em complete w cc (g (J f)) ((snd (fst (snd o))) (join 0 1) f) (fn (x : X) (h : r x (J f) = rpart (A (J f) x)) (k : A (J f) x =_Z join 0 1 *_Z A f x) =>
+      eq_trans (eq_map (z. -z) (eq_trans h (eq_trans (eq_map (z. rpart z) k) (unit_times_real_part em sc p ji (A f x))))) (calc -(-(ipart (A f x))) = ipart (A f x) by algebra))) ;
+Schema whole_family : IsComplexFamily Z E m rpart ipart X L I A whole :=
+  (fn (f : Vec E) => almost_two em complete w cc (turned_family em sc p ji complete dense w cc un uc C0 o br mr g f) (g f)
+    (fn (x : X) (h : -(r x (J f)) = ipart (A f x)) (k : r x f = rpart (A f x)) => eq_sym (join_from_parts Z rpart ipart join p ji (A f x) (r x f) (-(r x (J f))) (eq_sym k) (eq_sym h)))) ;
+Schema whole_measurable (f : Vec E) : Both (IsMeasurable K X L I (fn (x : X) => rpart (whole x f))) (IsMeasurable K X L I (fn (x : X) => ipart (whole x f))) :=
+  (both (measurable_same em complete w (mr f) (fn (x : X) => eq_sym (join_real_part Z rpart ipart join p (r x f) (-(r x (J f))))))
+    (measurable_same em complete w (measurable_multiple em complete w cc un uc (-1) (mr (J f))) (fn (x : X) => eq_trans (calc (-1) * r x (J f) = -(r x (J f)) by algebra) (eq_sym (ji (r x f) (-(r x (J f)))))))) ;
+End ;
+# See the head of the file.
+Schema complex_dunford_pettis (up : UniqueChoice (XYPairs X (Vec E)) Scalar) : (Exists (a : (Pi (x : X) (f : Vec E) -> Complex)) * Both (Both (Forall (x : X) -> IsComplexMember Z E m (a x) C)
+    (Forall (f : Vec E) -> Both (IsMeasurable K X L I (fn (x : X) => rpart (a x f))) (IsMeasurable K X L I (fn (x : X) => ipart (a x f))))) (IsComplexFamily Z E m rpart ipart X L I A a)) :=
+  (exists_elim (r. h. exists_intro (fn (x : X) (f : Vec E) => join (r x f) (-(r x (J f)))) (both (both (fn (x : X) => whole_functional em sc p ji C0 ((fst (fst h)) x))
+      (fn (f : Vec E) => whole_measurable em sc p ji complete dense w cc un uc C0 o (fst (fst h)) (snd (fst h)) (snd h))) (whole_family em sc p ji complete dense w cc un uc C0 o (fst (fst h)) (snd (fst h)) (snd h))))
+    (dunford_pettis em complete dense w cc up C0 (real_part_operator em sc p ji complete dense w cc un uc C0 o))) ;
+Section (a : (Pi (x : X) (f : el (vecs E)) -> rel (cf_ring Z))) (ba : (Forall (x : X) -> IsComplexMember Z E m (a x) C)) (g : IsComplexFamily Z E m rpart ipart X L I A a) ;
+let realF := (fn (x : X) (f : Vec E) => rpart (a x f)) ;
+Schema real_part_family : IsFamilyOf K E X L I realA realF := (fn (f : Vec E) => almost_two em complete w cc (g f) (g f) (fn (x : X) (h k : a x f =_Z A f x) => eq_map (z. rpart z) h)) ;
+Schema real_family_bounded (x : X) : (Exists (D : Scalar) * BoundedFunctional K E (realF x) D) := (exists_intro C (real_part_functional em sc p ji C0 (ba x))) ;
+Schema real_family_measurable (f : Vec E) : IsMeasurable K X L I (fn (x : X) => realF x f) := ((functionals_measurable em complete w cc C0 (real_part_operator em sc p ji complete dense w cc un uc C0 o) b (fn (n : Nat) => 0) (real_part_family em sc p ji complete dense w cc un uc C0 o ba g)) f) ;
+Schema real_bound_exact (D : Scalar) (D0 : 0 <= D) (x : X) : Both (Forall (h : BoundedFunctional K E (realF x) D) (f : Vec E) -> sqabs (a x f) <= (D * |f|_E) * (D * |f|_E))
+    (Forall (h : (Forall (f : Vec E) -> sqabs (a x f) <= (D * |f|_E) * (D * |f|_E))) -> BoundedFunctional K E (realF x) D) :=
+  (both (fn (h : BoundedFunctional K E (realF x) D) (f : Vec E) => same_bound_as_real em sc p ji C0 (ba x) D0 h)
+    (fn (h : (Forall (f : Vec E) -> sqabs (a x f) <= (D * |f|_E) * (D * |f|_E))) => real_part_functional em sc p ji D0 (both (fst (ba x)) h))) ;
+# N(x) is the least number D >= 0 with |a(x) f| <= D |f| for all f.
+# Example: a(x) f = c(x) f on E = C and N(x) = |c(x)|. Counterexample: the same a and N(x) = |c(x)| + 1.
+abbrevFm AreComplexNorms (N : NumFun K X) := (Forall (x : X) -> Both (0 <= N x) (Both (Forall (f : Vec E) -> sqabs (a x f) <= (N x * |f|_E) * (N x * |f|_E))
+  (Forall (D : Scalar) (D0 : 0 <= D) (h : (Forall (f : Vec E) -> sqabs (a x f) <= (D * |f|_E) * (D * |f|_E))) -> N x <= D))) ;
+# See the head of the file.
+Schema complex_family_norm : (Exists (N : NumFun K X) * Both (Both (IsMeasurable K X L I N) (AreComplexNorms em Z E m sc rpart ipart join p ji complete b dense X L I w cc un uc A C C0 o a ba g N))
+    (Forall (D : Scalar) (D0 : 0 <= D) -> Both (Forall (h : (Forall (f : Vec E) -> Almost (fn (x : X) => sqabs (A f x) <= (D * |f|_E) * (D * |f|_E)))) -> Almost (fn (x : X) => N x <= D))
+      (Forall (h : Almost (fn (x : X) => N x <= D)) -> (Forall (f : Vec E) -> Almost (fn (x : X) => sqabs (A f x) <= (D * |f|_E) * (D * |f|_E)))))) :=
+  (exists_elim (N. n. exists_intro N (both (both (fst n) (fn (x : X) => both (operator_norm_nonneg ((snd n) x)) (both
+        (fn (f : Vec E) => (fst (real_bound_exact em sc p ji complete dense w cc un uc C0 o ba g (operator_norm_nonneg ((snd n) x)) x)) (bound_from_norm em complete dense w cc un uc (fn (x : X) => real_family_bounded em sc p ji complete dense w cc un uc C0 o ba g) (snd n) (fle_refl (N x))) f)
+        (fn (D : Scalar) (D0 : 0 <= D) (h : (Forall (f : Vec E) -> sqabs (a x f) <= (D * |f|_E) * (D * |f|_E))) => norm_at_most em complete dense w cc un uc (fn (x : X) => real_family_bounded em sc p ji complete dense w cc un uc C0 o ba g) (snd n) D0 ((snd (real_bound_exact em sc p ji complete dense w cc un uc C0 o ba g D0 x)) h)))))
+      (fn (D : Scalar) (D0 : 0 <= D) => both
+        (fn (h : (Forall (f : Vec E) -> Almost (fn (x : X) => sqabs (A f x) <= (D * |f|_E) * (D * |f|_E)))) => (fst (family_norm_essential em complete dense w cc un uc (fn (x : X) => real_family_bounded em sc p ji complete dense w cc un uc C0 o ba g) (real_part_family em sc p ji complete dense w cc un uc C0 o ba g) (snd n) D0))
+          (fn (f : Vec E) => almost_two em complete w cc (h f) (h f) (fn (x : X) (u v : sqabs (A f x) <= (D * |f|_E) * (D * |f|_E)) => real_part_within em Z E m sc rpart ipart join p ji (A f x) (D * |f|_E) (fmul_nonneg D0 norm_nonneg) u)))
+        (fn (h : Almost (fn (x : X) => N x <= D)) (f : Vec E) => almost_two em complete w cc h (g f) (fn (x : X) (u : N x <= D) (v : a x f =_Z A f x) => transport (z. sqabs z <= (D * |f|_E) * (D * |f|_E)) v
+          ((fst (real_bound_exact em sc p ji complete dense w cc un uc C0 o ba g D0 x)) (bound_from_norm em complete dense w cc un uc (fn (x : X) => real_family_bounded em sc p ji complete dense w cc un uc C0 o ba g) (snd n) u) f))))))
+    (family_norm_measurable em complete dense w cc un uc (fn (x : X) => real_family_bounded em sc p ji complete dense w cc un uc C0 o ba g) (fn (f : Vec E) => real_family_measurable em sc p ji complete dense w cc un uc C0 o ba g f))) ;
+# See the head of the file.
+Schema complex_family_unique (c : (Pi (x : X) (f : el (vecs E)) -> rel (cf_ring Z))) (bc : (Forall (x : X) -> IsComplexMember Z E m (c x) C)) (gc : IsComplexFamily Z E m rpart ipart X L I A c) :
+  Almost (fn (x : X) => (Forall (f : Vec E) -> a x f =_Z c x f)) :=
+  (almost_two em complete w cc (family_unique em complete dense w cc (fn (x : X) => real_family_bounded em sc p ji complete dense w cc un uc C0 o ba g) (fn (x : X) => real_family_bounded em sc p ji complete dense w cc un uc C0 o bc gc) (real_part_family em sc p ji complete dense w cc un uc C0 o ba g) (real_part_family em sc p ji complete dense w cc un uc C0 o bc gc)) (family_unique em complete dense w cc (fn (x : X) => real_family_bounded em sc p ji complete dense w cc un uc C0 o ba g) (fn (x : X) => real_family_bounded em sc p ji complete dense w cc un uc C0 o bc gc) (real_part_family em sc p ji complete dense w cc un uc C0 o ba g) (real_part_family em sc p ji complete dense w cc un uc C0 o bc gc)) (fn (x : X) (h k : (Forall (f : Vec E) -> rpart (a x f) = rpart (c x f))) (f : Vec E) =>
+    eq_trans (from_real_part em sc p ji C0 (ba x) f) (eq_trans (eq_map2 (y. z. join y (-z)) (h f) (h (J f))) (eq_sym (from_real_part em sc p ji C0 (bc x) f))))) ;
+End ;
+End ;

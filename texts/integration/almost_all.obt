@@ -1,0 +1,31 @@
+# texts/integration/almost_all.obt
+# Statements that hold at almost every point.
+#
+#   HoldsAlmost P     P(x) holds outside of a null set
+#   almost_two        what follows from two such statements at each point holds almost everywhere; almost_both, almost_four: the statements together
+#   almost_each       countably many such statements hold together almost everywhere
+use "null_sets.obt" ;
+use "measurable.obt" ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) ;
+open normed_signs K ;
+# P holds at almost every point: the points where it fails are a null set.
+# Example: x is not 0, for the integral on the line.
+# Counterexample: x > 0, for the same integral.
+abbrevFm HoldsAlmost (P : (Pi (x : X) -> prop)) := (IsNull K X L I (fn (x : X) => Not (P x))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) ;
+open normed_signs K ;
+Schema almost_two (P Q R : (Pi (x : X) -> prop)) (p : HoldsAlmost K X L I P) (q : HoldsAlmost K X L I Q) (r : (Forall (x : X) (h : P x) (k : Q x) -> R x)) : HoldsAlmost K X L I R :=
+  (null_subset (null_or w p q)
+    (fn (x : X) (n : Not (R x)) => or_elim (h. or_elim (k. false_elim (n (r x h k))) (k. or_right k) (em (Q x))) (h. or_left h) (em (P x)))) ;
+Schema almost_both (P Q : (Pi (x : X) -> prop)) (p : HoldsAlmost K X L I P) (q : HoldsAlmost K X L I Q) : HoldsAlmost K X L I (fn (x : X) => Both (P x) (Q x)) :=
+  (almost_two em complete w cc p q (fn (x : X) (h : P x) (k : Q x) => both h k)) ;
+Schema almost_four (P Q R S : (Pi (x : X) -> prop)) (p : HoldsAlmost K X L I P) (q : HoldsAlmost K X L I Q) (r : HoldsAlmost K X L I R) (s : HoldsAlmost K X L I S) : HoldsAlmost K X L I (fn (x : X) => Both (Both (P x) (Q x)) (Both (R x) (S x))) :=
+  (almost_both em complete w cc (almost_both em complete w cc p q) (almost_both em complete w cc r s)) ;
+Schema almost_each (P : (Pi (i : Nat) (x : X) -> prop)) (p : (Forall (i : Nat) -> HoldsAlmost K X L I (P i))) : HoldsAlmost K X L I (fn (x : X) => (Forall (i : Nat) -> P i x)) :=
+  (null_subset (null_union em K complete X L I w cc (fn (i : Nat) (x : X) => Not (P i x)) p)
+    (fn (x : X) (n : Not (Forall (i : Nat) -> P i x)) => by_contradiction em (m.
+      n (fn (i : Nat) => by_contradiction em (o. m (exists_intro i o)))))) ;
+End ;

@@ -1,0 +1,81 @@
+# texts/analysis/dense_points.obt
+# A sequence of points of K^n that comes near to each point, for a complete ordered field K.
+#
+# How to read the names:
+#   IsDenseSequence b     for each x and e > 0 some b(k) has |x - b(k)| <= e
+#   gridNumber i a b      (a - b)/(i + 1) for natural numbers i, a, b
+#   listedNumber n        the n-th of these numbers in a walk through all i, a, b (walk: ../topology/countable_basis.obt)
+#   listedPairs b c n     the n-th pair (b(i), c(j)) in the same walk
+# Proved:
+# - listed_dense: the listed numbers are dense in K;
+# - pairs_dense: dense sequences in E and F give one in E x F;
+# - power_dense: so K^n has a dense sequence.
+use "map_pair.obt";
+use "cluster_sequence.obt";
+use "../functional_analysis/hilbert_space.obt";
+use "../topology/countable_basis.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: a list of all rational numbers, in R. Counterexample: b(k) = k in R.
+abbrevFm IsDenseSequence (F : NormedSpace K) (b : (Pi (k : Nat) -> Vec F)) := (Forall (x : Vec F) (e : Scalar) (e0 : 0 < e) -> (Exists (k : Nat) * |x -_F b k|_F <= e)) ;
+# See the head of the file.
+# Example: i = 1, a = 0, b = 3: -3/2.
+abbrevTerm gridNumber (i a b : Nat) : Scalar := ((fnat K a - fnat K b) * freciprocal K i) ;
+# See the head of the file.
+# Example: walk(0) = (0, 0), so the value for n = 0 is 0.
+abbrevTerm listedNumber (n : Nat) : Scalar := (gridNumber K (fst (walk n)) (fst (walk (snd (walk n)))) (snd (walk (snd (walk n))))) ;
+# See the head of the file.
+# Example: walk(2) = (0, 1), so the value for n = 2 is (b(0), c(1)).
+abbrevTerm listedPairs (E F : NormedSpace K) (b : (Pi (k : Nat) -> Vec E)) (c : (Pi (k : Nat) -> Vec F)) (n : Nat) : (Vec (normedProduct K E F)) := (vpair K E F (b (fst (walk n))) (c (snd (walk n)))) ;
+
+Schema less_one_below (z c : Scalar) (l : z <= c + 1) : z - 1 <= c := (fle_eq refl (calc (c + 1) + (-1) = c by algebra) (fle_add_both l (fle_refl (-1)))) ;
+Schema natural_near (L : Nat) : (Forall (z : Scalar) (z0 : 0 <= z) (l : z <= fnat K L) -> (Exists (a : Nat) * |z - fnat K a| <= 1)) :=
+  (nat_rec (L. (Forall (z : Scalar) (z0 : 0 <= z) (l : z <= fnat K L) -> (Exists (a : Nat) * |z - fnat K a| <= 1)))
+    (fn (z : Scalar) (z0 : 0 <= z) (l : z <= 0) => (exists_intro zero (fle_trans (fle_of_eq (eq_trans (eq_map (y. |y|) (calc z - 0 = z by algebra)) (fabs_of_nonneg z0))) (fle_trans l (fst (fzero_lt_one K))))))
+    (L. h. (fn (z : Scalar) (z0 : 0 <= z) (l : z <= fnat K L + 1) => (or_elim
+      (s. (exists_intro zero (fle_trans (fle_of_eq (eq_trans (eq_map (y. |y|) (calc z - 0 = z by algebra)) (fabs_of_nonneg z0))) s)))
+      (s. (exists_elim (a. i. (exists_intro (succ a) (fle_trans (fle_of_eq (eq_map (y. |y|) (calc z - (fnat K a + 1) = (z - 1) - fnat K a by algebra))) i)))
+        (h (z - 1) (fsub_nonneg s) (less_one_below l))))
+      (fle_total z 1)))) L) ;
+Schema walk_reaches_pair (i j : Nat) : (Exists (n : Nat) * Both (Id Nat (fst (walk n)) i) (Id Nat (snd (walk n)) j)) :=
+  (exists_elim (n. e. (exists_intro n (both (eq_map (p. (fst p)) e) (eq_map (p. (snd p)) e)))) (reached_pair i j)) ;
+Schema scaled_to_grid (x q f c : Scalar) (e : q * f = 1) (q0 : 0 <= q) (l : |x * f - c| <= 1) : |x - c * q| <= q :=
+  (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (eq_trans (eq_map (z. z - c * q) (eq_trans (calc x = x * 1 by algebra) (eq_map (z. x * z) (eq_sym e)))) (calc x * (q * f) - c * q = (x * f - c) * q by algebra))) fabs_mul))
+    (transport (z. |x * f - c| * z <= q) (eq_sym (fabs_of_nonneg q0)) (fle_eq refl (calc 1 * q = q by algebra) (fmul_le_right q0 l)))) ;
+Section (em : ExcludedMiddle) (complete : SupremumLaw K) ;
+Schema integer_near (y : Scalar) : (Exists (a : Nat) (b : Nat) * |y - (fnat K a - fnat K b)| <= 1) :=
+  (exists_elim (b. h. (exists_elim (L. l. (exists_elim (a. i. (exists_intro a (exists_intro b (fle_trans (fle_of_eq (eq_map (z. |z|) (calc y - (fnat K a - fnat K b) = (y + fnat K b) - fnat K a by algebra))) i))))
+      ((natural_near K L) (y + fnat K b) (fle_eq (calc -y + y = 0 by algebra) (calc fnat K b + y = y + fnat K b by algebra) (fle_add_both (fst h) (fle_refl y))) (fst l))))
+    (natural_above em complete (y + fnat K b)))) (natural_above em complete (-y))) ;
+Schema listed_near (x : Scalar) (i a b : Nat) (l : |x - gridNumber K i a b| <= freciprocal K i) : (Exists (n : Nat) * |x - listedNumber K n| <= freciprocal K i) :=
+  (exists_elim (m. e. (exists_elim (n. f. (exists_intro n
+      (transport (j. |x - gridNumber K j (fst (walk (snd (walk n)))) (snd (walk (snd (walk n))))| <= freciprocal K i) (eq_sym (fst f))
+        (transport (k. |x - gridNumber K i (fst (walk k)) (snd (walk k))| <= freciprocal K i) (eq_sym (snd f))
+          (transport (c. |x - gridNumber K i c (snd (walk m))| <= freciprocal K i) (eq_sym (fst e))
+            (transport (c. |x - gridNumber K i a c| <= freciprocal K i) (eq_sym (snd e)) l))))))
+    (walk_reaches_pair K i m))) (walk_reaches_pair K a b)) ;
+Schema listed_dense : IsDenseSequence K (fieldNormed K) (fn (n : Nat) => listedNumber K n) :=
+  (fn (x : Scalar) (e : Scalar) (e0 : 0 < e) => (exists_elim (N. h. (exists_elim (a. i. (exists_elim (b. l. (exists_elim (n. k. (exists_intro n (fle_trans k (h zero))))
+      (listed_near K em complete x (nadd N zero) a b (scaled_to_grid
+        (finv_left (fpos_ne_zero (fnat_succ_pos K (nadd N zero)))) (fst (freciprocal_pos K (nadd N zero))) l)))) i))
+    (integer_near em complete (x * fnat K (succ (nadd N zero)))))) (freciprocals_vanish em K complete e e0))) ;
+End ;
+Section (E F : NormedSpace K) ;
+let P := (normedProduct K E F) ;
+Section (b : (Pi (k : Nat) -> Vec E)) (c : (Pi (k : Nat) -> Vec F)) ;
+Schema pair_listed (i j : Nat) (x : Vec E) (y : Vec F) (e : Scalar) (l : |x -_E b i|_E + |y -_F c j|_F <= e) : (Exists (n : Nat) * |x -_E b (fst (walk n))|_E + |y -_F c (snd (walk n))|_F <= e) :=
+  (exists_elim (n. f. (exists_intro n (transport (z. |x -_E b z|_E + |y -_F c (snd (walk n))|_F <= e) (eq_sym (fst f)) (transport (z. |x -_E b i|_E + |y -_F c z|_F <= e) (eq_sym (snd f)) l)))) (walk_reaches_pair K i j)) ;
+Schema pairs_dense (db : IsDenseSequence K E b) (dc : IsDenseSequence K F c) : IsDenseSequence K P (fn (n : Nat) => listedPairs K E F b c n) :=
+  (fn (p : Vec P) (e : Scalar) (e0 : 0 < e) => (exists_elim (i. h. (exists_elim (j. k. (exists_elim (n. l. (exists_intro n (fle_trans (fle_of_eq (product_distance (vpair K E F (b (fst (walk n))) (c (snd (walk n)))) p)) l)))
+      (pair_listed (fle_trans (fle_add_both h k) (fle_of_eq (fhalf_sum e))))))
+    (dc (snd p) (half * e) (fhalf_of_pos e0)))) (db (fst p) (half * e) (fhalf_of_pos e0)))) ;
+End ;
+End ;
+# See the head of the file.
+Schema power_dense (em : ExcludedMiddle) (complete : SupremumLaw K) (r : Nat) : (Exists (b : (Pi (k : Nat) -> Vec (normedPower K r))) * IsDenseSequence K (normedPower K r) b) :=
+  (nat_rec (r. (Exists (b : (Pi (k : Nat) -> Vec (normedPower K r))) * IsDenseSequence K (normedPower K r) b))
+    (exists_intro (fn (k : Nat) => (nil False)) (fn (x : (Vec (normedPower K zero))) (e : Scalar) (e0 : 0 < e) => (exists_intro zero (fst e0))))
+    (r. h. (exists_elim (b. k. (exists_intro (fn (j : Nat) => listedPairs K (normedPower K r) (fieldNormed K) b (fn (n : Nat) => listedNumber K n) j) (pairs_dense k (listed_dense em complete)))) h)) r) ;
+End ;

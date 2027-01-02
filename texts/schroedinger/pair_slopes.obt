@@ -1,0 +1,82 @@
+# texts/schroedinger/pair_slopes.obt
+# A family R(h) of orbits of the heat semigroup S (the rows of its kernel around x + h a) and an orbit v of the perturbed semigroup S' (a row of its kernel around y).
+# Let p(h) be the limit of <R(h)(s), v(t - s)> for s -> 0, which is the kernel of S' at x + h a and y. If
+#   |<R(h)(s) - R(0)(s), k>| <= |h| (b/r) <R(h)(2s) + R(0)(2s), k>  for k in the cone D and s = r^2,   and <R(h)(2s), v(t - s)> <= G(h) for s <= t/2,
+# then for each q > 0 with q^2 <= t/2:
+#   |p(h) - p(0)| <= |h| b (1/q + 4 q M) (G(h) + G(0)),   and p has a slope at 0, if h -> <R(h)(s), k> has one for each s > 0.
+# For the first derivatives in x of the kernel of a Schroedinger operator, chapter 3 of the author's thesis (#19).
+#
+#   cut_step          <R(h)(s) - R(0)(s), v(t - s)> changes at most by |h| r 2 b M (G(h) + G(0)) from s = r^2 to s = r^2/4 (rows_difference_step)
+#   limit_change      the estimate of p(h) - p(0)
+#   limit_has_slope   the slope of p, by slope_of_limits
+#   slope_near_cut    this slope is within q 4 b M (G + G) of that of the cut at the time q^2, if G(h) <= G for |h| <= 1
+use "difference_of_rows.obt" ;
+use "cut_pairs.obt" ;
+use "../integration/slope_of_limits.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema size_by_other (P C e f : Scalar) (h : |P - C| <= e) (k : |C| <= f) : |P| <= e + f :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (calc P = (P - C) + C by algebra))) (fle_trans fabs_triangle (fle_add_both h k))) ;
+Schema doubled_change (D h r R : Scalar) (l : D <= |h| * r + |h| * r) (k : r <= R) : D <= |h| * (R + R) :=
+  (fle_trans l (fle_trans (fle_of_eq (calc |h| * r + |h| * r = |h| * (r + r) by algebra)) (fmul_le (fabs_nonneg h) (fle_add_both k k)))) ;
+Schema rate_below_largest (q b M S R : Scalar) (q0 : 0 <= q) (b0 : 0 <= b) (M0 : 0 <= M) (l : S <= R) : q * ((1 + 1) * b * (M * S)) <= q * ((1 + 1) * b * (M * R)) := (fmul_le q0 (fmul_le (fmul_nonneg one_and_one_nonneg b0) (fmul_le M0 l))) ;
+Schema change_collected (h q p b M S : Scalar) : (h * (q * ((1 + 1) * b * (M * S))) + h * (q * ((1 + 1) * b * (M * S)))) + h * b * p * S = h * (b * (p + (1 + 1 + (1 + 1)) * q * M) * S) :=
+  (calc (h * (q * ((1 + 1) * b * (M * S))) + h * (q * ((1 + 1) * b * (M * S)))) + h * b * p * S = h * (b * (p + (1 + 1 + (1 + 1)) * q * M) * S) by algebra) ;
+End ;
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (S S' : TimeFamily K E) (W : Fun K E E) (lS : FamilyLinear K E S) (lS' : FamilyLinear K E S')
+  (gS : IsSemigroup K E S) (gS' : IsSemigroup K E S') (cS : StronglyContinuous K E S) (cS' : StronglyContinuous K E S') (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : (IsDecay K M d)) (M0 : (fle K (rzero (ring K)) M))
+  (bS : (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) -> BoundedBy K E E (S r) (finv K (d r)))) (bS' : (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) -> BoundedBy K E E (S' r) (finv K (d r))))
+  (sy' : (Forall (h : (rel (ring K))) (h0 : (fle K (rzero (ring K)) h)) (x y : (el (vecs E))) -> (Id (rel (ring K)) (g ((S' h) x) y) (g x ((S' h) y))))) (c t : (rel (ring K))) (c0 : (fle K (rzero (ring K)) c)) (t0 : (flt K (rzero (ring K)) t)) (near : (AreNear em K complete E (x. y. g x y) ig S S' W lS lS' c t)) (slope : (HasDifferenceSlope em K complete E (x. y. g x y) ig S S' W lS lS')) (v : Path K E) (ov : (IsOrbit K E S' v)) (D : (Pi (x : (el (vecs E))) -> prop)) (kv : (Forall (s : (rel (ring K))) (s0 : (flt K (rzero (ring K)) s)) -> D (v s))) (sW : (Forall (x y : (el (vecs E))) -> (Id (rel (ring K)) (g (W x) y) (g x (W y))))) (bW : IsBetweenMultiples K E (x. y. g x y) ig D W M)
+  (R : (Pi (h : (rel (ring K))) -> Path K E)) (oR : (Forall (h : (rel (ring K))) -> IsOrbit K E S (R h))) (b : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b)) (G : (Pi (h : (rel (ring K))) -> (rel (ring K)))) (G0 : (Forall (h : (rel (ring K))) -> (fle K (rzero (ring K)) (G h)))) ;
+open normed_signs K ;
+Section (ord : (Forall (h r : (rel (ring K))) (r0 : 0 < r) -> IsBelowInPairs K E (x. y. g x y) ig D (R h (r * r) -_E R 0 (r * r)) (R h (r * r + r * r) +_E R 0 (r * r + r * r)) (|h| * b * inv r)))
+  (small : (Forall (h s : (rel (ring K))) (s0 : 0 < s) (l : s <= half * t) -> g (R h (s + s)) (v (t - s)) <= G h)) (q : (rel (ring K))) (q0 : 0 < q) (ql : q * q <= half * t) ;
+let two := (1 + 1) ;
+let cutHere h s := (g (R h s) (v (t - s))) ;
+Schema difference_is_orbit (h : Scalar) : IsOrbit K E S (fn (s : Scalar) => R h s -_E R 0 s) :=
+  (fn (m s : Scalar) (m0 : 0 <= m) (s0 : 0 < s) => (eq_trans (linear_sub (lS m) (R h s) (R 0 s)) (group_sub_eq ((oR h) m s m0 s0) ((oR 0) m s m0 s0)))) ;
+Schema small_end_pair (h s : Scalar) (s0 : 0 < s) (l : s <= half * t) : g (R h (s + s) +_E R 0 (s + s)) (v (t - s)) <= G h + G 0 :=
+  (fle_trans (fle_of_eq (form_left_sum ig (R h (s + s)) (R 0 (s + s)) (v (t - s)))) (fle_add_both (small h s s0 l) (small 0 s s0 l))) ;
+Schema sum_nonneg_here (h : Scalar) : 0 <= G h + G 0 := (fadd_nonneg (G0 h) (G0 0)) ;
+Schema cut_difference (h s : Scalar) : g (R h s -_E R 0 s) (v (t - s)) = cutHere h s - cutHere 0 s := (form_left_gap ig (R h s) (R 0 s) (v (t - s))) ;
+Schema cut_step (h r : Scalar) (r0 : 0 < r) (l : r * r <= half * t) : |(cutHere h (half * r * (half * r)) - cutHere 0 (half * r * (half * r))) - (cutHere h (r * r) - cutHere 0 (r * r))| <= |h| * (r * (two * b * (M * (G h + G 0)))) :=
+  (fle_trans (fle_of_eq (eq_sym (eq_trans (eq_map (z. |z - g (R h (r * r) -_E R 0 (r * r)) (v (t - r * r))|) (cut_difference gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql h (half * r * (half * r)))) (eq_map (z. |(cutHere h (half * r * (half * r)) - cutHere 0 (half * r * (half * r))) - z|) (cut_difference gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql h (r * r))))))
+    (fle_trans (rows_difference_step em K complete E (x. y. g x y) ig S S' W lS lS' gS gS' cS cS' M d i M0 bS bS' sy' c t c0 t0 near slope (fn (s : Scalar) => R h s -_E R 0 s) v (difference_is_orbit gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql) ov D kv sW bW (fn (s : Scalar) => R h (s + s) +_E R 0 (s + s)) (|h| * b) (G h + G 0) (fmul_nonneg fabs_nonneg b0) (sum_nonneg_here gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql)
+        (fn (r : Scalar) (r0 : 0 < r) => (ord h r r0)) (fn (s : Scalar) (s0 : 0 < s) (l : s <= half * t) => (small_end_pair gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql s0 l)) r r0 l)
+      (fle_of_eq (calc r * (two * (|h| * b) * (M * (G h + G 0))) = |h| * (r * (two * b * (M * (G h + G 0)))) by algebra)))) ;
+let root k := (powered K half q k) ;
+let time_ k := (root k * root k) ;
+Schema halved_root_positive (k : Nat) : 0 < root k := (halved_positive q0) ;
+Schema root_time_below (k : Nat) : time_ k <= half * t := (fle_trans (fmul_le_both (fst (halved_root_positive gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql k)) (halved_below q0) (fst (halved_root_positive gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql k)) (halved_below q0)) ql) ;
+let rate_ h := (two * b * (M * (G h + G 0))) ;
+Schema slope_rate_nonneg (h : Scalar) : 0 <= rate_ h := (fmul_nonneg (fmul_nonneg one_and_one_nonneg b0) (fmul_nonneg M0 (sum_nonneg_here gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql))) ;
+Schema cut_steps (h : Scalar) (k : Nat) : |(cutHere h (time_ (succ k)) - cutHere 0 (time_ (succ k))) - (cutHere h (time_ k) - cutHere 0 (time_ k))| <= |h| * powered K half (q * rate_ h) k :=
+  (fle_trans (cut_step gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql h (halved_root_positive gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql) (root_time_below gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql k)) (fle_of_eq (eq_map (z. |h| * z) (halved_multiple q (rate_ h) k)))) ;
+Section (p : NumFun K (rel (ring K))) (lim : (Forall (h : (rel (ring K))) -> (Exists (C : (rel (ring K))) * Both (0 <= C) (Forall (s : (rel (ring K))) (s0 : 0 < s) (l : s <= half * t) -> |g (R h s) (v (t - s)) - p h| <= s * C)))) ;
+Schema cuts_tend_to_limit (h : Scalar) : TendsTo K (fn (k : Nat) => cutHere h (time_ k)) (p h) :=
+  (exists_elim (C. o. (tends_by_halves em complete q0 (fmul_nonneg (fst q0) (fst o))
+    (fn (k : Nat) => (fle_trans ((snd o) (time_ k) (fmul_pos (halved_root_positive gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql) (halved_root_positive gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql)) (root_time_below gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql)) (fle_trans (fmul_le_right (fst o) (fmul_le (fst (halved_root_positive gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql k)) (halved_below q0))) (fle_of_eq (calc (root k * q) * C = root k * (q * C) by algebra))))))) (lim h)) ;
+Schema limit_near_cut (h : Scalar) : |(p h - p 0) - (cutHere h (q * q) - cutHere 0 (q * q))| <= |h| * (q * rate_ h) + |h| * (q * rate_ h) :=
+  (tail_of_steps (fmul_nonneg (fabs_nonneg h) (fmul_nonneg (fst q0) (slope_rate_nonneg gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql h)))
+    (fn (k : Nat) => (fle_trans (cut_steps gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql) (fle_of_eq (eq_sym (powered_multiplied (|h|) (q * rate_ h) k))))) (tends_difference (cuts_tend_to_limit gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql lim h) (cuts_tend_to_limit gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql lim 0)) zero) ;
+Schema first_cut_change (h : Scalar) : |cutHere h (q * q) - cutHere 0 (q * q)| <= |h| * b * inv q * (G h + G 0) :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (eq_sym (cut_difference gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql h (q * q)))))
+    (fle_trans ((ord h q q0) (v (t - q * q)) (kv (t - q * q) (rest_positive t0 ql))) (fmul_le (fmul_nonneg (fmul_nonneg fabs_nonneg b0) (fst (finv_pos q0))) (small_end_pair gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql (fmul_pos q0 q0) ql)))) ;
+let four := (1 + 1 + (1 + 1)) ;
+Schema limit_change (h : Scalar) : |p h - p 0| <= |h| * (b * (inv q + four * q * M) * (G h + G 0)) :=
+  (fle_trans (size_by_other (limit_near_cut gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql lim) (first_cut_change gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql lim h))
+    (fle_of_eq (change_collected (|h|) q (inv q) b M (G h + G 0)))) ;
+Schema largest_gauge_nonneg (Gm : Scalar) (Gb : (Forall (h : Scalar) (h1 : |h| <= 1) -> G h <= Gm)) : 0 <= Gm := (fle_trans (G0 0) (Gb 0 (fle_trans (fle_of_eq fabs_zero) (fst (fzero_lt_one K))))) ;
+Schema limit_has_slope (Gm : Scalar) (Gb : (Forall (h : Scalar) (h1 : |h| <= 1) -> G h <= Gm)) (slopes : (Forall (r : Scalar) (r0 : 0 < r) (k : Vec E) -> (Exists (a : Scalar) * HasSlopeAtZero K (fn (h : Scalar) => g (R h (r * r)) k) a))) : (Exists (a : Scalar) * HasSlopeAtZero K p a) :=
+  (exists_elim (a. o. (exists_intro a (fst o))) (slope_of_limits K complete (fn (k : Nat) (h : Scalar) => cutHere h (time_ k)) p (q * (two * b * (M * (Gm + Gm)))) (fmul_nonneg (fst q0) (fmul_nonneg (fmul_nonneg one_and_one_nonneg b0) (fmul_nonneg M0 (fadd_nonneg (largest_gauge_nonneg gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql lim Gb) (largest_gauge_nonneg gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql lim Gb)))))
+    (fn (k : Nat) (h : Scalar) (h1 : |h| <= 1) => (fle_trans (cut_step gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql (halved_root_positive gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql) (root_time_below gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql)) (fmul_le (fabs_nonneg h) (fle_trans (fmul_le (fst (halved_root_positive gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql k)) (fmul_le (fmul_nonneg (one_and_one_nonneg K) b0) (fmul_le M0 (fle_add_both (Gb h h1) (Gb 0 (fle_trans (fle_of_eq fabs_zero) (fst (fzero_lt_one K)))))))) (fle_of_eq (halved_multiple q (two * b * (M * (Gm + Gm))) k))))))
+    (fn (k : Nat) => (slopes (root k) (halved_root_positive gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql) (v (t - time_ k)))) (fn (h : Scalar) (h1 : |h| <= 1) => (cuts_tend_to_limit gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql lim)) em)) ;
+Schema cut_change_near (Gm : Scalar) (Gb : (Forall (h : Scalar) (h1 : |h| <= 1) -> G h <= Gm)) (h : Scalar) (h1 : |h| <= 1) : |(p h - p 0) - (cutHere h (q * q) - cutHere 0 (q * q))| <= |h| * (q * (two * b * (M * (Gm + Gm))) + q * (two * b * (M * (Gm + Gm)))) :=
+  (doubled_change (limit_near_cut gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql lim h) (rate_below_largest (fst q0) b0 M0 (fle_add_both (Gb h h1) (Gb 0 (fle_trans (fle_of_eq fabs_zero) (fst (fzero_lt_one K))))))) ;
+# the slope of p is near that of the cut at the time q^2, and the bound tends to 0 with q
+Schema slope_near_cut (Gm : Scalar) (Gb : (Forall (h : Scalar) (h1 : |h| <= 1) -> G h <= Gm)) (a a' : Scalar) (sp : HasSlopeAtZero K p a) (sc : HasSlopeAtZero K (fn (h : Scalar) => cutHere h (q * q)) a') : |a' - a| <= q * (two * b * (M * (Gm + Gm))) + q * (two * b * (M * (Gm + Gm))) :=
+  (slopes_within (fn (h : Scalar) (h1 : |h| <= 1) => (cut_change_near gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ov kv sW bW oR b0 G0 ord small q0 ql lim Gb h1)) sp sc) ;
+End ;
+End ;
+End ;

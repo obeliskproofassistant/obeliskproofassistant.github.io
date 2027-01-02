@@ -1,0 +1,98 @@
+# texts/integration/continuous_vanishing.obt
+# Continuous functions on a normed space E that are 0 far from the point 0, and the integral of a derivative of such a function in one direction.
+#
+# How to read the names (I is a measure on E, given by its integral on the bumps; HasIntegralOn is in functional_analysis/partial_measures.obt):
+#   IsZeroBeyond f r        f(t) = 0 for |t| > r
+#   IsSlopeAlong a g f      see slope_integral.obt
+# Proved, if bounded sets of E have cluster points, which is true for K^n:
+# - vanishing_beyond_bounded: a continuous f with IsZeroBeyond f r is bounded;
+# - vanishing_beyond_integrable: f is integrable, for each measure I;
+# - continuous_is_local: each continuous function on E is locally integrable;
+# - slope_along_integral_zero: if I does not change under translations, and g is the derivative of f in the direction a, then the integral of g is 0,
+#   for continuous f and g with IsZeroBeyond.
+#
+# Proof of the last statement: slope_integral.obt, because the quotients (f(t + h a) - f(t)) / h are bounded by a multiple of a plateau.
+use "slope_integral.obt" ;
+use "../functional_analysis/vanishing_functions.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Vec E) -> Scalar) ;
+# Example: a plateau of the width r - 1.
+# Counterexample: f(t) = 1/(1 + |t|), for each r.
+abbrevFm IsZeroBeyond (f : RealMap) (r : Scalar) := (Forall (t : Vec E) (l : r < |t|_E) -> f t = 0) ;
+Schema step_and_back (x y : Vec E) : x =_E x +_E y +_E (-_E y) := (calc x =_E x +_E y +_E (-_E y) by algebra) ;
+Schema zero_beyond_small (f : RealMap) (r : Scalar) (z : IsZeroBeyond K E f r) : IsSmallFar K E f :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_intro (r + 1) (fn (t : Vec E) (l : r + 1 <= |t|_E) =>
+    (calc |f t| = |0| by z t (flt_le_trans (fabove r fzero_lt_one) l) at f t = 0 by fabs_zero <= e by fst e0))) ;
+Schema zero_beyond_farther (f : RealMap) (r s : Scalar) (l : r <= s) (z : IsZeroBeyond K E f r) : IsZeroBeyond K E f s :=
+  (fn (t : Vec E) (h : s < |t|_E) => z t (fle_lt_trans l h)) ;
+Schema zero_beyond_product (f g : RealMap) (r : Scalar) (z : IsZeroBeyond K E g r) : IsZeroBeyond K E (fn (t : Vec E) => f t * g t) r :=
+  (fn (t : Vec E) (h : r < |t|_E) => (calc f t * g t = f t * 0 by z t h = 0 by algebra)) ;
+Schema plateau_zero_beyond (r : Scalar) : IsZeroBeyond K E (fn (t : Vec E) => plateau K E r t) (r + 1) :=
+  (fn (t : Vec E) (h : r + 1 < |t|_E) => (plateau_vanishes E r) t (fst h)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (cl : AlwaysClusters K E)
+  (I : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K)))
+  (w : BumpIntegral K E I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K)))
+  (uc : UniqueChoice (el (vecs E)) (rel (ring K))) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Vec E) -> Scalar) ;
+let Bumps := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let Has f z := (HasIntegralOn K E I f z) ;
+let Line := (fieldNormed K) ;
+Schema vanishing_beyond_bounded (f : RealMap) (r : Scalar) (c : IsContinuousMap K E Line f) (z : IsZeroBeyond K E f r) :
+  (Exists (b : Scalar) * (Forall (t : Vec E) -> |f t| <= b)) := (vanishing_function_bounded em cl c (zero_beyond_small z)) ;
+Schema plateau_integral (r : Scalar) (r0 : 0 <= r) : Has (fn (t : Vec E) => plateau K E r t) (I (fn (t : Vec E) => plateau K E r t)) :=
+  (integral_is_simple em complete w (plateau_is_bump E r0)) ;
+Schema vanishing_beyond_integrable (f : RealMap) (r : Scalar) (r0 : 0 <= r) (c : IsContinuousMap K E Line f) (z : IsZeroBeyond K E f r) :
+  (Exists (y : Scalar) * Has f y) :=
+  (exists_elim (b. h. exists_elim (y. i. exists_intro y (integral_is_same em complete w i (fn (t : Vec E) =>
+      or_elim (l. (calc f t * plateau K E r t = f t * 1 by plateau_one l = f t by algebra))
+        (l. (calc f t * plateau K E r t = 0 * plateau K E r t by z t l at f t = 0 by algebra = f t by sym z t l))
+        (fle_or_lt (|t|_E) r))))
+    (space_bounded_factor_exists em complete w cc un uc c h (exists_intro (z. Has (fn (t : Vec E) => plateau K E r t) z)
+      (I (fn (t : Vec E) => plateau K E r t)) (plateau_integral em complete cl w cc un uc r0))))
+    (vanishing_beyond_bounded em complete cl w cc un uc c z)) ;
+Schema continuous_is_local (f : RealMap) (c : IsContinuousMap K E Line f) : IsLocallyIntegrableOn K E I f :=
+  (fn (r : Scalar) (r0 : 0 <= r) => vanishing_beyond_integrable em complete cl w cc un uc (fadd_nonneg r0 (fst (fzero_lt_one K)))
+    (map_product_continuous c (bump_continuous_map (plateau_is_bump E r0))) (zero_beyond_product f (plateau_zero_beyond E r))) ;
+
+Section (ti : TranslationInvariant K E I) (a : el (vecs E)) (g f : (Pi (t : el (vecs E)) -> rel (ring K))) (r : rel (ring K)) (r0 : fle K (rzero (ring K)) r)
+  (cg : IsContinuousMap K E (fieldNormed K) g) (cf : IsContinuousMap K E (fieldNormed K) f) (zg : IsZeroBeyond K E g r) (zf : IsZeroBeyond K E f r)
+  (sl : IsSlopeAlong K E a g f) ;
+let quot n := (fn (t : Vec E) => inv (halvings K n) * (f (t +_E (halvings K n) \Scaling_E a) - f t)) ;
+Schema step_not_longer (n : Nat) : |(halvings K n) \Scaling_E a|_E <= |a|_E :=
+  (calc |(halvings K n) \Scaling_E a|_E = |halvings K n| * |a|_E by norm_scaled = halvings K n * |a|_E by fabs_of_nonneg (fst (halving_positive K n))
+    <= 1 * |a|_E by fmul_le_right norm_nonneg halving_below_one = |a|_E by algebra) ;
+Schema still_beyond (n : Nat) (t : Vec E) (l : r + |a|_E < |t|_E) : r < |t +_E (halvings K n) \Scaling_E a|_E :=
+  (or_elim (h. (false_elim (flt_not_le l
+      (calc |t|_E = |t +_E (halvings K n) \Scaling_E a +_E (-_E ((halvings K n) \Scaling_E a))|_E by eq_map (x. |x|_E)
+        (step_and_back t (((halvings K n) \Scaling_E a))) at |t|_E
+        <= |t +_E (halvings K n) \Scaling_E a|_E + | -_E ((halvings K n) \Scaling_E a)|_E by norm_triangle
+        = |t +_E (halvings K n) \Scaling_E a|_E + |(halvings K n) \Scaling_E a|_E by norm_neg at | -_E ((halvings K n) \Scaling_E a)|_E
+        <= r + |a|_E by fle_add_both h (step_not_longer em complete cl w cc un uc ti r0 cg cf zg zf sl n))))) (h. h)
+    (fle_or_lt (|t +_E (halvings K n) \Scaling_E a|_E) r)) ;
+Schema step_quotient_below (C : Scalar) (b : (Forall (t : Vec E) -> |g t| <= C)) (n : Nat) (t : Vec E) : |(quot n) t| <= C * plateau K E (r + |a|_E) t :=
+  (or_elim (l. (calc |inv (halvings K n) * (f (t +_E (halvings K n) \Scaling_E a) - f t)| <= C by
+      step_quotient_size em complete w cc un uc ti sl n (fn (r : Scalar) (l : 0 <= r) (m : r <= 1) => b (t +_E r \Scaling_E a))
+      = C * 1 by algebra
+      = C * plateau K E (r + |a|_E) t by sym plateau_one l at 1))
+    (l. (calc |inv (halvings K n) * (f (t +_E (halvings K n) \Scaling_E a) - f t)| = |inv (halvings K n) * (0 - f t)| by zf (t +_E (halvings K n) \Scaling_E a)
+      (still_beyond em complete cl w cc un uc ti r0 cg cf zg zf sl n l)
+          at f (t +_E (halvings K n) \Scaling_E a)
+      = |inv (halvings K n) * (0 - 0)| by zf t (fle_lt_trans (fle_add_nonneg norm_nonneg) l) at f t
+      = |0| by algebra = 0 by fabs_zero
+      <= C * plateau K E (r + |a|_E) t by fmul_nonneg (fle_trans fabs_nonneg (b t)) plateau_nonneg))
+    (fle_or_lt (|t|_E) (r + |a|_E))) ;
+# See the head of the file.
+Schema slope_along_integral_zero : Has g 0 :=
+  (exists_elim (C. b. exists_elim (J. j. slope_integral_zero em K complete E I w cc un uc ti a g f sl J j (fn (t : Vec E) => C * plateau K E (r + |a|_E) t)
+      (C * I (fn (t : Vec E) => plateau K E (r + |a|_E) t))
+      (integral_is_multiple em complete w C (plateau_integral em complete cl w cc un uc (fadd_nonneg r0 (norm_nonneg a))))
+      (fn (n : Nat) (t : Vec E) => step_quotient_below em complete cl w cc un uc ti r0 cg cf zg zf sl b n t))
+    (vanishing_beyond_integrable em complete cl w cc un uc r0 cf zf))
+    (vanishing_beyond_bounded em complete cl w cc un uc cg zg)) ;
+End ;
+End ;

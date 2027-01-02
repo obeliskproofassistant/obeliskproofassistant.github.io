@@ -1,0 +1,128 @@
+# texts/schroedinger/extension_unique.obt
+# A semigroup S(s) = e^(-sH) has at most one extension F(z) = e^(-zH) to the complex z with Re z >= 0 (IsComplexExtension in schroedinger_times.obt, where one is constructed).
+# For chapter 3 of the author's thesis on Schroedinger operators (#19), which cites the identity theorem for holomorphic functions.
+#
+#   derivatives_same      two extensions F and F' have the same derivative at each real c > 0
+#   extensions_near       so |F(c + i b) x - F'(c + i b) x| <= b e |x| for small b >= 0
+#   complex_extension_unique      F(z) = F'(z) for Re z > 0
+#   complex_extension_on_axis     the same for Re z = 0, if S(s) x tends to x for s -> 0
+#
+# [WHY] No power series are needed, because F is a semigroup: the curve F(i(a - t)) F'(2 c + i t) x has the slope 0 by extensions_near, and it goes from F(2 c + i a) x to F'(2 c + i a) x.
+use "schroedinger_times.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema halves_to_whole (e b m : Scalar) : half * e * (b * m) + half * e * (b * m) = b * (e * m) := (calc half * e * (b * m) + half * e * (b * m) = (half * e + half * e) * (b * m) by algebra = e * (b * m) by fhalf_sum = b * (e * m) by algebra) ;
+Schema bounds_sorted (a b c d : Scalar) : a * (b * (c * d)) = b * (c * (a * d)) := (calc a * (b * (c * d)) = b * (c * (a * d)) by algebra) ;
+Schema half_is_pos (s : Scalar) (h : 0 < s) : 0 < half * s := (fhalf_of_pos h) ;
+Schema time_gap_nonneg (p q : Scalar) (h : p <= q) : 0 <= q - p := (fsub_nonneg h) ;
+Schema bound_passed (a b c d d' : Scalar) (a0 : 0 <= a) (b0 : 0 <= b) (c0 : 0 <= c) (l : d <= d') : a * (b * (c * d)) <= a * (b * (c * d')) := (fmul_le a0 (fmul_le b0 (fmul_le c0 l))) ;
+Schema gap_of_times (p q r d : Scalar) (u : |p - r| < half * d) (v : |q - r| < half * d) : q - p <= d :=
+  (calc q - p = (q - r) + (-(p - r)) by algebra <= half * d + half * d by fle_add_both (fle_trans fle_abs (fst v)) (fle_trans fneg_le_abs (fst u)) = d by fhalf_sum) ;
+Schema factor_found (B e : Scalar) (B0 : 0 <= B) (e0 : 0 < e) : (Exists (c : Scalar) * Both (0 < c) (c * B <= e)) :=
+  ((fn (q : 0 < 1 + B) => exists_intro (e * inv (1 + B)) (both (fmul_pos e0 (finv_pos q)) (calc e * inv (1 + B) * B <= e * inv (1 + B) * (1 + B) by fmul_le (fst (fmul_pos e0 (finv_pos q))) (fle_trans (fle_of_eq (calc B = 0 + B by algebra)) (fle_add_both (fst (fzero_lt_one K)) fle_refl))
+      = e * (inv (1 + B) * (1 + B)) by algebra = e * 1 by finv_left (fpos_ne_zero q) = e by algebra))) (flt_le_trans (fzero_lt_one K) (fle_add_nonneg B0))) ;
+Schema factor_in_front (x y z : Scalar) : x * z + y * z = z * (x + y) := (calc x * z + y * z = z * (x + y) by algebra) ;
+Schema exchange_first (x y z : Scalar) : x * (y * z) = y * (x * z) := (calc x * (y * z) = y * (x * z) by algebra) ;
+End ;
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema vectors_apart (u v y y' : Vec E) (a e : Scalar) (a0 : 0 < a) (k : IsNear K E (a * e) u (v +_E a \Scaling_E y)) (k' : IsNear K E (a * e) u (v +_E a \Scaling_E y')) : |y -_E y'|_E <= e + e :=
+  ((fn (o : a * |y -_E y'|_E <= a * (e + e)) => fle_trans (fle_of_eq (calc |y -_E y'|_E = 1 * |y -_E y'|_E by algebra = (inv a * a) * |y -_E y'|_E by eq_sym (finv_left (fpos_ne_zero a0)) = inv a * (a * |y -_E y'|_E) by algebra))
+      (fle_trans (fmul_le (fst (finv_pos a0)) o) (fle_of_eq (calc inv a * (a * (e + e)) = (inv a * a) * (e + e) by algebra = 1 * (e + e) by finv_left (fpos_ne_zero a0) = e + e by algebra))))
+    (fle_trans (fle_of_eq (eq_sym (norm_scaled_pos a0))) (fle_trans (fle_of_eq (norm_eq (eq_trans (scaled_sub a y y') (calc a \Scaling_E y -_E a \Scaling_E y' =_E (v +_E a \Scaling_E y) -_E (v +_E a \Scaling_E y') by algebra))))
+      (fle_trans (near_trans (near_flip k) k') (fle_of_eq (calc a * e + a * e = a * (e + e) by algebra)))))) ;
+Schema resting_step (a b : Vec E) (d c e : Scalar) (d0 : 0 <= d) (l : c <= e) (k : IsNear K E (d * c) a b) : IsNear K E (d * e) (a -_E b) (d \Scaling_E 0_E) :=
+  (near_less (fmul_le d0 l) (near_replaced (refl (a -_E b)) (eq_sym (scaled_zero E d)) (norm_same_below (calc a -_E b =_E a -_E b -_E 0_E by algebra) k fle_refl))) ;
+Schema near_to_same (a b b' : Vec E) (e : Scalar) (p : b =_E b') (k : IsNear K E e a b) : IsNear K E e a b' := (near_replaced refl p k) ;
+Schema near_with_shared (u u' v v' w w' : Vec E) (e e' : Scalar) (p : u =_E u') (p' : v =_E v') (q : w' =_E w) (l : e + e <= e') (k : IsNear K E e u w) (k' : IsNear K E e v w') : IsNear K E e' u' v' :=
+  (near_less l (near_trans (near_replaced p refl k) (near_flip (near_replaced p' q k')))) ;
+Schema zero_if_shared (y y' : Vec E) (N : Scalar) (N0 : 0 <= N) (k : (Forall (e : Scalar) (e0 : 0 < e) -> |y -_E y'|_E <= e * N + e * N)) : y =_E y' :=
+  (sub_norm_zero (fle_with_room (fn (e : Scalar) (e0 : 0 < e) => (fn (q : 0 < 1 + N) =>
+      fle_trans (k (half * e * inv (1 + N)) (fmul_pos (fhalf_of_pos e0) (finv_pos q))) (calc half * e * inv (1 + N) * N + half * e * inv (1 + N) * N = (half * e + half * e) * (inv (1 + N) * N) by algebra = e * (inv (1 + N) * N) by fhalf_sum
+        <= e * (inv (1 + N) * (1 + N)) by fmul_le (fst e0) (fmul_le (fst (finv_pos q)) (fle_trans (fle_of_eq (calc N = 0 + N by algebra)) (fle_add_both (fst (fzero_lt_one K)) fle_refl))) = e * 1 by finv_left (fpos_ne_zero q) = 0 + e by algebra))
+    (flt_le_trans (fzero_lt_one K) (fle_add_nonneg N0))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (RealField E)) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (i : rel (cf_ring (field_of E)))
+  (g g' : (Pi (t : rel (ring (RealField E))) -> rel (ring (RealField E)))) (S : (Pi (t : rel (ring (RealField E))) -> Operator E)) (F F' : (Pi (s t : rel (ring (RealField E))) -> Operator E))
+  (h : IsComplexExtension E n nq i g S F) (h' : IsComplexExtension E n nq i g' S F')
+  (g0 : (Forall (s : rel (ring (RealField E))) (s0 : fle (RealField E) (rzero (ring (RealField E))) s) -> fle (RealField E) (rzero (ring (RealField E))) (g s)))
+  (g'0 : (Forall (s : rel (ring (RealField E))) (s0 : fle (RealField E) (rzero (ring (RealField E))) s) -> fle (RealField E) (rzero (ring (RealField E))) (g' s))) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+let law := (snd (fst (fst h))) ;
+let law' := (snd (fst (fst h'))) ;
+let real := (fst (fst (fst h))) ;
+let real' := (fst (fst (fst h'))) ;
+Schema same_on_reals (s : Real) (s0 : 0_R <=_R s) (x : Vec) : F s 0_R x = F' s 0_R x := (eq_trans (real s s0 x) (eq_sym (real' s s0 x))) ;
+Schema real_parts (a : Real) (y : Vec) : fromParts E i a 0_R \Scaling y = complex a \Scaling y := (eq_map (z. z \Scaling y) (eq_trans (eq_map (z. complex a +_C z *_C i) (creal_zero E)) (eq_trans (eq_map (z. complex a +_C z) (ring_zero_mul i)) (calc complex a +_C 0_C =_C complex a by algebra)))) ;
+Schema real_step_near (c : Real) (c0 : pos E c) (D D' : Operator E) (x : Vec) (e a : Real) (a0 : pos E a) (k : IsNear Reals N (e *_R (a *_R n x)) (F (c +_R a) (0_R +_R 0_R) x) (F c 0_R x + fromParts E i a 0_R \Scaling (D x)))
+  (k' : IsNear Reals N (e *_R (a *_R n x)) (F' (c +_R a) (0_R +_R 0_R) x) (F' c 0_R x + fromParts E i a 0_R \Scaling (D' x))) : n (vsub E (D x) (D' x)) <=_R e *_R n x +_R e *_R n x :=
+  (vectors_apart Reals N ((S (c +_R a)) x) ((S c) x) (D x) (D' x) a (e *_R n x) a0
+    (near_less (fle_of_eq (exchange_first Reals e a (n x))) (near_replaced (eq_trans (eq_map (z. F (c +_R a) z x) (calc 0_R +_R 0_R =_R 0_R by algebra)) (real (c +_R a) (fadd_nonneg (fst c0) (fst a0)) x)) (eq_map2 (v. w. v + w) (real c (fst c0) x) (real_parts em sup h h' g0 g'0 a (D x))) k))
+    (near_less (fle_of_eq (exchange_first Reals e a (n x))) (near_replaced (eq_trans (eq_map (z. F' (c +_R a) z x) (calc 0_R +_R 0_R =_R 0_R by algebra)) (real' (c +_R a) (fadd_nonneg (fst c0) (fst a0)) x)) (eq_map2 (v. w. v + w) (real' c (fst c0) x) (real_parts em sup h h' g0 g'0 a (D' x))) k'))) ;
+Schema derivatives_near (c : Real) (c0 : pos E c) (D D' : Operator E) (d : HasComplexDerivative E n nq i F c 0_R D) (d' : HasComplexDerivative E n nq i F' c 0_R D') (x : Vec) (e : Real) (e0 : pos E e) : n (vsub E (D x) (D' x)) <=_R e *_R n x +_R e *_R n x :=
+  (exists_elim (r. k. exists_elim (r'. k'. exists_elim (a. o. real_step_near em sup h h' g0 g'0 c0 (fst o) ((snd k) a a 0_R (fst (snd o)) (fle_of_eq (fabs_of_nonneg (fst (fst o)))) (fle_trans (fle_of_eq (fabs_zero Reals)) (fst (fst o))) x) ((snd k') a a 0_R (snd (snd o)) (fle_of_eq (fabs_of_nonneg (fst (fst o)))) (fle_trans (fle_of_eq (fabs_zero Reals)) (fst (fst o))) x))
+      (smaller_above (fst k) (fst k'))) (d' e e0)) (d e e0)) ;
+Schema derivatives_same (c : Real) (c0 : pos E c) (D D' : Operator E) (d : HasComplexDerivative E n nq i F c 0_R D) (d' : HasComplexDerivative E n nq i F' c 0_R D') (x : Vec) : D x = D' x :=
+  (zero_if_shared Reals N (D x) (D' x) (n x) (snd (nq x)) (fn (e : Real) (e0 : pos E e) => derivatives_near em sup h h' g0 g'0 c0 d d' x e0)) ;
+# See the head of the file.
+abbrevFm AreNearAt (c : Real) := (Forall (e : Real) (e0 : pos E e) -> (Exists (r : Real) * Both (pos E r) (Forall (b : Real) (b0 : 0_R <=_R b) (l : b <=_R r) (x : Vec) -> IsNear Reals N (b *_R (e *_R n x)) (F c b x) (F' c b x)))) ;
+Schema first_at_sum (c b : Real) (x : Vec) : F (c +_R 0_R) (0_R +_R b) x = F c b x := (eq_map2 (s. t. F s t x) (calc c +_R 0_R =_R c by algebra) (calc 0_R +_R b =_R b by algebra)) ;
+Schema second_at_sum (c b : Real) (x : Vec) : F' (c +_R 0_R) (0_R +_R b) x = F' c b x := (eq_map2 (s. t. F' s t x) (calc c +_R 0_R =_R c by algebra) (calc 0_R +_R b =_R b by algebra)) ;
+Schema imaginary_step_near (c : Real) (c0 : pos E c) (D D' : Operator E) (d : HasComplexDerivative E n nq i F c 0_R D) (d' : HasComplexDerivative E n nq i F' c 0_R D') (x : Vec) (e b : Real)
+  (k : IsNear Reals N (fhalf Reals *_R e *_R (b *_R n x)) (F (c +_R 0_R) (0_R +_R b) x) (F c 0_R x + fromParts E i 0_R b \Scaling (D x))) (k' : IsNear Reals N (fhalf Reals *_R e *_R (b *_R n x)) (F' (c +_R 0_R) (0_R +_R b) x) (F' c 0_R x + fromParts E i 0_R b \Scaling (D' x)))
+  : IsNear Reals N (b *_R (e *_R n x)) (F c b x) (F' c b x) :=
+  (near_with_shared
+    (first_at_sum em sup h h' g0 g'0 c b x) (second_at_sum em sup h h' g0 g'0 c b x) (eq_map2 (v. w. v + fromParts E i 0_R b \Scaling w) (eq_sym (same_on_reals em E sup n nq i g g' S F F' h h' g0 g'0 c (fst c0) x)) (eq_sym (derivatives_same em sup h h' g0 g'0 c0 d d' x))) (fle_of_eq halves_to_whole) k k') ;
+Schema near_from_derivatives (c : Real) (c0 : pos E c) (D D' : Operator E) (d : HasComplexDerivative E n nq i F c 0_R D) (d' : HasComplexDerivative E n nq i F' c 0_R D') : AreNearAt em E sup n nq i g g' S F F' h h' g0 g'0 c :=
+  (fn (e : Real) (e0 : pos E e) => exists_elim (r. k. exists_elim (r'. k'. exists_elim (a. o. exists_intro a (both (fst o) (fn (b : Real) (b0 : 0_R <=_R b) (l : b <=_R a) (x : Vec) =>
+        imaginary_step_near em sup h h' g0 g'0 c0 d d' ((snd k) b 0_R b (fle_trans l (fst (snd o))) (fle_trans (fle_of_eq (fabs_zero Reals)) b0) (fle_of_eq (fabs_of_nonneg b0)) x) ((snd k') b 0_R b (fle_trans l (snd (snd o))) (fle_trans (fle_of_eq (fabs_zero Reals)) b0) (fle_of_eq (fabs_of_nonneg b0)) x))))
+      (smaller_above (fst k) (fst k'))) (d' (fhalf Reals *_R e) (fhalf_of_pos e0))) (d (fhalf Reals *_R e) (fhalf_of_pos e0))) ;
+# See the head of the file.
+Schema extensions_near (c : Real) (c0 : pos E c) : AreNearAt em E sup n nq i g g' S F F' h h' g0 g'0 c :=
+  (exists_elim (D. a. exists_elim (C. d. exists_elim (D'. a'. exists_elim (C'. d'. near_from_derivatives c0 (snd (snd d)) (snd (snd d'))) a') ((snd (snd (fst h'))) c 0_R c0)) a) ((snd (snd (fst h))) c 0_R c0)) ;
+# ---- the curve with the slope 0 ----
+Section (c : Real) (c0 : pos E c) (T : Real) (x : Vec) ;
+let G := (fn (t : Real) => F 0_R (T -_R t) (F' (c +_R c) t x)) ;
+Schema curve_end_value (p q : Real) : G q = F 0_R (T -_R q) (F' c (q -_R p) (F' c p x)) :=
+  (eq_map (z. F 0_R (T -_R q) z) (eq_trans (eq_map (r. F' (c +_R c) r x) (calc q =_R q -_R p +_R p by algebra)) (law' c c (q -_R p) p (fst c0) (fst c0) x))) ;
+Schema curve_start_value (p q : Real) : G p = F 0_R (T -_R q) (F c (q -_R p) (F' c p x)) :=
+  (eq_trans (eq_trans (eq_map2 (r. u. F r u (F' (c +_R c) p x)) (calc 0_R =_R 0_R +_R 0_R by algebra) (calc T -_R p =_R T -_R q +_R (q -_R p) by algebra)) (law 0_R 0_R (T -_R q) (q -_R p) fle_refl fle_refl (F' (c +_R c) p x)))
+    (eq_map (z. F 0_R (T -_R q) z) (eq_trans (eq_map (z. F 0_R (q -_R p) z) (eq_trans (eq_trans (eq_map (r. F' (c +_R c) r x) (calc p =_R 0_R +_R p by algebra)) (law' c c 0_R p (fst c0) (fst c0) x)) (eq_sym (same_on_reals em E sup n nq i g g' S F F' h h' g0 g'0 c (fst c0) (F' c p x)))))
+      (eq_trans (eq_sym (law 0_R c (q -_R p) 0_R fle_refl (fst c0) (F' c p x))) (eq_map2 (r. u. F r u (F' c p x)) (calc 0_R +_R c =_R c by algebra) (calc q -_R p +_R 0_R =_R q -_R p by algebra)))))) ;
+let B0 := (g 0_R *_R (g' c *_R n x)) ;
+Schema curve_bound_nonneg : 0_R <=_R B0 := (fmul_nonneg (g0 0_R fle_refl) (fmul_nonneg Reals (g' c) (n x) (g'0 c (fst c0)) (snd (nq x)))) ;
+Schema curve_step_near (e p q : Real) (e0 : 0_R <=_R e) (pq : p <=_R q) (k : IsNear Reals N ((q -_R p) *_R (e *_R n (F' c p x))) (F c (q -_R p) (F' c p x)) (F' c (q -_R p) (F' c p x))) : IsNear Reals N ((q -_R p) *_R (e *_R B0)) (G q) (G p) :=
+  (near_less (fle_trans (bound_passed Reals (g 0_R) (q -_R p) e (n (F' c p x)) (g' c *_R n x) (g0 0_R fle_refl) (time_gap_nonneg pq) e0 ((fst (snd (fst h'))) c p (fst c0) x)) (fle_of_eq (bounds_sorted (g 0_R) (q -_R p) e (g' c *_R n x))))
+    (near_replaced (eq_sym (curve_end_value em sup h h' g0 g'0 c0 T x p q)) (eq_sym (curve_start_value em sup h h' g0 g'0 c0 T x p q))
+      (near_through (operator_linear ((snd h) 0_R (T -_R q) fle_refl)) (g0 0_R fle_refl) ((fst (snd (fst h))) 0_R (T -_R q) fle_refl) (near_flip k)))) ;
+Schema mixed_curve_rests (near : AreNearAt em E sup n nq i g g' S F F' h h' g0 g'0 c) (r e : Real) (e0 : pos E e) (a b : Real) : (Exists (d : Real) * Both (pos E d) (SlopeNear Reals N G a b 0 e r d)) :=
+  (exists_elim (e1. o. exists_elim (d. k. exists_intro (fhalf Reals *_R d) (both (fhalf_of_pos (fst k)) (fn (p q : Real) (ap : a <=_R p) (pq : p <=_R q) (qb : q <=_R b) (u : flt Reals (fabs Reals (p -_R r)) (fhalf Reals *_R d)) (v : flt Reals (fabs Reals (q -_R r)) (fhalf Reals *_R d)) =>
+        resting_step (time_gap_nonneg pq) (snd o) (curve_step_near em sup h h' g0 g'0 c0 T (fst (fst o)) pq ((snd k) (q -_R p) (time_gap_nonneg pq) (gap_of_times Reals p q r d u v) (F' c p x))))))
+      (near e1 (fst o))) (factor_found Reals B0 e (curve_bound_nonneg em sup h h' g0 g'0 c0 T x) e0)) ;
+Schema curve_ends_same (a b : Real) (ab : a <=_R b) : G b = G a := (steady_curve em Reals N sup G a b ab (fn (r : Real) (ar : a <=_R r) (rb : r <=_R b) (e : Real) (e0 : pos E e) => mixed_curve_rests c0 T x (extensions_near em sup h h' g0 g'0 c0) r e0 a b)) ;
+Schema curve_at_zero : G 0_R = F (c +_R c) T x :=
+  (eq_trans (eq_map2 (r. y. F 0_R r y) (calc T -_R 0_R =_R T by algebra) (eq_sym (same_on_reals em E sup n nq i g g' S F F' h h' g0 g'0 (c +_R c) (fadd_nonneg (fst c0) (fst c0)) x))) (eq_trans (eq_sym (law 0_R (c +_R c) T 0_R fle_refl (fadd_nonneg (fst c0) (fst c0)) x)) (eq_map2 (r. u. F r u x) (calc 0_R +_R (c +_R c) =_R c +_R c by algebra) (calc T +_R 0_R =_R T by algebra)))) ;
+Schema curve_at_end : G T = F' (c +_R c) T x :=
+  (eq_trans (eq_trans (eq_map (r. F 0_R r (F' (c +_R c) T x)) (calc T -_R T =_R 0_R by algebra)) (same_on_reals em sup h h' g0 g'0 fle_refl))
+    (eq_trans (eq_sym (law' 0_R (c +_R c) 0_R T fle_refl (fadd_nonneg (fst c0) (fst c0)) x)) (eq_map2 (r. u. F' r u x) (calc 0_R +_R (c +_R c) =_R c +_R c by algebra) (calc 0_R +_R T =_R T by algebra)))) ;
+Schema same_at_double : F (c +_R c) T x = F' (c +_R c) T x :=
+  (or_elim (l. eq_trans (eq_sym (curve_at_zero em sup h h' g0 g'0 c0)) (eq_trans (eq_sym (curve_ends_same em E sup n nq i g g' S F F' h h' g0 g'0 c c0 T x 0_R T l)) (curve_at_end em sup h h' g0 g'0 c0 T x)))
+    (l. eq_trans (eq_sym (curve_at_zero em sup h h' g0 g'0 c0)) (eq_trans (curve_ends_same em E sup n nq i g g' S F F' h h' g0 g'0 c c0 T x T 0_R l) (curve_at_end em sup h h' g0 g'0 c0 T x))) (fle_total Reals 0_R T)) ;
+End ;
+# See the head of the file.
+Schema complex_extension_unique (s : Real) (s0 : pos E s) (t : Real) (x : Vec) : F s t x = F' s t x :=
+  (transport (r. F r t x = F' r t x) (fhalf_sum Reals s) (same_at_double em E sup n nq i g g' S F F' h h' g0 g'0 (fhalf Reals *_R s) (half_is_pos s0) t x)) ;
+Schema moved_to_axis (c : Real) (c0 : pos E c) (t : Real) (x : Vec) : F 0_R t ((S c) x) = F' 0_R t ((S c) x) :=
+  (eq_trans (eq_trans (eq_map (y. F 0_R t y) (eq_sym (real c (fst c0) x))) (eq_sym (law 0_R c t 0_R fle_refl (fst c0) x))) (eq_trans (eq_map (r. F r (t +_R 0_R) x) (calc 0_R +_R c =_R c by algebra)) (eq_trans (complex_extension_unique em sup h h' g0 g'0 c0)
+    (eq_trans (eq_map (r. F' r (t +_R 0_R) x) (calc c =_R 0_R +_R c by algebra)) (eq_trans (law' 0_R c t 0_R fle_refl (fst c0) x) (eq_map (y. F' 0_R t y) (real' c (fst c0) x))))))) ;
+# The case Re z = 0.
+Schema axis_near (c : Real) (c0 : pos E c) (t e : Real) (x : Vec) (k : IsNear Reals N e ((S c) x) x) : IsNear Reals N (g 0_R *_R e +_R g' 0_R *_R e) (F 0_R t x) (F' 0_R t x) :=
+  (near_trans (near_to_same Reals N (F 0_R t x) (F 0_R t ((S c) x)) (F' 0_R t ((S c) x)) (g 0_R *_R e) (moved_to_axis em sup h h' g0 g'0 c0 t x) (near_through (operator_linear ((snd h) 0_R t fle_refl)) (g0 0_R fle_refl) ((fst (snd (fst h))) 0_R t fle_refl) (near_flip k)))
+    (near_through (operator_linear ((snd h') 0_R t fle_refl)) (g'0 0_R fle_refl) ((fst (snd (fst h'))) 0_R t fle_refl) k)) ;
+Schema complex_extension_on_axis (cs : StronglyContinuous Reals N S) (t : Real) (x : Vec) : F 0_R t x = F' 0_R t x :=
+  (near_equal Reals N (F 0_R t x) (F' 0_R t x) (fn (e : Real) (e0 : pos E e) => exists_elim (e1. o. exists_elim (c. k. fle_trans (axis_near em sup h h' g0 g'0 (fst k) t ((snd k) c (fst (fst k)) fle_refl)) (fle_trans (fle_of_eq (factor_in_front (g 0_R) (g' 0_R) e1)) (snd o))) (cs x e1 (fst o)))
+    (factor_found (fadd_nonneg (g0 0_R fle_refl) (g'0 0_R fle_refl)) e0))) ;
+End ;

@@ -1,0 +1,110 @@
+# texts/functional_analysis/fourier_on_space.obt
+# The Fourier transform of the Schwartz space on K^n is one to one and onto, and changes derivatives into products with the coordinates.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Definition 2.91, Theorem 2.92 and Theorem 3.46.
+#
+# V is the Schwartz space on K^n = normedPower K n, U the Schwartz space on K, C and S the integrals with cos and sin on U, and (x, y) stands for x + i y.
+# How to read the names:
+#   IsFourierTransformOn n P Q     P (x, y) is the integral of e^(-i s t) (x + i y)(t) over all t in K^n, taken in one coordinate after the other,
+#                                  and Q the same with e^(i s t), taken in the opposite order
+#   fullTurn K h                   2 pi, where h is the smallest number > 0 with cos h = 0
+# Proved:
+# - fourier_space_exists: P and Q exist;
+# - fourier_space_linear, fourier_space_steady: they are linear, and each seminorm of P s and Q s is at most a multiple of one seminorm of s;
+# - fourier_space_inversion: Q(P s) = (2 pi)^n s = P(Q s);
+# - fourier_space_onto, fourier_space_one_to_one: each pair of elements of V is the transform of exactly one pair;
+# - fourier_space_laws: the partial derivative j of P s is P(-i t_j s), and the product of P s with the coordinate s_j is P(-i d_j s).
+# [WHY] No factor (2 pi)^(-n/2) is used, so that no square root is needed. The formula of Plancherel is in plancherel_on_space.obt. That the order of the integrals does not matter is not proved here.
+use "coordinate_bounds.obt" ;
+use "two_pi_factor.obt" ;
+use "tempered_fourier.obt" ;
+
+Section (K : OrderedField) (n : Nat) (V : AbelianGroup) (ev : (Pi (x : el V) -> WordValues K (Coordinates K n) Nat)) (U : AbelianGroup)
+  (eU : (Pi (x : el U) -> Derivatives K))
+  (C S : (Pi (y : el U) -> el U)) ;
+# Example: n = 2: P (x, y) (s) = the integral of e^(-i (s0 t0 + s1 t1)) (x + i y)(t0, t1) over t0 and t1.
+# Counterexample: the same P with e^(-2 i (s0 t0 + s1 t1)).
+abbrevFm IsFourierTransformOn (P Q : (Pi (s : (Sigma (x : el V) * el V)) -> (Sigma (x : el V) * el V))) :=
+  (IsTransformInTurn K (normedPower K n) (axes K n) (fn (i : Nat) => coordinateMap K n i) V ev U eU C S n P Q) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
+  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (uo : UniqueChoice (OrderAndTime K) (rel (ring K)))
+  (ud : UniqueChoice (Sigma (t : (rel (ring K))) * (rel (ring K))) (rel (ring K)))
+  (U : AbelianGroup) (mU : (Pi (c : rel (ring K)) (x : el U) -> el U)) (vU : VectorSpaceLaws K U (c. x. mU c x)) (eU : (Pi (x : el U) -> Derivatives K))
+  (pU : (Pi (n : Nat) -> SizeOn K U mU)) (sU : IsSchwartzLine K U mU eU pU)
+  (TU D : (Pi (y : el U) -> el U)) (mt : IsMultiplication K U mU eU pU (timeChain K (rzero (ring K))) TU) (dU : IsDifferentiation K U mU eU D)
+  (Co Si : (Pi (t : rel (ring K)) -> rel (ring K))) (cs : IsCosineSine K Co Si) (h : rel (ring K)) (qt : IsQuarterTurn K Co h)
+  (C S : (Pi (x : el U) -> el U)) (wC : IsTransformWith K U mU eU Co C) (wS : IsTransformWith K U mU eU Si S) ;
+open normed_signs K ;
+open groups_signs ;
+Schema line_pair : IsTransformPair K U mU eU TU D C S :=
+  (exists_elim (B. wv. circle_pair em complete cc us uo vU (fst sU) (snd sU) mt dU cs wv wC wS) (circle_wave cs)) ;
+Schema line_cosine_steady : IsSteadyMap K U mU pU C := (exists_elim (B. wv. cosine_steady em complete cc us uo vU (fst sU) (snd sU) mt dU cs wv wC wS)
+  (circle_wave cs)) ;
+Schema line_sine_steady : IsSteadyMap K U mU pU S := (exists_elim (B. wv. sine_steady em complete cc us uo vU (fst sU) (snd sU) mt dU cs wv wC wS)
+  (circle_wave cs)) ;
+Schema line_cosine : IsLineTransform K U mU eU Co C :=
+  (both (both (fst (fst (line_pair em complete cc us uo ud vU sU mt dU cs qt wC wS))) wC)
+    (both (fn (r : Scalar) => cosine_at_most_one cs) (fn (s u v : Scalar) => scaled_time_continuous (cosine_moves_little cs)))) ;
+Schema line_sine : IsLineTransform K U mU eU Si S :=
+  (both (both (snd (fst (line_pair em complete cc us uo ud vU sU mt dU cs qt wC wS))) wS)
+    (both (fn (r : Scalar) => sine_at_most_one cs) (fn (s u v : Scalar) => scaled_time_continuous (sine_moves_little cs)))) ;
+Schema line_inversion : Both (Forall (x : el U) -> C (C x) +_U S (S x) =_U mU (fullTurn K h) x) (Forall (x : el U) -> C (S x) =_U S (C x)) :=
+  (inversion_with_two_pi em complete cc us uo vU (fst sU) (snd sU) mt dU ud cs wC wS qt) ;
+
+# ---- functions on K^n ----
+Section (n : Nat) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x))
+  (ev : (Pi (x : el V) -> WordValues K (Coordinates K n) Nat)) (p : (Pi (n : Nat) -> SizeOn K V m))
+    (ss : IsSchwartzSpaceOn K (normedPower K n) Nat (axes K n) V m ev p)
+  (d : (Pi (i : Nat) (x : el V) -> el V)) (dd : AreDerivativesBy K (normedPower K n) Nat (axes K n) V m ev d) (T : (Pi (i : Nat) (x : el V) -> el V))
+  (pw : (Forall (i : Nat) -> IsProductWith K (normedPower K n) Nat (axes K n) V m ev (coordinateMap K n i) (T i))) ;
+let Couple := (Sigma (x : el V) * el V) ;
+let Self := (Pi (s : Couple) -> Couple) ;
+let G := (sumGroup V V) ;
+let mm := (coupleMultiple K V m) ;
+let q := (coupleSize K V m p) ;
+let b := (powered K (fullTurn K h) 1 n) ;
+let Fourier P Q := (IsFourierTransformOn K n V ev U eU C S P Q) ;
+Schema fourier_space_exists (uv : UniqueChoice (el V) (el V)) (ur : UniqueChoice (Sigma (t : Coordinates K n) * el V) (el U)) :
+  (Exists (P : Self) * (Exists (Q : Self) * Fourier P Q)) :=
+  (transform_in_turn_exists em complete cc us vl ss dd vU sU coordinates_of_space (line_cosine em complete cc us uo ud vU sU mt dU cs qt wC wS)
+    (line_sine em complete cc us uo ud vU sU mt dU cs qt wC wS) (line_cosine_steady em complete cc us uo ud vU sU mt dU cs qt wC wS)
+    (line_sine_steady em complete cc us uo ud vU sU mt dU cs qt wC wS) mt dU (line_pair em complete cc us uo ud vU sU mt dU cs qt wC wS) pw uv ur
+    (fn (k : Nat) (o : IsOneOfFirst n k) => main_directions o)) ;
+Section (P Q : (Pi (s : (Sigma (x : el V) * el V)) -> (Sigma (x : el V) * el V))) (fo : IsFourierTransformOn K n V ev U eU C S P Q) ;
+Schema fourier_space_chain : IsInTurn (el G) (fn (k : Nat) (W W' : (Pi (s : el G) -> el G)) => IsWaveStep K G mm q (fullTurn K h) (quarterTurn K V m)
+    (fn (j : Nat) => onBoth K V m (d j)) (fn (j : Nat) => onBoth K V m (T j)) k W W') n P Q :=
+  (transform_in_turn_laws em complete cc us vl ss dd vU sU (coordinates_of_space K n) (line_cosine em complete cc us uo ud vU sU mt dU cs qt wC wS)
+    (line_sine em complete cc us uo ud vU sU mt dU cs qt wC wS) (line_cosine_steady em complete cc us uo ud vU sU mt dU cs qt wC wS)
+    (line_sine_steady em complete cc us uo ud vU sU mt dU cs qt wC wS) mt dU (line_pair em complete cc us uo ud vU sU mt dU cs qt wC wS) pw
+    (fst (line_inversion em complete cc us uo ud vU sU mt dU cs qt wC wS)) (snd (line_inversion em complete cc us uo ud vU sU mt dU cs qt wC wS)) fo) ;
+Schema fourier_space_linear : Both (IsLinearOn K G mm P) (IsLinearOn K G mm Q) :=
+  (in_turn_linear (couple_vector_laws vl) (fourier_space_chain em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo)) ;
+Schema fourier_space_steady : Both (IsSteadyMap K G mm q P) (IsSteadyMap K G mm q Q) :=
+  (in_turn_steady (couple_vector_laws vl) (fourier_space_chain em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo)) ;
+Schema fourier_space_inversion (s : Couple) : Both (Id Couple (Q (P s)) (mm b s)) (Id Couple (P (Q s)) (mm b s)) :=
+  ((in_turn_undone (couple_vector_laws vl) (fourier_space_chain em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo)) s) ;
+Schema fourier_space_laws (j : Nat) (o : IsOneOfFirst n j) (s : Couple) : Both
+  (Id Couple ((onBoth K V m (d j)) (P s)) (P ((quarterTurn K V m) ((onBoth K V m (T j)) s))))
+  (Id Couple ((onBoth K V m (T j)) (P s)) (P ((quarterTurn K V m) ((onBoth K V m (d j)) s)))) :=
+    ((in_turn_exchanged (couple_vector_laws vl) em (fourier_space_chain em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo) o) s) ;
+Schema full_turn_pos : 0 < fullTurn K h := (fadd_pos_right (fst (fadd_pos_right (fst (fst qt)) (fst qt))) (fadd_pos_right (fst (fst qt)) (fst qt))) ;
+Schema space_factor_pos (k : Nat) : 0 < powered K (fullTurn K h) 1 k :=
+  (nat_rec (r. 0 < powered K (fullTurn K h) 1 r) fzero_lt_one (r. i. fmul_pos
+    (full_turn_pos em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo) i) k) ;
+Schema couple_multiple_undone (s : Couple) : Id Couple (mm (inv b) (mm b s)) s :=
+  (eq_trans (eq_sym ((((fst (snd (couple_vector_laws vl))) (inv b)) b) s))
+    (eq_trans (eq_map (z. mm z s) (finv_left (fpos_ne_zero (space_factor_pos em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo n))))
+    ((snd (snd (couple_vector_laws vl))) s))) ;
+Schema fourier_space_one_to_one (s t : Couple) (e : Id Couple (P s) (P t)) : Id Couple s t :=
+  (eq_trans (eq_sym (couple_multiple_undone em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo)) (eq_trans (eq_map (z. mm (inv b) z)
+    (eq_trans (eq_sym (fst (fourier_space_inversion em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo s)))
+      (eq_trans (eq_map (z. Q z) e) (fst (fourier_space_inversion em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo t)))))
+      (couple_multiple_undone em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo t))) ;
+Schema fourier_space_onto (u : Couple) : (Exists (s : Couple) * Id Couple (P s) u) :=
+  (exists_intro (mm (inv b) (Q u)) (eq_trans (((snd (fst (fourier_space_linear em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo))) (inv b)) (Q u))
+    (eq_trans (eq_map (z. mm (inv b) z) (snd (fourier_space_inversion em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo u)))
+      (couple_multiple_undone em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo)))) ;
+End ;
+End ;
+End ;

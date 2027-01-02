@@ -33,35 +33,32 @@ abbrevTerm onCircle : Sets (Vec (normedProduct K (fieldNormed K) (fieldNormed K)
 abbrevTerm circleSpace : TopSpace := (subspace (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K)) ;
 Schema loop_on_circle (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si) (t : Scalar) :
   ((onCircle K) ((circlePath K Co Si 1) t)) :=
-  (eq_trans Scalar (Co (1 * t) * Co (1 * t) + Si (1 * t) * Si (1 * t)) (Si (1 * t) * Si (1 * t) + Co (1 * t) * Co (1 * t)) 1
-    (calc Co (1 * t) * Co (1 * t) + Si (1 * t) * Si (1 * t) = Si (1 * t) * Si (1 * t) + Co (1 * t) * Co (1 * t) by algebra) (unit_circle K Co Si cs (1 * t))) ;
+  (eq_trans
+    (calc Co (1 * t) * Co (1 * t) + Si (1 * t) * Si (1 * t) = Si (1 * t) * Si (1 * t) + Co (1 * t) * Co (1 * t) by algebra) (unit_circle cs)) ;
 # The map t -> (cos t, sin t) to the circle.
 # Example: 0 goes to (1, 0).
 abbrevTerm circleLoop (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si) : (Pi (x : Scalar) -> pt (circleSpace K)) :=
   (fn (t : Scalar) => (point (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K) ((circlePath K Co Si 1) t)
     (loop_on_circle K Co Si cs t))) ;
-Schema near_both_sides (t d y : Scalar) (h : t - d < y) (k : y < t + d) : |y - t| < d :=
-  (((interval_ball K t d) y) (both (t - d < y) (y < t + d) h k)) ;
 Schema circle_loop_continuous (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si) (t : Scalar) : IsContinuousAt K (circleSpace K)
   (circleLoop K Co Si cs) t :=
   (fn (V : Sets (pt (circleSpace K))) (o : Open (circleSpace K) V) (v : V ((circleLoop K Co Si cs) t)) =>
     (exists_elim (O. k. (exists_elim (e. b. (exists_elim (d. n.
-    (exists_intro (l. (Exists (r : Scalar) * Both (Both (l < t) (t < r)) (Forall (y : Scalar) (h : l < y) (k : y < r) -> V ((circleLoop K Co Si cs) y))))
+    (exists_intro
       (t - d)
-   (exists_intro (r. Both (Both ((t - d) < t) (t < r)) (Forall (y : Scalar) (h : (t - d) < y) (k : y < r) -> V ((circleLoop K Co Si cs) y))) (t + d)
-     (both (Both ((t - d) < t) (t < (t + d))) (Forall (y : Scalar) (h : t - d < y) (k : y < t + d) -> V ((circleLoop K Co Si cs) y))
-     (both (t - d < t) (t < t + d) (fbelow K t d (fst n)) (fabove K t d (fst n)))
+   (exists_intro (t + d)
+     (both
+     (both (fbelow (fst n)) (fabove (fst n)))
       (fn (y : Scalar) (h : t - d < y) (m : y < t + d) => ((snd ((snd k) ((circleLoop K Co Si cs) y)))
-        (((snd b) ((circlePath K Co Si 1) y)) (((snd n) y) (near_both_sides K t d y h m)))))))))
-      (((slope_continuous K (normedProduct K (fieldNormed K) (fieldNormed K)) (circlePath K Co Si 1) t
-        (vpair K (fieldNormed K) (fieldNormed K) (1 * (-Si (1 * t))) (1 * Co (1 * t))) (circle_slope K Co Si cs 1 t)) e) (fst b))))
+        (((snd b) ((circlePath K Co Si 1) y)) (((snd n) y) (near_time h m)))))))))
+      (((slope_continuous (circle_slope cs 1 t)) e) (fst b))))
       (((fst k) ((circlePath K Co Si 1) t)) ((fst ((snd k) ((circleLoop K Co Si cs) t))) v)))) o)) ;
 End ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
-Schema minus_one_below_one : -1 < 1 := (fle_lt_trans K (-1) 0 1 (fst (flt_eq K (-1) (-1) (-0) 0 (refl (-1)) (calc -0 = 0 by algebra)
-  (flt_neg K 0 1 (fzero_lt_one K)))) (fzero_lt_one K)) ;
+Schema minus_one_below_one : -1 < 1 := (fle_lt_trans (fst (flt_eq K (-1) (-1) (-0) 0 refl (calc -0 = 0 by algebra)
+  (flt_neg fzero_lt_one))) fzero_lt_one) ;
 Schema turned_products (a b c s c' s' : Scalar) (e : c' = c) (d : s' = -s) : a * c' + b * s' = a * c - b * s :=
   (calc a * c' + b * s' = a * c + b * s' by e
     = a * c + b * (-s) by d
@@ -79,107 +76,107 @@ Schema equal_products_difference (a b c s : Scalar) (e : c = a) (d : s = b) : b 
     = b * a - a * b by d
     = 0 by algebra) ;
 Schema less_by_minus (s t : Scalar) (s0 : 0 <= s) : t - s <= t - 0 :=
-  (fle_eq K (-s + t) (t - s) (-0 + t) (t - 0) (calc -s + t = t - s by algebra) (calc -0 + t = t - 0 by algebra) (fle_add K (-s) (-0) t (fle_neg K 0 s s0))) ;
-Schema minus_nonneg_below (s t : Scalar) (s0 : 0 <= s) : t - s <= t := (fle_eq K (t - s) (t - s) (t - 0) t (refl (t - s)) (calc t - 0 = t by algebra)
-  (less_by_minus K s t s0)) ;
+  (fle_eq (calc -s + t = t - s by algebra) (calc -0 + t = t - 0 by algebra) (fle_add (fle_neg s0))) ;
+Schema minus_nonneg_below (s t : Scalar) (s0 : 0 <= s) : t - s <= t := (fle_eq refl (calc t - 0 = t by algebra)
+  (less_by_minus t s0)) ;
 End ;
 
 Section (K : OrderedField) (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si) (p : (rel (ring K))) (hp : IsHalfTurn K Si p)
   (cp : Id (rel (ring K)) (Co p) (rneg (ring K) (rone (ring K)))) ;
 open normed_signs K ;
 Schema full_turn_cosine : Co (p + p) = 1 :=
-  (eq_trans Scalar (Co (p + p)) (Co p * Co p - Si p * Si p) 1 (cosine_sum K Co Si cs p p)
-    (calc Co p * Co p - Si p * Si p = (-1) * (-1) - Si p * Si p by eq_map2 Scalar Scalar Scalar (y. z. y * z) (Co p) (-1) (Co p) (-1) cp cp
-    = (-1) * (-1) - 0 * 0 by eq_map2 Scalar Scalar Scalar (y. z. y * z) (Si p) 0 (Si p) 0 (fst (snd hp)) (fst (snd hp))
+  (eq_trans (cosine_sum cs)
+    (calc Co p * Co p - Si p * Si p = (-1) * (-1) - Si p * Si p by eq_map2 (y. z. y * z) cp cp
+    = (-1) * (-1) - 0 * 0 by eq_map2 (y. z. y * z) (fst (snd hp)) (fst (snd hp))
     = 1 by algebra)) ;
 Schema full_turn_sine : Si (p + p) = 0 :=
-  (eq_trans Scalar (Si (p + p)) (Si p * Co p + Co p * Si p) 0 (sine_sum K Co Si cs p p) (calc Si p * Co p + Co p * Si p = 0 * Co p + Co p * Si p by fst (snd hp)
+  (eq_trans (sine_sum cs) (calc Si p * Co p + Co p * Si p = 0 * Co p + Co p * Si p by fst (snd hp)
     = 0 * Co p + Co p * 0 by fst (snd hp)
     = 0 by algebra)) ;
 Schema cosine_minus (x : Scalar) : Co (-x) = Co x := ((fst (snd (snd cs))) x) ;
 Schema sine_minus (x : Scalar) : Si (-x) = -Si x := ((fst (snd (snd (snd cs)))) x) ;
 Schema sine_of_difference (s t : Scalar) : Si (t - s) = Si t * Co s - Co t * Si s :=
-  (eq_trans Scalar (Si (t - s)) (Si t * Co (-s) + Co t * Si (-s)) (Si t * Co s - Co t * Si s) (sine_sum K Co Si cs t (-s))
-    (turned_products K (Si t) (Co t) (Co s) (Si s) (Co (-s)) (Si (-s)) (cosine_minus K Co Si cs p hp cp s) (sine_minus K Co Si cs p hp cp s))) ;
+  (eq_trans (sine_sum cs)
+    (turned_products (Si t) (Co t) (cosine_minus cs hp cp s) (sine_minus cs hp cp s))) ;
 Schema cosine_of_difference (s t : Scalar) : Co (t - s) = Co t * Co s + Si t * Si s :=
-  (eq_trans Scalar (Co (t - s)) (Co t * Co (-s) - Si t * Si (-s)) (Co t * Co s + Si t * Si s) (cosine_sum K Co Si cs t (-s))
-    (turned_products_minus K (Co t) (Si t) (Co s) (Si s) (Co (-s)) (Si (-s)) (cosine_minus K Co Si cs p hp cp s) (sine_minus K Co Si cs p hp cp s))) ;
+  (eq_trans (cosine_sum cs)
+    (turned_products_minus (Co t) (Si t) (cosine_minus cs hp cp s) (sine_minus cs hp cp s))) ;
 Schema sine_start : Si 0 = 0 :=
-  (eq_trans Scalar (Si 0) (Si (p - p)) 0 (eq_map Scalar Scalar (z. Si z) 0 (p - p) (calc 0 = p - p by algebra))
-    (eq_trans Scalar (Si (p - p)) (Si p * Co p - Co p * Si p) 0 (sine_of_difference K Co Si cs p hp cp p p) (calc Si p * Co p - Co p * Si p = 0 by algebra))) ;
+  (eq_trans (eq_map (z. Si z) (calc 0 = p - p by algebra))
+    (eq_trans (sine_of_difference cs hp cp p p) (calc Si p * Co p - Co p * Si p = 0 by algebra))) ;
 Schema cosine_start : Co 0 = 1 :=
-  (eq_trans Scalar (Co 0) (Co (p - p)) 1 (eq_map Scalar Scalar (z. Co z) 0 (p - p) (calc 0 = p - p by algebra))
-    (eq_trans Scalar (Co (p - p)) (Co p * Co p + Si p * Si p) 1 (cosine_of_difference K Co Si cs p hp cp p p)
+  (eq_trans (eq_map (z. Co z) (calc 0 = p - p by algebra))
+    (eq_trans (cosine_of_difference cs hp cp p p)
     (calc Co p * Co p + Si p * Si p = Si p * Si p + Co p * Co p by algebra
-      = 1 by unit_circle K Co Si cs p))) ;
+      = 1 by unit_circle cs))) ;
 # no number d with 0 < d < 2 pi has cosine 1 and sine 0
 Schema no_early_return (d : Scalar) (d0 : 0 < d) (d1 : d < p + p) (c : Co d = 1) (s : Si d = 0) : False :=
-  (or_elim (p <= d) (d < p) False
-    (k. (or_elim (d <= p) (p < d) False
-      (m. (flt_not_le K (-1) 1 (minus_one_below_one K) (fle_of_eq K 1 (-1)
-        (eq_trans Scalar 1 (Co d) (-1) (eq_sym Scalar (Co d) 1 c) (eq_trans Scalar (Co d) (Co p) (-1)
-        (eq_map Scalar Scalar (z. Co z) d p (fle_antisym K d p m k)) cp)))))
-      (m. ((snd (((snd (snd hp)) (d - p) (fsub_pos K p d m)) (flt_sub_of_add K p d p d1)))
-        (eq_sym Scalar (Si (d - p)) 0 (eq_trans Scalar (Si (d - p)) (Si d * Co p - Co d * Si p) 0 (sine_of_difference K Co Si cs p hp cp p d)
+  (or_elim
+    (k. (or_elim
+      (m. (flt_not_le minus_one_below_one (fle_of_eq
+        (eq_trans (eq_sym c) (eq_trans
+        (eq_map (z. Co z) (fle_antisym m k)) cp)))))
+      (m. ((snd (((snd (snd hp)) (d - p) (fsub_pos m)) (flt_sub_of_add d1)))
+        (eq_sym (eq_trans (sine_of_difference cs hp cp)
         (calc Si d * Co p - Co d * Si p = 0 * Co p - Co d * Si p by s
           = 0 * Co p - Co d * 0 by fst (snd hp)
-          = 0 by algebra))))) (fle_or_lt K d p)))
-    (k. ((snd (((snd (snd hp)) d d0) k)) (eq_sym Scalar (Si d) 0 s))) (fle_or_lt K p d)) ;
+          = 0 by algebra))))) (fle_or_lt d p)))
+    (k. ((snd (((snd (snd hp)) d d0) k)) (eq_sym s))) (fle_or_lt p d)) ;
 Schema angle_unique_below (s t : Scalar) (s0 : 0 <= s) (t1 : t < p + p) (st : s < t) (c : Co s = Co t) (e : Si s = Si t) : False :=
-  (no_early_return K Co Si cs p hp cp (t - s) (fsub_pos K s t st) (fle_lt_trans K (t - s) t (p + p)
-    (fle_eq K (t - s) (t - s) (t - 0) t (refl (t - s)) (calc t - 0 = t by algebra) (less_by_minus K s t s0)) t1)
-    (eq_trans Scalar (Co (t - s)) (Co t * Co s + Si t * Si s) 1 (cosine_of_difference K Co Si cs p hp cp s t)
-      (eq_trans Scalar (Co t * Co s + Si t * Si s) (Si t * Si t + Co t * Co t) 1 (equal_products_sum K (Co t) (Si t) (Co s) (Si s) c e)
-      (unit_circle K Co Si cs t)))
-    (eq_trans Scalar (Si (t - s)) (Si t * Co s - Co t * Si s) 0 (sine_of_difference K Co Si cs p hp cp s t)
-      (equal_products_difference K (Co t) (Si t) (Co s) (Si s) c e))) ;
+  (no_early_return cs hp cp (fsub_pos st) (fle_lt_trans
+    (fle_eq refl (calc t - 0 = t by algebra) (less_by_minus t s0)) t1)
+    (eq_trans (cosine_of_difference cs hp cp)
+      (eq_trans (equal_products_sum c e)
+      (unit_circle cs t)))
+    (eq_trans (sine_of_difference cs hp cp)
+      (equal_products_difference c e))) ;
 Schema angle_unique (s t : Scalar) (i : Both (0 <= s) (s < p + p)) (j : Both (0 <= t) (t < p + p)) (c : Co s = Co t) (e : Si s = Si t) : s = t :=
-  (fle_antisym K s t (fle_of_not_lt K s t (fn (l : t < s) => (angle_unique_below K Co Si cs p hp cp t s (fst j) (snd i) l (eq_sym Scalar (Co s) (Co t) c)
-    (eq_sym Scalar (Si s) (Si t) e))))
-    (fle_of_not_lt K t s (fn (l : s < t) => (angle_unique_below K Co Si cs p hp cp s t (fst i) (snd j) l c e)))) ;
+  (fle_antisym (fle_of_not_lt (fn (l : t < s) => (angle_unique_below cs hp cp (fst j) (snd i) l (eq_sym c)
+    (eq_sym e))))
+    (fle_of_not_lt (fn (l : s < t) => (angle_unique_below cs hp cp (fst i) (snd j) l c e)))) ;
 
 # ---- each point has an angle ----
 Schema sine_nonneg (t : Scalar) (t0 : 0 <= t) (tp : t <= p) : 0 <= Si t :=
-  (or_elim (p <= t) (t < p) (0 <= Si t) (k. (fle_of_eq K 0 (Si t) (eq_sym Scalar (Si t) 0
-    (eq_trans Scalar (Si t) (Si p) 0 (eq_map Scalar Scalar (z. Si z) t p (fle_antisym K t p tp k)) (fst (snd hp))))))
-    (k. (or_elim (t <= 0) (0 < t) (0 <= Si t) (m. (fle_of_eq K 0 (Si t)
-      (eq_sym Scalar (Si t) 0 (eq_trans Scalar (Si t) (Si (p - p)) 0 (eq_map Scalar Scalar (z. Si z) t (p - p)
-      (eq_trans Scalar t 0 (p - p) (fle_antisym K t 0 m t0) (calc 0 = p - p by algebra)))
-        (eq_trans Scalar (Si (p - p)) (Si p * Co p - Co p * Si p) 0 (sine_of_difference K Co Si cs p hp cp p p)
+  (or_elim (k. (fle_of_eq (eq_sym
+    (eq_trans (eq_map (z. Si z) (fle_antisym tp k)) (fst (snd hp))))))
+    (k. (or_elim (m. (fle_of_eq
+      (eq_sym (eq_trans (eq_map (z. Si z)
+      (eq_trans (fle_antisym m t0) (calc 0 = p - p by algebra)))
+        (eq_trans (sine_of_difference cs hp cp p p)
           (calc Si p * Co p - Co p * Si p = 0 by algebra))))))
-      (m. (fst (((snd (snd hp)) t m) k))) (fle_or_lt K t 0))) (fle_or_lt K p t)) ;
+      (m. (fst (((snd (snd hp)) t m) k))) (fle_or_lt t 0))) (fle_or_lt p t)) ;
 Schema sine_squared_is (x y t : Scalar) (h : x * x + y * y = 1) (c : Co t = x) : Si t * Si t = y * y :=
-  (eq_trans Scalar (Si t * Si t) (Si t * Si t + Co t * Co t - Co t * Co t) (y * y) (calc Si t * Si t = Si t * Si t + Co t * Co t - Co t * Co t by algebra)
-    (calc Si t * Si t + Co t * Co t - Co t * Co t = 1 - Co t * Co t by unit_circle K Co Si cs t
-    = 1 - x * x by eq_map2 Scalar Scalar Scalar (y. z. y * z) (Co t) x (Co t) x c c
-    = x * x + y * y - x * x by eq_sym Scalar (x * x + y * y) 1 h
+  (eq_trans (calc Si t * Si t = Si t * Si t + Co t * Co t - Co t * Co t by algebra)
+    (calc Si t * Si t + Co t * Co t - Co t * Co t = 1 - Co t * Co t by unit_circle cs
+    = 1 - x * x by eq_map2 (y. z. y * z) c c
+    = x * x + y * y - x * x by eq_sym h
     = y * y by algebra)) ;
 Schema angle_exists_from (x y t : Scalar) (h : x * x + y * y = 1) (t0 : 0 <= t) (tp : t <= p) (c : Co t = x) :
   (Exists (s : Scalar) * Both (Both (0 <= s) (s <= p + p)) (Both (Co s = x) (Si s = y))) :=
-  (or_elim (0 <= y) (y < 0) (Exists (s : Scalar) * Both (Both (0 <= s) (s <= p + p)) (Both (Co s = x) (Si s = y)))
-    (k. (exists_intro (s. Both (Both (0 <= s) (s <= p + p)) (Both (Co s = x) (Si s = y))) t
-      (both (Both (0 <= t) (t <= p + p)) (Both (Co t = x) (Si t = y)) (both (0 <= t) (t <= p + p) t0
-      (fle_trans K t p (p + p) tp (fle_add_nonneg K p p (fst (fst hp)))))
-      (both (Co t = x) (Si t = y) c (fsquare_cancel K (Si t) y (sine_nonneg K Co Si cs p hp cp t t0 tp) k (sine_squared_is K Co Si cs p hp cp x y t h c))))))
-    (k. (exists_intro (s. Both (Both (0 <= s) (s <= p + p)) (Both (Co s = x) (Si s = y))) (p + p - t)
-      (both (Both (0 <= p + p - t) (p + p - t <= p + p)) (Both (Co (p + p - t) = x) (Si (p + p - t) = y))
-      (both (0 <= p + p - t) (p + p - t <= p + p) (fsub_nonneg K t (p + p) (fle_trans K t p (p + p) tp (fle_add_nonneg K p p (fst (fst hp)))))
-        (minus_nonneg_below K t (p + p) t0))
-      (both (Co (p + p - t) = x) (Si (p + p - t) = y)
-        (eq_trans Scalar (Co (p + p - t)) (Co (p + p) * Co t + Si (p + p) * Si t) x (cosine_of_difference K Co Si cs p hp cp t (p + p))
-          (calc Co (p + p) * Co t + Si (p + p) * Si t = 1 * Co t + Si (p + p) * Si t by full_turn_cosine K Co Si cs p hp cp
-          = 1 * Co t + 0 * Si t by full_turn_sine K Co Si cs p hp cp
+  (or_elim
+    (k. (exists_intro t
+      (both (both t0
+      (fle_trans tp (fle_add_nonneg (fst (fst hp)))))
+      (both c (fsquare_cancel (sine_nonneg cs hp cp t0 tp) k (sine_squared_is cs hp cp h c))))))
+    (k. (exists_intro (p + p - t)
+      (both
+      (both (fsub_nonneg (fle_trans tp (fle_add_nonneg (fst (fst hp)))))
+        (minus_nonneg_below t0))
+      (both
+        (eq_trans (cosine_of_difference cs hp cp)
+          (calc Co (p + p) * Co t + Si (p + p) * Si t = 1 * Co t + Si (p + p) * Si t by full_turn_cosine cs hp cp
+          = 1 * Co t + 0 * Si t by full_turn_sine cs hp cp
           = Co t by algebra
           = x by c))
-        (eq_trans Scalar (Si (p + p - t)) (Si (p + p) * Co t - Co (p + p) * Si t) y (sine_of_difference K Co Si cs p hp cp t (p + p))
-          (calc Si (p + p) * Co t - Co (p + p) * Si t = 0 * Co t - Co (p + p) * Si t by full_turn_sine K Co Si cs p hp cp
-          = 0 * Co t - 1 * Si t by full_turn_cosine K Co Si cs p hp cp
+        (eq_trans (sine_of_difference cs hp cp)
+          (calc Si (p + p) * Co t - Co (p + p) * Si t = 0 * Co t - Co (p + p) * Si t by full_turn_sine cs hp cp
+          = 0 * Co t - 1 * Si t by full_turn_cosine cs hp cp
           = -Si t by algebra
-          = -(-y) by fsquare_cancel K (Si t) (-y) (sine_nonneg K Co Si cs p hp cp t t0 tp)
-            (fst (flt_neg_right K y 0 (flt_eq K y y 0 (-0) (refl y) (calc 0 = -0 by algebra) k)))
-            (eq_trans Scalar (Si t * Si t) (y * y) ((-y) * (-y)) (sine_squared_is K Co Si cs p hp cp x y t h c) (calc y * y = (-y) * (-y) by algebra))
+          = -(-y) by fsquare_cancel (sine_nonneg cs hp cp t0 tp)
+            (fst (flt_neg_right (flt_eq (refl y) (calc 0 = -0 by algebra) k)))
+            (eq_trans (sine_squared_is cs hp cp h c) (calc y * y = (-y) * (-y) by algebra))
           = y by algebra))))))
-    (fle_or_lt K 0 y)) ;
+    (fle_or_lt 0 y)) ;
 End ;
 
 Section (em : ExcludedMiddle) (irr : ProofIrrelevance) (K : OrderedField) (complete : SupremumLaw K) (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K))))
@@ -188,79 +185,72 @@ Section (em : ExcludedMiddle) (irr : ProofIrrelevance) (K : OrderedField) (compl
 open normed_signs K ;
 Schema angle_exists (x y : Scalar) (e : x * x + y * y = 1) : (Exists (s : Scalar) * Both (Both (0 <= s) (s <= (h + h) + (h + h))) (Both (Co s = x) (Si s = y)))
   :=
-  (exists_elim (t. i. (angle_exists_from K Co Si cs (h + h) hp cp x y t e (fst (fst i)) (snd (fst i)) (snd i)))
-    (cosine_takes_until em K complete Co Si cs h q x (fle_eq K (x * x) (x * x) (x * x + y * y) 1 (refl (x * x)) e
-      (fle_add_nonneg K (x * x) (y * y) (fsquare_nonneg K y))))) ;
+  (exists_elim (t. i. (angle_exists_from cs hp cp e (fst (fst i)) (snd (fst i)) (snd i)))
+    (cosine_takes_until em complete cs q (fle_eq K (x * x) (x * x) (x * x + y * y) 1 refl e
+      (fle_add_nonneg fsquare_nonneg)))) ;
 Schema one_times (f : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (t : Scalar) : f (1 * t) = f t :=
-  (eq_map Scalar Scalar (z. f z) (1 * t) t (calc 1 * t = t by algebra)) ;
+  (eq_map (z. f z) (calc 1 * t = t by algebra)) ;
 Schema loop_points_equal (s : Scalar) (z : (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K))) (c : Co s = fst (fst z))
   (e : Si s = snd (fst z)) : Id (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K)) ((circleLoop K Co Si cs) s) z :=
-  (point_eq irr (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K) ((circleLoop K Co Si cs) s) z
-    (same_numbers K ((circlePath K Co Si 1) s) (fst z) (eq_trans Scalar (Co (1 * s)) (Co s) (fst (fst z))
-    (one_times em irr K complete Co Si cs h q hp cp Co s) c) (eq_trans Scalar (Si (1 * s)) (Si s) (snd (fst z))
-    (one_times em irr K complete Co Si cs h q hp cp Si s) e))) ;
+  (point_eq irr
+    (same_numbers (eq_trans
+    (one_times em irr complete cs q hp cp) c) (eq_trans
+    (one_times em irr complete cs q hp cp) e))) ;
 Schema loop_cosine (s t : Scalar) (e : Id (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K)) ((circleLoop K Co Si cs) s)
   ((circleLoop K Co Si cs) t)) : Co s = Co t :=
-  (eq_trans Scalar (Co s) (Co (1 * s)) (Co t) (eq_sym Scalar (Co (1 * s)) (Co s) (one_times em irr K complete Co Si cs h q hp cp Co s))
-    (eq_trans Scalar (Co (1 * s)) (Co (1 * t)) (Co t) (eq_map (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K)) Scalar
-    (z. fst (fst z)) ((circleLoop K Co Si cs) s) ((circleLoop K Co Si cs) t) e) (one_times em irr K complete Co Si cs h q hp cp Co t))) ;
+  (eq_trans (eq_sym (one_times em irr complete cs q hp cp))
+    (eq_trans (eq_map
+    (z. fst (fst z)) e) (one_times em irr complete cs q hp cp Co t))) ;
 Schema loop_sine (s t : Scalar) (e : Id (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K)) ((circleLoop K Co Si cs) s)
   ((circleLoop K Co Si cs) t)) : Si s = Si t :=
-  (eq_trans Scalar (Si s) (Si (1 * s)) (Si t) (eq_sym Scalar (Si (1 * s)) (Si s) (one_times em irr K complete Co Si cs h q hp cp Si s))
-    (eq_trans Scalar (Si (1 * s)) (Si (1 * t)) (Si t) (eq_map (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K)) Scalar
-    (z. snd (fst z)) ((circleLoop K Co Si cs) s) ((circleLoop K Co Si cs) t) e) (one_times em irr K complete Co Si cs h q hp cp Si t))) ;
+  (eq_trans (eq_sym (one_times em irr complete cs q hp cp))
+    (eq_trans (eq_map
+    (z. snd (fst z)) e) (one_times em irr complete cs q hp cp Si t))) ;
 Schema full_turn_closes : Id (pt (circleSpace K)) ((circleLoop K Co Si cs) 0) ((circleLoop K Co Si cs) ((h + h) + (h + h))) :=
-  (loop_points_equal em irr K complete Co Si cs h q hp cp 0 ((circleLoop K Co Si cs) ((h + h) + (h + h)))
-    (eq_trans Scalar (Co 0) 1 (Co (1 * ((h + h) + (h + h)))) (cosine_start K Co Si cs (h + h) hp cp)
-    (eq_sym Scalar (Co (1 * ((h + h) + (h + h)))) 1 (eq_trans Scalar (Co (1 * ((h + h) + (h + h)))) (Co ((h + h) + (h + h))) 1
-    (one_times em irr K complete Co Si cs h q hp cp Co ((h + h) + (h + h))) (full_turn_cosine K Co Si cs (h + h) hp cp))))
-    (eq_trans Scalar (Si 0) 0 (Si (1 * ((h + h) + (h + h)))) (sine_start K Co Si cs (h + h) hp cp)
-      (eq_sym Scalar (Si (1 * ((h + h) + (h + h)))) 0 (eq_trans Scalar (Si (1 * ((h + h) + (h + h)))) (Si ((h + h) + (h + h))) 0
-      (one_times em irr K complete Co Si cs h q hp cp Si ((h + h) + (h + h))) (full_turn_sine K Co Si cs (h + h) hp cp))))) ;
+  (loop_points_equal em irr complete q hp cp
+    (eq_trans (cosine_start cs hp cp)
+    (eq_sym (eq_trans
+    (one_times em irr complete cs q hp cp) (full_turn_cosine cs hp cp))))
+    (eq_trans (sine_start cs hp cp)
+      (eq_sym (eq_trans
+      (one_times em irr complete cs q hp cp) (full_turn_sine cs hp cp))))) ;
 # The circle is a closed curve: t -> (cos t, sin t) for t from 0 to 2 pi.
 Schema circle_loop : IsLoopOn K (circleSpace K) (circleLoop K Co Si cs) 0 ((h + h) + (h + h)) :=
-  (both (Both (0 < (h + h) + (h + h)) (Id (pt (circleSpace K)) ((circleLoop K Co Si cs) 0) ((circleLoop K Co Si cs) ((h + h) + (h + h)))))
-    (Both (Forall (x : Scalar) (l : 0 <= x) (r : x <= (h + h) + (h + h)) -> IsContinuousAt K (circleSpace K) (circleLoop K Co Si cs) x)
-      (Forall (x y : Scalar) (i : Both (0 <= x) (x < (h + h) + (h + h))) (j : Both (0 <= y) (y < (h + h) + (h + h)))
-        (e : Id (pt (circleSpace K)) ((circleLoop K Co Si cs) x) ((circleLoop K Co Si cs) y)) -> x = y))
-    (both (0 < (h + h) + (h + h)) (Id (pt (circleSpace K)) ((circleLoop K Co Si cs) 0) ((circleLoop K Co Si cs) ((h + h) + (h + h))))
-      (fadd_pos_right K (h + h) (h + h) (fst (fst hp)) (fst hp)) (full_turn_closes em irr K complete Co Si cs h q hp cp))
-    (both (Forall (x : Scalar) (l : 0 <= x) (r : x <= (h + h) + (h + h)) -> IsContinuousAt K (circleSpace K) (circleLoop K Co Si cs) x)
-      (Forall (x y : Scalar) (i : Both (0 <= x) (x < (h + h) + (h + h))) (j : Both (0 <= y) (y < (h + h) + (h + h)))
-      (e : Id (pt (circleSpace K)) ((circleLoop K Co Si cs) x) ((circleLoop K Co Si cs) y)) -> x = y)
-      (fn (x : Scalar) (l : 0 <= x) (r : x <= (h + h) + (h + h)) => (circle_loop_continuous K Co Si cs x))
+  (both
+    (both
+      (fadd_pos_right (fst (fst hp)) (fst hp)) (full_turn_closes em irr complete q hp cp))
+    (both
+      (fn (x : Scalar) (l : 0 <= x) (r : x <= (h + h) + (h + h)) => circle_loop_continuous)
       (fn (x y : Scalar) (i : Both (0 <= x) (x < (h + h) + (h + h))) (j : Both (0 <= y) (y < (h + h) + (h + h)))
         (e : Id (pt (circleSpace K)) ((circleLoop K Co Si cs) x) ((circleLoop K Co Si cs) y)) =>
-        (angle_unique K Co Si cs (h + h) hp cp x y i j (loop_cosine em irr K complete Co Si cs h q hp cp x y e)
-        (loop_sine em irr K complete Co Si cs h q hp cp x y e))))) ;
+        (angle_unique cs hp cp i j (loop_cosine em irr complete q hp cp e)
+        (loop_sine em irr complete q hp cp e))))) ;
 Schema point_equation (z : (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K))) : fst (fst z) * fst (fst z) + snd
   (fst z) * snd (fst z) = 1 := (snd z) ;
 Schema covered_at (z : (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K))) (s : Scalar)
   (i : Both (0 <= s) (s <= (h + h) + (h + h))) (e : Id (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K))
   ((circleLoop K Co Si cs) s) z) : (Exists (x : Scalar) * Both (Both (0 <= x) (x <= (h + h) + (h + h)))
   (Id (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K)) ((circleLoop K Co Si cs) x) z)) :=
-  (exists_intro (x. Both (Both (0 <= x) (x <= (h + h) + (h + h))) (Id (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K))
-    ((circleLoop K Co Si cs) x) z)) s (both (Both (0 <= s) (s <= (h + h) + (h + h)))
-    (Id (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K)) ((circleLoop K Co Si cs) s) z) i e)) ;
+  (exists_intro s (both i e)) ;
 Schema covered_point (z : (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K))) :
   (Exists (x : Scalar) * Both (Both (0 <= x) (x <= (h + h) + (h + h))) (Id
   (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K)) ((circleLoop K Co Si cs) x) z)) :=
-  (exists_elim (s. i. (covered_at em irr K complete Co Si cs h q hp cp z s (fst i)
-    (loop_points_equal em irr K complete Co Si cs h q hp cp s z (fst (snd i)) (snd (snd i)))))
-    (angle_exists em irr K complete Co Si cs h q hp cp (fst (fst z)) (snd (fst z)) (point_equation em irr K complete Co Si cs h q hp cp z))) ;
+  (exists_elim (s. i. (covered_at em irr complete q hp cp (fst i)
+    (loop_points_equal em irr complete q hp cp (fst (snd i)) (snd (snd i)))))
+    (angle_exists em irr complete cs q hp cp (point_equation em irr complete cs q hp cp z))) ;
 Schema circle_covered : CoversOn K (circleSpace K) (circleLoop K Co Si cs) 0 ((h + h) + (h + h)) :=
-  (fn (z : (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K))) => (covered_point em irr K complete Co Si cs h q hp cp z)) ;
+  (fn (z : (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K))) => (covered_point em irr complete q hp cp)) ;
 End ;
 
 Section (em : ExcludedMiddle) (irr : ProofIrrelevance) (K : OrderedField) (complete : SupremumLaw K)
   (uc : (Forall (X : (LargeType 0)) (Y : (LargeType 0)) -> UniqueChoice X Y)) ;
 open normed_signs K ;
 Schema circle_is_loop : HasLoop K (circleSpace K) :=
-  (exists_elim (Co. a. (exists_elim (Si. a. (exists_elim (h. a. (has_loop K (circleSpace K) (circleLoop K Co Si (fst (fst a))) 0 (h + h + (h + h))
-      (circle_loop em irr K complete Co Si (fst (fst a)) h (fst (snd a)) (snd (snd a)) (cosine_of_half_turn K Co Si (fst (fst a)) h (fst (snd (fst (snd a))))))
-      (circle_covered em irr K complete Co Si (fst (fst a)) h (fst (snd a)) (snd (snd a))
-        (cosine_of_half_turn K Co Si (fst (fst a)) h (fst (snd (fst (snd a)))))))) a)) a))
-    (pi_exists em K complete ((uc Scalar) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
+  (exists_elim (Co. a. (exists_elim (Si. a. (exists_elim (h. a. (has_loop
+      (circle_loop em irr complete (fst (snd a)) (snd (snd a)) (cosine_of_half_turn (fst (fst a)) (fst (snd (fst (snd a))))))
+      (circle_covered em irr complete (fst (fst a)) (fst (snd a)) (snd (snd a))
+        (cosine_of_half_turn (fst (fst a)) (fst (snd (fst (snd a)))))))) a)) a))
+    (pi_exists em complete ((uc Scalar) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
       ((uc Scalar) (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))))) ;
 
 # Proposition 1.1.9: a connected 1-dimensional topological manifold M is homeomorphic to the line or to the circle.
@@ -269,13 +259,12 @@ Schema circle_is_loop : HasLoop K (circleSpace K) :=
 Schema one_manifold_cases (M : TopSpace) (m : Manifold M (orderSpace K)) (con : IsConnected M) (p0 : pt M) (cc : CountableChoice (ArcData K M))
   (dc : DependentChoice (NumberedOf (ArcData K M)))
   : Or (Homeomorphic M (orderSpace K)) (Homeomorphic M (circleSpace K)) :=
-  (exists_elim (s. i. (or_elim (HasLoop K M) (IsOneArc K M) (Or (Homeomorphic M (orderSpace K)) (Homeomorphic M (circleSpace K)))
-      (l. (or_right (Homeomorphic M (orderSpace K)) (Homeomorphic M (circleSpace K))
-        (loops_homeomorphic em K complete M (fst m) (circleSpace K) (hausdorff_subspace irr (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K)))
-        (onCircle K) (norm_space_hausdorff K (normedProduct K (fieldNormed K) (fieldNormed K)))) ((uc (pt M)) (pt (circleSpace K)))
-        ((uc (pt (circleSpace K))) (pt M)) l (circle_is_loop em irr K complete uc))))
-      (a. (or_left (Homeomorphic M (orderSpace K)) (Homeomorphic M (circleSpace K)) (arc_is_line K M ((uc (pt M)) Scalar) a)))
-      (covered_by_arcs em K complete M (fst m) ((uc Scalar) (pt M)) con 0 1 (n. fst (s n)) (n. fst (snd (s n))) (n. snd (snd (s n))) (n. ((fst i) n))
+  (exists_elim (s. i. (or_elim
+      (l. (or_right
+        (loops_homeomorphic em complete (fst m) (hausdorff_subspace irr norm_space_hausdorff) ((uc (pt M)) (pt (circleSpace K)))
+        ((uc (pt (circleSpace K))) (pt M)) l (circle_is_loop em irr complete uc))))
+      (a. (or_left (arc_is_line ((uc (pt M)) Scalar) a)))
+      (covered_by_arcs em complete (fst m) ((uc Scalar) (pt M)) con (n. ((fst i) n))
         (snd i) dc (fzero_lt_one K))))
-    (countably_many em irr K M ((uc Scalar) (pt M)) cc (fst (snd m)) (snd (snd m)) p0)) ;
+    (countably_many em irr ((uc Scalar) (pt M)) cc (fst (snd m)) (snd (snd m)) p0)) ;
 End ;

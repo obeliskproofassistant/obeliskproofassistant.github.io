@@ -1,0 +1,62 @@
+# texts/schroedinger/product_kernel_bound.obt
+# The bound of the difference of two kernels of products of Lie and Trotter, equation trotter_discrete_lipschitz in chapter 5 of the author's thesis on Schroedinger operators (#19),
+# in the abstract form of bundled_rows.obt: P(h) = e^(hL), r(s, x) = V(-x) rho(s) is the row of P(s) at x, and A and A' are the multiplications by e^(-h V) and e^(-h V').
+#
+#   heat_row_moves        P(h) r(s, x) = r(h + s, x)
+#   late_sum_paired       <delayedSum n, r(b, y)> <= B(a) + B(a + h) + ... + B(a + n h), if <N r(s, x), r(t - s, y)> <= B(s) for 0 < s < t, and t = a + n h + b
+#   row_gap_paired        |<A (P A)^n r(a, x) - A' (P A')^n r(a, x), r(b, y)>| <= q^n e (B(a) + B(a + h) + ... + B(a + n h))
+# [WHY] The times a and b at the two ends are free: a = b = h gives the kernels of the products, and a = b - h -> 0 is used for the limit (product_kernel_limit.obt).
+use "product_rows.obt" ;
+use "bundled_rows.obt" ;
+use "../functional_analysis/sampled_totals.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) (kc : IsRowCone K E (x. y. g x y) D) ;
+open normed_signs K ;
+Schema pair_within (x y r : Vec E) (h : StaysInside K E D x y) (r0 : D r) : |g x r| <= g y r :=
+  (fabs_le (fle_of_sub (fle_trans ((snd (snd kc)) (y -_E x) r (fst h) r0) (fle_of_eq (form_left_gap (fst kc) y x r))))
+    (fle_of_sub (fle_trans ((snd (snd kc)) (y +_E x) r (snd h) r0) (fle_of_eq (eq_trans (form_left_sum (fst kc) y x r) (calc g y r + g x r = g y r - (- g x r) by algebra)))))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) (P : TimeFamily K E) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E))))
+  (kc : IsRowCone K E (x. y. g x y) D) (kv : IsRowAction K E (x. y. g x y) D F V) (kh : AreHeatRows K E D P F V rho) (yP : IsSymmetricFamily K E (x. y. g x y) D P) (x : (el (vecs F))) ;
+open normed_signs K ;
+let row s z := ((V (-_F z)) (rho s)) ;
+Schema heat_row_moves (h s : Scalar) (h0 : 0 <= h) (s0 : 0 < s) (z : Vec F) : (P h) (row s z) =_E row (h + s) z :=
+  (eq_trans ((fst kh) h h0 (-_F z) (rho s)) (eq_map (v. (V (-_F z)) v) ((snd (snd kh)) h s h0 s0))) ;
+Schema heat_row_in_cone (s : Scalar) (s0 : 0 < s) (z : Vec F) : D (row s z) := ((snd (snd (snd kv))) (-_F z) (rho s) ((fst (snd kh)) s s0)) ;
+Schema next_row_time (a h k : Scalar) : h + (a + k * h) = a + (k + 1) * h := (calc h + (a + k * h) = a + (k + 1) * h by algebra) ;
+Schema time_to_end (s b : Scalar) : (s + b) - s = b := (calc (s + b) - s = b by algebra) ;
+Schema time_passed_on (a h k b : Scalar) : (a + k * h) + (h + b) = (a + (k + 1) * h) + b := (calc (a + k * h) + (h + b) = (a + (k + 1) * h) + b by algebra) ;
+Section (a h : Scalar) (a0 : 0 < a) (h0 : 0 <= h) ;
+let moment n := (a + fnat K n * h) ;
+let orbit := (fn (n : Nat) => row (a + fnat K n * h) x) ;
+Schema moment_positive (n : Nat) : 0 < moment n := (flt_le_trans a0 (fle_eq (calc 0 + a = a by algebra) (calc fnat K n * h + a = a + fnat K n * h by algebra) (fle_add a (fmul_nonneg (sample_count_nonneg K n) h0)))) ;
+Schema heat_orbit_step (n : Nat) : orbit (succ n) =_E (P h) (orbit n) :=
+  (eq_sym (eq_trans (heat_row_moves kc kv kh yP x h0 (moment_positive kc kv kh yP x a0 h0 n) x) (eq_map (s. row s x) (next_row_time kc kv kh yP x a h (fnat K n))))) ;
+Section (N : Fun K E E) (y : Vec F) (t : Scalar) (B : (Pi (s : Scalar) -> Scalar)) (wt : IsWeightBelow K E (x. y. g x y) F V rho N t x y B) ;
+Schema weight_at (n : Nat) (b : Scalar) (b0 : 0 < b) (e : moment n + b = t) : g (N (orbit n)) (row b y) <= B (moment n) :=
+  (transport (s. g (N (orbit n)) (row s y) <= B (moment n)) (eq_trans (eq_map (s. s - moment n) (eq_sym e)) (time_to_end kc kv kh yP x (moment n) b))
+    (wt (moment n) (moment_positive kc kv kh yP x a0 h0 n) (transport (s. moment n < s) e (fabove b0)))) ;
+Schema late_sum_paired (n : Nat) : (Forall (b : Scalar) (b0 : 0 < b) (e : moment n + b = t) -> g (delayedSum K E (P h) N orbit n) (row b y) <= sampledSum K B a h n) :=
+  (nat_rec (n. (Forall (b : Scalar) (b0 : 0 < b) (e : moment n + b = t) -> g (delayedSum K E (P h) N orbit n) (row b y) <= sampledSum K B a h n))
+    (fn (b : Scalar) (b0 : 0 < b) (e : moment zero + b = t) => weight_at kc kv kh yP a0 h0 wt b0 e)
+    (n. i. (fn (b : Scalar) (b0 : 0 < b) (e : moment (succ n) + b = t) =>
+      fle_trans (fle_of_eq (form_left_sum (fst kc) ((P h) (delayedSum K E (P h) N orbit n)) (N (orbit (succ n))) (row b y)))
+        (fle_add_both (fle_trans (fle_of_eq (eq_trans (yP h h0 (delayedSum K E (P h) N orbit n) (row b y)) (eq_map (v. g (delayedSum K E (P h) N orbit n) v) (heat_row_moves kc kv kh yP x h0 b0 y))))
+            (i (h + b) (fadd_pos_right h0 b0) (eq_trans (time_passed_on kc kv kh yP x a h (fnat K n) b) e)))
+          (weight_at kc kv kh yP a0 h0 wt b0 e)))) n) ;
+End ;
+Section (q e : Scalar) (q0 : 0 <= q) (e0 : 0 <= e) (A A' N : Fun K E E) (lA : IsLinear K E E A) (lA' : IsLinear K E E A') (lP : IsLinear K E E (P h)) (lN : IsLinear K E E N)
+  (kA : KeepsCone K E D A) (kA' : KeepsCone K E D A') (kP : KeepsCone K E D (P h)) (kN : KeepsCone K E D N)
+  (bA : (Forall (x : Vec E) (c : D x) -> D (q \Scaling_E x -_E A x))) (bA' : (Forall (x : Vec E) (c : D x) -> D (q \Scaling_E x -_E A' x)))
+  (near : (Forall (x : Vec E) (c : D x) -> StaysInside K E D (A x -_E A' x) (e \Scaling_E (N x)))) ;
+# See the head of the file.
+Schema row_gap_paired (n : Nat) (y : Vec F) (t b : Scalar) (b0 : 0 < b) (i : moment n + b = t) (B : (Pi (s : Scalar) -> Scalar)) (wt : IsWeightBelow K E (x. y. g x y) F V rho N t x y B) :
+    |g (productRow K E A (P h) (orbit zero) n -_E productRow K E A' (P h) (orbit zero) n) (row b y)| <= powered K q e n * sampledSum K B a h n :=
+  (fle_trans (pair_within kc (product_rows_near (fst (snd kc)) q0 e0 lA lA' lP lN kA kA' kP kN bA bA' near (heat_row_in_cone kc kv kh yP x (moment_positive kc kv kh yP x a0 h0 zero) x) refl (fn (n8 : Nat) => heat_orbit_step kc kv kh yP x a0 h0 n8) n) (heat_row_in_cone kc kv kh yP x b0 y))
+    (fle_trans (fle_of_eq (form_left_multiple (fst kc) (powered K q e n) (delayedSum K E (P h) N orbit n) (row b y)))
+      (fmul_le (gap_nonneg_powers (fst (snd kc)) q0 e0 lA lA' lP lN kA kA' kP kN bA bA' near (heat_row_in_cone kc kv kh yP x (moment_positive kc kv kh yP x a0 h0 zero) x) refl (fn (n8 : Nat) => heat_orbit_step kc kv kh yP x a0 h0 n8) n)
+        ((late_sum_paired kc kv kh yP a0 h0 wt n) b b0 i)))) ;
+End ;
+End ;
+End ;

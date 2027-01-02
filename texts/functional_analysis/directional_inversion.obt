@@ -1,0 +1,232 @@
+# texts/functional_analysis/directional_inversion.obt
+# The inversion of the Fourier transform in one of several variables, and its laws with derivatives and with products.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Theorem 2.92 and Theorem 3.46, for one variable after the other.
+#
+# How to read the names (V, U, R, i, f, T as in directional_transform.obt; G is the map of V for the transform F on U, IsTransformIn F G):
+#   turnPair C S (x, y)      (C x + S y, C y - S x): with C and S for cos and sin the transform of x + i y with the kernel e^(-i s t)
+#   turnBack C S (x, y)      (C x - S y, C y + S x): the same with the kernel e^(i s t)
+# Proved:
+# - transform_on_line: R t (G x) = F (R t x), so each law on U gives the same law on V (equal_on_lines);
+# - transform_in_sum, transform_in_multiple: G is linear;
+# - transform_in_derivative: G and the partial derivative in a direction j with f(a j) = 0 can be exchanged;
+# - transform_in_product: G and the product with a coordinate h with h(a i) = 0 can be exchanged;
+# - pair_there_and_back, pair_back_and_there: turnBack (turnPair s) = c s = turnPair (turnBack s), if C C + S S = c and C S = S C;
+# - directional_square, directional_commutes: this holds for the cosine and the sine transform in the direction i;
+# - directional_cosine_derivative and the three laws after it: d i (C x) = -S (T x), T (C x) = -S (d i x), d i (S x) = C (T x), T (S x) = C (d i x).
+use "directional_transform.obt" ;
+
+# ---- pairs of elements as complex functions ----
+Section (V : AbelianGroup) (C S : (Pi (x : el V) -> el V)) ;
+open groups_signs ;
+# Example: C and S the cosine and the sine transform: the transform of x + i y, as the pair of its real and its imaginary part.
+abbrevTerm turnPair : (Pi (s : (Sigma (x : el V) * el V)) -> (Sigma (x : el V) * el V)) :=
+  (fn (s : (Sigma (x : el V) * el V)) => pair (x. el V) (C (fst s) +_V S (snd s)) (C (snd s) -_V S (fst s))) ;
+# Example: C and S the cosine and the sine transform: the inverse transform of x + i y, without its factor.
+abbrevTerm turnBack : (Pi (s : (Sigma (x : el V) * el V)) -> (Sigma (x : el V) * el V)) :=
+  (fn (s : (Sigma (x : el V) * el V)) => pair (x. el V) (C (fst s) -_V S (snd s)) (C (snd s) +_V S (fst s))) ;
+End ;
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) ;
+open normed_signs K ;
+open groups_signs ;
+# Example: C x = 3 x.
+# Counterexample: C x = x + v for one v ≠ 0.
+abbrevFm IsLinearOn (C : (Pi (x : el V) -> el V)) := (Both (Forall (x y : el V) -> C (x +_V y) =_V C x +_V C y)
+  (Forall (c : Scalar) (x : el V) -> C (m c x) =_V m c (C x))) ;
+Section (C S : (Pi (x : el V) -> el V)) (cl : IsLinearOn K V m C) (sl : IsLinearOn K V m S) (c : rel (ring K))
+  (sq : (Forall (x : el V) -> Id (el V) (gadd V (C (C x)) (S (S x))) (m c x))) (co : (Forall (x : el V) -> Id (el V) (C (S x)) (S (C x)))) ;
+let couple x y := (pair (x. el V) x y) ;
+Schema linear_minus_on (F : (Pi (x : el V) -> el V)) (l : IsLinearOn K V m F) (x y : el V) : F (x -_V y) =_V F x -_V F y :=
+  (group_hom_sub (x. y. ((fst l) x) y) x y) ;
+Schema pair_there_and_back (x y : el V) : Both (C (C x +_V S y) -_V S (C y -_V S x) =_V m c x) (C (C y -_V S x) +_V S (C x +_V S y) =_V m c y) :=
+  (both
+    (calc C (C x +_V S y) -_V S (C y -_V S x) =_V C (C x) +_V C (S y) -_V S (C y -_V S x) by ((fst cl) (C x)) (S y)
+      =_V C (C x) +_V C (S y) -_V (S (C y) -_V S (S x)) by linear_minus_on cl sl sq co sl
+      =_V C (C x) +_V S (C y) -_V (S (C y) -_V S (S x)) by co y =_V C (C x) +_V S (S x) by algebra =_V m c x by sq x)
+    (calc C (C y -_V S x) +_V S (C x +_V S y) =_V C (C y) -_V C (S x) +_V S (C x +_V S y) by linear_minus_on cl sl sq co cl
+      =_V C (C y) -_V C (S x) +_V (S (C x) +_V S (S y)) by ((fst sl) (C x)) (S y) =_V C (C y) -_V S (C x) +_V (S (C x) +_V S (S y)) by co x
+      =_V C (C y) +_V S (S y) by algebra =_V m c y by sq y)) ;
+Schema pair_back_and_there (x y : el V) : Both (C (C x -_V S y) +_V S (C y +_V S x) =_V m c x) (C (C y +_V S x) -_V S (C x -_V S y) =_V m c y) :=
+  (both
+    (calc C (C x -_V S y) +_V S (C y +_V S x) =_V C (C x) -_V C (S y) +_V S (C y +_V S x) by linear_minus_on cl sl sq co cl
+      =_V C (C x) -_V C (S y) +_V (S (C y) +_V S (S x)) by ((fst sl) (C y)) (S x) =_V C (C x) -_V S (C y) +_V (S (C y) +_V S (S x)) by co y
+      =_V C (C x) +_V S (S x) by algebra =_V m c x by sq x)
+    (calc C (C y +_V S x) -_V S (C x -_V S y) =_V C (C y) +_V C (S x) -_V S (C x -_V S y) by ((fst cl) (C y)) (S x)
+      =_V C (C y) +_V C (S x) -_V (S (C x) -_V S (S y)) by linear_minus_on cl sl sq co sl
+      =_V C (C y) +_V S (C x) -_V (S (C x) -_V S (S y)) by co x =_V C (C y) +_V S (S y) by algebra =_V m c y by sq y)) ;
+End ;
+End ;
+
+# ---- from the lines to the space ----
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+Schema nothing_moved (x y w u : Scalar) (e : u = 0) : x + y * u + w * u = x :=
+  (transport (u. x + y * u + w * u = x) (eq_sym e) (calc x + y * 0 + w * 0 = x by algebra)) ;
+# a function has at most one slope at each number
+Schema slope_is_unique (u u' F : RealMap) (h : (Forall (a b : Scalar) -> IsCurvePrimitive K (fieldNormed K) u F a b))
+  (h' : (Forall (a b : Scalar) -> IsCurvePrimitive K (fieldNormed K) u' F a b))
+  (r : Scalar) : u r = u' r :=
+  (group_sub_zero (slope_of_zero_function
+    (fn (a b : Scalar) => curve_primitive_difference em (h a b) (h' a b)) (fn (t : Scalar) => (calc F t - F t = 0 by algebra)) r)) ;
+Schema slope_is_compared (u u' w F F' : RealMap) (h : (Forall (a b : Scalar) -> IsCurvePrimitive K (fieldNormed K) u F a b))
+  (h' : (Forall (a b : Scalar) -> IsCurvePrimitive K (fieldNormed K) w F' a b))
+  (e : (Forall (t : Scalar) -> w t = u' t)) (e' : (Forall (t : Scalar) -> F' t = F t)) (r : Scalar) : u r = u' r :=
+  (slope_is_unique em h (fn (a b : Scalar) => primitive_same_both e e' (h' a b))) ;
+End ;
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
+  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (E : NormedSpace K) (I : (LargeType 0)) (a : (Pi (i : I) -> el (vecs E))) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K (el (vecs E)) I))
+  (p : (Pi (n : Nat) -> SizeOn K V m)) (ss : IsSchwartzSpaceOn K E I a V m ev p) (d : (Pi (i : I) (x : el V) -> el V)) (dd : AreDerivativesBy K E I a V m ev d)
+  (U : AbelianGroup) (mU : (Pi (c : rel (ring K)) (x : el U) -> el U)) (vU : VectorSpaceLaws K U (c. x. mU c x)) (eU : (Pi (x : el U) -> Derivatives K))
+  (pU : (Pi (n : Nat) -> SizeOn K U mU)) (sU : IsSchwartzLine K U mU eU pU)
+  (i : I) (f : (Pi (t : el (vecs E)) -> rel (ring K))) (r : IsReadOff K E I a f) (md : IsMainDirection K E I a i f)
+  (R : (Pi (t : el (vecs E)) (x : el V) -> el U)) (lr : IsLineReading K E I a i f V ev U eU R) ;
+open normed_signs K ;
+open groups_signs ;
+let Line := (fieldNormed K) ;
+let move := (axisMove K E I a) ;
+let foot := (footOf K E I a i f) ;
+let at0 x t := (((ev x) (nil I)) t) ;
+let at1 y s := (((eU y) zero) s) ;
+Schema foot_of_moved (s : Scalar) (t : Vec E) : Id (Vec E) (foot (move i s (foot t))) (foot t) :=
+  (eq_trans (foot_on_axis em r md) (foot_on_axis em r md (-(f t)) t)) ;
+Schema value_from_reading (x : el V) (t : Vec E) : at1 (R t x) (f t) = at0 x t :=
+  (eq_trans (((lr t) x) (f t)) (eq_map (w. at0 x w) (back_from_foot em r md t))) ;
+Schema equal_on_lines (x y : el V) (h : (Forall (t : Vec E) -> R t x =_U R t y)) : x =_V y :=
+  (space_same_function em vl ss (fn (t : Vec E) => eq_trans (eq_sym (value_from_reading em complete cc us vl ss dd vU sU r md lr))
+    (eq_trans (eq_map (w. at1 w (f t)) (h t)) (value_from_reading em complete cc us vl ss dd vU sU r md lr y t)))) ;
+Schema line_reading_opposite (t : Vec E) (x : el V) : R t (-_V x) =_U -_U R t x := (group_hom_neg (x. y. line_reading_sum em vl ss dd vU sU r md lr t x y) x) ;
+End ;
+
+# ---- the laws of one transform ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
+  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (E : NormedSpace K) (I : (LargeType 0)) (a : (Pi (i : I) -> el (vecs E))) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K (el (vecs E)) I))
+  (p : (Pi (n : Nat) -> SizeOn K V m)) (ss : IsSchwartzSpaceOn K E I a V m ev p) (d : (Pi (i : I) (x : el V) -> el V)) (dd : AreDerivativesBy K E I a V m ev d)
+  (U : AbelianGroup) (mU : (Pi (c : rel (ring K)) (x : el U) -> el U)) (vU : VectorSpaceLaws K U (c. x. mU c x)) (eU : (Pi (x : el U) -> Derivatives K))
+  (pU : (Pi (n : Nat) -> SizeOn K U mU)) (sU : IsSchwartzLine K U mU eU pU)
+  (i : I) (f : (Pi (t : el (vecs E)) -> rel (ring K))) (r : IsReadOff K E I a f) (md : IsMainDirection K E I a i f)
+  (R : (Pi (t : el (vecs E)) (x : el V) -> el U)) (lr : IsLineReading K E I a i f V ev U eU R)
+  (g : (Pi (r : rel (ring K)) -> rel (ring K))) (F : (Pi (x : el U) -> el U)) (tF : IsLineTransform K U mU eU g F)
+  (G : (Pi (x : el V) -> el V)) (tG : IsTransformIn K E I V ev f U eU R F G) ;
+open normed_signs K ;
+open groups_signs ;
+let Line := (fieldNormed K) ;
+let move := (axisMove K E I a) ;
+let foot := (footOf K E I a i f) ;
+let at0 x t := (((ev x) (nil I)) t) ;
+let at1 y s := (((eU y) zero) s) ;
+let L := (lineTransform K E (el V) f U eU R F) ;
+Schema transform_on_line (t : Vec E) (x : el V) : R t (G x) =_U F (R t x) :=
+  (line_same_function em vl ss dd vU sU r md (fn (s : Scalar) => eq_trans (((lr t) (G x)) s) (eq_trans ((tG x) (move i s (foot t)))
+    (eq_trans (eq_map (w. at1 (F (R (move i s (foot t)) x)) w) (read_from_foot em r md s t))
+      (eq_map (w. at1 (F w) s) (line_reading_same em vl ss dd vU sU r md lr x (foot_of_moved em complete cc us vl ss dd vU sU r md lr s t))))))) ;
+Schema transform_in_sum (x y : el V) : G (x +_V y) =_V G x +_V G y :=
+  (space_same_function em vl ss (fn (t : Vec E) => (calc at0 (G (x +_V y)) t = L (x +_V y) t by (tG (x +_V y)) t
+    = L x t + L y t by line_transform_sum em complete cc us vl ss dd vU sU r md lr tF = at0 (G x) t + L y t by sym (tG x) t = at0 (G x) t + at0 (G y) t by sym
+      (tG y) t
+    = at0 (G x +_V G y) t by sym space_value_sum em vl ss))) ;
+Schema transform_in_multiple (c : Scalar) (x : el V) : G (m c x) =_V m c (G x) :=
+  (space_same_function em vl ss (fn (t : Vec E) => (calc at0 (G (m c x)) t = L (m c x) t by (tG (m c x)) t
+    = c * L x t by line_transform_multiple em complete cc us vl ss dd vU sU r md lr tF = c * at0 (G x) t by sym (tG x) t = at0
+      (m c (G x)) t by sym space_value_multiple em vl ss))) ;
+Schema transform_in_linear : IsLinearOn K V m G := (both (fn (x y : el V) => transform_in_sum em complete cc us vl ss dd vU sU r md lr tF tG)
+  (fn (c : Scalar) (x : el V) => transform_in_multiple em complete cc us vl ss dd vU sU r md lr tF tG)) ;
+Schema transformed_slope_first (j : I) (x : el V) (t : Vec E) (u v : Scalar) :
+  IsCurvePrimitive K Line (fn (h : Scalar) => at0 (d j (G x)) (move j h t)) (fn (h : Scalar) => at0 (G x) (move j h t)) u v := (space_slope em vl ss dd) ;
+Schema transformed_slope_second (j : I) (z : f (a j) = 0) (x : el V) (t : Vec E) (u v : Scalar) :
+  IsCurvePrimitive K Line (fn (h : Scalar) => at0 (G (d j x)) (move j h t)) (fn (h : Scalar) => at0 (G x) (move j h t)) u v :=
+  (primitive_same_both (fn (h : Scalar) => eq_sym ((tG (d j x)) (move j h t))) (fn (h : Scalar) => eq_sym ((tG x) (move j h t)))
+    (transform_slope_across em complete cc us vl ss dd vU sU r md lr tF z x t u v)) ;
+Schema transform_in_derivative_moved (j : I) (z : f (a j) = 0) (x : el V) (t : Vec E) (q : Scalar) : at0 (d j (G x)) (move j q t) = at0 (G (d j x))
+  (move j q t) :=
+  (slope_is_unique em K (fn (h : Scalar) => at0 (d j (G x)) (move j h t)) (fn (h : Scalar) => at0 (G (d j x)) (move j h t))
+    (fn (h : Scalar) => at0 (G x) (move j h t))
+    (fn (u v : Scalar) => transformed_slope_first em complete cc us vl ss dd vU sU r md lr tF tG)
+      (fn (u v : Scalar) => transformed_slope_second em complete cc us vl ss dd vU sU r md lr tF tG z) q) ;
+Schema transform_in_derivative (j : I) (z : f (a j) = 0) (x : el V) : d j (G x) =_V G (d j x) :=
+  (space_same_function em vl ss (fn (t : Vec E) => transport (w. at0 (d j (G x)) w = at0 (G (d j x)) w) (axis_move_start a j t)
+    (transform_in_derivative_moved em complete cc us vl ss dd vU sU r md lr tF tG z))) ;
+Section (h : (Pi (t : el (vecs E)) -> rel (ring K))) (rh : IsReadOff K E I a h) (z : Id (rel (ring K)) (h (a i)) (rzero (ring K)))
+  (Th : (Pi (x : el V) -> el V)) (ph : IsProductWith K E I a V m ev h Th) ;
+Schema other_reading (s : Scalar) (t : Vec E) : h (move i s (foot t)) = h t :=
+  (calc h (move i s (foot t)) = h (foot t) + s * h (a i) by read_moved rh = h t + (-(f t)) * h (a i) + s * h (a i) by read_moved rh
+    = h t by nothing_moved em z) ;
+Schema other_product_on_line (t : Vec E) (x : el V) : R t (Th x) =_U mU (h t) (R t x) :=
+  (line_same_function em vl ss dd vU sU r md (fn (s : Scalar) => (calc at1 (R t (Th x)) s = at0 (Th x) (move i s (foot t)) by ((lr t) (Th x)) s
+    = h (move i s (foot t)) * at0 x (move i s (foot t)) by (ph x) (move i s (foot t)) = h t * at0 x
+      (move i s (foot t)) by other_reading em complete cc us vl ss dd vU sU r md lr tF tG rh z ph at h (move i s (foot t))
+    = h t * at1 (R t x) s by sym ((lr t) x) s = at1 (mU (h t) (R t x)) s by sym line_value_multiple em complete cc us vU sU tF))) ;
+Schema transform_in_product (x : el V) : Th (G x) =_V G (Th x) :=
+  (equal_on_lines em complete cc us vl ss dd vU sU r md lr (fn (t : Vec E) =>
+    (calc R t (Th (G x)) =_U mU (h t) (R t (G x)) by other_product_on_line em complete cc us vl ss dd vU sU r md lr tF tG rh z ph
+    =_U mU (h t) (F (R t x)) by transform_on_line em complete cc us vl ss dd vU sU r md lr tF tG =_U F (mU (h t) (R t x)) by sym ((snd (fst (fst tF))) (h t))
+      (R t x)
+    =_U F (R t (Th x)) by sym other_product_on_line em complete cc us vl ss dd vU sU r md lr tF tG rh z ph =_U R t
+      (G (Th x)) by sym transform_on_line em complete cc us vl ss dd vU sU r md lr tF tG))) ;
+End ;
+End ;
+
+# ---- the cosine and the sine transform in the direction i ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
+  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (E : NormedSpace K) (I : (LargeType 0)) (a : (Pi (i : I) -> el (vecs E))) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K (el (vecs E)) I))
+  (p : (Pi (n : Nat) -> SizeOn K V m)) (ss : IsSchwartzSpaceOn K E I a V m ev p) (d : (Pi (i : I) (x : el V) -> el V)) (dd : AreDerivativesBy K E I a V m ev d)
+  (U : AbelianGroup) (mU : (Pi (c : rel (ring K)) (x : el U) -> el U)) (vU : VectorSpaceLaws K U (c. x. mU c x)) (eU : (Pi (x : el U) -> Derivatives K))
+  (pU : (Pi (n : Nat) -> SizeOn K U mU)) (sU : IsSchwartzLine K U mU eU pU)
+  (i : I) (f : (Pi (t : el (vecs E)) -> rel (ring K))) (r : IsReadOff K E I a f) (md : IsMainDirection K E I a i f)
+  (R : (Pi (t : el (vecs E)) (x : el V) -> el U)) (lr : IsLineReading K E I a i f V ev U eU R)
+  (C S : (Pi (y : el U) -> el U)) (gC gS : (Pi (r : rel (ring K)) -> rel (ring K))) (tC : IsLineTransform K U mU eU gC C) (tS : IsLineTransform K U mU eU gS S)
+  (CC SS : (Pi (x : el V) -> el V)) (cc' : IsTransformIn K E I V ev f U eU R C CC) (ss' : IsTransformIn K E I V ev f U eU R S SS) ;
+open normed_signs K ;
+open groups_signs ;
+let Line := (fieldNormed K) ;
+let move := (axisMove K E I a) ;
+let foot := (footOf K E I a i f) ;
+let at0 x t := (((ev x) (nil I)) t) ;
+let at1 y s := (((eU y) zero) s) ;
+Schema directional_square (c : Scalar) (sq : (Forall (y : el U) -> C (C y) +_U S (S y) =_U mU c y)) (x : el V) : CC (CC x) +_V SS (SS x) =_V m c x :=
+  (equal_on_lines em complete cc us vl ss dd vU sU r md lr (fn (t : Vec E) =>
+    (calc R t (CC (CC x) +_V SS (SS x)) =_U R t (CC (CC x)) +_U R t (SS (SS x)) by line_reading_sum em vl ss dd vU sU r md lr
+    =_U C (R t (CC x)) +_U R t (SS (SS x)) by transform_on_line em complete cc us vl ss dd vU sU r md lr tC cc' =_U C (C (R t x)) +_U R t
+      (SS (SS x)) by transform_on_line em complete cc us vl ss dd vU sU r md lr tC cc'
+    =_U C (C (R t x)) +_U S (R t (SS x)) by transform_on_line em complete cc us vl ss dd vU sU r md lr tS ss' =_U C (C (R t x)) +_U S
+      (S (R t x)) by transform_on_line em complete cc us vl ss dd vU sU r md lr tS ss'
+    =_U mU c (R t x) by sq (R t x) =_U R t (m c x) by sym line_reading_multiple em vl ss dd vU sU r md lr))) ;
+Schema directional_commutes (co : (Forall (y : el U) -> C (S y) =_U S (C y))) (x : el V) : CC (SS x) =_V SS (CC x) :=
+  (equal_on_lines em complete cc us vl ss dd vU sU r md lr (fn (t : Vec E) =>
+    (calc R t (CC (SS x)) =_U C (R t (SS x)) by transform_on_line em complete cc us vl ss dd vU sU r md lr tC cc'
+    =_U C (S (R t x)) by transform_on_line em complete cc us vl ss dd vU sU r md lr tS ss' =_U S (C (R t x)) by co (R t x) =_U S
+      (R t (CC x)) by sym transform_on_line em complete cc us vl ss dd vU sU r md lr tC cc'
+    =_U R t (SS (CC x)) by sym transform_on_line em complete cc us vl ss dd vU sU r md lr tS ss'))) ;
+Section (TU D : (Pi (y : el U) -> el U)) (mt : IsMultiplication K U mU eU pU (timeChain K (rzero (ring K))) TU) (dU : IsDifferentiation K U mU eU D)
+  (tp : IsTransformPair K U mU eU TU D C S)
+  (T : (Pi (x : el V) -> el V)) (pw : IsProductWith K E I a V m ev f T) ;
+Schema directional_cosine_derivative (x : el V) : d i (CC x) =_V -_V SS (T x) :=
+  (equal_on_lines em complete cc us vl ss dd vU sU r md lr (fn (t : Vec E) =>
+    (calc R t (d i (CC x)) =_U D (R t (CC x)) by line_reading_derivative em vl ss dd vU sU r md lr dU
+    =_U D (C (R t x)) by transform_on_line em complete cc us vl ss dd vU sU r md lr tC cc' =_U -_U S (TU (R t x)) by (fst (fst (snd tp))) (R t x) =_U -_U S
+      (R t (T x)) by sym line_reading_time em vl ss dd vU sU r md lr pw mt
+    =_U -_U R t (SS (T x)) by sym transform_on_line em complete cc us vl ss dd vU sU r md lr tS ss' =_U R t
+      (-_V SS (T x)) by sym line_reading_opposite em complete cc us vl ss dd vU sU r md lr))) ;
+Schema directional_cosine_product (x : el V) : T (CC x) =_V -_V SS (d i x) :=
+  (equal_on_lines em complete cc us vl ss dd vU sU r md lr (fn (t : Vec E) =>
+    (calc R t (T (CC x)) =_U TU (R t (CC x)) by line_reading_time em vl ss dd vU sU r md lr pw mt
+    =_U TU (C (R t x)) by transform_on_line em complete cc us vl ss dd vU sU r md lr tC cc' =_U -_U S (D (R t x)) by (snd (fst (snd tp))) (R t x) =_U -_U S
+      (R t (d i x)) by sym line_reading_derivative em vl ss dd vU sU r md lr dU
+    =_U -_U R t (SS (d i x)) by sym transform_on_line em complete cc us vl ss dd vU sU r md lr tS ss' =_U R t
+      (-_V SS (d i x)) by sym line_reading_opposite em complete cc us vl ss dd vU sU r md lr))) ;
+Schema directional_sine_derivative (x : el V) : d i (SS x) =_V CC (T x) :=
+  (equal_on_lines em complete cc us vl ss dd vU sU r md lr (fn (t : Vec E) =>
+    (calc R t (d i (SS x)) =_U D (R t (SS x)) by line_reading_derivative em vl ss dd vU sU r md lr dU
+    =_U D (S (R t x)) by transform_on_line em complete cc us vl ss dd vU sU r md lr tS ss' =_U C (TU (R t x)) by (fst (snd (snd tp))) (R t x) =_U C
+      (R t (T x)) by sym line_reading_time em vl ss dd vU sU r md lr pw mt
+    =_U R t (CC (T x)) by sym transform_on_line em complete cc us vl ss dd vU sU r md lr tC cc'))) ;
+Schema directional_sine_product (x : el V) : T (SS x) =_V CC (d i x) :=
+  (equal_on_lines em complete cc us vl ss dd vU sU r md lr (fn (t : Vec E) =>
+    (calc R t (T (SS x)) =_U TU (R t (SS x)) by line_reading_time em vl ss dd vU sU r md lr pw mt
+    =_U TU (S (R t x)) by transform_on_line em complete cc us vl ss dd vU sU r md lr tS ss' =_U C (D (R t x)) by (snd (snd (snd tp))) (R t x) =_U C
+      (R t (d i x)) by sym line_reading_derivative em vl ss dd vU sU r md lr dU
+    =_U R t (CC (d i x)) by sym transform_on_line em complete cc us vl ss dd vU sU r md lr tC cc'))) ;
+End ;
+End ;

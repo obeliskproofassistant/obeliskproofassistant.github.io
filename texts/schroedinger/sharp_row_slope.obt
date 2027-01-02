@@ -1,0 +1,58 @@
+# texts/schroedinger/sharp_row_slope.obt
+# The slope z of a row r under a group U, U(h) r = r - h z + o(h), from one-sided steps: if for 0 < h <= 1 and k in the cone D
+#   <r, k> - <U(h) r, k> <= h (b + N h) <n, k>   and   <U(h) r, k> - <r, k> <= h (b + N h) <U(h) n, k>,
+# then |<z, k>| <= b <n, k>. So the constant b of the first order is kept, and N does not matter.
+# For the constant of the first derivatives in x of the kernel of a Schroedinger operator, chapter 3 of the author's thesis (#19).
+#
+#   HasSteps            the two premises
+#   limit_of_steps      the step to h -> 0 for numbers
+#   slope_from_steps    the statement
+use "row_gradient.obt" ;
+use "gauss_step_sharp.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema steps_collected (b N f e h : Scalar) (b0 : 0 <= b) (N0 : 0 <= N) (f0 : 0 <= f) (h0 : 0 <= h) (he : h <= e) (e1 : e <= 1) : (b + N * h) * (f + e) + e <= b * f + e * (b + N * (f + 1) + 1) :=
+  (fle_trans (fle_add_both (fle_trans (fle_of_eq (calc (b + N * h) * (f + e) = b * f + b * e + N * ((f + e) * h) by algebra)) (fle_add_both (fle_refl (b * f + b * e)) (fmul_le N0 (fmul_le_both (fadd_nonneg f0 (fle_trans h0 he)) (fle_add_both (fle_refl f) e1) h0 he)))) (fle_refl e))
+    (fle_of_eq (calc b * f + b * e + N * ((f + 1) * e) + e = b * f + e * (b + N * (f + 1) + 1) by algebra))) ;
+Schema limit_of_steps (c b N f : Scalar) (b0 : 0 <= b) (N0 : 0 <= N) (f0 : 0 <= f) (s : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (h : Scalar) * Both (Both (0 <= h) (h <= e)) (c <= (b + N * h) * (f + e) + e)))) : c <= b * f :=
+  (fle_with_room (fn (r : Scalar) (r0 : 0 < r) => (exists_elim (e. he. (exists_elim (h. hh. (fle_trans (snd hh) (fle_trans (steps_collected b0 N0 f0 (fst (fst hh)) (snd (fst hh)) (fst (snd he))) (fle_add_both (fle_refl (b * f)) (snd (snd he)))))) (s e (fst he))))
+    (small_factor K (b + N * (f + 1) + 1) r (fadd_nonneg (fadd_nonneg b0 (fmul_nonneg N0 (fadd_nonneg f0 (fst (fzero_lt_one K))))) (fst (fzero_lt_one K))) r0)))) ;
+Schema slope_above_step (u v c h e C : Scalar) (h0 : 0 < h) (l : |(v - u) - h * (-c)| <= |h| * e) (o : u - v <= h * C) : c <= C + e :=
+  (smaller_factor h0 (fle_trans (fle_of_eq (calc h * c = (u - v) + ((v - u) - h * (-c)) by algebra)) (fle_trans (fle_add_both o (fle_trans (fle_abs ((v - u) - h * (-c))) (fle_trans l (fle_of_eq (eq_map (z. z * e) (fabs_of_nonneg (fst h0))))))) (fle_of_eq (calc h * C + h * e = h * (C + e) by algebra))))) ;
+Schema slope_below_step (u v c h e C : Scalar) (h0 : 0 < h) (l : |(v - u) - h * (-c)| <= |h| * e) (o : v - u <= h * C) : -c <= C + e :=
+  (smaller_factor h0 (fle_trans (fle_of_eq (calc h * (-c) = (v - u) + (-((v - u) - h * (-c))) by algebra)) (fle_trans (fle_add_both o (fle_trans (fneg_le_abs ((v - u) - h * (-c))) (fle_trans l (fle_of_eq (eq_map (z. z * e) (fabs_of_nonneg (fst h0))))))) (fle_of_eq (calc h * C + h * e = h * (C + e) by algebra))))) ;
+Schema four_radii (a p q : Scalar) (a0 : 0 < a) (p0 : 0 < p) (q0 : 0 < q) : (Exists (h : Scalar) * Both (0 < h) (Both (Both (h <= 1) (h <= a)) (Both (h <= p) (h <= q)))) :=
+  (exists_elim (u. hu. (exists_elim (v. hv. (exists_elim (h. hh. (exists_intro h (both (fst hh) (both (both (fle_trans (fst (snd hh)) (fst (snd hu))) (fle_trans (fst (snd hh)) (snd (snd hu)))) (both (fle_trans (snd (snd hh)) (fst (snd hv))) (fle_trans (snd (snd hh)) (snd (snd hv))))))))
+    (common_radius (fst hu) (fst hv)))) (common_radius p0 q0))) (common_radius (fzero_lt_one K) a0)) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) (U : TimeFamily K E) ;
+open normed_signs K ;
+# Example: E = L^2 of the line, U(h) r (x) = r(x - h), D the functions >= 0, r(x) = e^(-x^2), n(x) = e^(-x^2/2), b = 2 e^(-1/2) and N = 1. Counterexample: the same with b = 1/2.
+abbrevFm HasSteps (b N : Scalar) (r n : Vec E) := (Forall (h : Scalar) (h0 : 0 < h) (k : Vec E) (c : D k) -> Both (g r k - g ((U h) r) k <= h * ((b + N * h) * g n k)) (g ((U h) r) k - g r k <= h * ((b + N * h) * g ((U h) n) k))) ;
+End ;
+Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (D : (Pi (x : (el (vecs E))) -> prop)) (U : TimeFamily K E) (gU : IsContractionGroup K E U) ;
+open normed_signs K ;
+Section (b N : (rel (ring K))) (b0 : 0 <= b) (N0 : 0 <= N) (r n z k : (el (vecs E))) (st : HasSteps K E (x. y. g x y) D U b N r n) (hz : HasSlope0 K E U r z) (c : D k) (n0 : 0 <= g n k) ;
+Schema start_kept : (U 0) r =_E r := ((fst (snd gU)) r) ;
+Schema pair_slope_here : HasSlopeAtZero K (fn (h : Scalar) => g ((U h) r) k) (-(g z k)) := (paired_slope gU ig k hz (fn (h : Scalar) => refl)) ;
+Schema pair_gap_small (x y : Vec E) (d e : Scalar) (l : |x -_E y|_E <= d) (m : d * |k|_E <= e) : g x k - g y k <= e :=
+  (fle_trans (fle_of_eq (eq_sym (form_left_gap ig x y k))) (fle_trans (fle_abs (g (x -_E y) k)) (fle_trans (form_abs_below ig) (fle_trans (fmul_le_right (norm_nonneg k) l) m)))) ;
+# <U(h) n, k> is near <n, k>
+Schema wide_pair_kept (e : Scalar) (e0 : 0 < e) : (Exists (q : Scalar) * Both (0 < q) (Forall (h : Scalar) (h0 : 0 <= h) (l : h <= q) -> g ((U h) n) k <= g n k + e)) :=
+  (exists_elim (d. hd. (exists_elim (q. hq. (exists_intro q (both (fst hq) (fn (h : Scalar) (h0 : 0 <= h) (l : h <= q) =>
+      (fle_trans (fle_of_eq (calc g ((U h) n) k = g n k + (g ((U h) n) k - g n k) by algebra)) (fle_add_both (fle_refl (g n k)) (pair_gap_small ig gU b0 N0 st hz c n0 ((snd hq) h h0 l) (snd (snd hd))))))))) 
+    ((snd (snd (snd (snd gU)))) n d (fst hd)))) (small_factor K (|k|_E) e norm_nonneg e0)) ;
+Schema slopes_near (e : Scalar) (e0 : 0 < e) : (Exists (h : Scalar) * Both (Both (0 <= h) (h <= e)) (Both (g z k <= (b + N * h) * (g n k + e) + e) (-(g z k) <= (b + N * h) * (g n k + e) + e))) :=
+  (exists_elim (q. hq. (exists_elim (q'. hq'. (exists_elim (h. hh. (exists_intro h
+    ((fn (h0 : 0 < h) (near : |(g ((U h) r) k - g r k) - h * (-(g z k))| <= |h| * e) (B0 : 0 <= b + N * h) => (both (both (fst h0) (snd (fst (snd hh))))
+      (both (fle_trans (slope_above_step h0 near (fst (st h h0 k c))) (fle_add_both (fmul_le B0 (fle_add_nonneg (g n k) (fst e0))) (fle_refl e)))
+        (fle_trans (slope_below_step h0 near (snd (st h h0 k c))) (fle_add_both (fmul_le B0 ((snd hq') h (fst h0) (snd (snd (snd hh))))) (fle_refl e))))))
+      (fst hh) (transport (u. |(g ((U h) r) k - g u k) - h * (-(g z k))| <= |h| * e) (start_kept ig gU b0 N0 st hz c n0) ((snd hq) h (fle_trans (fle_of_eq (fabs_of_nonneg (fst (fst hh)))) (fst (fst (snd hh)))) (fle_trans (fle_of_eq (fabs_of_nonneg (fst (fst hh)))) (fst (snd (snd hh))))))
+      (fadd_nonneg b0 (fmul_nonneg N0 (fst (fst hh))))))) (four_radii e0 (fst hq) (fst hq')))) (wide_pair_kept ig gU b0 N0 st hz c n0 e0))) ((pair_slope_here ig gU b0 N0 st hz c n0) e e0)) ;
+Schema slope_from_steps : |g z k| <= b * g n k :=
+  (fabs_le (limit_of_steps b0 N0 n0 (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (h. hh. (exists_intro h (both (fst hh) (fst (snd hh))))) (slopes_near ig gU b0 N0 st hz c n0 e0))))
+    (limit_of_steps b0 N0 n0 (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (h. hh. (exists_intro h (both (fst hh) (snd (snd hh))))) (slopes_near ig gU b0 N0 st hz c n0 e0))))) ;
+End ;
+End ;

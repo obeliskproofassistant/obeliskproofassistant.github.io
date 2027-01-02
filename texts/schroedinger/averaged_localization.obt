@@ -1,0 +1,266 @@
+# texts/schroedinger/averaged_localization.obt
+# One place of a cut-off that keeps an approximate eigenvector, found by an average over all places. From chapter 5 of the author's thesis on Schroedinger operators (#19),
+# lemma dynamic_spectral_localization and the first half of the proof of theorem dynamic_subsystem_spectra.
+#
+#   place_exists      let u, g, s, m >= 0 have the integrals U, U', N, T. If A U' N + B U T < D U N, then there is a place a with A p3 + B p2 < D p1, where
+#                     p1, p2, p3 are the integrals of u(y) s(a + y), u(y) m(a + y) and g(y) s(a + y)
+#   localized_near    so for S with a real kernel, |ker(x + z, x)| <= k w(z), and |S v - l v|^2 small, there is a place a such that u = chi(a + .) v is not 0 and |S u - l u|^2 <= th |u|^2:
+#                     th |v|^2 is any number above (1 + t) |S v - l v|^2 + (1 + 1/t) k^2 G M |v|^2, where |chi(. + z) - chi|^2 <= G s(z) |chi|^2 and M is the integral of w s
+#
+# Proof: if not, then D p1 <= A p3 + B p2 for all a, and the integrals over a (swept_total, swept_averages.obt) give the contrary of the premise.
+use "cut_commutator.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema cut_density_value (c a b p q : Scalar) (h : p = c * a) (g : q = c * b) : (a * a + b * b) * (c * c) = p * p + q * q :=
+  (eq_trans (calc (a * a + b * b) * (c * c) = (c * a) * (c * a) + (c * b) * (c * b) by algebra) (squares_replaced (eq_sym h) (eq_sym g))) ;
+Schema weighted_squares_value (a b t : Scalar) (n : Not (t = 0)) : inv t * ((a - t * b) * (a - t * b)) = ((1 + inv t) * (a * a) + (1 + t) * (b * b)) - (a + b) * (a + b) :=
+  (eq_trans (calc inv t * ((a - t * b) * (a - t * b)) = (inv t * (a * a) - (a * b + a * b) * (inv t * t)) + (t * (b * b)) * (inv t * t) by algebra)
+    (eq_trans (eq_map (z. (inv t * (a * a) - (a * b + a * b) * z) + (t * (b * b)) * z) (finv_left n)) (calc (inv t * (a * a) - (a * b + a * b) * 1) + (t * (b * b)) * 1 = ((1 + inv t) * (a * a) + (1 + t) * (b * b)) - (a + b) * (a + b) by algebra))) ;
+Schema squares_nonneg (a b : Scalar) : 0 <= a * a + b * b := (fadd_nonneg (fsquare_nonneg a) (fsquare_nonneg b)) ;
+Schema squares_size_below (a b c : Scalar) (ha : |a| <= c) (hb : |b| <= c) : |a * a + b * b| <= c * c + c * c := (fle_trans fabs_triangle (fle_add_both (product_abs_below ha ha) (product_abs_below hb hb))) ;
+Schema spread_signs (p s c p' s' c' : Scalar) : ((p - s) + c) - ((p' - s') + c') = ((p + (-1) * s) + c) - ((p' + (-1) * s') + c') := (calc ((p - s) + c) - ((p' - s') + c') = ((p + (-1) * s) + c) - ((p' + (-1) * s') + c') by algebra) ;
+Schema weight_share_positive (t : Scalar) (t0 : 0 < t) : 0 < 1 + inv t := (fadd_pos_right (fst (fzero_lt_one K)) (finv_pos t0)) ;
+Schema both_from_strict (x v th : Scalar) (h : x * x < th * (v * v)) : Both (0 < v * v) (x * x <= th * (v * v)) :=
+  (both (or_elim (e. (false_elim (flt_not_le h (fle_trans (fle_of_eq (eq_trans (eq_map (z. th * z) e) (calc th * 0 = 0 by algebra))) (fsquare_nonneg x))))) (p. p) (fzero_or_pos (fsquare_nonneg v))) (fst h)) ;
+Schema error_by_numbers (x c y v t : Scalar) (t0 : 0 < t) (k th p1 p2 p3 : Scalar) (e1 : v * v = p1) (e3 : y * y = p3) (c2 : c * c <= (k * k) * p2) (h : (1 + t) * p3 + ((1 + inv t) * (k * k)) * p2 < th * p1) (b : x * x <= (1 + inv t) * (c * c) + (1 + t) * (y * y)) : Both (0 < v * v) (x * x <= th * (v * v)) :=
+  (both_from_strict (transport (z. x * x < th * z) (eq_sym e1) (fle_lt_trans b (fle_lt_trans (fle_trans (fle_add_both (fmul_le (fst (weight_share_positive t0)) c2) (fle_of_eq (eq_map (z. (1 + t) * z) e3))) (fle_of_eq (calc (1 + inv t) * ((k * k) * p2) + (1 + t) * p3 = (1 + t) * p3 + ((1 + inv t) * (k * k)) * p2 by algebra))) h)))) ;
+Schema own_majorant (a : Scalar) (a0 : 0 <= a) : |a| <= 1 * a := (fle_of_eq (eq_trans (fabs_of_nonneg a0) (eq_sym (rone_left a)))) ;
+Schema size_of_minus (p q P Q : Scalar) (hp : |p| <= P) (hq : |q| <= Q) : |p - q| <= P + Q := (fle_trans fabs_triangle (fle_add_both hp (fle_trans (fle_of_eq (fabs_neg q)) hq))) ;
+Schema size_of_plus (p q P Q : Scalar) (hp : |p| <= P) (hq : |q| <= Q) : |p + q| <= P + Q := (fle_trans fabs_triangle (fle_add_both hp hq)) ;
+Schema spread_size_below (a b c A B D : Scalar) (ha : |a| <= A) (hb : |b| <= B) (hc : |c| <= D) : |(a - (b + b)) + c| <= A + (B + B) + D :=
+  (size_of_plus (size_of_minus ha (size_of_plus hb hb)) hc) ;
+Schema share_nonneg_here (t k : Scalar) (t0 : 0 < t) : 0 <= (1 + inv t) * (k * k) := (fmul_nonneg (fadd_nonneg (fst (fzero_lt_one K)) (fst (finv_pos t0))) (fsquare_nonneg k)) ;
+Schema premise_scaled (A B D V U G N M T : Scalar) (N0 : 0 < N) (B0 : 0 <= B) (U0 : 0 <= U) (l : T <= (G * N) * M) (h : A * V + B * (U * (G * M)) < D * U) : A * (V * N) + B * (U * T) < D * (U * N) :=
+  (fle_lt_trans (fle_trans (fle_add_both (fle_refl K (A * (V * N))) (fmul_le B0 (fmul_le U0 l))) (fle_of_eq (calc A * (V * N) + B * (U * ((G * N) * M)) = N * (A * V + B * (U * (G * M))) by algebra)))
+    (flt_eq refl (calc N * (D * U) = D * (U * N) by algebra) (fmul_lt_left N0 h))) ;
+End ;
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema squares_continuous (a b : NumFun K (Vec E)) (ac : IsContinuousMap K E (fieldNormed K) a) (bc : IsContinuousMap K E (fieldNormed K) b) : IsContinuousMap K E (fieldNormed K) (fn (x : Vec E) => a x * a x + b x * b x) :=
+  (parts_sum_continuous K E (fn (x : Vec E) => a x * a x) (fn (x : Vec E) => b x * b x) (fn (c : Vec E) => times_continuous (ac c) (ac c)) (fn (c : Vec E) => times_continuous (bc c) (bc c))) ;
+Schema spread_shape_continuous (a b c : NumFun K (Vec E)) (ac : IsContinuousMap K E (fieldNormed K) a) (bc : IsContinuousMap K E (fieldNormed K) b) (cc9 : IsContinuousMap K E (fieldNormed K) c) : IsContinuousMap K E (fieldNormed K) (fn (x : Vec E) => (a x * a x - (a x * b x + a x * b x)) + c x) :=
+  (fn (d : Vec E) => (continuous_if_less (fn (x y : Vec E) => fle_of_eq (eq_map (z. |z|)
+      (spread_signs (a x * a x) (a x * b x + a x * b x) (c x) (a y * a y) (a y * b y + a y * b y) (c y))))
+    ((parts_sum_continuous (parts_sum_continuous K E (fn (x : Vec E) => a x * a x) (fn (x : Vec E) => (-1) * (a x * b x + a x * b x)) (fn (d : Vec E) => times_continuous (ac d) (ac d))
+      (fn (d : Vec E) => times_continuous ((constant_continuous K E (fieldNormed K) (-1)) d) ((parts_sum_continuous K E (fn (x : Vec E) => a x * b x) (fn (x : Vec E) => a x * b x) (fn (d : Vec E) => times_continuous (ac d) (bc d)) (fn (d : Vec E) => times_continuous (ac d) (bc d))) d))) cc9) d))) ;
+Schema continuous_from_uniform (T : NumFun K (Vec E)) (u : UniformlyContinuous K E (fieldNormed K) T) : IsContinuousMap K E (fieldNormed K) T :=
+  (fn (a : Vec E) (e : Scalar) (e0 : 0 < e) => (exists_elim (d. hd. (norm_within_intro (fst hd) (fn (y : Vec E) (l : |y -_E a|_E < d) => ((snd hd) a y l)))) (u e e0))) ;
+End ;
+
+Section (K : OrderedField) (N : NormedSpace K) ;
+open normed_signs K ;
+Schema weighted_squares (a b t : Scalar) (t0 : 0 < t) : (a + b) * (a + b) <= (1 + inv t) * (a * a) + (1 + t) * (b * b) :=
+  (fle_of_sub (transport (z. 0 <= z) (weighted_squares_value a b (fpos_ne_zero t0)) (fmul_nonneg (fst (finv_pos t0)) (fsquare_nonneg (a - t * b))))) ;
+Schema weighted_triangle (x y : Vec N) (t : Scalar) (t0 : 0 < t) : |x +_N y|_N * |x +_N y|_N <= (1 + inv t) * (|x|_N * |x|_N) + (1 + t) * (|y|_N * |y|_N) :=
+  (fle_trans (fsquare_le norm_nonneg norm_triangle) (weighted_squares N (|x|_N) (|y|_N) t0)) ;
+Section (S W : Fun K N N) (lW : IsLinear K N N W) ;
+Schema shifted_after_cut (l : Scalar) (v : Vec N) : (S (W v)) -_N l \Scaling_N (W v) =_N ((S (W v)) -_N (W (S v))) +_N (W ((S v) -_N l \Scaling_N v)) :=
+  (eq_sym (eq_trans (eq_map (z. ((S (W v)) -_N (W (S v))) +_N z)
+      (eq_trans (linear_sub lW (S v) (l \Scaling_N v)) (eq_map (z. (W (S v)) -_N z) ((snd lW) l v))))
+    (calc ((S (W v)) -_N (W (S v))) +_N ((W (S v)) -_N l \Scaling_N (W v)) =_N (S (W v)) -_N l \Scaling_N (W v) by algebra))) ;
+Schema error_after_cut (l : Scalar) (v : Vec N) (t : Scalar) (t0 : 0 < t) : |(S (W v)) -_N l \Scaling_N (W v)|_N * |(S (W v)) -_N l \Scaling_N (W v)|_N <= (1 + inv t) * (|(S (W v)) -_N (W (S v))|_N * |(S (W v)) -_N (W (S v))|_N) + (1 + t) * (|W ((S v) -_N l \Scaling_N v)|_N * |W ((S v) -_N l \Scaling_N v)|_N) :=
+  (transport (z. |z|_N * |z|_N <= (1 + inv t) * (|(S (W v)) -_N (W (S v))|_N * |(S (W v)) -_N (W (S v))|_N) + (1 + t) * (|W ((S v) -_N l \Scaling_N v)|_N * |W ((S v) -_N l \Scaling_N v)|_N)) (eq_sym (shifted_after_cut S lW l v)) (weighted_triangle t0)) ;
+Schema near_from_sizes (l : Scalar) (v y : Vec N) (e : y =_N (S v) -_N l \Scaling_N v) (t : Scalar) (t0 : 0 < t) (k th p1 p2 p3 : Scalar) (e1 : |W v|_N * |W v|_N = p1) (e3 : |W y|_N * |W y|_N = p3) (c2 : |(S (W v)) -_N (W (S v))|_N * |(S (W v)) -_N (W (S v))|_N <= (k * k) * p2)
+    (h : (1 + t) * p3 + ((1 + inv t) * (k * k)) * p2 < th * p1) : Both (0 < |W v|_N * |W v|_N) (|(S (W v)) -_N l \Scaling_N (W v)|_N * |(S (W v)) -_N l \Scaling_N (W v)|_N <= th * (|W v|_N * |W v|_N)) :=
+  (error_by_numbers t0 e1 e3 c2 h
+    (transport (z. |(S (W v)) -_N l \Scaling_N (W v)|_N * |(S (W v)) -_N l \Scaling_N (W v)|_N <= (1 + inv t) * (|(S (W v)) -_N (W (S v))|_N * |(S (W v)) -_N (W (S v))|_N) + (1 + t) * (|W z|_N * |W z|_N)) (eq_sym e) (error_after_cut lW t0))) ;
+End ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) ;
+open normed_signs K ;
+# p1, p2 and p3 are the integrals of u(y) s(a + y), u(y) m(a + y) and g(y) s(a + y), and A p3 + B p2 < D p1.
+# Example: u = s a bump with values >= 0, g = m = 0, a = 0, D = 1, p2 = p3 = 0 and p1 the integral of u(y)^2. Counterexample: u = 0, for all g, s, m, A, B >= 0 and D.
+abbrevFm HasTotalsAt (u g s m : NumFun K (Vec E)) (A B D : Scalar) (a : Vec E) (p1 p2 p3 : Scalar) := (Both (Both (IntegralIs K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) J (fn (y : Vec E) => u y * s (a +_E y)) p1) (Both (IntegralIs K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) J (fn (y : Vec E) => u y * m (a +_E y)) p2) (IntegralIs K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) J (fn (y : Vec E) => g y * s (a +_E y)) p3))) (A * p3 + B * p2 < D * p1)) ;
+Section (u g s m : NumFun K (Vec E)) (A B D : Scalar) (a : Vec E) (p1 p2 p3 : Scalar) (h : HasTotalsAt K E J u g s m A B D a p1 p2 p3) ;
+Schema totals_first : (IntegralIs K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) J (fn (y : Vec E) => u y * s (a +_E y)) p1) := (fst (fst h)) ;
+Schema totals_second : (IntegralIs K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) J (fn (y : Vec E) => u y * m (a +_E y)) p2) := (fst (snd (fst h))) ;
+Schema totals_third : (IntegralIs K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) J (fn (y : Vec E) => g y * s (a +_E y)) p3) := (snd (snd (fst h))) ;
+Schema totals_less : A * p3 + B * p2 < D * p1 := (snd h) ;
+End ;
+End ;
+
+Section (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (E : NormedSpace (cf_reals Z)) (J : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z))))) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z)))))
+  (R : (Pi (f : (ComplexFun Z (el (vecs E)))) (v : (el G)) -> prop)) (q : (SpaceLaws Z G m B Q)) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) ;
+open normed_signs (cf_reals Z) ;
+let N := (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) ;
+# the function chi(a + .) times v is not 0 and an approximate eigenvector of S for the number l, |S u - l u|^2 <= th |u|^2. W is the multiplication by chi(a + .).
+# Example: an eigenvector v for the number l and chi = 1, for th = 0 and each a. Counterexample: chi = 0, for each v.
+abbrevFm HasNearCut (S : Map G G) (l th : Scalar) (v : (el G)) (chi : NumFun (cf_reals Z) (Vec E)) (a : Vec E) :=
+  (Exists (W : Map G G) * Both (MapsVectors (ComplexFun Z (el (vecs E))) (IsL2 Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart) G R (mulReal Z (el (vecs E)) (fn (x : (el (vecs E))) => chi (a +_E x))) W) (Both (0 < |W v|_N * |W v|_N) (|(S (W v)) -_N l \Scaling_N (W v)|_N * |(S (W v)) -_N l \Scaling_N (W v)|_N <= th * (|W v|_N * |W v|_N)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E J)
+    (moves : (Forall (f : NumFun K (el (vecs E))) (R : (rel (ring K))) (j : (IntegralIs K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J f R)) (c : (el (vecs E))) -> (IntegralIs K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J (fn (x : (el (vecs E))) => f (gadd (vecs E) x c)) R)))
+    (orders : (Forall (f : NumFun K (XYPairs (el (vecs E)) (el (vecs E)))) (R : (rel (ring K))) (j : (IntegralIs K (XYPairs (el (vecs E)) (el (vecs E))) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs E)))) => (IsBump K (normedProduct K E E) f)) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs E)))) => (iterated K (el (vecs E)) (el (vecs E)) J J f)) f R)) ->
+        (HasIteratedIntegral K (el (vecs E)) (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J (swapped K (el (vecs E)) (el (vecs E)) f) R)))
+    (cc : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs E)) (el (vecs E))))) (ce : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (ux : UniqueChoice (el (vecs E)) (rel (ring K))) (uq : UniqueChoice (XYPairs (el (vecs E)) (el (vecs E))) (rel (ring K)))
+    (w : NumFun K (el (vecs E))) (w0 : (Forall (x : (el (vecs E))) -> (fle K (rzero (ring K)) (w x)))) (Cw : (rel (ring K))) (wb : (Forall (x : (el (vecs E))) -> (fle K (fabs K (w x)) Cw))) (wc : IsContinuousMap K E (fieldNormed K) w)
+    (w1 : (IntegralIs K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J w (rone (ring K)))) ;
+open normed_signs K ;
+let X := (Vec E) ;
+let Has := (fn (f : NumFun K X) (R : Scalar) => IntegralIs K X (fn (f : NumFun K X) => IsBump K E f) J f R) ;
+let Cont f := (IsContinuousMap K E (fieldNormed K) f) ;
+Schema argument_moved_continuous (f : NumFun K X) (fc : Cont f) (a : X) : Cont (fn (y : X) => f (a +_E y)) :=
+  (fn (x : X) (e : Scalar) (e0 : 0 < e) => (exists_elim (r. hr. (norm_within_intro (fst hr) (fn (y : X) (l : |y -_E x|_E < r) => ((snd hr) (a +_E y) (flt_eq (norm_eq (calc y -_E x =_E (a +_E y) -_E (a +_E x) by algebra)) refl l))))) (fc (a +_E x) e e0))) ;
+Schema other_average_exists (g s : NumFun K X) (C D A : Scalar) (gb : (Forall (x : X) -> |g x| <= C)) (sb : (Forall (x : X) -> |s x| <= D)) (gc : Cont g) (sc : Cont s) (jA : Has (fn (x : X) => |g x|) A) : (Exists (v : NumFun K X) * (IsMovingAverage em K complete E J S moves g s v)) :=
+  (ux (fn (a : X) (r : Scalar) => Has (fn (y : X) => g y * s (a +_E y)) r) (fn (a : X) => (exists_elim (r. j. (exists_intro r (both (integral_is_same em complete S j (fn (y : X) => rmul_comm (s (a +_E y)) (g y))) (fn (t : Scalar) (i : Has (fn (y : X) => g y * s (a +_E y)) t) => integral_determined em complete S i (integral_is_same em complete S j (fn (y : X) => rmul_comm (s (a +_E y)) (g y)))))))
+    (bounded_part_integrable em K complete E J S moves orders cc ce un ux uq w w0 Cw wb wc w1 g (fn (y : X) => s (a +_E y)) C D gb (fn (y : X) => sb (a +_E y)) gc (argument_moved_continuous em complete S moves orders cc ce un ux uq w0 wb wc w1 sc) A jA)))) ;
+Schema nonneg_size (g : NumFun K X) (g0 : (Forall (x : X) -> 0 <= g x)) (A : Scalar) (jA : Has g A) : Has (fn (x : X) => |g x|) A := (integral_is_same em complete S jA (fn (x : X) => eq_sym (fabs_of_nonneg (g0 x)))) ;
+Section (u : (NumFun K (el (vecs E)))) (u0 : (Forall (x : (el (vecs E))) -> 0 <= u x)) (Cu : (rel (ring K))) (ub : (Forall (x : (el (vecs E))) -> |u x| <= Cu)) (uc : IsContinuousMap K E (fieldNormed K) u) (U : (rel (ring K))) (jU : Has u U)
+  (g : (NumFun K (el (vecs E)))) (g0 : (Forall (x : (el (vecs E))) -> 0 <= g x)) (Cg : (rel (ring K))) (gb : (Forall (x : (el (vecs E))) -> |g x| <= Cg)) (gc : IsContinuousMap K E (fieldNormed K) g) (V : (rel (ring K))) (jV : Has g V)
+  (s : (NumFun K (el (vecs E)))) (s0 : (Forall (x : (el (vecs E))) -> 0 <= s x)) (Cs : (rel (ring K))) (sb : (Forall (x : (el (vecs E))) -> |s x| <= Cs)) (sc : IsContinuousMap K E (fieldNormed K) s) (N : (rel (ring K))) (jN : Has s N)
+  (m : (NumFun K (el (vecs E)))) (m0 : (Forall (x : (el (vecs E))) -> 0 <= m x)) (Cm : (rel (ring K))) (mb : (Forall (x : (el (vecs E))) -> |m x| <= Cm)) (mc : IsContinuousMap K E (fieldNormed K) m) (T : (rel (ring K))) (jT : Has m T)
+  (A B D : (rel (ring K))) (less : (A * (V * N) + B * (U * T)) < D * (U * N)) ;
+Schema place_exists : (Exists (a : X) (p1 p2 p3 : Scalar) * HasTotalsAt K E J u g s m A B D a p1 p2 p3) :=
+  (exists_elim (v1. i1. (exists_elim (v2. i2. (exists_elim (v3. i3. (or_elim (h. (exists_elim (a. l. (exists_intro a (exists_intro (v1 a) (exists_intro (v2 a) (exists_intro (v3 a) (both (both (i1 a) (both (i2 a) (i3 a))) l)))))) h))
+      (n. (false_elim (flt_not_le less (integral_is_monotone em complete S (integral_is_multiple em complete S D (swept_total orders cc ce un ux uq w0 wb wc w1 u0 ub uc jU sb sc (nonneg_size em complete S moves orders cc ce un ux uq w0 wb wc w1 s0 jN) jN i1))
+          (integral_is_sum em complete S (integral_is_multiple em complete S A (swept_total orders cc ce un ux uq w0 wb wc w1 g0 gb gc jV sb sc (nonneg_size em complete S moves orders cc ce un ux uq w0 wb wc w1 s0 jN) jN i3)) (integral_is_multiple em complete S B (swept_total orders cc ce un ux uq w0 wb wc w1 u0 ub uc jU mb mc (nonneg_size em complete S moves orders cc ce un ux uq w0 wb wc w1 m0 jT) jT i2)))
+          (fn (a : X) => fle_of_not_lt (fn (l : A * v3 a + B * v2 a < D * v1 a) => n (exists_intro a l)))))))
+      (em (Exists (a : X) * (A * v3 a + B * v2 a < D * v1 a)))))
+      (other_average_exists em complete S moves orders cc ce un ux uq w0 wb wc w1 gb sb gc sc (nonneg_size em complete S moves orders cc ce un ux uq w0 wb wc w1 g0 jV))))
+      (other_average_exists em complete S moves orders cc ce un ux uq w0 wb wc w1 ub mb uc mc (nonneg_size em complete S moves orders cc ce un ux uq w0 wb wc w1 u0 jU))))
+    (other_average_exists em complete S moves orders cc ce un ux uq w0 wb wc w1 ub sb uc sc (nonneg_size em complete S moves orders cc ce un ux uq w0 wb wc w1 u0 jU))) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle)
+  (Z : ComplexField)
+  (complete : (SupremumLaw (cf_reals Z)))
+  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
+  (p : (HasRealParts Z rpart ipart join))
+  (E : NormedSpace (cf_reals Z))
+  (J : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z)))))
+  (w : BumpIntegral (cf_reals Z) E J)
+  (iv : TranslationInvariant (cf_reals Z) E J)
+  (orders : (Forall (f : NumFun (cf_reals Z) (XYPairs (el (vecs E)) (el (vecs E)))) (R : (rel (ring (cf_reals Z)))) (j : (IntegralIs (cf_reals Z) (XYPairs (el (vecs E)) (el (vecs E))) (fn (f : NumFun (cf_reals Z) (XYPairs (el (vecs E)) (el (vecs E)))) => (IsBump (cf_reals Z) (normedProduct (cf_reals Z) E E) f)) (fn (f : NumFun (cf_reals Z) (XYPairs (el (vecs E)) (el (vecs E)))) => (iterated (cf_reals Z) (el (vecs E)) (el (vecs E)) J J f)) f R)) ->
+        (HasIteratedIntegral (cf_reals Z) (el (vecs E)) (el (vecs E)) (fn (f : NumFun (cf_reals Z) (el (vecs E))) => (IsBump (cf_reals Z) E f)) J (fn (f : NumFun (cf_reals Z) (el (vecs E))) => (IsBump (cf_reals Z) E f)) J (swapped (cf_reals Z) (el (vecs E)) (el (vecs E)) f) R)))
+  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (XYPairs (el (vecs E)) (el (vecs E)))))))
+  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E))))))
+  (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
+  (ux : (UniqueChoice (el (vecs E)) (rel (ring (cf_reals Z)))))
+  (uq : (UniqueChoice (XYPairs (el (vecs E)) (el (vecs E))) (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup)
+  (m : (Scaling (additive (cf_ring Z)) G))
+  (B : (Form G (additive (cf_ring Z))))
+  (Q : (Map G (additive (ring (cf_reals Z)))))
+  (R : (Pi (f : (ComplexFun Z (el (vecs E)))) (v : (el G)) -> prop))
+  (s : (IsL2Space Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart G m B Q R))
+  (q : (SpaceLaws Z G m B Q))
+  (l : (L2Laws Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart))
+  (n : (Map G (additive (ring (cf_reals Z)))))
+  (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
+  (V : (Pi (c : (el (vecs E))) -> (Map G G)))
+  (jV : (AreTranslations Z E J rpart ipart G R V))
+  (cn : (CountableChoice Nat))
+  (cv : (CountableChoice (el G)))
+  (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (uv : UniqueChoice (el G) (rel (cf_ring Z))) (uw : UniqueChoice (el G) (el G)) ;
+let K := (cf_reals Z) ;
+let X := (el (vecs E)) ;
+let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) ;
+open l2_signs Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart ;
+open normed_signs (cf_reals Z) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let H := (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) ;
+let Integral f c := (IntegralIs K X Bump J f c) ;
+let translate c := (pullBy Z X (fn (x : X) => x +_E c)) ;
+let val x y := (rpart (B x y)) ;
+let moves := (fn (f : NumFun K X) (r : Scalar) (j : Integral f r) (c : X) => (pulled_integral K X X Bump J Bump J (fn (z : X) => z +_E c) w (iv c) f r j)) ;
+let Has := (fn (f : NumFun K X) (r : Scalar) => Integral f r) ;
+let Cont f := (IsContinuousMap K E (fieldNormed K) f) ;
+let dens f := (fn (x : X) => rpart (f x) * rpart (f x) + ipart (f x) * ipart (f x)) ;
+Schema cut_class_size (chi : NumFun K X) (cb : (Forall (x : X) -> |chi x| <= 1)) (xc : Cont chi) (W : Map G G) (jW : (MapsVectors (ComplexFun Z X) (IsL2 Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart) G R (mulReal Z X chi) W)) (f : ComplexFun Z X) (fin : (InL2 f)) (v : (el G)) (rf : (R f v))
+    (r : Scalar) (j : Has (fn (x : X) => (dens f) x * (chi x * chi x)) r) : Q (W v) = r :=
+  (integral_determined em complete w (class_square em complete w p s q (l2_multiplied_in em Z complete X Bump J w rpart ipart join p chi (fn (x : X) => False) (null_empty w) cp un ux bump_products (continuous_measurable em complete cb w cp un ux xc) 1 (fn (x : X) (o : (Not False)) => (cb x)) f fin) (jW f fin v rf))
+    (integral_is_same em complete w j
+      (fn (x : X) => cut_density_value (real_times_real_part p) (real_times_imag_part p)))) ;
+Section (S : (Map G G)) (ra : (Pi (x : (el (vecs E))) -> (el G))) (ker : (Pi (y x : (el (vecs E))) -> (rel (cf_ring Z)))) (real : (Forall (y x : (el (vecs E))) -> (Id (rel (ring (cf_reals Z))) (ipart (ker y x)) (rzero (ring (cf_reals Z)))))) (acts : ActsByKernel Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart G B R S ra ker)
+  (chi : (NumFun (cf_reals Z) (el (vecs E)))) (cb : (Forall (x : (el (vecs E))) -> |chi x| <= 1)) (xc : IsContinuousMap (cf_reals Z) E (fieldNormed (cf_reals Z)) chi) (B9 : (rel (ring (cf_reals Z)))) (jB : Has (fn (x : X) => |chi x|) B9)
+  (wt : (NumFun (cf_reals Z) (el (vecs E)))) (wt0 : (Forall (x : (el (vecs E))) -> 0 <= wt x)) (Cw : (rel (ring (cf_reals Z)))) (wtb : (Forall (x : (el (vecs E))) -> |wt x| <= Cw)) (wtc : IsContinuousMap (cf_reals Z) E (fieldNormed (cf_reals Z)) wt) (wt1 : Has wt 1)
+  (even : (Forall (z : (el (vecs E))) -> wt (-_E z) = wt z)) (mirrored : (Forall (g : (NumFun (cf_reals Z) (el (vecs E)))) (R : (rel (ring (cf_reals Z)))) (j : Has g R) -> Has (fn (z : X) => g (-_E z)) R))
+  (k : (rel (ring (cf_reals Z)))) (k0 : 0 < k) (db : (Forall (x z : (el (vecs E))) -> |rpart (ker (x +_E z) x)| <= k * wt z))
+  (a1 a2 : (NumFun (cf_reals Z) (el (vecs E)))) (h1 : (IsMovingAverage em K complete E J w moves wt chi a1)) (h2 : (IsMovingAverage em K complete E J w moves wt (fn (x : X) => chi x * chi x) a2))
+  (f : (ComplexFun Z (el (vecs E)))) (fin : ((IsL2 Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart) f)) (v : (el G)) (rf : (R f v)) (Cf : (rel (ring (cf_reals Z)))) (frb : (Forall (x : (el (vecs E))) -> |rpart (f x)| <= Cf)) (fib : (Forall (x : (el (vecs E))) -> |ipart (f x)| <= Cf)) (frc : IsContinuousMap (cf_reals Z) E (fieldNormed (cf_reals Z)) (fn (x : X) => rpart (f x))) (fic : IsContinuousMap (cf_reals Z) E (fieldNormed (cf_reals Z)) (fn (x : X) => ipart (f x))) (l1 : (rel (ring (cf_reals Z)))) ;
+let N := (normedFrom Space n nq) ;
+let m9 := (fn (x : X) => (chi x * chi x - (chi x * a1 x + chi x * a1 x)) + a2 x) ;
+let placedCut a := (fn (x : X) => chi (a +_E x)) ;
+Schema moved_cut_average (g b : NumFun K X) (h : (IsMovingAverage em K complete E J w moves wt g b)) (a x : X) : Has (fn (z : X) => wt z * g (a +_E (x +_E z))) (b (a +_E x)) :=
+  (integral_is_same em complete w (h (a +_E x)) (fn (z : X) => eq_map (y. wt z * g y) (gassoc a x z))) ;
+Schema moved_cut_continuous (a : X) : Cont (placedCut a) := (argument_moved_continuous em complete w moves orders cc cp un ux uq wt0 wtb wtc wt1 xc) ;
+Schema moved_cut_bounded (a x : X) : |(placedCut a) x| <= 1 := (cb (a +_E x)) ;
+Schema moved_cut_total (a : X) : Has (fn (x : X) => |(placedCut a) x|) B9 := (integral_moved_first em complete w moves orders cc cp un ux uq wt0 wtb wtc wt1 jB a) ;
+Schema moved_cut_first (a : X) : (IsMovingAverage em K complete E J w moves wt (placedCut a) (fn (x : X) => a1 (a +_E x))) := (fn (x : X) => moved_cut_average p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic l1 h1) ;
+Schema moved_cut_second (a : X) : (IsMovingAverage em K complete E J w moves wt (fn (x : X) => (placedCut a) x * (placedCut a) x) (fn (x : X) => a2 (a +_E x))) := (fn (x : X) => moved_cut_average p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic l1 h2 a x) ;
+Schema bound_for_total (g : NumFun K X) (P c r : Scalar) (h : (Exists (T : Scalar) * Both (Has g T) (P <= c * T))) (j : Has g r) : P <= c * r :=
+  (exists_elim (t. o. (transport (z. P <= c * z) (integral_determined em complete w (fst o) j) (snd o))) h) ;
+Schema moved_cut_commutator (a : X) (W : Map G G) (jW : (MapsVectors (ComplexFun Z X) (IsL2 Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart) G R (mulReal Z X (placedCut a)) W)) : (Exists (T : Scalar) * Both (Has (fn (x : X) => (dens f) x * m9 (a +_E x)) T) (Q (gadd G (S (W v)) (gneg G (W (S v)))) <= (k * k) * T)) :=
+  (commutator_below p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts (fn (x : X) => moved_cut_bounded p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic l1) (moved_cut_continuous p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic l1) (moved_cut_total p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic l1 a) jW wt0 wtb wtc wt1 even mirrored k0 db
+      (moved_cut_first p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic l1 a) (moved_cut_second p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic l1 a) fin rf frb fib frc fic) ;
+Section (xu : UniformlyContinuous K E (fieldNormed K) chi) (xu2 : UniformlyContinuous K E (fieldNormed K) (fn (x : X) => chi x * chi x))
+  (g : (ComplexFun Z (el (vecs E)))) (gin : ((IsL2 Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart) g)) (y : (el G)) (gy : (R g y)) (Cg : (rel (ring (cf_reals Z)))) (grb : (Forall (x : (el (vecs E))) -> |rpart (g x)| <= Cg)) (gib : (Forall (x : (el (vecs E))) -> |ipart (g x)| <= Cg)) (grc : IsContinuousMap (cf_reals Z) E (fieldNormed (cf_reals Z)) (fn (x : X) => rpart (g x))) (gic : IsContinuousMap (cf_reals Z) E (fieldNormed (cf_reals Z)) (fn (x : X) => ipart (g x))) (shifted : (Id (el G) y ((S v) -_N l1 \Scaling_N v)))
+  (s9 e9 : (NumFun (cf_reals Z) (el (vecs E)))) (G9 N9 M9 : (rel (ring (cf_reals Z)))) (jN : Has (fn (x : X) => chi x * chi x) N9) (N0 : 0 < N9) (jM : Has (fn (z : X) => wt z * s9 z) M9)
+  (je : (Forall (z : (el (vecs E))) -> Has (fn (x : X) => (chi (x +_E z) - chi x) * (chi (x +_E z) - chi x)) (e9 z))) (le9 : (Forall (z : (el (vecs E))) -> e9 z <= (G9 * N9) * s9 z))
+  (t9 : (rel (ring (cf_reals Z)))) (t90 : 0 < t9) (th : (rel (ring (cf_reals Z)))) (less : (1 + t9) * (Q y) + ((1 + inv t9) * (k * k)) * ((Q v) * (G9 * M9)) < th * (Q v)) ;
+let sq9 := (fn (x : X) => chi x * chi x) ;
+Schema spread_function_nonneg (x : X) : 0 <= m9 x := (spread_nonneg orders cc cp un ux uq wt0 wtb wtc wt1 even mirrored cb xc jB h1 h2) ;
+Schema cut_square_below_one (x : X) : |sq9 x| <= 1 := (fle_trans (product_abs_below (cb x) (cb x)) (fle_of_eq (calc 1 * 1 = 1 by algebra))) ;
+Schema first_average_bounded (x : X) : |a1 x| <= 1 := (moving_average_bounded wt0 wt1 cb h1) ;
+Schema second_average_bounded (x : X) : |a2 x| <= 1 := (moving_average_bounded wt0 wt1 (fn (x : X) => cut_square_below_one p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less) h2) ;
+Schema spread_function_bounded (x : X) : |m9 x| <= 1 + (1 * 1 + 1 * 1) + 1 := (spread_size_below (cut_square_below_one p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less x) (product_abs_below (cb x) (first_average_bounded p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less)) (second_average_bounded p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less)) ;
+Schema first_average_continuous : Cont a1 := (continuous_from_uniform (average_keeps_uniform wt0 wt1 (fn (z : X) => own_majorant (wt0 z)) (fst (fzero_lt_one K)) xu h1)) ;
+Schema second_average_continuous : Cont a2 := (continuous_from_uniform (average_keeps_uniform wt0 wt1 (fn (z : X) => own_majorant (wt0 z)) (fst (fzero_lt_one K)) xu2 h2)) ;
+Schema spread_function_continuous : Cont m9 := (spread_shape_continuous xc (first_average_continuous p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less) (second_average_continuous p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less)) ;
+Schema spread_total_here : (Exists (T : Scalar) * Both (Has m9 T) (T <= (G9 * N9) * M9)) := (cut_spread_total orders cc cp un ux uq wt0 wtb wtc wt1 even mirrored cb xc jB h1 h2 jN jM je le9) ;
+Schema density_here_total : Has (fn (x : X) => (dens f) x) (Q v) := (class_square em complete w p s q fin rf) ;
+Schema shifted_density_total : Has (fn (x : X) => (dens g) x) (Q y) := (class_square em complete w p s q gin gy) ;
+Schema less_here (T : Scalar) (o9 : T <= (G9 * N9) * M9) : (1 + t9) * ((Q y) * N9) + ((1 + inv t9) * (k * k)) * ((Q v) * T) < th * ((Q v) * N9) :=
+  (premise_scaled N0 (share_nonneg_here t90) (snd ((snd q) v)) o9 less) ;
+Schema place_for_densities (u9 v9 : NumFun K X) (u0 : (Forall (x : X) -> 0 <= u9 x)) (v0 : (Forall (x : X) -> 0 <= v9 x)) (Cu Cv : Scalar) (ub : (Forall (x : X) -> |u9 x| <= Cu)) (vb : (Forall (x : X) -> |v9 x| <= Cv)) (uc9 : Cont u9) (vc9 : Cont v9) (ju : Has u9 (Q v)) (jv : Has v9 (Q y)) :
+    (Exists (a : X) (p1 p2 p3 : Scalar) * HasTotalsAt K E J u9 v9 sq9 m9 (1 + t9) ((1 + inv t9) * (k * k)) th a p1 p2 p3) :=
+  (exists_elim (T. h. (place_exists em complete w moves orders cc cp un ux uq wt0 wtb wtc wt1 u0 ub uc9 ju v0 vb vc9 jv (fn (x : X) => fsquare_nonneg) (fn (x : X) => cut_square_below_one p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less x) (fn (c : X) => times_continuous (xc c) (xc c)) jN (fn (x : X) => spread_function_nonneg p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less) (fn (x : X) => spread_function_bounded p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less x) (spread_function_continuous p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less) (fst h) (less_here p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less (snd h))))
+    (spread_total_here p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less)) ;
+let MapsCut a W := (MapsVectors (ComplexFun Z X) (IsL2 Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart) G R (mulReal Z X (placedCut a)) W) ;
+let NearBy W := (Both (0 < |W v|_N * |W v|_N) (|(S (W v)) -_N l1 \Scaling_N (W v)|_N * |(S (W v)) -_N l1 \Scaling_N (W v)|_N <= th * (|W v|_N * |W v|_N))) ;
+Schema cut_is_linear (a : X) (W : Map G G) (jW : MapsCut a W) : IsLinear K N N W := (both (fst (multiplier_operator_linear em Z complete X Bump J w rpart ipart join p (placedCut a) (fn (x : X) => False) (null_empty w) cp un ux bump_products (continuous_measurable em complete (fn (x : X) => moved_cut_bounded p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic l1 a x) w cp un ux (moved_cut_continuous p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic l1)) 1 (fn (x : X) (o : (Not False)) => ((fn (x : X) => moved_cut_bounded p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic l1) x)) l G m B Q R s q W jW)) (fn (c : Scalar) (x : Vec N) => ((snd (multiplier_operator_linear em Z complete X Bump J w rpart ipart join p (placedCut a) (fn (x : X) => False) (null_empty w) cp un ux bump_products (continuous_measurable em complete (fn (x : X) => moved_cut_bounded p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic l1 a x) w cp un ux (moved_cut_continuous p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic l1)) 1 (fn (x : X) (o : (Not False)) => ((fn (x : X) => moved_cut_bounded p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic l1) x)) l G m B Q R s q W jW)) ((cf_real Z) c) x))) ;
+Schema size_in_norm (x : (el G)) (r : Scalar) (h : Q x = r) : |x|_N * |x|_N = r := (eq_trans (fst (nq x)) h) ;
+Schema commutator_in_norm (W : Map G G) (r : Scalar) (h : Q (gadd G (S (W v)) (gneg G (W (S v)))) <= r) : |(S (W v)) -_N (W (S v))|_N * |(S (W v)) -_N (W (S v))|_N <= r := (fle_trans (fle_of_eq (fst (nq (gadd G (S (W v)) (gneg G (W (S v))))))) h) ;
+Schema near_at_place (W : Map G G) (lW : IsLinear K N N W) (p1 p2 p3 : Scalar) (h : (1 + t9) * p3 + ((1 + inv t9) * (k * k)) * p2 < th * p1) (sv : |W v|_N * |W v|_N = p1) (sy : |W y|_N * |W y|_N = p3) (sc : |(S (W v)) -_N (W (S v))|_N * |(S (W v)) -_N (W (S v))|_N <= (k * k) * p2) : NearBy W :=
+  (near_from_sizes lW shifted t90 sv sy sc h) ;
+Schema cut_operator_exists (a : X) : (Exists (W : Map G G) * MapsCut a W) := (multiplier_operator_exists em Z complete X Bump J w rpart ipart join p (placedCut a) (fn (x : X) => False) (null_empty w) cp un ux bump_products (continuous_measurable em complete (fn (x : X) => moved_cut_bounded p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic l1 a x) w cp un ux (moved_cut_continuous p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic l1)) 1 (fn (x : X) (o : (Not False)) => ((fn (x : X) => moved_cut_bounded p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic l1) x)) l G m B Q R s uw) ;
+Schema near_for_cut (a : X) (W : Map G G) (jW : MapsCut a W) (p1 p2 p3 : Scalar) (h : (1 + t9) * p3 + ((1 + inv t9) * (k * k)) * p2 < th * p1) (q1 : Q (W v) = p1) (q3 : Q (W y) = p3) (q2 : Q (gadd G (S (W v)) (gneg G (W (S v)))) <= (k * k) * p2) : NearBy W :=
+  (near_at_place p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less (cut_is_linear p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less jW) h (size_in_norm p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less q1) (size_in_norm p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less q3) (commutator_in_norm p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less q2)) ;
+Section (u9 v9 : NumFun K X) (u0 : (Forall (x : X) -> 0 <= u9 x)) (v0 : (Forall (x : X) -> 0 <= v9 x)) (Cu Cv : Scalar) (ub : (Forall (x : X) -> |u9 x| <= Cu)) (vb : (Forall (x : X) -> |v9 x| <= Cv)) (uc9 : Cont u9) (vc9 : Cont v9) (ju : Has u9 (Q v)) (jv : Has v9 (Q y))
+    (hu : (Forall (a : X) (W : Map G G) (jW : MapsCut a W) (r : Scalar) (j : Has (fn (x : X) => u9 x * sq9 (a +_E x)) r) -> Q (W v) = r)) (hv : (Forall (a : X) (W : Map G G) (jW : MapsCut a W) (r : Scalar) (j : Has (fn (x : X) => v9 x * sq9 (a +_E x)) r) -> Q (W y) = r))
+    (hc : (Forall (a : X) (W : Map G G) (jW : MapsCut a W) (r : Scalar) (j : Has (fn (x : X) => u9 x * m9 (a +_E x)) r) -> Q (gadd G (S (W v)) (gneg G (W (S v)))) <= (k * k) * r)) ;
+Schema near_from_totals (a : X) (W : Map G G) (jW : MapsCut a W) (p1 p2 p3 : Scalar) (j1 : Has (fn (x : X) => u9 x * sq9 (a +_E x)) p1) (j2 : Has (fn (x : X) => u9 x * m9 (a +_E x)) p2) (j3 : Has (fn (x : X) => v9 x * sq9 (a +_E x)) p3) (h : (1 + t9) * p3 + ((1 + inv t9) * (k * k)) * p2 < th * p1) : NearBy W :=
+  (near_for_cut p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less jW h (hu a W jW p1 j1) (hv a W jW p3 j3) (hc a W jW p2 j2)) ;
+Schema first_total_here (a : X) (p1 p2 p3 : Scalar) (h : (HasTotalsAt K E J u9 v9 sq9 m9 (1 + t9) ((1 + inv t9) * (k * k)) th a p1 p2 p3)) : Has (fn (x : X) => u9 x * sq9 (a +_E x)) p1 := (totals_first h) ;
+Schema second_total_here (a : X) (p1 p2 p3 : Scalar) (h : (HasTotalsAt K E J u9 v9 sq9 m9 (1 + t9) ((1 + inv t9) * (k * k)) th a p1 p2 p3)) : Has (fn (x : X) => u9 x * m9 (a +_E x)) p2 := (totals_second h) ;
+Schema third_total_here (a : X) (p1 p2 p3 : Scalar) (h : (HasTotalsAt K E J u9 v9 sq9 m9 (1 + t9) ((1 + inv t9) * (k * k)) th a p1 p2 p3)) : Has (fn (x : X) => v9 x * sq9 (a +_E x)) p3 := (totals_third h) ;
+Schema totals_less_here (a : X) (p1 p2 p3 : Scalar) (h : (HasTotalsAt K E J u9 v9 sq9 m9 (1 + t9) ((1 + inv t9) * (k * k)) th a p1 p2 p3)) : (1 + t9) * p3 + ((1 + inv t9) * (k * k)) * p2 < th * p1 := (totals_less h) ;
+Schema localized_at (a : X) (p1 p2 p3 : Scalar) (h : (HasTotalsAt K E J u9 v9 sq9 m9 (1 + t9) ((1 + inv t9) * (k * k)) th a p1 p2 p3)) : (HasNearCut Z rpart ipart E J G m B Q R q n nq S l1 th v chi a) :=
+  (exists_elim (W. jW. (exists_intro W (both jW (near_from_totals p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less u0 v0 ub vb uc9 vc9 ju jv hu hv hc jW (first_total_here p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less u0 v0 ub vb uc9 vc9 ju jv hu hv hc h) (second_total_here p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less u0 v0 ub vb uc9 vc9 ju jv hu hv hc h) (third_total_here p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less u0 v0 ub vb uc9 vc9 ju jv hu hv hc h) (totals_less_here p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less u0 v0 ub vb uc9 vc9 ju jv hu hv hc h))))) (cut_operator_exists p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less a)) ;
+Schema localized_third (a : X) (p1 p2 : Scalar) (o9 : (Exists (p3 : Scalar) * (HasTotalsAt K E J u9 v9 sq9 m9 (1 + t9) ((1 + inv t9) * (k * k)) th a p1 p2 p3))) : (HasNearCut Z rpart ipart E J G m B Q R q n nq S l1 th v chi a) := (exists_elim (p3. h. (localized_at p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less u0 v0 ub vb uc9 vc9 ju jv hu hv hc h)) o9) ;
+Schema localized_second (a : X) (p1 : Scalar) (o9 : (Exists (p2 p3 : Scalar) * (HasTotalsAt K E J u9 v9 sq9 m9 (1 + t9) ((1 + inv t9) * (k * k)) th a p1 p2 p3))) : (HasNearCut Z rpart ipart E J G m B Q R q n nq S l1 th v chi a) := (exists_elim (p2. h. (localized_third p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less u0 v0 ub vb uc9 vc9 ju jv hu hv hc h)) o9) ;
+Schema localized_first (a : X) (o9 : (Exists (p1 p2 p3 : Scalar) * (HasTotalsAt K E J u9 v9 sq9 m9 (1 + t9) ((1 + inv t9) * (k * k)) th a p1 p2 p3))) : (HasNearCut Z rpart ipart E J G m B Q R q n nq S l1 th v chi a) := (exists_elim (p1. h. (localized_second p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less u0 v0 ub vb uc9 vc9 ju jv hu hv hc h)) o9) ;
+Schema localized_from_place (o9 : (Exists (a : X) (p1 p2 p3 : Scalar) * (HasTotalsAt K E J u9 v9 sq9 m9 (1 + t9) ((1 + inv t9) * (k * k)) th a p1 p2 p3))) : (Exists (a : X) * HasNearCut Z rpart ipart E J G m B Q R q n nq S l1 th v chi a) :=
+  (exists_elim (a. h. (exists_intro a (localized_first p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less u0 v0 ub vb uc9 vc9 ju jv hu hv hc h))) o9) ;
+Schema localized_by_densities : (Exists (a : X) * HasNearCut Z rpart ipart E J G m B Q R q n nq S l1 th v chi a) :=
+  (localized_from_place p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less u0 v0 ub vb uc9 vc9 ju jv hu hv hc (place_for_densities p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less u0 v0 ub vb uc9 vc9 ju jv)) ;
+End ;
+Schema cut_size_read (a : X) (W : Map G G) (jW : MapsCut a W) (r : Scalar) (j : Has (fn (x : X) => (dens f) x * sq9 (a +_E x)) r) : Q (W v) = r :=
+  (cut_class_size em complete p w iv orders cc cp un ux uq s l nq jV cn cv hE uv uw (fn (x : X) => moved_cut_bounded p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic l1) (moved_cut_continuous p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic l1) jW fin rf j) ;
+Schema shifted_cut_size_read (a : X) (W : Map G G) (jW : MapsCut a W) (r : Scalar) (j : Has (fn (x : X) => (dens g) x * sq9 (a +_E x)) r) : Q (W y) = r :=
+  (cut_class_size em complete p w iv orders cc cp un ux uq s l nq jV cn cv hE uv uw (fn (x : X) => moved_cut_bounded p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic l1) (moved_cut_continuous p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic l1) jW gin gy j) ;
+Schema commutator_read (a : X) (W : Map G G) (jW : MapsCut a W) (r : Scalar) (j : Has (fn (x : X) => (dens f) x * m9 (a +_E x)) r) : Q (gadd G (S (W v)) (gneg G (W (S v)))) <= (k * k) * r :=
+  (bound_for_total p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic l1 (moved_cut_commutator p orders cc cp un ux uq s l nq jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic l1 jW) j) ;
+Schema localized_near : (Exists (a : X) * HasNearCut Z rpart ipart E J G m B Q R q n nq S l1 th v chi a) :=
+  (localized_by_densities em Z complete rpart ipart join p E J w iv orders cc cp un ux uq G m B Q R s q l n nq V jV cn cv hE uv uw S ra ker real acts chi cb xc B9 jB wt wt0 Cw wtb wtc wt1 even mirrored k k0 db a1 a2 h1 h2 f fin v rf Cf frb fib frc fic l1 xu xu2 g gin y gy Cg grb gib grc gic shifted s9 e9 G9 N9 M9 jN N0 jM je le9 t9 t90 th less (dens f) (dens g) (fn (x : X) => squares_nonneg) (fn (x : X) => squares_nonneg) (Cf * Cf + Cf * Cf) (Cg * Cg + Cg * Cg)
+    (fn (x : X) => squares_size_below (frb x) (fib x)) (fn (x : X) => squares_size_below (grb x) (gib x))
+    (squares_continuous frc fic) (squares_continuous grc gic) (density_here_total p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less) (shifted_density_total p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less)
+    (fn (a : X) (W : Map G G) (jW : MapsCut a W) (r : Scalar) (j : Has (fn (x : X) => (dens f) x * sq9 (a +_E x)) r) => cut_size_read p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less jW j) (fn (a : X) (W : Map G G) (jW : MapsCut a W) (r : Scalar) (j : Has (fn (x : X) => (dens g) x * sq9 (a +_E x)) r) => shifted_cut_size_read p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less jW j) (fn (a : X) (W : Map G G) (jW : MapsCut a W) (r : Scalar) (j : Has (fn (x : X) => (dens f) x * m9 (a +_E x)) r) => commutator_read p orders cc cp un ux uq s l jV cn cv hE uv uw real acts cb xc jB wt0 wtb wtc wt1 even mirrored k0 db h1 h2 fin rf frb fib frc fic xu xu2 gin gy grb gib grc gic shifted jN N0 jM je le9 t90 less jW j)) ;
+End ;
+End ;
+End ;

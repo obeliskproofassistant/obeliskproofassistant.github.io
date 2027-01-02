@@ -1,0 +1,101 @@
+# texts/schroedinger/drift_below_laplacian.obt
+# The derivative along a vector a on L^2(K^r) below the Laplacian: if x is in the domain of -L, then the translations U(h) x = x( . + h a) have a derivative d at h = 0, and
+# |d|^2 <= |a|^2 Re <x, -L x>, with the Euclidean length of a. From chapter 6 of the author's thesis on Schroedinger operators (Davies' conjugated operator, #19).
+#
+#   product_below_lengths       (a v)^2 <= S(a) S(v), the inequality of Cauchy for K^r (S: squaredLength)
+#   translations_have_slope     the theorem, with |U(h) x - x - h d| <= C h^2 for all h
+#
+# In the Fourier picture U(h) is the multiplication by e^(i h a v) and -L that by |v|^2 (fourier_laplacian.obt); the rest is phase_slope.obt.
+use "fourier_laplacian.obt" ;
+use "phase_slope.obt" ;
+use "euclidean_products.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# m^2 <= P C, and m is below each mean of P and C. Example: P = 1, C = 4, m = 2. Counterexample: P = C = 1, m = 2.
+abbrevFm IsProductBelow (P C m : Scalar) := (Both (m * m <= P * C) (Forall (v D : Scalar) -> (v * D) * m + (v * D) * m <= (D * D) * P + (v * v) * C)) ;
+Schema product_below_next (P C m p c : Scalar) (h : IsProductBelow K P C m) : IsProductBelow K (P + p * p) (C + c * c) (m + p * c) :=
+  (both (fle_trans (fle_of_eq (calc (m + p * c) * (m + p * c) = (m * m + ((p * c) * m + (p * c) * m)) + (p * p) * (c * c) by algebra))
+      (fle_trans (fle_add_both (fle_add_both (fst h) ((snd h) p c)) (fle_refl ((p * p) * (c * c)))) (fle_of_eq (calc (P * C + ((c * c) * P + (p * p) * C)) + (p * p) * (c * c) = (P + p * p) * (C + c * c) by algebra))))
+    (fn (v D : Scalar) => fle_of_sub (fle_trans (fadd_nonneg (fsub_nonneg ((snd h) v D)) (fsquare_nonneg (D * p - v * c))) (fle_of_eq (calc (((D * D) * P + (v * v) * C) - ((v * D) * m + (v * D) * m)) + (D * p - v * c) * (D * p - v * c) = ((D * D) * (P + p * p) + (v * v) * (C + c * c)) - ((v * D) * (m + p * c) + (v * D) * (m + p * c)) by algebra))))) ;
+# Example: Q = the sum of the squares of the coordinates, which r reads. Counterexample: Q = 0 on the line.
+abbrevFm ProductsBelow (E : NormedSpace K) (n : Nat) (r : Reader K E) (Q : NumFun K (Vec E)) := (Forall (c v : Vec E) -> IsProductBelow K (Q v) (Q c) (productsBy K E n r c v)) ;
+Schema products_below_next (E : NormedSpace K) (n : Nat) (r : Reader K E) (Q : NumFun K (Vec E)) (h : ProductsBelow K E n r Q) : ProductsBelow K (normedProduct K E (fieldNormed K)) (succ n) (nextReader K E r) (fn (c : PairOf K E (fieldNormed K)) => Q (fst c) + snd c * snd c) :=
+  (fn (c v : PairOf K E (fieldNormed K)) => product_below_next (snd v) (snd c) (h (fst c) (fst v))) ;
+Schema products_below_start : ProductsBelow K (normedPower K zero) zero (coordinates K zero) (squaredLength K zero) :=
+  (fn (c v : Vec (normedPower K zero)) => both (fle_refl (0 * 0)) (fn (v D : Scalar) => fle_of_eq (calc (v * D) * 0 + (v * D) * 0 = (D * D) * 0 + (v * v) * 0 by algebra))) ;
+Schema products_below_lengths (n : Nat) : ProductsBelow K (normedPower K n) n (coordinates K n) (squaredLength K n) :=
+  (nat_rec (m. ProductsBelow K (normedPower K m) m (coordinates K m) (squaredLength K m)) products_below_start (m. h. products_below_next h) n) ;
+Schema product_below_lengths (n : Nat) (a v : Vec (normedPower K n)) : (coordinatePhase K n a v) * (coordinatePhase K n a v) <= ((squaredLength K n) a) * ((squaredLength K n) v) :=
+  (fle_trans (fst ((products_below_lengths K n) a v)) (fle_of_eq rmul_comm)) ;
+Schema slope_error_numbers (N h y z q : Scalar) (a : y * y = q) (o : q <= ((1 + 1) * (N * N) * ((h * h) * (h * h))) * (z * z)) (N0 : 0 <= N) (z0 : 0 <= z) : y <= (h * h) * ((N + N) * z) :=
+  (fle_of_square_le (fmul_nonneg (fsquare_nonneg h) (fmul_nonneg (fadd_nonneg N0 N0) z0)) (fle_trans (fle_of_eq a) (fle_trans o
+    (fle_trans (fle_add_nonneg (((1 + 1) * (N * N) * ((h * h) * (h * h))) * (z * z)) (fmul_nonneg (fmul_nonneg (fmul_nonneg (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K))) (fsquare_nonneg N)) (fsquare_nonneg (h * h))) (fsquare_nonneg z)))
+      (fle_of_eq (calc ((1 + 1) * (N * N) * ((h * h) * (h * h))) * (z * z) + ((1 + 1) * (N * N) * ((h * h) * (h * h))) * (z * z) = ((h * h) * ((N + N) * z)) * ((h * h) * ((N + N) * z)) by algebra)))))) ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (F W : Operator E) (u : IsUnitaryBetween E (overOwn E) F W) ;
+open inner_signs E ;
+let H := (normedFrom E n nq) ;
+Schema slope_pulled (x y c : Vec) (h : Real) : F ((y - x) - complex h \Scaling W c) = (F y - F x) - complex h \Scaling c :=
+  (eq_trans (turn_slope_point (unitary_turn nq u) h (y - x) (W c)) (eq_map2 (p. q. p - complex h \Scaling q) (linear_sub (unitary_turn_linear nq u) y x) (inverse_before u c))) ;
+# a bound of the square of the gap seen through F, for the gap itself
+Schema gap_pulled (x y c z : Vec) (h N : Real) (N0 : 0_R <=_R N) (o : sqnorm ((F y - F x) - complex h \Scaling c) <=_R ((1_R +_R 1_R) *_R (N *_R N) *_R ((h *_R h) *_R (h *_R h))) *_R sqnorm (F z)) : n ((y - x) - complex h \Scaling W c) <=_R (h *_R h) *_R ((N +_R N) *_R n z) :=
+  (slope_error_numbers Reals N h (n ((y - x) - complex h \Scaling W c)) (n z) (sqnorm ((F y - F x) - complex h \Scaling c))
+    (eq_trans (fst (nq ((y - x) - complex h \Scaling W c))) (eq_trans (eq_sym ((snd (unitary_isometric u)) ((y - x) - complex h \Scaling W c))) (eq_map (v. sqnorm v) (slope_pulled nq u x y c h))))
+    (fle_trans o (fle_of_eq (eq_map (r. ((1_R +_R 1_R) *_R (N *_R N) *_R ((h *_R h) *_R (h *_R h))) *_R r) (eq_trans ((snd (unitary_isometric u)) z) (eq_sym (fst (nq z))))))) N0 (snd (nq z))) ;
+Schema size_pulled_back (c : Vec) : sqnorm (W c) =_R sqnorm c := (eq_trans (eq_sym ((snd (unitary_isometric u)) (W c))) (eq_map (v. sqnorm v) (inverse_before u c))) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (r : Nat) (J : (Pi (f : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (v : GivesLineValues (cf_reals Z) J)
+  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice (el (vecs (normedPower (cf_reals Z) r))) (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r))))) (v : (el G)) -> prop))
+  (s : (IsL2Space Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+  (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
+  (d : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (i : IsDecay (cf_reals Z) (rone (ring (cf_reals Z))) d)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z))))))
+  (cl : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) (ux : UniqueChoice (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (uq : UniqueChoice (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (rel (ring (cf_reals Z))))
+  (up : UniqueChoice (rel (ring (cf_reals Z))) (PairOf (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) (fieldNormed (cf_reals Z))))
+  (full : (Forall (s t : (rel (ring (cf_reals Z)))) -> Id (rel (ring (cf_reals Z))) (ipart (join s t)) t))
+  (D : (Pi (j : Nat) -> (Pi (y : (rel (ring (cf_reals Z)))) -> (Map G G)))) (hD : (IsHeatOf Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R q n nq d J (fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) D))
+  (F W : (Map G G)) (u : IsUnitaryBetween (mkInnerProductSpace Z G m B Q q) (overOwn (mkInnerProductSpace Z G m B Q q)) F W) (Co Si : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (cs : IsCosineSine (cf_reals Z) Co Si)
+  (ts : TurnsTranslations em Z rpart ipart join p r J v cp un uc G m B Q R s q hE F Co Si) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let K := (cf_reals Z) ;
+let Power := (normedPower K r) ;
+let X := (el (vecs Power)) ;
+let Total := (powerIntegral K J r) ;
+let Bumps := (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let speed := (fn (j : Nat) (x : (el (vecs (normedPower (cf_reals Z) r)))) => (coordinatePhase (cf_reals Z) r (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j)) x)) ;
+let wave := (fn (j : Nat) (h : (rel (ring (cf_reals Z)))) => (shiftWave Z join Co Si r (gneg (vecs Power) (scaled Power h ((fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) j))))) ;
+let T := (familyProduct Space n nq D r) ;
+Section (a : X) (U : (Pi (h : Scalar) -> (Map G G))) (tU : (IsTranslationFamily Z Power Total rpart ipart G R a U)) ;
+let phaseAlong := (fn (x : X) => coordinatePhase K r a x) ;
+Schema along_measurable : IsMeasurable K X Bumps Total phaseAlong :=
+  (exists_elim (N. k. slope_function_measurable em (fst hE) (power_simple_integral em (fst hE) p v) cp un uc (fst k) (snd k)) (shift_phase_slope K r a)) ;
+Schema along_wave_found (h : Scalar) (x : (el G)) : (ComplexGraph em Z (fst hE) X Bumps Total (power_simple_integral em Z (fst hE) rpart ipart join p J v r) rpart ipart join p cp un uc (bump_products K Power) (power_l2_laws em Z (fst hE) rpart ipart join p J v r cp un uc) G m B Q R s (shiftWave Z join Co Si r (gneg (vecs Power) (scaled Power h a)))) (F x) (F ((U h) x)) := (ts (scaled Power h a) (U h) (tU h) x) ;
+Section (x z : (el G)) (g : (MultiplierGraph em Z (fst hE) X Bumps Total (power_simple_integral em Z (fst hE) rpart ipart join p J v r) rpart ipart join p cp un uc (bump_products K Power) (power_l2_laws em Z (fst hE) rpart ipart join p J v r cp un uc) G m B Q R s (squaredLength (cf_reals Z) r)) (F x) (F z)) ;
+let val x y := (rpart (B x y)) ;
+# the slope d, seen through F
+Schema slope_in_picture (Ne : Scalar) (Ne0 : 0 <= Ne) (er : HasStepErrors K Co Si cs Ne) : (Exists (c : (el G)) * Both (Q c <= ((squaredLength K r) a) * val (F x) (F z))
+    (Forall (h : Scalar) -> Q (gadd G (gadd G (F ((U h) x)) (gneg G (F x))) (gneg G ((m (complex h)) c))) <= ((1 + 1) * ((Ne * ((squaredLength K r) a)) * (Ne * ((squaredLength K r) a))) * ((h * h) * (h * h))) * Q (F z))) :=
+  (exists_elim (f. k. (exists_elim (c. e. (exists_intro c (both
+      (drift_square_below em (fst hE) (power_simple_integral em (fst hE) p v) p (power_l2_laws em (fst hE) p v cp un uc) s cp un uc bump_products q full (along_measurable i cc cl ux uq up full hD u cs ts tU) (fn (x : X) => (length_square_nonneg K r) x) ((length_square_nonneg K r) a) (fn (x : X) => product_below_lengths) (fn (c : Scalar) => bump_constant_measurable em (fst hE) (power_simple_integral em (fst hE) p v) cp un uc) (fst (fst k)) (snd (fst k)) (fst (snd k)) (snd (snd k)) e)
+      (fn (h : Scalar) => (drift_gap_square q full (along_measurable i cc cl ux uq up full hD u cs ts tU) (fn (x : X) => (length_square_nonneg K r) x) ((length_square_nonneg K r) a) (fn (x : X) => product_below_lengths) (fn (c : Scalar) => bump_constant_measurable em (fst hE) (power_simple_integral em (fst hE) p v) cp un uc) (fst (fst k)) (snd (fst k)) (fst (snd k)) (snd (snd k)) e Ne0 er (fn (x : X) => scaled_wave_value p full cs a x h) (along_wave_found i cc cl ux uq up full hD u cs ts tU h x))))))
+    ((fst (snd (fst s))) ((mulComplex Z X (fn (x : X) => join 0 (phaseAlong x))) f) (drift_in em (fst hE) (power_simple_integral em (fst hE) p v) p (power_l2_laws em (fst hE) p v cp un uc) s cp un uc bump_products q full (along_measurable i cc cl ux uq up full hD u cs ts tU) (fn (x : X) => (length_square_nonneg K r) x) ((length_square_nonneg K r) a) (fn (x : X) => product_below_lengths) (fn (c : Scalar) => bump_constant_measurable em (fst hE) (power_simple_integral em (fst hE) p v) cp un uc) (fst (fst k)) (snd (fst k)))))) g) ;
+End ;
+Section (uv : (UniqueChoice (el G) (el G))) (cg : CountableChoice (el G)) (cn : CountableChoice (Path (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq))) (ut : (UniqueChoice (Sigma (y : (rel (ring (cf_reals Z)))) * (el G)) (el G))) ;
+# See the head of the file.
+Schema translations_have_slope (x z : (el G)) (g : (slopeGraph Space n nq T) x z) : (Exists (d : (el G)) * Both (Q d <= ((squaredLength K r) a) * rpart (B x z))
+    (Exists (C : Scalar) * Both (0 <= C) (Forall (h : Scalar) -> n (gadd G (gadd G ((U h) x) (gneg G x)) (gneg G ((m (complex h)) d))) <= (h * h) * C))) :=
+  (exists_elim (Ne. k. (exists_elim (c. e. (exists_intro (W c) (both
+      (fle_trans (fle_of_eq (size_pulled_back nq u c)) (fle_trans (fst e) (fle_of_eq (eq_map Complex Scalar (y. ((squaredLength K r) a) * rpart y) (B (F x) (F z)) (B x z) (eq_sym ((snd (snd u)) x z))))))
+      (exists_intro ((Ne * ((squaredLength K r) a) + Ne * ((squaredLength K r) a)) * n z) (both (fmul_nonneg (fadd_nonneg (fmul_nonneg (fst k) ((length_square_nonneg K r) a)) (fmul_nonneg (fst k) ((length_square_nonneg K r) a))) (snd (nq z)))
+        (fn (h : Scalar) => gap_pulled Space n nq F W u x ((U h) x) c z h (Ne * ((squaredLength K r) a)) (fmul_nonneg (fst k) ((length_square_nonneg K r) a)) ((snd e) h)))))))
+      (slope_in_picture i cc cl ux uq up full hD u ts tU ((fst (laplacian_seen i cc cl ux uq up full hD u cs ts uv cg cn ut x z)) g) (fst k) (snd k)))) (step_errors cs)) ;
+End ;
+End ;
+End ;

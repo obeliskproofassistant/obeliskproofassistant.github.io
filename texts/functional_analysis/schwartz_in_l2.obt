@@ -1,0 +1,91 @@
+# texts/functional_analysis/schwartz_in_l2.obt
+# The functions of the Schwartz space are square-integrable, and dense in the real functions of L^2.
+#
+# How to read the names (at0 x is the function of the element x of the Schwartz space V on E; I is an integral on the bumps of E; IsSampleOf, IsDenseSample: sampled_isometry.obt):
+#   elementValues ev           the map x -> at0 x
+# Proved, if the partial derivatives control the distance (IsAxisLipschitz):
+# - element_is_bump: an element that is 0 outside of a ball is a bump;
+# - schwartz_is_sample: the elements are square-integrable, with the integral B x y of x y;
+# - schwartz_is_dense: if smooth functions are near to the bumps (HasTameNear), then each square-integrable function is near to an element in the square mean.
+use "tame_near_bumps.obt" ;
+use "product_on_space.obt" ;
+use "sampled_isometry.obt" ;
+use "../integration/smooth_dense.obt" ;
+use "../integration/l2_dense.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) (V : AbelianGroup) (ev : (Pi (x : el V) -> WordValues K (el (vecs E)) Nat)) ;
+# Example: x with the values e^(-|t|^2) goes to this function of t.
+abbrevTerm elementValues : (Pi (x : el V) -> NumFun K (el (vecs E))) := (fn (x : el V) (t : el (vecs E)) => ((ev x) (nil Nat)) t) ;
+End ;
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema inverse_at_most_one (s : Scalar) (s1 : 1 <= s) : Both (0 <= inv s) (inv s <= 1) :=
+  (both (fst (finv_pos (flt_le_trans (fzero_lt_one K) s1))) (calc inv s = 1 * inv s by algebra <= s * inv s by fmul_le_right (fst (finv_pos (flt_le_trans (fzero_lt_one K) s1))) s1
+    = 1 by finv_right (fpos_ne_zero (flt_le_trans fzero_lt_one s1)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (a : (Pi (i : Nat) -> el (vecs E))) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K (el (vecs E)) Nat))
+  (p : (Pi (n : Nat) -> SizeOn K V m)) (ss : IsSchwartzSpaceOn K E Nat a V m ev p) (d : (Pi (i : Nat) (x : el V) -> el V))
+  (dd : AreDerivativesBy K E Nat a V m ev d) (al : IsAxisLipschitz K E a) (I : (Pi (g : NumFun K (el (vecs E))) -> rel (ring K))) (w : BumpIntegral K E I)
+  (cs : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (ux : UniqueChoice (el (vecs E)) (rel (ring K))) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let Bumps := (fn (g : NumFun K (Vec E)) => IsBump K E g) ;
+let at0 x := ((elementValues K E V ev) x) ;
+Schema element_moves (x : el V) : BumpSlope K E (at0 x) ((p (succ zero)) x) :=
+  (al (at0 x) ((p (succ zero)) x) (space_size_nonneg em vl ss (succ zero) x) (fn (j : Nat) (t : Vec E) (s : Scalar) => space_element_step em complete vl ss dd j x s t)) ;
+# See the head of the file.
+Schema element_is_bump (x : el V) (r : Scalar) (r0 : 0 <= r) (z : VanishesFrom K E (at0 x) r) : IsBump K E (at0 x) :=
+  (exists_intro ((p (succ zero)) x) (exists_intro r (both (both (space_size_nonneg em vl ss (succ zero) x) r0) (both (element_moves em complete vl ss dd al w cs un ux) z)))) ;
+Schema element_measurable (x : el V) : IsMeasurable K (Vec E) Bumps I (at0 x) :=
+  (lipschitz_measurable em complete w cs un ux (space_size_nonneg em vl ss (succ zero) x) (element_moves em complete vl ss dd al w cs un ux)
+    (fn (t : Vec E) => space_element_below em complete vl ss dd x t)) ;
+# See the head of the file.
+Schema schwartz_is_sample (B : (Pi (x y : el V) -> Scalar)) (hb : IsSpaceProduct K E V ev I B) : IsSampleOf K (Vec E) Bumps I V m (elementValues K E V ev) B :=
+  (both (both (fn (x y : el V) (t : Vec E) => space_value_sum em vl ss x y t) (fn (c : Scalar) (x : el V) (t : Vec E) => space_value_multiple em vl ss c x t))
+    (both (fn (x : el V) => both (element_measurable em complete vl ss dd al w cs un ux) (exists_intro (B x x) (hb x x))) (fn (x y : el V) => hb x y))) ;
+Schema element_of_tame (g : WordValues K (Vec E) Nat) (r : Scalar) (r0 : 0 <= r) (h : IsTameChain K E a g r) : (Exists (x : el V) * (Forall (t : Vec E) -> (at0 x) t = (g (nil Nat)) t)) :=
+  (exists_elim (x. i. exists_intro x (fn (t : Vec E) => i (nil Nat) t)) ((fst (snd (snd (fst ss)))) g (tame_admitted em complete r0 h))) ;
+let square R := (I (fn (t : Vec E) => plateau K E R t * plateau K E R t)) ;
+Schema element_beside (f : NumFun K (Vec E)) (b : IsBump K E f) (R r s e : Scalar) (R0 : 0 <= R) (r0 : 0 <= r) (z : VanishesFrom K E f R) (s1 : 1 <= s) (k : square (R + r) * inv s <= e)
+  (x : el V) (bx : IsBump K E (at0 x)) (zx : VanishesFrom K E (at0 x) r) (near : (Forall (t : Vec E) -> |(at0 x) t - f t| <= inv s)) : SquareNear K (Vec E) Bumps I f (at0 x) e :=
+  (near_everywhere_near em complete w b bx (fadd_nonneg R0 r0) (fst (inverse_at_most_one s1))
+      (vanishes_beyond em complete w (fle_add_nonneg r0) z)
+      (vanishes_beyond em complete w (calc r <= r + R by fle_add_nonneg R0 = R + r by algebra) zx) near
+      (small_square em complete w (plateau_total_nonneg em complete w (fadd_nonneg R0 r0)) (fst (inverse_at_most_one s1)) (snd (inverse_at_most_one s1))
+        (calc inv s * square (R + r) = square (R + r) * inv s by algebra <= e by k))) ;
+Schema element_from_tame_near (f : NumFun K (Vec E)) (b : IsBump K E f) (R r s e : Scalar) (R0 : 0 <= R) (r0 : 0 <= r) (z : VanishesFrom K E f R) (s1 : 1 <= s)
+  (k : square (R + r) * inv s <= e) (tg : IsTameNear K E a f r (inv s)) : (Exists (x : el V) * Both (IsBump K E (at0 x)) (SquareNear K (Vec E) Bumps I f (at0 x) e)) :=
+  proof
+    obtain g where t1 : IsTameChain K E a g r and n : (Forall (y : Vec E) -> |(g (nil Nat)) y - f y| <= inv s) by tg
+    obtain x where o : (Forall (t : Vec E) -> (at0 x) t = (g (nil Nat)) t) by element_of_tame em complete vl ss dd al w cs un ux r0 t1
+    have zx : VanishesFrom K E (at0 x) r by (fn (t : Vec E) (l : r <= |t|_E) => eq_trans (o t) ((fst (snd t1)) (nil Nat) t l))
+    have bx : IsBump K E (at0 x) by element_is_bump em complete vl ss dd al w cs un ux r0 zx
+    have near : (Forall (t : Vec E) -> |(at0 x) t - f t| <= inv s) by (fn (t : Vec E) => transport (v. |v - f t| <= inv s) (eq_sym (o t)) (n t))
+    show (Exists (x : el V) * Both (IsBump K E (at0 x)) (SquareNear K (Vec E) Bumps I f (at0 x) e)) by exists_intro x (both bx (element_beside em complete vl ss dd al w cs un ux b R0 r0 z s1 k bx zx near))
+  qed ;
+Section (tn : HasTameNear K E a) ;
+Schema element_near_bump (f : NumFun K (Vec E)) (b : IsBump K E f) (e : Scalar) (e0 : 0 < e) : (Exists (x : el V) * Both (IsBump K E (at0 x)) (SquareNear K (Vec E) Bumps I f (at0 x) e)) :=
+  proof
+    obtain N where q0 : (Exists (R : Scalar) * Both (Both (0 <= N) (0 <= R)) (Both (BumpSlope K E f N) (VanishesFrom K E f R))) by b
+    obtain R where q : Both (Both (0 <= N) (0 <= R)) (Both (BumpSlope K E f N) (VanishesFrom K E f R)) by q0
+    obtain r where r0 : 0 <= r and tg : (Forall (f : Fun K E Line) (N e : Scalar) (N0 : 0 <= N) (sl : BumpSlope K E f N) (z : VanishesFrom K E f R) (e0 : 0 < e) -> IsTameNear K E a f r e) by
+      tn R (snd (fst q))
+    have T0 : 0 <= R + r by fadd_nonneg (snd (fst q)) r0
+    let S := (I (fn (t : Vec E) => plateau K E (R + r) t * plateau K E (R + r) t))
+    have S0 : 0 <= S by plateau_total_nonneg em complete w T0
+    obtain s where s1 : 1 <= s and k : S * inv s <= e by scale_with_room S0 e0
+    have tg' : IsTameNear K E a f r (inv s) by tg f N (inv s) (fst (fst q)) (fst (snd q)) (snd (snd q)) (finv_pos (flt_le_trans fzero_lt_one s1))
+    show (Exists (x : el V) * Both (IsBump K E (at0 x)) (SquareNear K (Vec E) Bumps I f (at0 x) e)) by element_from_tame_near em complete vl ss dd al w cs un ux b (snd (fst q)) r0 (snd (snd q)) s1 k tg'
+  qed ;
+# See the head of the file.
+Schema schwartz_is_dense (B : (Pi (x y : el V) -> Scalar)) : IsDenseSample K (Vec E) Bumps I V m (elementValues K E V ev) B :=
+  (fn (f : NumFun K (Vec E)) (sf : IsSquareIntegrable K (Vec E) Bumps I f) (e : Scalar) (e0 : 0 < e) =>
+    exists_elim (r. i. exists_elim (x. j. exists_intro x (quarter_triangle em complete w cs un ux bump_products sf
+        (simple_square_integrable em complete w bump_products (fst i))
+        (simple_square_integrable em complete w bump_products (fst j)) (snd i) (snd j)))
+      (element_near_bump em complete vl ss dd al w cs un ux tn (fst i) (quarter_positive e0)))
+    (simple_functions_dense em complete w cs un ux bump_products sf (quarter_positive e0))) ;
+End ;
+End ;

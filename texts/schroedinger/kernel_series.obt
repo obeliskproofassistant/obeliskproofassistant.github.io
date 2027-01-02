@@ -4,7 +4,7 @@
 # Schroedinger operators (#19), here for abstract symmetric semigroups that keep a cone D; p(e)(t, x, y) = g(u(e)(t/2), v(e)(t/2)) with the rows u(e), v(e) of the kernel.
 #
 #   rest_at_cut      the expansion of g(T(e)(t - 2s) u(s), v(s)), with a rest that does not depend on s
-#   kernel_series    the statement above
+#   kernel_series    the statement above; c(m) is the limit of the coefficients e^(M(t - 2s)) g(A(m)(t - 2s) u(s), v(s)) for s = 2^(-k) t/2, A(m) the terms of the Dyson series
 # The step from the pairs of kernel_expansion.obt to the rows is a limit s -> 0 (cut_pairs.obt, limit_of_power_series.obt).
 use "kernel_expansion.obt";
 use "cut_pairs.obt";
@@ -22,9 +22,9 @@ Schema later_rest (h t s q p w : Scalar) (h0 : 0 <= h) (s0 : 0 <= s) (r0 : 0 <= 
   (powered_larger w0 (later_size h0 s0 r0 (fmul_nonneg q0 p0))) ;
 Schema series_from_cuts (complete : SupremumLaw K) (un : UniqueChoice Nat Scalar) (t : Scalar) (t0 : 0 < t) (F : (Pi (s e : Scalar) -> Scalar)) (a : (Pi (s : Scalar) (m : Nat) -> Scalar)) (R B : (Pi (n : Nat) -> Scalar)) (R0 : (Forall (n : Nat) -> 0 <= R n)) (f : (Pi (e : Scalar) -> Scalar))
     (x : (Forall (s : Scalar) (s0 : 0 < s) (l : s <= half * t) (n : Nat) (e : Scalar) (e1 : |e| <= 1) -> |F s e - powerSum K (a s) n e| <= powered K (|e|) (R n) n)) (y : (Forall (s : Scalar) (s0 : 0 < s) (l : s <= half * t) (m : Nat) -> |a s m| <= B m))
-    (l : (Forall (e : Scalar) (e1 : |e| <= 1) -> TendsTo K (fn (k : Nat) => F (powered K half (half * t) k) e) (f e))) : (Exists (c : (Pi (m : Nat) -> Scalar)) * Both (Forall (m : Nat) -> |c m| <= B m) (IsExpansion K R c f)) :=
-  (exists_elim (c. h. (exists_intro c (both
-      (fn (m : Nat) => (tends_le (tends_abs ((fst h) m)) (tends_constant (B m)) (fn (k : Nat) => (y (powered K half (half * t) k) (halved_positive (half_time_positive t0)) (halved_below (half_time_positive t0)) m)))) (snd h))))
+    (l : (Forall (e : Scalar) (e1 : |e| <= 1) -> TendsTo K (fn (k : Nat) => F (powered K half (half * t) k) e) (f e))) : (Exists (c : (Pi (m : Nat) -> Scalar)) * Both (Forall (m : Nat) -> TendsTo K (fn (k : Nat) => a (powered K half (half * t) k) m) (c m)) (Both (Forall (m : Nat) -> |c m| <= B m) (IsExpansion K R c f))) :=
+  (exists_elim (c. h. (exists_intro c (both (fst h) (both
+      (fn (m : Nat) => (tends_le (tends_abs ((fst h) m)) (tends_constant (B m)) (fn (k : Nat) => (y (powered K half (half * t) k) (halved_positive (half_time_positive t0)) (halved_below (half_time_positive t0)) m)))) (snd h)))))
     (limit_expansion K complete (fn (k m : Nat) => a (powered K half (half * t) k) m) (fn (k : Nat) (e : Scalar) => F (powered K half (half * t) k) e) R R0 (fn (k : Nat) => (x (powered K half (half * t) k) (halved_positive (half_time_positive t0)) (halved_below (half_time_positive t0)))) f l un)) ;
 End ;
 
@@ -100,7 +100,8 @@ let kernel_value e := (g ((u' e) (half * t)) ((v' e) (half * t))) ;
 Schema rest_above (n : Nat) : 0 <= rest_of n := (fmul_nonneg (exp_term_nonneg (fmul_nonneg h0 (fst t0))) (fmul_nonneg (raised_above kD dy r0 j ou ov ku kv t0 tb) (start_value_above kD dy r0 j ou ov ku kv t0 tb))) ;
 Schema values_tend (e : Scalar) (e1 : |e| <= 1) : TendsTo K (fn (k : Nat) => g (((T e) (t - (powered K half (half * t) k + powered K half (half * t) k))) (u (powered K half (half * t) k))) (v (powered K half (half * t) k))) (kernel_value e) :=
   (cuts_tend em complete ig kD pos r0 j (lT e e1) (syT e e1) (kT e e1) (ou' e e1) (ov' e e1) ku kv (ku' e e1) (kv' e e1) (l1 e e1) (l2 e e1) (l3 e e1) (l4 e e1) t0) ;
-Schema kernel_series (un : UniqueChoice Nat Scalar) : (Exists (c : (Pi (m : Nat) -> Scalar)) * Both (Forall (m : Nat) -> |c m| <= bound_of m) (IsExpansion K (fn (n : Nat) => rest_of n) c (fn (e : Scalar) => kernel_value e))) :=
+Schema kernel_series (un : UniqueChoice Nat Scalar) : (Exists (c : (Pi (m : Nat) -> Scalar)) * Both (Forall (m : Nat) -> TendsTo K (fn (k : Nat) => inv (d (t - (powered K half (half * t) k + powered K half (half * t) k))) * g (((A m) (t - (powered K half (half * t) k + powered K half (half * t) k))) (u (powered K half (half * t) k))) (v (powered K half (half * t) k))) (c m))
+    (Both (Forall (m : Nat) -> |c m| <= bound_of m) (IsExpansion K (fn (n : Nat) => rest_of n) c (fn (e : Scalar) => kernel_value e)))) :=
   (series_from_cuts K complete un t t0 (fn (s e : Scalar) => g (((T e) (t - (s + s))) (u s)) (v s)) (fn (s : Scalar) (m : Nat) => inv (d (t - (s + s))) * g (((A m) (t - (s + s))) (u s)) (v s)) (fn (n : Nat) => rest_of n) (fn (m : Nat) => bound_of m)
     (fn (n : Nat) => (rest_above kD dy r0 j ou ov ku kv t0 tb lT sT cT bT kT syT k0 near slope o ou' ov' ku' kv' l1 l2 l3 l4)) (fn (e : Scalar) => kernel_value e)
     (fn (s : Scalar) (s0 : 0 < s) (l : s <= half * t) (n : Nat) (e : Scalar) (e1 : |e| <= 1) => (rest_at_cut kD dy r0 j ou ov ku kv t0 tb (lT e e1) (sT e e1) (cT e e1) (bT e e1) (kT e e1) k0 (near e e1) (slope e e1) (o e e1) s0 l))

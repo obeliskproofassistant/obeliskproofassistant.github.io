@@ -31,12 +31,12 @@ Schema geodesic_same_velocity (W : Sets (Vec E)) (A : Fun K (normedProduct K E E
     (e : (Forall (t : Scalar) (i : T t) -> V t =_E V' t)) (h : IsGeodesic K E W A X V 0 1) : IsGeodesic K E W A X V' 0 1 :=
   (fn (u : Scalar) (i : 0 < u) (j : u < 1) =>
     ((fn (n : T u) =>
-        (both (W (X u)) (Both (HasSlopeAt K E X u (V' u)) (HasSlopeAt K E V' u (A (vpair K E E (X u) (V' u))))) (fst (h u i j))
-          (both (HasSlopeAt K E X u (V' u)) (HasSlopeAt K E V' u (A (vpair K E E (X u) (V' u))))
-            (slope_value K E X u (V u) (V' u) (fst (snd (h u i j))) ((e u) n))
-            (slope_value K E V' u (A (vpair K E E (X u) (V u))) (A (vpair K E E (X u) (V' u)))
-              (derivative_same K (fieldNormed K) E T oT V V' e u n (multiples K E (A (vpair K E E (X u) (V u)))) (snd (snd (h u i j))))
-              (eq_map (Vec E) (Vec E) (z. A (vpair K E E (X u) z)) (V u) (V' u) ((e u) n))))))
+        (both (fst (h u i j))
+          (both
+            (slope_value (fst (snd (h u i j))) ((e u) n))
+            (slope_value
+              (derivative_same oT e n (snd (snd (h u i j))))
+              (eq_map (z. A (vpair K E E (X u) z)) ((e u) n))))))
       (ins u (fst i) (fst j)))) ;
 Schema sum_minus_again (x y : Vec E) : x =_E x +_E y +_E (-_E y) := (calc x = x +_E y +_E (-_E y) by algebra) ;
 
@@ -48,88 +48,84 @@ Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (uc 
 open normed_signs K ;
 
 Schema patch_velocity_smooth : IsSmooth K (fieldNormed K) E S (fn (t : Scalar) => ((c1 t) 1)) := ((snd (fst (snd (snd (snd pa))))) 1) ;
-Schema patch_acceleration_smooth : IsSmooth K (fieldNormed K) E S (accelerationOf K E G c c1 c2) := (second_smooth em K complete (fieldNormed K) E (finite_like_field K) hE S W c c1 c2 pa G hG 1 1) ;
+Schema patch_acceleration_smooth : IsSmooth K (fieldNormed K) E S (accelerationOf K E G c c1 c2) := (second_smooth em complete finite_like_field hE pa hG 1 1) ;
 Schema patch_square_smooth : IsSmooth K (fieldNormed K) (fieldNormed K) S (patchSquare K E g c c1) :=
-  (product_along_smooth K (fieldNormed K) E (finite_like_field K) hE S W c c1 c2 pa g (fst lc) (fn (t : Scalar) => ((c1 t) 1)) (fn (t : Scalar) => ((c1 t) 1)) (patch_velocity_smooth em K complete uc E hE S W c c1 c2 pa g G lc hG) (patch_velocity_smooth em K complete uc E hE S W c c1 c2 pa g G lc hG)) ;
+  (product_along_smooth finite_like_field hE pa (fst lc) (patch_velocity_smooth em complete uc hE pa lc hG) (patch_velocity_smooth em complete uc hE pa lc hG)) ;
 Schema square_slope_smooth : IsSmooth K (fieldNormed K) (fieldNormed K) S (fn (t : Scalar) => ((g (c t)) ((accelerationOf K E G c c1 c2) t)) ((c1 t) 1) + ((g (c t)) ((c1 t) 1)) ((accelerationOf K E G c c1 c2) t)) :=
-  (smooth_sum K (fieldNormed K) (fieldNormed K) S (fn (t : Scalar) => ((g (c t)) ((accelerationOf K E G c c1 c2) t)) ((c1 t) 1)) (fn (t : Scalar) => ((g (c t)) ((c1 t) 1)) ((accelerationOf K E G c c1 c2) t))
-    (product_along_smooth K (fieldNormed K) E (finite_like_field K) hE S W c c1 c2 pa g (fst lc) (accelerationOf K E G c c1 c2) (fn (t : Scalar) => ((c1 t) 1)) (patch_acceleration_smooth em K complete uc E hE S W c c1 c2 pa g G lc hG) (patch_velocity_smooth em K complete uc E hE S W c c1 c2 pa g G lc hG))
-    (product_along_smooth K (fieldNormed K) E (finite_like_field K) hE S W c c1 c2 pa g (fst lc) (fn (t : Scalar) => ((c1 t) 1)) (accelerationOf K E G c c1 c2) (patch_velocity_smooth em K complete uc E hE S W c c1 c2 pa g G lc hG) (patch_acceleration_smooth em K complete uc E hE S W c c1 c2 pa g G lc hG))) ;
+  (smooth_sum
+    (product_along_smooth finite_like_field hE pa (fst lc) (patch_acceleration_smooth em complete uc hE pa lc hG) (patch_velocity_smooth em complete uc hE pa lc hG))
+    (product_along_smooth finite_like_field hE pa (fst lc) (patch_velocity_smooth em complete uc hE pa lc hG) (patch_acceleration_smooth em complete uc hE pa lc hG))) ;
 Schema patch_velocity_slope (t : Scalar) (i : S t) : HasSlopeAt K E (fn (t : Scalar) => ((c1 t) 1)) t ((accelerationOf K E G c c1 c2) t +_E ((alongCurve K E G c (fn (t : Scalar) => ((c1 t) 1))) t) ((c1 t) 1)) :=
-  (slope_value K E (fn (t : Scalar) => ((c1 t) 1)) t (((c2 t) 1) 1) ((accelerationOf K E G c c1 c2) t +_E ((alongCurve K E G c (fn (t : Scalar) => ((c1 t) 1))) t) ((c1 t) 1))
-    (patch_field_slope K (fieldNormed K) E S W c c1 c2 pa (fn (t : Scalar) => t) t i 1 (own_slope K t) 1) (sum_minus_again K E (((c2 t) 1) 1) (((G (c t)) ((c1 t) 1)) ((c1 t) 1)))) ;
-Schema patch_curve_slope (t : Scalar) (i : S t) : HasSlopeAt K E c t ((c1 t) 1) := (patch_slope K (fieldNormed K) E S W c c1 c2 pa (fn (t : Scalar) => t) t i 1 (own_slope K t)) ;
+  (slope_value
+    (patch_field_slope pa i (own_slope t) 1) sum_minus_again) ;
+Schema patch_curve_slope (t : Scalar) (i : S t) : HasSlopeAt K E c t ((c1 t) 1) := (patch_slope pa i (own_slope t)) ;
 Schema patch_square_slope (t : Scalar) (i : S t) : HasSlopeAt K (fieldNormed K) (patchSquare K E g c c1) t (((g (c t)) ((accelerationOf K E G c c1 c2) t)) ((c1 t) 1) + ((g (c t)) ((c1 t) 1)) ((accelerationOf K E G c c1 c2) t)) :=
-  (covariant_metric_slope K E hE W (snd (fst pa)) G g (fst lc) (snd (snd lc)) c (fn (t : Scalar) => ((c1 t) 1)) t (((fst (snd pa)) t) i) (patch_curve_slope em K complete uc E hE S W c c1 c2 pa g G lc hG t i)
-    (fn (t : Scalar) => ((c1 t) 1)) (fn (t : Scalar) => ((c1 t) 1)) ((accelerationOf K E G c c1 c2) t) ((accelerationOf K E G c c1 c2) t) (patch_velocity_slope em K complete uc E hE S W c c1 c2 pa g G lc hG t i) (patch_velocity_slope em K complete uc E hE S W c c1 c2 pa g G lc hG t i)) ;
+  (covariant_metric_slope K E hE W (snd (fst pa)) G g (fst lc) (snd (snd lc)) c (fn (t : Scalar) => ((c1 t) 1)) t (((fst (snd pa)) t) i) (patch_curve_slope em complete uc hE pa lc hG i)
+    (fn (t : Scalar) => ((c1 t) 1)) (fn (t : Scalar) => ((c1 t) 1)) ((accelerationOf K E G c c1 c2) t) ((accelerationOf K E G c c1 c2) t) (patch_velocity_slope em complete uc hE pa lc hG i) (patch_velocity_slope em complete uc hE pa lc hG i)) ;
 
 # ---- the curve in a new time f ----
 Schema patch_moved_slope (f : Path K (fieldNormed K)) (t m : Scalar) (i : S (f t)) (df : HasSlopeAt K (fieldNormed K) f t m) : HasSlopeAt K E (fn (t : Scalar) => c (f t)) t (m \Scaling_E ((c1 (f t)) 1)) :=
-  (slope_value K E (fn (t : Scalar) => c (f t)) t ((c1 (f t)) m) (m \Scaling_E ((c1 (f t)) 1)) (patch_slope K (fieldNormed K) E S W c c1 c2 pa f t i m df)
-    (eq_trans (Vec E) ((c1 (f t)) m) ((c1 (f t)) (m * 1)) (m \Scaling_E ((c1 (f t)) 1))
-      (eq_map Scalar (Vec E) (z. (c1 (f t)) z) m (m * 1) (calc m = m * 1 by algebra)) (((snd (patch_linear K (fieldNormed K) E S W c c1 c2 pa (f t) i)) m) 1))) ;
+  (slope_value (patch_slope pa i df)
+    (eq_trans
+      (eq_map (z. (c1 (f t)) z) (calc m = m * 1 by algebra)) (((snd (patch_linear pa i)) m) 1))) ;
 Schema moved_square (x : Scalar) (i : S x) (m r : Scalar) (y : Vec E) (e : y =_E m \Scaling_E ((c1 x) 1)) (h : m * m * (patchSquare K E g c c1) x = r * r) : ((g (c x)) y) y = r * r :=
-  (eq_trans Scalar (((g (c x)) y) y) (((g (c x)) (m \Scaling_E ((c1 x) 1))) (m \Scaling_E ((c1 x) 1))) (r * r) (eq_map (Vec E) Scalar (z. ((g (c x)) z) z) y (m \Scaling_E ((c1 x) 1)) e)
-    (eq_trans Scalar (((g (c x)) (m \Scaling_E ((c1 x) 1))) (m \Scaling_E ((c1 x) 1))) (m * (m * (((g (c x)) ((c1 x) 1)) ((c1 x) 1)))) (r * r)
-      (scaled_square K E W g (fst lc) (c x) (((fst (snd pa)) x) i) m ((c1 x) 1))
-      (eq_trans Scalar (m * (m * (((g (c x)) ((c1 x) 1)) ((c1 x) 1)))) (m * m * (((g (c x)) ((c1 x) 1)) ((c1 x) 1))) (r * r)
+  (eq_trans (eq_map (z. ((g (c x)) z) z) e)
+    (eq_trans
+      (scaled_square (fst lc) (((fst (snd pa)) x) i))
+      (eq_trans
         (calc m * (m * (((g (c x)) ((c1 x) 1)) ((c1 x) 1))) = m * m * (((g (c x)) ((c1 x) 1)) ((c1 x) 1)) by algebra) h))) ;
 Schema moved_patch (T : Sets Scalar) (oT : IsNormOpen K (fieldNormed K) T) (f : Path K (fieldNormed K)) (sf : IsSmooth K (fieldNormed K) (fieldNormed K) T f) (m : MapsInto K (fieldNormed K) (fieldNormed K) T S f)
     : (Exists (D : MapField K (fieldNormed K) (fieldNormed K) E) (DD : (Pi (x u : Scalar) -> Fun K (fieldNormed K) E)) * IsPatch K (fieldNormed K) E T W (fn (t : Scalar) => c (f t)) D DD) :=
-  (patch_of_smooth K (fieldNormed K) E (finite_like_field K) T oT W (snd (fst pa)) (fn (t : Scalar) => c (f t))
-    (smooth_compose_field K (fieldNormed K) E T oT S c f m (fst (snd (snd pa))) sf) (fn (t : Scalar) (i : T t) => (((fst (snd pa)) (f t)) ((m t) i)))) ;
+  (patch_of_smooth finite_like_field oT (snd (fst pa))
+    (smooth_compose_field oT m (fst (snd (snd pa))) sf) (fn (t : Scalar) (i : T t) => (((fst (snd pa)) (f t)) ((m t) i)))) ;
 Schema even_time_stays (T : Sets Scalar) (f f1 : Path K (fieldNormed K)) (r : Scalar) (ev : IsEvenTime K (movingTimes K E S g c c1) (patchSquare K E g c c1) T f f1 r) (t : Scalar) (i : T t) : S (f t) := (fst (((snd (fst (snd ev))) t) i)) ;
 Schema velocity_in_new_time (T : Sets Scalar) (f f1 : Path K (fieldNormed K)) (r : Scalar) (ev : IsEvenTime K (movingTimes K E S g c c1) (patchSquare K E g c c1) T f f1 r)
     (D : MapField K (fieldNormed K) (fieldNormed K) E) (DD : (Pi (x u : Scalar) -> Fun K (fieldNormed K) E)) (paC : IsPatch K (fieldNormed K) E T W (fn (t : Scalar) => c (f t)) D DD) (t : Scalar) (i : T t) : (D t) 1 =_E f1 t \Scaling_E ((c1 (f t)) 1) :=
-  (slope_unique K E (fn (t : Scalar) => c (f t)) t ((D t) 1) (f1 t \Scaling_E ((c1 (f t)) 1))
-    (patch_slope K (fieldNormed K) E T W (fn (t : Scalar) => c (f t)) D DD paC (fn (t : Scalar) => t) t i 1 (own_slope K t))
-    (patch_moved_slope em K complete uc E hE S W c c1 c2 pa g G lc hG f t (f1 t) (even_time_stays em K complete uc E hE S W c c1 c2 pa g G lc hG T f f1 r ev t i) (fst (fst (((snd (snd (snd ev))) t) i))))) ;
+  (slope_unique
+    (patch_slope paC i (own_slope t))
+    (patch_moved_slope em K complete uc E hE S W c c1 c2 pa g G lc hG f t (f1 t) (even_time_stays em complete uc hE pa lc hG ev i) (fst (fst (((snd (snd (snd ev))) t) i))))) ;
 Schema moved_speed (T : Sets Scalar) (f f1 : Path K (fieldNormed K)) (r : Scalar) (ev : IsEvenTime K (movingTimes K E S g c c1) (patchSquare K E g c c1) T f f1 r)
     (D : MapField K (fieldNormed K) (fieldNormed K) E) (DD : (Pi (x u : Scalar) -> Fun K (fieldNormed K) E)) (paC : IsPatch K (fieldNormed K) E T W (fn (t : Scalar) => c (f t)) D DD) : HasSquaredSpeed K E g (fn (t : Scalar) => c (f t)) D r :=
   (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) =>
-    (moved_square em K complete uc E hE S W c c1 c2 pa g G lc hG (f t) (even_time_stays em K complete uc E hE S W c c1 c2 pa g G lc hG T f f1 r ev t ((snd (fst ev)) t i j)) (f1 t) r ((D t) 1) (velocity_in_new_time em K complete uc E hE S W c c1 c2 pa g G lc hG T f f1 r ev D DD paC t ((snd (fst ev)) t i j))
+    (moved_square em K complete uc E hE S W c c1 c2 pa g G lc hG (f t) (even_time_stays em complete uc hE pa lc hG ev ((snd (fst ev)) t i j)) (f1 t) r ((D t) 1) (velocity_in_new_time em complete uc hE pa lc hG ev paC ((snd (fst ev)) t i j))
       (snd (((snd (snd (snd ev))) t) ((snd (fst ev)) t i j))))) ;
 Schema same_ends_shortest (p q p' q' : Vec E) (r : Scalar) (e : p' =_E p) (d : q' =_E q) (no : NoShorter K E W g p q r) : NoShorter K E W g p' q' r :=
   (fn (x x1 : Path K E) (s : Path K (fieldNormed K)) (h : IsCurve K E W g x x1 s 0 1) (h0 : x 0 =_E p') (h1 : x 1 =_E q') (L : Scalar) (l : IsLength K s 0 1 L) =>
-    (no x x1 s h (eq_trans (Vec E) (x 0) p' p h0 e) (eq_trans (Vec E) (x 1) q' q h1 d) L l)) ;
+    (no x x1 s h (eq_trans h0 e) (eq_trans h1 d) L l)) ;
 Schema moved_geodesic (T : Sets Scalar) (f f1 : Path K (fieldNormed K)) (r : Scalar) (ev : IsEvenTime K (movingTimes K E S g c c1) (patchSquare K E g c c1) T f f1 r) (r0 : 0 < r) (no : NoShorter K E W g (c 0) (c 1) r)
     (D : MapField K (fieldNormed K) (fieldNormed K) E) (DD : (Pi (x u : Scalar) -> Fun K (fieldNormed K) E)) (paC : IsPatch K (fieldNormed K) E T W (fn (t : Scalar) => c (f t)) D DD)
     : IsGeodesic K E W (acceleration K E G) (fn (t : Scalar) => c (f t)) (fn (t : Scalar) => f1 t \Scaling_E ((c1 (f t)) 1)) 0 1 :=
-  (geodesic_same_velocity K E W (acceleration K E G) (fn (t : Scalar) => c (f t)) (fn (t : Scalar) => (D t) 1) (fn (t : Scalar) => f1 t \Scaling_E ((c1 (f t)) 1))
-    T (fst (fst ev)) (snd (fst ev)) (fn (t : Scalar) (i : T t) => (velocity_in_new_time em K complete uc E hE S W c c1 c2 pa g G lc hG T f f1 r ev D DD paC t i))
-    (shortest_is_geodesic em K complete E hE T W (fn (t : Scalar) => c (f t)) D DD paC g G lc hG ((uc (fieldNormed K)) (normedProduct K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) ((uc (fieldNormed K)) (fieldNormed K))
-      (snd (fst ev)) r r0 (moved_speed em K complete uc E hE S W c c1 c2 pa g G lc hG T f f1 r ev D DD paC)
-      (same_ends_shortest em K complete uc E hE S W c c1 c2 pa g G lc hG (c 0) (c 1) (c (f 0)) (c (f 1)) r (eq_map Scalar (Vec E) (z. c z) (f 0) 0 (fst (fst (snd (snd ev))))) (eq_map Scalar (Vec E) (z. c z) (f 1) 1 (snd (fst (snd (snd ev))))) no))) ;
+  (geodesic_same_velocity (fst (fst ev)) (snd (fst ev)) (fn (t : Scalar) (i : T t) => (velocity_in_new_time em complete uc hE pa lc hG ev paC i))
+    (shortest_is_geodesic em complete hE paC lc hG ((uc (fieldNormed K)) (normedProduct K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) ((uc (fieldNormed K)) (fieldNormed K))
+      (snd (fst ev)) r0 (moved_speed em complete uc hE pa lc hG ev paC)
+      (same_ends_shortest em complete uc hE pa lc hG (eq_map (z. c z) (fst (fst (snd (snd ev))))) (eq_map (z. c z) (snd (fst (snd (snd ev))))) no))) ;
 Schema moved_geodesic_any (T : Sets Scalar) (f f1 : Path K (fieldNormed K)) (r : Scalar) (ev : IsEvenTime K (movingTimes K E S g c c1) (patchSquare K E g c c1) T f f1 r) (r0 : 0 < r) (no : NoShorter K E W g (c 0) (c 1) r)
     : IsGeodesic K E W (acceleration K E G) (fn (t : Scalar) => c (f t)) (fn (t : Scalar) => f1 t \Scaling_E ((c1 (f t)) 1)) 0 1 :=
-  (exists_elim (D. d1. (exists_elim (DD. paC. (moved_geodesic em K complete uc E hE S W c c1 c2 pa g G lc hG T f f1 r ev r0 no D DD paC)) d1))
-    (moved_patch em K complete uc E hE S W c c1 c2 pa g G lc hG T (fst (fst ev)) f (fst (fst (snd ev))) (fn (t : Scalar) (i : T t) => (even_time_stays em K complete uc E hE S W c c1 c2 pa g G lc hG T f f1 r ev t i)))) ;
+  (exists_elim (D. d1. (exists_elim (DD. paC. (moved_geodesic em complete uc hE pa lc hG ev r0 no paC)) d1))
+    (moved_patch em complete uc hE pa lc hG (fst (fst ev)) (fst (fst (snd ev))) (fn (t : Scalar) (i : T t) => (even_time_stays em complete uc hE pa lc hG ev i)))) ;
 Schema all_even_times (L : Scalar) (L0 : 0 < L) (no : NoShorter K E W g (c 0) (c 1) L) (h : (Exists (T : Sets Scalar) (f f1 : Path K (fieldNormed K)) * IsEvenTime K (movingTimes K E S g c c1) (patchSquare K E g c c1) T f f1 L))
     : (Exists (T : Sets Scalar) (f f1 : Path K (fieldNormed K)) * Both (IsEvenTime K (movingTimes K E S g c c1) (patchSquare K E g c c1) T f f1 L)
         (IsGeodesic K E W (acceleration K E G) (fn (t : Scalar) => c (f t)) (fn (t : Scalar) => f1 t \Scaling_E ((c1 (f t)) 1)) 0 1)) :=
   (exists_elim (T. t1. (exists_elim (f. t2. (exists_elim (f1. ev.
-              (exists_intro (T. (Exists (f f1 : Path K (fieldNormed K)) * Both (IsEvenTime K (movingTimes K E S g c c1) (patchSquare K E g c c1) T f f1 L)
-                  (IsGeodesic K E W (acceleration K E G) (fn (t : Scalar) => c (f t)) (fn (t : Scalar) => f1 t \Scaling_E ((c1 (f t)) 1)) 0 1))) T
-                (exists_intro (f. (Exists (f1 : Path K (fieldNormed K)) * Both (IsEvenTime K (movingTimes K E S g c c1) (patchSquare K E g c c1) T f f1 L)
-                    (IsGeodesic K E W (acceleration K E G) (fn (t : Scalar) => c (f t)) (fn (t : Scalar) => f1 t \Scaling_E ((c1 (f t)) 1)) 0 1))) f
-                  (exists_intro (f1. Both (IsEvenTime K (movingTimes K E S g c c1) (patchSquare K E g c c1) T f f1 L)
-                      (IsGeodesic K E W (acceleration K E G) (fn (t : Scalar) => c (f t)) (fn (t : Scalar) => f1 t \Scaling_E ((c1 (f t)) 1)) 0 1)) f1
-                    (both (IsEvenTime K (movingTimes K E S g c c1) (patchSquare K E g c c1) T f f1 L) (IsGeodesic K E W (acceleration K E G) (fn (t : Scalar) => c (f t)) (fn (t : Scalar) => f1 t \Scaling_E ((c1 (f t)) 1)) 0 1) ev
-                      (moved_geodesic_any em K complete uc E hE S W c c1 c2 pa g G lc hG T f f1 L ev L0 no)))))) t2)) t1)) h) ;
-Schema moving_open : IsNormOpen K (fieldNormed K) (movingTimes K E S g c c1) := (set_above_open K (fieldNormed K) S (fst (fst pa)) (patchSquare K E g c c1) (patch_square_smooth em K complete uc E hE S W c c1 c2 pa g G lc hG) 0) ;
+              (exists_intro T
+                (exists_intro f
+                  (exists_intro f1
+                    (both ev
+                      (moved_geodesic_any em complete uc hE pa lc hG ev L0 no)))))) t2)) t1)) h) ;
+Schema moving_open : IsNormOpen K (fieldNormed K) (movingTimes K E S g c c1) := (set_above_open (fst (fst pa)) (patch_square_smooth em complete uc hE pa lc hG) 0) ;
 Schema moving_inside (pos : IsPositive K E W g) (ins : TimesInside K S 0 1) (nz : (Forall (t : Scalar) (i : 0 <= t) (j : t <= 1) -> ((c1 t) 1) ≠_E 0_E)) : TimesInside K (movingTimes K E S g c c1) 0 1 :=
   (fn (t : Scalar) (i : 0 <= t) (j : t <= 1) =>
-    (both (S t) (0 < ((g (c t)) ((c1 t) 1)) ((c1 t) 1)) (ins t i j) ((pos (c t)) (((fst (snd pa)) t) (ins t i j)) ((c1 t) 1) (nz t i j)))) ;
+    (both (ins t i j) ((pos (c t)) (((fst (snd pa)) t) (ins t i j)) ((c1 t) 1) (nz t i j)))) ;
 
 # c has the speed s and the length L on [0, 1], its velocity is never 0 there, and no curve between its ends is shorter.
 Schema shortest_run_evenly (pos : IsPositive K E W g) (ins : TimesInside K S 0 1) (nz : (Forall (t : Scalar) (i : 0 <= t) (j : t <= 1) -> ((c1 t) 1) ≠_E 0_E))
     (s : Path K (fieldNormed K)) (sp : IsSpeed K E W g c (fn (t : Scalar) => ((c1 t) 1)) s 0 1) (L : Scalar) (len : IsLength K s 0 1 L) (no : NoShorter K E W g (c 0) (c 1) L)
     : (Exists (T : Sets Scalar) (f f1 : Path K (fieldNormed K)) * Both (IsEvenTime K (movingTimes K E S g c c1) (patchSquare K E g c c1) T f f1 L)
         (IsGeodesic K E W (acceleration K E G) (fn (t : Scalar) => c (f t)) (fn (t : Scalar) => f1 t \Scaling_E ((c1 (f t)) 1)) 0 1)) :=
-  ((fn (all : Both (0 < L) (Exists (T : Sets Scalar) (f f1 : Path K (fieldNormed K)) * IsEvenTime K (movingTimes K E S g c c1) (patchSquare K E g c c1) T f f1 L)) => (all_even_times em K complete uc E hE S W c c1 c2 pa g G lc hG L (fst all) no (snd all)))
-    (even_time_exists em K complete uc (movingTimes K E S g c c1) (moving_open em K complete uc E hE S W c c1 c2 pa g G lc hG) (patchSquare K E g c c1) (fn (t : Scalar) => ((g (c t)) ((accelerationOf K E G c c1 c2) t)) ((c1 t) 1) + ((g (c t)) ((c1 t) 1)) ((accelerationOf K E G c c1 c2) t))
-      (smooth_restrict K (fieldNormed K) (fieldNormed K) (movingTimes K E S g c c1) S (fn (t : Scalar) (i : (movingTimes K E S g c c1) t) => (fst i)) (patchSquare K E g c c1) (patch_square_smooth em K complete uc E hE S W c c1 c2 pa g G lc hG))
-      (smooth_restrict K (fieldNormed K) (fieldNormed K) (movingTimes K E S g c c1) S (fn (t : Scalar) (i : (movingTimes K E S g c c1) t) => (fst i)) (fn (t : Scalar) => ((g (c t)) ((accelerationOf K E G c c1 c2) t)) ((c1 t) 1) + ((g (c t)) ((c1 t) 1)) ((accelerationOf K E G c c1 c2) t)) (square_slope_smooth em K complete uc E hE S W c c1 c2 pa g G lc hG))
-      (fn (t : Scalar) (i : (movingTimes K E S g c c1) t) => (patch_square_slope em K complete uc E hE S W c c1 c2 pa g G lc hG t (fst i))) (fn (t : Scalar) (i : (movingTimes K E S g c c1) t) => (snd i)) (moving_inside em K complete uc E hE S W c c1 c2 pa g G lc hG pos ins nz) s sp L len)) ;
+  ((fn (all : Both (0 < L) (Exists (T : Sets Scalar) (f f1 : Path K (fieldNormed K)) * IsEvenTime K (movingTimes K E S g c c1) (patchSquare K E g c c1) T f f1 L)) => (all_even_times em complete uc hE pa lc hG (fst all) no (snd all)))
+    (even_time_exists em complete uc (moving_open em complete uc hE pa lc hG)
+      (smooth_restrict (fn (t : Scalar) (i : (movingTimes K E S g c c1) t) => (fst i)) (patch_square_smooth em complete uc hE pa lc hG))
+      (smooth_restrict K (fieldNormed K) (fieldNormed K) (movingTimes K E S g c c1) S (fn (t : Scalar) (i : (movingTimes K E S g c c1) t) => (fst i)) (fn (t : Scalar) => ((g (c t)) ((accelerationOf K E G c c1 c2) t)) ((c1 t) 1) + ((g (c t)) ((c1 t) 1)) ((accelerationOf K E G c c1 c2) t)) (square_slope_smooth em complete uc hE pa lc hG))
+      (fn (t : Scalar) (i : (movingTimes K E S g c c1) t) => (patch_square_slope em complete uc hE pa lc hG (fst i))) (fn (t : Scalar) (i : (movingTimes K E S g c c1) t) => (snd i)) (moving_inside em complete uc hE pa lc hG pos ins nz) sp len)) ;
 
 End ;

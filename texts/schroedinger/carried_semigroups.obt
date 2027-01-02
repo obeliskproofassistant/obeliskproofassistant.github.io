@@ -1,0 +1,54 @@
+# texts/schroedinger/carried_semigroups.obt
+# A closed linear relation Rel on a Hilbert space that is kept by the short steps of two semigroups is kept by the semigroups. Here Rel v u means that u = M v for an unbounded multiplication
+# M (conjugated_rows.obt), and the product formula (product_formula.obt) gives both semigroups by short steps: so e^(-tH) M v = M e^(-tH') v with H' = M^(-1) H M, and no
+# domain is needed. From chapter 6 of the author's thesis on Schroedinger operators (the conjugated operator of Davies, #19).
+#
+#   steps_carried       Rel v u gives Rel (k(n h) F'(h)^n v) (F(h)^n u), if this holds for n = 1, where k(s + t) = k(s) k(t)
+#   limits_carried      Rel v u gives Rel (k(t) T'(t) v) (T(t) u), if F(t/n)^n -> T(t) and F'(t/n)^n -> T'(t)
+use "drift_generator.obt" ;
+use "lie_trotter.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema small_square_radius (e : Scalar) (e0 : 0 < e) : (Exists (r : Scalar) * Both (0 < r) (r * r <= e)) :=
+  (exists_elim (r. k. exists_intro r (both (fst k) (fle_trans (fmul_le_both (fst (fst k)) (fst (snd k)) (fst (fst k)) (snd (snd k))) (fle_of_eq (calc 1 * e = e by algebra))))) (smaller_above (fzero_lt_one K) e0)) ;
+Schema one_plus_cancels (c r : Scalar) (c0 : 0 <= c) : (1 + c) * (inv (1 + c) * r) = r :=
+  (eq_trans (calc (1 + c) * (inv (1 + c) * r) = ((1 + c) * inv (1 + c)) * r by algebra) (eq_trans (eq_map (z. z * r) (finv_right (fpos_ne_zero (one_plus_is_positive c0)))) (calc 1 * r = r by algebra))) ;
+Schema no_steps_time (h : Scalar) : 0 * h = 0 := (calc 0 * h = 0 by algebra) ;
+Schema one_step_more (c h : Scalar) : (c + 1) * h = h + c * h := (calc (c + 1) * h = h + c * h by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (Rel : Relation E) (lC : GraphKeepsMultiples E Rel) (cl : GraphIsClosed E Rel)
+  (F F' T T' : (Pi (t : (el (Rx E))) -> Operator E)) (k : (Pi (t : (el (Rx E))) -> (el (Rx E)))) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+Section (kp : (Forall (s t : Real) -> k (s +_R t) =_R k s *_R k t)) (k0 : k 0_R =_R 1_R) (lF : (Forall (h c : Real) (x : Vec) -> (F' h) (complex c \Scaling x) = complex c \Scaling (F' h) x))
+  (step : (Forall (h : Real) (h0 : 0_R <=_R h) (v u : Vec) (c : Rel v u) -> Rel (complex (k h) \Scaling (F' h) v) ((F h) u))) ;
+Section (v u : Vec) (c : Rel v u) ;
+Schema start_carried (h : Real) : Rel (complex (k (fnat Reals zero *_R h)) \Scaling v) u :=
+  (transport (p. Rel p u) (eq_trans (eq_sym (scale_one v)) (eq_map (r. complex r \Scaling v) (eq_trans (eq_sym k0) (eq_map (r. k r) (eq_sym (no_steps_time Reals h)))))) c) ;
+Schema next_factor (h : Real) (m : Nat) (x : Vec) : complex (k h) \Scaling (F' h) (complex (k (fnat Reals m *_R h)) \Scaling x) = complex (k (fnat Reals (succ m) *_R h)) \Scaling (F' h) x :=
+  (eq_trans (eq_map (p. complex (k h) \Scaling p) (lF h (k (fnat Reals m *_R h)) x)) (eq_trans scale_product
+    (eq_map (r. r \Scaling (F' h) x) (eq_trans (eq_sym (creal_mul (k h) (k (fnat Reals m *_R h)))) (eq_map (r. complex r) (eq_trans (eq_sym (kp h (fnat Reals m *_R h))) (eq_map (r. k r) (eq_sym (one_step_more (fnat Reals m) h))))))))) ;
+Schema steps_carried (h : Real) (h0 : 0_R <=_R h) (m : Nat) : Rel (complex (k (fnat Reals m *_R h)) \Scaling (iterates Reals N (F' h) v) m) ((iterates Reals N (F h) u) m) :=
+  (nat_rec (m. Rel (complex (k (fnat Reals m *_R h)) \Scaling (iterates Reals N (F' h) v) m) ((iterates Reals N (F h) u) m)) (start_carried nq lC cl T T' kp k0 lF step c)
+    (m. i. (transport (p. Rel p ((iterates Reals N (F h) u) (succ m))) (next_factor nq lC cl T T' kp k0 lF step c h m ((iterates Reals N (F' h) v) m)) (step h h0 (complex (k (fnat Reals m *_R h)) \Scaling (iterates Reals N (F' h) v) m) ((iterates Reals N (F h) u) m) i))) m) ;
+Section (b t : Real) (t0 : 0_R <=_R t) (tb : t <=_R b) (pf : ProductFormula Reals N F T b u) (pf' : ProductFormula Reals N F' T' b v) ;
+Schema near_squares_here (x y : Vec) (r e : Real) (r2 : r *_R r <=_R e) (h : n (x - y) <=_R r) : dsq E x y <=_R e :=
+  (fle_trans (fle_of_eq (eq_sym (fst (nq (x - y))))) (fle_trans (fsquare_le (snd (nq (x - y))) h) r2)) ;
+Schema near_multiples_here (a : Complex) (x y : Vec) (r : Real) (h : n (x - y) <=_R finv Reals (1_R +_R sqabs a) *_R r) : n (a \Scaling x - a \Scaling y) <=_R r :=
+  (fle_trans (fle_of_eq (eq_map (p. n p) (eq_sym (scale_difference_of_vectors a x y))))
+    (fle_trans (multiple_norm_below nq a (x - y)) (fle_trans (fmul_le (fst (one_plus_is_positive Reals (sqabs a) (modulus_nonneg a))) h) (fle_of_eq (one_plus_cancels Reals (sqabs a) r (modulus_nonneg a)))))) ;
+Schema limits_near (e : Real) (e0 : pos E e) : PairNear E Rel (complex (k t) \Scaling (T' t) v) ((T t) u) e :=
+  (exists_elim (r. i. (exists_elim (m. j. (exists_intro (complex (k t) \Scaling (iterates Reals N (F' (stepOf Reals t (nadd m zero))) v) (succ (nadd m zero))) (exists_intro ((iterates Reals N (F (stepOf Reals t (nadd m zero))) u) (succ (nadd m zero)))
+      (both (transport (q. Rel (complex (k q) \Scaling (iterates Reals N (F' (stepOf Reals t (nadd m zero))) v) (succ (nadd m zero))) ((iterates Reals N (F (stepOf Reals t (nadd m zero))) u) (succ (nadd m zero)))) (all_steps Reals t (nadd m zero)) (steps_carried E n nq Rel lC cl F F' T T' k kp k0 lF step v u c (stepOf Reals t (nadd m zero)) (step_nonneg Reals t t0 (nadd m zero)) (succ (nadd m zero))))
+        (both (near_squares_here lC cl kp k0 lF step c t0 tb pf pf' (snd i) (near_multiples_here E n nq Rel lC cl F F' T T' k kp k0 lF step v u c b t t0 tb pf pf' (complex (k t)) ((iterates Reals N (F' (stepOf Reals t (nadd m zero))) v) (succ (nadd m zero))) ((T' t) v) r ((snd (j zero)) t t0 tb)))
+          (near_squares_here E n nq Rel lC cl F F' T T' k kp k0 lF step v u c b t t0 tb pf pf' ((iterates Reals N (F (stepOf Reals t (nadd m zero))) u) (succ (nadd m zero))) ((T t) u) r e (snd i) ((fst (j zero)) t t0 tb)))))))
+    (eventually_both (pf r (fst i)) (pf' (finv Reals (1_R +_R sqabs (complex (k t))) *_R r) (fmul_pos (finv_pos (one_plus_is_positive Reals (sqabs (complex (k t))) (modulus_nonneg (complex (k t))))) (fst i))))))
+   (small_square_radius e0)) ;
+# See the head of the file.
+Schema limits_carried : Rel (complex (k t) \Scaling (T' t) v) ((T t) u) := (cl (complex (k t) \Scaling (T' t) v) ((T t) u) (fn (e : Real) (e0 : pos E e) => limits_near lC cl kp k0 lF step c t0 tb pf pf' e0)) ;
+End ;
+End ;
+End ;
+End ;

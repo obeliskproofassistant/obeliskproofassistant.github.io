@@ -1,0 +1,142 @@
+# texts/functional_analysis/shifted_functions.obt
+# The shifts of the functions of the Schwartz space of several variables: for each vector c the function t -> x(t + c) is in the space again.
+# The space is the one of coordinate_products.obt.
+#
+# How to read the names:
+#   readShifted (c, x) t     the value x(t + c)
+#   shiftedSize n (c, x)     (1 + |c|)^n p n x
+#   AreShifts A              (A c x)(t) = x(t + c) for all c, x and t
+# Proved:
+# - weight_shift: (1 + |t|)^n <= (1 + |c|)^n (1 + |t + c|)^n;
+# - shifts_exist: the maps A c exist; shift_size: p n (A c x) <= B (1 + |c|)^N p N x with one B for all c; shift_steady: the maps A c are steady;
+# - shift_sum, shift_multiple: A c is linear; shift_of_zero, shift_after_shift: A 0 x = x and A b (A c x) = A (b + c) x;
+# - derivative_of_shift: d i (A c x) = A c (d i x).
+use "coordinate_products.obt" ;
+
+# ---- the weight at a shifted point ----
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+let Wt := (spaceWeight K E) ;
+Schema back_from_shift (t c : Vec E) : t =_E t +_E c -_E c := (calc t =_E t +_E c -_E c by algebra) ;
+Schema last_two_vectors_swapped (t c b : Vec E) : t +_E c +_E b =_E t +_E b +_E c := (calc t +_E c +_E b =_E t +_E b +_E c by algebra) ;
+Schema shifted_base (t c : Vec E) : 1 + |t|_E <= (1 + |c|_E) * (1 + |t +_E c|_E) :=
+  (calc 1 + |t|_E = 1 + |t +_E c -_E c|_E by eq_map (z. |z|_E) (back_from_shift t c) at |t|_E
+    <= 1 + (|t +_E c|_E + |c|_E) by fle_add_both fle_refl norm_sub_le
+    <= 1 + (|t +_E c|_E + |c|_E) + |c|_E * |t +_E c|_E by fle_add_nonneg (fmul_nonneg norm_nonneg norm_nonneg)
+    = (1 + |c|_E) * (1 + |t +_E c|_E) by algebra) ;
+Schema weight_shift (c : Vec E) (n : Nat) (t : Vec E) : (Wt n) t <= (Wt n) c * (Wt n) (t +_E c) :=
+  (nat_rec (n. (Wt n) t <= (Wt n) c * (Wt n) (t +_E c)) (fle_of_eq (calc 1 = 1 * 1 by algebra))
+    (n. h. (calc (1 + |t|_E) * (Wt n) t <= (1 + |c|_E) * (1 + |t +_E c|_E) * ((Wt n) c * (Wt n) (t +_E c)) by
+        fmul_le_both weight_base shifted_base space_weight_nonneg h
+      = (1 + |c|_E) * (Wt n) c * ((1 + |t +_E c|_E) * (Wt n) (t +_E c)) by algebra)) n) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (I : (LargeType 0)) (V : AbelianGroup) (ev : (Pi (x : el V) -> WordValues K (el (vecs E)) I)) ;
+open normed_signs K ;
+# The function t -> x(t + c) for the pair s = (c, x).
+# Example: E = K, c = 1 and x(t) = e^(-t^2): the function e^(-(t + 1)^2).
+abbrevTerm readShifted : (Pi (s : (Sigma (c : Vec E) * el V)) (t : Vec E) -> Scalar) :=
+  (fn (s : (Sigma (c : Vec E) * el V)) (t : Vec E) => ((ev (snd s)) (nil I)) (t +_E fst s)) ;
+# A c x is the function t -> x(t + c), for each vector c.
+# Example: E = K^2 and A c the shift by -c: the graph of x moves by -c.
+# Counterexample: A c x = x for all c, if V has a function x with x(c) different from x(0) for one c.
+abbrevFm AreShifts (A : (Pi (c : Vec E) (x : el V) -> el V)) :=
+  (Forall (c : Vec E) (x : el V) (t : Vec E) -> ((ev (A c x)) (nil I)) t = ((ev x) (nil I)) (t +_E c)) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (p : (Pi (n : Nat) -> SizeOn K V m)) ;
+open normed_signs K ;
+# (1 + |c|)^n p n x for the pair s = (c, x).
+# Example: c = 0: the size p n x.
+abbrevTerm shiftedSize : (Pi (n : Nat) (s : (Sigma (c : Vec E) * el V)) -> Scalar) :=
+  (fn (n : Nat) (s : (Sigma (c : Vec E) * el V)) => ((spaceWeight K E) n) (fst s) * (p n) (snd s)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (I : (LargeType 0)) (a : (Pi (i : I) -> el (vecs E))) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K (el (vecs E)) I))
+  (p : (Pi (n : Nat) -> SizeOn K V m)) (ss : IsSchwartzSpaceOn K E I a V m ev p)
+  (d : (Pi (i : I) (x : el V) -> el V)) (dd : AreDerivativesBy K E I a V m ev d) ;
+open normed_signs K ;
+open groups_signs ;
+let Line := (fieldNormed K) ;
+let plus t c := (gadd (vecs E) t c) ;
+let Wt := (spaceWeight K E) ;
+let move := (axisMove K E I a) ;
+let start := (gzero (vecs E)) ;
+let stay := (fn (i : I) (t : Vec E) => axis_move_start K E I a i t) ;
+let sp := (fst ss) ;
+let sz := (snd ss) ;
+let none := (fn (t : Vec E) (z : (noVector K E) t) => no_vector_empty K E t z) ;
+let at0 x t := (((ev x) (nil I)) t) ;
+let q n x := ((p n) x) ;
+let State := (Sigma (c : Vec E) * el V) ;
+let val := (readShifted K E I V ev) ;
+let next := (fn (i : I) (s : State) => pair (c. el V) (fst s) (d i (snd s))) ;
+let size := (shiftedSize K E V m p) ;
+Schema shifted_sizes_grow : AreGrowingSizes K State size :=
+  (both (fn (n : Nat) (s : State) => fmul_nonneg space_weight_nonneg (space_size_nonneg em vl ss n (snd s)))
+    (fn (n : Nat) (s : State) => fmul_le_both space_weight_nonneg space_weight_next
+      (space_size_nonneg em vl ss n (snd s)) (space_size_next em vl ss n (snd s)))) ;
+Schema moved_then_shifted (i : I) (r : Scalar) (t c : Vec E) : Id (Vec E) (move i r (plus t c)) (plus (move i r t) c) :=
+  last_two_vectors_swapped ;
+Schema space_shift_slope (i : I) (s : State) (t : Vec E) (u v : Scalar) : IsCurvePrimitive K Line (fn (r : Scalar) => val (next i s) (move i r t))
+  (fn (r : Scalar) => val s (move i r t)) u v :=
+  (primitive_same_both
+    (fn (r : Scalar) => eq_map (z. at0 (d i (snd s)) z) (moved_then_shifted em vl ss dd i r t (fst s)))
+    (fn (r : Scalar) => eq_map (z. at0 (snd s) z) (moved_then_shifted em vl ss dd i r t (fst s)))
+    (space_slope em vl ss dd i (snd s) (plus t (fst s)) u v)) ;
+Schema shifted_value_size (n : Nat) (t : Vec E) (s : State) : |(Wt n) t| * |val s t| <= 1 * size n s :=
+  (calc |(Wt n) t| * |val s t| = (Wt n) t * |val s t| by space_weight_size
+    <= (Wt n) (fst s) * (Wt n) (plus t (fst s)) * |val s t| by fmul_le_right fabs_nonneg weight_shift
+    = (Wt n) (fst s) * ((Wt n) (plus t (fst s)) * |val s t|) by algebra
+    <= (Wt n) (fst s) * q n (snd s) by fmul_le space_weight_nonneg (space_weighted_value em vl ss n (snd s) (plus t (fst s)))
+    = 1 * ((Wt n) (fst s) * q n (snd s)) by algebra) ;
+Schema shifted_next_size (n : Nat) (i : I) (s : State) : size n (next i s) <= 1 * size (succ n) s :=
+  (calc (Wt n) (fst s) * q n (d i (snd s)) <= (Wt (succ n)) (fst s) * q (succ n) (snd s) by fmul_le_both space_weight_nonneg
+      space_weight_next (space_size_nonneg em vl ss n (d i (snd s))) (space_derivative_size em vl ss dd i n (snd s))
+    = 1 * ((Wt (succ n)) (fst s) * q (succ n) (snd s)) by algebra) ;
+Schema shifted_family : IsClosedFamily K (Vec E) I move Wt State val next size :=
+  (both (fn (i : I) (s : State) (t : Vec E) (u v : Scalar) => space_shift_slope em vl ss dd)
+  (both (shifted_sizes_grow em vl ss dd) (both
+    (fn (n : Nat) => exists_intro (succ n) (exists_intro 1 (both (fst (fzero_lt_one K)) (fn (i : I) (s : State) => shifted_next_size em vl ss dd))))
+    (fn (n : Nat) => exists_intro n (exists_intro 1 (both (fst (fzero_lt_one K)) (fn (t : Vec E) (s : State) => shifted_value_size em vl ss dd))))))) ;
+Schema shifted_element (s : State) : (Exists (y : el V) * (Forall (t : Vec E) -> at0 y t = at0 (snd s) (plus t (fst s)))) :=
+  (exists_elim (y. h. exists_intro y (h (nil I))) (closed_family_element em start stay vl sp sz none (shifted_family em vl ss dd) s)) ;
+Schema shifts_exist (uc : UniqueChoice (Sigma (c : el (vecs E)) * el V) (el V)) :
+  (Exists (A : (Pi (c : Vec E) (x : el V) -> el V)) * AreShifts K E I V ev A) :=
+  (exists_elim (B. h. exists_intro (fn (c : Vec E) (x : el V) => B (pair c x)) (fn (c : Vec E) (x : el V) (t : Vec E) => (h (pair c x)) t))
+  ((uc (fn (s : (Sigma (c : Vec E) * el V)) (y : el V) => (Forall (t : Vec E) -> at0 y t = at0 (snd s) (plus t (fst s)))))
+  (fn (s : (Sigma (c : Vec E) * el V)) => exists_elim (y. h. exists_intro y (both h (fn (z : el V)
+    (h' : (Forall (t : Vec E) -> at0 z t = at0 (snd s) (plus t (fst s)))) =>
+      space_same_function em vl ss (fn (t : Vec E) => eq_trans (h' t) (eq_sym (h t))))))
+    (shifted_element em vl ss dd s)))) ;
+Section (A : (Pi (c : el (vecs E)) (x : el V) -> el V)) (sh : AreShifts K E I V ev A) ;
+# one bound for all vectors c
+Schema shift_size (n : Nat) : (Exists (N : Nat) * (Exists (B : Scalar) * Both (0 <= B)
+  (Forall (c : Vec E) (x : el V) -> q n (A c x) <= B * ((Wt N) c * q N x)))) :=
+  (exists_elim (N. i. exists_elim (B. b. exists_intro N (exists_intro B (both (fst b) (fn (c : Vec E) (x : el V) =>
+    (((snd b) (pair c x)) (A c x)) ((sh c) x))))) i) (closed_family_size em start stay vl sp sz none (shifted_family em vl ss dd) n)) ;
+Schema shift_steady (c : Vec E) : IsSteadyMap K V m p (fn (x : el V) => A c x) :=
+  (fn (n : Nat) => exists_elim (N. i. exists_elim (B. b. exists_intro N (exists_intro (B * (Wt N) c) (both (fmul_nonneg (fst b) space_weight_nonneg)
+    (fn (x : el V) => fle_trans ((snd b) c x) (fle_of_eq (calc B * ((Wt N) c * q N x) = B * (Wt N) c * q N x by algebra)))))) i) (shift_size em vl ss dd sh n)) ;
+Schema shift_sum (c : Vec E) (x y : el V) : A c (x +_V y) =_V A c x +_V A c y :=
+  (space_same_function em vl ss (fn (t : Vec E) =>
+    (calc at0 (A c (x +_V y)) t = at0 (x +_V y) (plus t c) by sh c (x +_V y) t = at0 x (plus t c) + at0 y (plus t c) by space_value_sum em vl ss
+      = at0 (A c x) t + at0 y (plus t c) by sym sh c x t = at0 (A c x) t + at0 (A c y) t by sym sh c y t
+      = at0 (A c x +_V A c y) t by sym space_value_sum em vl ss))) ;
+Schema shift_multiple (c : Vec E) (r : Scalar) (x : el V) : A c (m r x) =_V m r (A c x) :=
+  (space_same_function em vl ss (fn (t : Vec E) =>
+    (calc at0 (A c (m r x)) t = at0 (m r x) (plus t c) by sh c (m r x) t = r * at0 x (plus t c) by space_value_multiple em vl ss
+      = r * at0 (A c x) t by sym sh c x t = at0 (m r (A c x)) t by sym space_value_multiple em vl ss))) ;
+Schema shift_of_zero (x : el V) : A start x =_V x :=
+  (space_same_function em vl ss (fn (t : Vec E) => eq_trans (sh start x t) (eq_map (z. at0 x z) (calc plus t start = t by algebra)))) ;
+Schema shift_after_shift (b c : Vec E) (x : el V) : A b (A c x) =_V A (plus b c) x :=
+  (space_same_function em vl ss (fn (t : Vec E) => eq_trans (eq_trans (sh b (A c x) t) (sh c x (plus t b)))
+    (eq_trans (eq_map (z. at0 x z) (calc plus (plus t b) c = plus t (plus b c) by algebra)) (eq_sym (sh (plus b c) x t))))) ;
+Schema derivative_of_shift (c : Vec E) (i : I) (x : el V) : d i (A c x) =_V A c (d i x) :=
+  (space_same_function em vl ss (fn (t : Vec E) => eq_trans (eq_trans ((((dd i) (A c x)) (nil I)) t)
+    (closed_family_values em K (Vec E) I move start stay V m vl ev Wt (noVector K E) p sp sz none State val next size (shifted_family em vl ss dd)
+      (pair c x) (A c x) (fn (t : Vec E) => sh c x t) (cons I i (nil I)) t))
+    (eq_sym (sh c (d i x) t)))) ;
+End ;
+End ;

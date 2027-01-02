@@ -1,0 +1,261 @@
+# texts/integration/density_of_functional.obt
+# A linear functional M on the simple functions that is absolutely continuous, M u = the integral of f u for one measurable function f: a theorem of Radon and Nikodym.
+#
+# How to read the names:
+#   IsAbsolutelyContinuous M   for each simple u >= 0 and each e > 0 there is a d > 0 with |M v| <= e for all simple v with 0 <= v <= u and an integral of at most d
+#   IsDensityFor M f           f is measurable, and M u is the integral of f u, for each simple u
+# Proved:
+# - growing_points: a growing sequence of functions with bounded integrals is bounded at almost every point;
+# - positive_density_exists: a density for M, if M u >= 0 for u >= 0;
+# - density_from_continuity: a density for each such M.
+#
+# [WHY] Let P be positive and T(n) the positive part of P - n I. Then P - T(n) is at most n I, so it has a bounded density k(n) (bounded_density.obt). T(n) u tends to 0,
+# because for 0 <= v <= u either the integral of v is at most d and P v is small, or n d is larger than P u. So the limit of the growing k(n) is a density of P.
+# No dual of L^p is used, so the theorem gives the densities for all exponents p >= 1 at once.
+use "positive_functional.obt" ;
+use "bounded_density.obt" ;
+use "monotone_convergence.obt" ;
+use "kernel_rows.obt" ;
+use "../analysis/cluster_sequence.obt" ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (M : (Pi (f : NumFun K X) -> (rel (ring K)))) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: M u = the integral of f u for an integrable f. Counterexample: on the line, M u = u(0).
+abbrevFm IsAbsolutelyContinuous := (Forall (u : NumFun K X) (k : L u) (u0 : (Forall (x : X) -> 0 <= u x)) (e : Scalar) (e0 : 0 < e) -> (Exists (d : Scalar) * Both (0 < d) (Forall (v : NumFun K X) (h : IsUnder K X L u v) (l : I v <= d) -> |M v| <= e))) ;
+# See the head of the file.
+# Example: M u = the integral of 2 u and f = 2. Counterexample: the same M and f = 1.
+abbrevFm IsDensityFor (f : NumFun K X) := (Both (IsMeasurable K X L I f) (Forall (u : NumFun K X) (k : L u) -> IntegralIs K X L I (fn (x : X) => f x * u x) (M u))) ;
+# M u >= 0 for each simple u >= 0.
+# Example: M u = u(0). Counterexample: M u = -u(0).
+abbrevFm IsNonnegOnSimple := (Forall (u : NumFun K X) (k : L u) (u0 : (Forall (x : X) -> 0 <= u x)) -> 0 <= M u) ;
+End ;
+
+# ---- growing functions ----
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema growing_below_sizes (v : (Pi (n : Nat) -> Scalar)) (c : Scalar) (h : PartialSumsBelow K (fn (i : Nat) => |v (succ i) - v i|) c) (n : Nat) : v n <= v zero + c :=
+  (calc v n = v zero + (v n - v zero) by algebra = v zero + psum K (fn (i : Nat) => v (succ i) - v i) n by eq_sym steps_sum <= v zero + c by fle_add_both fle_refl (fle_trans (psum_below (fn (i : Nat) => fle_abs)) (h n))) ;
+Schema undone_factor_bound (c v b : Scalar) (c0 : 0 < c) (h : v * c <= b) : v <= inv c * b := (scaled_to_inverse c0 (fle_trans (fle_of_eq (calc c * v = v * c by algebra)) h)) ;
+Schema gap_from_product (c a b : Scalar) (c0 : 0 < c) (h : 0 <= c * (b - a)) : a <= b :=
+  (fle_of_sub (calc 0 = inv c * 0 by algebra <= inv c * (c * (b - a)) by fmul_le (fst (finv_pos c0)) h = (inv c * c) * (b - a) by algebra = 1 * (b - a) by finv_left (fpos_ne_zero c0) = b - a by algebra)) ;
+End ;
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) ;
+open normed_signs K ;
+Schema growing_points (H : (Pi (n : Nat) -> NumFun K X)) (J : (Pi (n : Nat) -> Scalar)) (j : (Forall (n : Nat) -> IntegralIs K X L I (H n) (J n))) (C : Scalar) (b : (Forall (n : Nat) -> J n <= C)) (g : HoldsAlmost K X L I (fn (x : X) => (Forall (n : Nat) -> H n x <= H (succ n) x)))
+  : HoldsAlmost K X L I (fn (x : X) => (Exists (b : Scalar) * (Forall (n : Nat) -> H n x <= b))) :=
+  (null_subset (levi_null em K complete X L I w cc (fn (i : Nat) (x : X) => H (succ i) x - H i x) (fn (i : Nat) => J (succ i) - J i) (fn (i : Nat) => step_integral em complete w j)
+      (fn (i : Nat) => J (succ i) - J i) (fn (i : Nat) => step_abs_integral em complete w j g (fn (x : X) (t : Not (Not (Forall (n : Nat) -> H n x <= H (succ n) x))) => by_contradiction em (o. t o)))
+      (exists_intro (C - J zero) (fn (n : Nat) => fle_trans (fle_of_eq (steps_sum J n)) (fle_add_both (b n) fle_refl))))
+    (fn (x : X) (n : Not (Exists (b : Scalar) * (Forall (n : Nat) -> H n x <= b))) (s : SumsBounded K (fn (i : Nat) => |H (succ i) x - H i x|)) => exists_elim (c. o. n (exists_intro (H zero x + c) (fn (m : Nat) => growing_below_sizes K (fn (i : Nat) => H i x) c o m))) s)) ;
+End ;
+
+# ---- a functional between 0 and c I ----
+Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I) (M : (Pi (f : NumFun K X) -> (rel (ring K)))) (l : IsLinearOnSimple K X L I M) (same : RespectsValues K X L I M M) ;
+open normed_signs K ;
+Schema functional_difference (u v : NumFun K X) (h : L u) (k : L v) : M (fn (x : X) => u x - v x) = M u - M v :=
+  (eq_trans (eq_sym (same (fn (x : X) => u x + (-1) * v x) (fn (x : X) => u x - v x) (fst (simple_sum w h (fst (simple_multiple w (-1) k)))) (fn (x : X) => (calc u x + (-1) * v x = u x - v x by algebra))))
+    (eq_trans ((fst l) u (fn (x : X) => (-1) * v x) h (fst (simple_multiple w (-1) k))) (eq_trans (eq_map (z. M u + z) ((snd l) (-1) v k)) (calc M u + (-1) * M v = M u - M v by algebra)))) ;
+Section (p : IsNonnegOnSimple K X L I M) ;
+Schema nonneg_functional_grows (u v : NumFun K X) (h : L u) (k : L v) (e : (Forall (x : X) -> u x <= v x)) : M u <= M v :=
+  (fle_of_sub (fle_trans (p (fn (x : X) => v x - u x) (fst (simple_difference w k h)) (fn (x : X) => fsub_nonneg (e x))) (fle_of_eq (functional_difference w l same k h)))) ;
+Schema nonneg_functional_size (u : NumFun K X) (h : L u) : |M u| <= M (fn (x : X) => |u x|) :=
+  (fabs_le (nonneg_functional_grows w l same p h (simple_abs w h) (fn (x : X) => fle_abs))
+    (fle_trans (fle_of_eq (calc -M u = (-1) * M u by algebra)) (fle_trans (fle_of_eq (eq_sym ((snd l) (-1) u h))) (nonneg_functional_grows w l same p (fst (simple_multiple w (-1) h)) (simple_abs w h)
+      (fn (x : X) => fle_trans (fle_of_eq (calc (-1) * u x = -u x by algebra)) fneg_le_abs))))) ;
+Schema between_is_bounded (c : Scalar) (o : (Forall (u : NumFun K X) (k : L u) (u0 : (Forall (x : X) -> 0 <= u x)) -> M u <= c * I u)) : IsMeanBounded K X L I M c :=
+  (fn (u : NumFun K X) (h : L u) => fle_trans (nonneg_functional_size w l same p h) (o (fn (x : X) => |u x|) (simple_abs w h) (fn (x : X) => fabs_nonneg))) ;
+End ;
+End ;
+Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I) ;
+open normed_signs K ;
+Schema integral_respects : RespectsValues K X L I I I := (fn (u v : NumFun K X) (k : L u) (e : (Forall (x : X) -> u x = v x)) => snd (simple_same w k e)) ;
+Schema integral_linear : IsLinearOnSimple K X L I I := (both (fn (u v : NumFun K X) (h : L u) (k : L v) => snd (simple_sum w h k)) (fn (c : Scalar) (u : NumFun K X) (h : L u) => snd (simple_multiple w c h))) ;
+Schema numbers_less (a b c a' b' : Scalar) : (a + a') - c * (b + b') = (a - c * b) + (a' - c * b') := (calc (a + a') - c * (b + b') = (a - c * b) + (a' - c * b') by algebra) ;
+Schema multiples_less (t a b c : Scalar) : t * a - c * (t * b) = t * (a - c * b) := (calc t * a - c * (t * b) = t * (a - c * b) by algebra) ;
+Section (A B : (Pi (f : NumFun K X) -> (rel (ring K)))) (la : IsLinearOnSimple K X L I A) (lb : IsLinearOnSimple K X L I B) (ra : RespectsValues K X L I A A) (rb : RespectsValues K X L I B B) (c : (rel (ring K))) ;
+Schema combined_linear : IsLinearOnSimple K X L I (fn (u : NumFun K X) => A u - c * B u) :=
+  (both (fn (u v : NumFun K X) (h : L u) (k : L v) => eq_trans (eq_map2 (p. q. p - c * q) ((fst la) u v h k) ((fst lb) u v h k)) (numbers_less w))
+    (fn (t : Scalar) (u : NumFun K X) (h : L u) => eq_trans (eq_map2 (p. q. p - c * q) ((snd la) t u h) ((snd lb) t u h)) (multiples_less w))) ;
+Schema combined_respects : RespectsValues K X L I (fn (u : NumFun K X) => A u - c * B u) (fn (u : NumFun K X) => A u - c * B u) :=
+  (fn (u v : NumFun K X) (k : L u) (e : (Forall (x : X) -> u x = v x)) => eq_map2 (p. q. p - c * q) (ra u v k e) (rb u v k e)) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+open normed_signs K ;
+Schema enough_steps (c d : Scalar) (d0 : 0 < d) : (Exists (n : Nat) * c <= fnat K n * d) :=
+  (exists_elim (n. l. exists_intro n (calc c = 1 * c by algebra = (inv d * d) * c by eq_sym (finv_left (fpos_ne_zero d0)) = d * (c * inv d) by algebra <= d * fnat K n by fmul_le (fst d0) (fst l) = fnat K n * d by algebra))
+    (archimedean em (mkCompleteOrderedField K complete) (c * inv d))) ;
+Schema steps_more (n k : Nat) (c d : Scalar) (d0 : 0 < d) (h : c <= fnat K n * d) : c <= fnat K (nadd n k) * d := (fle_trans h (fmul_le_right (fst d0) (natural_grows em complete))) ;
+Schema less_from_product (p c i d : Scalar) (c0 : 0 <= c) (h : p <= c * d) (k : d <= i) : p - c * i <= 0 := (calc p - c * i <= c * i - c * i by fle_add_both (fle_trans h (fmul_le c0 k)) fle_refl = 0 by algebra) ;
+Schema near_after_subtraction (a t e : Scalar) (t0 : 0 <= t) (h : t <= e) : |(a - t) - a| <= e := (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc (a - t) - a = -t by algebra)) (eq_trans fabs_neg (fabs_of_nonneg t0)))) h) ;
+Schema tends_times_constant (v : (Pi (n : Nat) -> Scalar)) (a c : Scalar) (t : TendsTo K v a) : TendsTo K (fn (n : Nat) => v n * c) (a * c) := (transport (z. TendsTo K (fn (n : Nat) => v n * c) z) (calc c * a = a * c by algebra) (tends_near (tends_multiple c t) (fn (n : Nat) => (calc c * v n = v n * c by algebra)))) ;
+Schema less_subtracted (a s t : Scalar) (h : s <= t) : a - t <= a - s := (fle_add_both fle_refl (fle_neg h)) ;
+Schema subtracted_below (a t : Scalar) (t0 : 0 <= t) : a - t <= a := (calc a - t <= a - 0 by fle_add_both fle_refl (fle_neg t0) = a by algebra) ;
+Schema growing_split (n m a b : Scalar) (h : n <= m) (b0 : 0 <= b) : a - m * b <= a - n * b := (fle_add_both fle_refl (fle_neg (fmul_le_right b0 h))) ;
+Schema lower_of_excess (p c t : Scalar) (h : p - c <= t) : p - t <= c := (calc p - t <= p - (p - c) by fle_add_both fle_refl (fle_neg h) = c by algebra) ;
+End ;
+
+# ---- a density for P >= 0 ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (cn : CountableChoice Nat) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (pr : SimpleProducts K X L) ;
+open normed_signs K ;
+Schema gap_from_integrals (a b u v : NumFun K X) (A B J : Scalar) (p : IntegralIs K X L I (fn (x : X) => a x * u x) A) (q : IntegralIs K X L I (fn (x : X) => b x * u x) B) (e : (Forall (x : X) -> (a x - b x) * u x = v x)) (j : IntegralIs K X L I v J) (l : B <= A) : 0 <= J :=
+  (fle_trans (fsub_nonneg l) (fle_of_eq (integral_determined em complete w (integral_is_same em complete w (integral_is_difference em complete w p q) (fn (x : X) => eq_trans (calc a x * u x - b x * u x = (a x - b x) * u x by algebra) (e x))) j))) ;
+Section (chi : (Pi (n : Nat) -> NumFun K X)) (cut : IsCutSequence K X L I chi) (P : (Pi (f : NumFun K X) -> (rel (ring K)))) (lp : IsLinearOnSimple K X L I P) (sp : RespectsValues K X L I P P) (p0 : IsNonnegOnSimple K X L I P) (ac : IsAbsolutelyContinuous K X L I P) ;
+let Under u v := (IsUnder K X L u v) ;
+let Less n := (fn (u : NumFun K X) => P u - fnat K n * I u) ;
+Schema less_linear (n : Nat) : IsLinearOnSimple K X L I (Less n) := (combined_linear w lp (integral_linear w) sp (integral_respects w)) ;
+Schema less_respects (n : Nat) : RespectsValues K X L I (Less n) (Less n) := (combined_respects w lp (integral_linear w) sp (integral_respects w)) ;
+Schema reduced_below (n : Nat) (u v : NumFun K X) (k : L u) (h : Under u v) : Less n v <= P u :=
+  (fle_trans (subtracted_below em complete (fmul_nonneg (natural_nonneg em complete) (simple_nonneg w (fst h) (fst (snd h))))) (nonneg_functional_grows w lp sp p0 (fst h) k (snd (snd h)))) ;
+Schema less_bounded (n : Nat) : IsOrderBounded K X L (Less n) := (fn (u : NumFun K X) (k : L u) => exists_intro (P u) (fn (v : NumFun K X) (h : Under u v) => reduced_below em complete w cc cn un uc pr cut lp sp p0 ac k h)) ;
+Section (T : (Pi (f : NumFun K X) -> (rel (ring K)))) (n : Nat) (t : IsPositivePart K X L I (fn (u : NumFun K X) => rsub (ring K) (P u) (rmul (ring K) (fnat K n) (I u))) T) ;
+Schema part_zero_below (u : NumFun K X) (k : L u) (u0 : (Forall (x : X) -> 0 <= u x)) : 0 <= T u := (positive_functional_nonneg w (less_linear em complete w cc cn un uc pr cut lp sp p0 ac) (less_respects em complete w cc cn un uc pr cut lp sp p0 ac) t k u0) ;
+Schema part_below_whole (u : NumFun K X) (k : L u) (u0 : (Forall (x : X) -> 0 <= u x)) : T u <= P u := ((snd ((snd t) u k u0)) (P u) (fn (v : NumFun K X) (h : Under u v) => reduced_below em complete w cc cn un uc pr cut lp sp p0 ac k h)) ;
+let Rest := (fn (u : NumFun K X) => P u - 1 * T u) ;
+Schema capped_linear : IsLinearOnSimple K X L I Rest := (combined_linear w lp (fst (fst t)) sp (snd (fst t))) ;
+Schema rest_respects : RespectsValues K X L I Rest Rest := (combined_respects w lp (fst (fst t)) sp (snd (fst t))) ;
+Schema rest_nonneg_on_simple : IsNonnegOnSimple K X L I Rest := (fn (u : NumFun K X) (k : L u) (u0 : (Forall (x : X) -> 0 <= u x)) => fsub_nonneg (fle_trans (fle_of_eq (calc 1 * T u = T u by algebra)) (part_below_whole em complete w cc cn un uc pr cut lp sp p0 ac t k u0))) ;
+Schema rest_below_multiple (u : NumFun K X) (k : L u) (u0 : (Forall (x : X) -> 0 <= u x)) : Rest u <= fnat K n * I u :=
+  (lower_of_excess em complete (fle_trans (positive_part_above w (less_linear em complete w cc cn un uc pr cut lp sp p0 ac) (less_respects em complete w cc cn un uc pr cut lp sp p0 ac) t k u0) (fle_of_eq (calc T u = 1 * T u by algebra)))) ;
+Schema rest_density : (Exists (f : NumFun K X) * Both (Both (IsMeasurable K X L I f) (Forall (x : X) -> |f x| <= fnat K n)) (Forall (u : NumFun K X) (k : L u) -> IntegralIs K X L I (fn (x : X) => f x * u x) (Rest u))) :=
+  (bounded_density_exists em complete w cc cn un uc pr cut (natural_nonneg em complete) (capped_linear em complete w cc cn un uc pr cut lp sp p0 ac t) (between_is_bounded w (capped_linear em complete w cc cn un uc pr cut lp sp p0 ac t) (rest_respects em complete w cc cn un uc pr cut lp sp p0 ac t) (rest_nonneg_on_simple em complete w cc cn un uc pr cut lp sp p0 ac t) (fn (u : NumFun K X) (h : L u) (u0 : (Forall (x : X) -> 0 <= u x)) => rest_below_multiple em complete w cc cn un uc pr cut lp sp p0 ac t h u0))) ;
+End ;
+# f is a bounded density of P u - T u, for a positive part T of P - n I.
+# Example: P = 0, T = 0 and f = 0. Counterexample: P = I and f = 2, for each n.
+abbrevFm IsStepDensity (n : Nat) (f : NumFun K X) := (Both (Both (IsMeasurable K X L I f) (Forall (x : X) -> |f x| <= fnat K n)) (Exists (T : (Pi (f : NumFun K X) -> Scalar)) * Both (IsPositivePart K X L I (fn (u : NumFun K X) => P u - fnat K n * I u) T) (Forall (u : NumFun K X) (k : L u) -> IntegralIs K X L I (fn (x : X) => f x * u x) (P u - 1 * T u)))) ;
+Schema step_density_exists (uf : UniqueChoice (NumFun K X) Scalar) (n : Nat) : (Exists (f : NumFun K X) * IsStepDensity em K complete X L I w cc cn un uc pr chi cut P lp sp p0 ac n f) :=
+  (exists_elim (T. t. exists_elim (f. d. exists_intro f (both (fst d) (exists_intro T (both t (snd d))))) (rest_density em complete w cc cn un uc pr cut lp sp p0 ac t)) (positive_part_exists em complete w (less_respects em complete w cc cn un uc pr cut lp sp p0 ac) (less_linear em complete w cc cn un uc pr cut lp sp p0 ac) (less_bounded em complete w cc cn un uc pr cut lp sp p0 ac n) uf)) ;
+Section (k : (Pi (n : Nat) -> NumFun K X)) (d : (Forall (n : Nat) -> IsStepDensity em K complete X L I w cc cn un uc pr chi cut P lp sp p0 ac n (k n))) ;
+# The value of the integral of k(n) u for u >= 0.
+Schema capped_integral (n : Nat) (u : NumFun K X) (h : L u) (u0 : (Forall (x : X) -> 0 <= u x)) : (Exists (t : Scalar) * Both (IsPartValue K X L (Less n) u t) (Both (IntegralIs K X L I (fn (x : X) => k n x * u x) (P u - t)) (0 <= t))) :=
+  (exists_elim (T. t. exists_intro (T u) (both ((snd (fst t)) u h u0) (both (transport (z. IntegralIs K X L I (fn (x : X) => k n x * u x) z) (calc P u - 1 * T u = P u - T u by algebra) ((snd t) u h)) (part_zero_below em complete w cc cn un uc pr cut lp sp p0 ac (fst t) h u0)))) (snd (d n))) ;
+Schema part_falls (n : Nat) (u : NumFun K X) (s t : Scalar) (a : IsPartValue K X L (Less n) u s) (b : IsPartValue K X L (Less (succ n)) u t) : t <= s :=
+  ((snd b) s (fn (v : NumFun K X) (h : Under u v) => fle_trans (growing_split em complete (natural_grows em complete n (succ zero)) (simple_nonneg w (fst h) (fst (snd h)))) ((fst a) v h))) ;
+Schema part_tends_to_zero (u : NumFun K X) (h : L u) (u0 : (Forall (x : X) -> 0 <= u x)) (e : Scalar) (e0 : 0 < e) : (Exists (N : Nat) * (Forall (j : Nat) (t : Scalar) (a : IsPartValue K X L (Less (nadd N j)) u t) -> t <= e)) :=
+  (exists_elim (r. o. exists_elim (N. m. exists_intro N (fn (j : Nat) (t : Scalar) (a : IsPartValue K X L (Less (nadd N j)) u t) => (snd a) e (fn (v : NumFun K X) (q : Under u v) =>
+        or_elim (small. fle_trans (subtracted_below em complete (P v) (fmul_nonneg (natural_nonneg em complete (nadd N j)) (simple_nonneg w (fst q) (fst (snd q))))) (fle_trans fle_abs ((snd o) v q small)))
+          (large. fle_trans (less_from_product em complete (natural_nonneg em complete) (fle_trans (nonneg_functional_grows w lp sp p0 (fst q) h (snd (snd q))) (steps_more em complete (fst o) m)) large) (fst e0)) (fle_total (I v) r))))
+      (enough_steps em complete (P u) (fst o))) (ac u h u0 e e0)) ;
+Schema step_integrals_exist (u : NumFun K X) (h : L u) (u0 : (Forall (x : X) -> 0 <= u x)) : (Exists (J : (Pi (n : Nat) -> Scalar)) * (Forall (n : Nat) -> IntegralIs K X L I (fn (x : X) => k n x * u x) (J n))) :=
+  (un (fn (n : Nat) (J : Scalar) => IntegralIs K X L I (fn (x : X) => k n x * u x) J) (fn (n : Nat) => exists_elim (t. a. exists_intro (P u - t) (both (fst (snd a)) (fn (s : Scalar) (b : IntegralIs K X L I (fn (x : X) => k n x * u x) s) => integral_determined em complete w b (fst (snd a))))) (capped_integral d n h u0))) ;
+Section (u : NumFun K X) (h : L u) (u0 : (Forall (x : X) -> fle K (rzero (ring K)) (u x))) (J : (Pi (n : Nat) -> (rel (ring K)))) (j : (Forall (n : Nat) -> IntegralIs K X L I (fn (x : X) => (rmul (ring K) (k n x) (u x))) (J n))) ;
+Schema integral_at_step (n : Nat) : (Exists (t : Scalar) * Both (IsPartValue K X L (Less n) u t) (Both (J n = P u - t) (0 <= t))) :=
+  (exists_elim (t. a. exists_intro t (both (fst a) (both (integral_determined em complete w (j n) (fst (snd a))) (snd (snd a))))) (capped_integral d n h u0)) ;
+Schema step_integrals_below (n : Nat) : J n <= P u := (exists_elim (t. a. fle_trans (fle_of_eq (fst (snd a))) (subtracted_below em complete (snd (snd a)))) (integral_at_step d h u0 j n)) ;
+Schema step_integrals_grow (n : Nat) : J n <= J (succ n) :=
+  (exists_elim (s. a. exists_elim (t. b. fle_trans (fle_of_eq (fst (snd a))) (fle_trans (less_subtracted em complete (part_falls d (fst a) (fst b))) (fle_of_eq (eq_sym (fst (snd b)))))) (integral_at_step d h u0 j (succ n))) (integral_at_step d h u0 j n)) ;
+Schema step_integrals_tend : TendsTo K J (P u) :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_elim (N. o. exists_intro N (fn (i : Nat) => exists_elim (t. a. transport (z. |z - P u| <= e) (eq_sym (fst (snd a))) (near_after_subtraction em complete (snd (snd a)) (o i t (fst a)))) (integral_at_step d h u0 j (nadd N i))))
+    (part_tends_to_zero d h u0 e0)) ;
+End ;
+Schema gap_tested (n : Nat) (u : NumFun K X) (h : L u) (u0 : (Forall (x : X) -> 0 <= u x)) (v : NumFun K X) (e : (Forall (x : X) -> (k (succ n) x - k n x) * u x = v x)) (J : Scalar) (j : IntegralIs K X L I v J) : 0 <= J :=
+  (exists_elim (H. i. gap_from_integrals em complete w cc cn un uc pr (i (succ n)) (i n) e j (step_integrals_grow d h u0 i))
+    (step_integrals_exist d h u0)) ;
+Schema cut_step_square (m n : Nat) : IsSquareIntegrable K X L I (fn (x : X) => chi m x * (k (succ n) x - k n x)) :=
+  (cut_bounded_square em K complete X L I w cc un uc pr (chi m) (fn (x : X) => k (succ n) x - k n x) ((fst (fst cut)) m) (measurable_difference em complete w cc un uc (fst (fst (d (succ n)))) (fst (fst (d n)))) (fnat K (succ n) + fnat K n)
+    (null_subset (null_empty w) (fn (x : X) (o : Not (|k (succ n) x - k n x| <= fnat K (succ n) + fnat K n)) => o (fle_trans (fabs_triangle (k (succ n) x) (-(k n x))) (fle_add_both ((snd (fst (d (succ n)))) x) (fle_trans (fle_of_eq fabs_neg) ((snd (fst (d n))) x))))))) ;
+Schema cut_steps_grow (m n : Nat) : HoldsAlmost K X L I (fn (x : X) => 0 <= chi m x * (k (succ n) x - k n x)) :=
+  (nonneg_from_tests em complete w cc un uc pr (cut_step_square d m n)
+    (fn (v : NumFun K X) (h : L v) (v0 : (Forall (x : X) -> 0 <= v x)) (J : Scalar) (j : IntegralIs K X L I (fn (x : X) => chi m x * (k (succ n) x - k n x) * v x) J) =>
+      gap_tested em K complete X L I w cc cn un uc pr chi cut P lp sp p0 ac k d n (fn (x : X) => chi m x * v x) (pr (chi m) ((fst (fst cut)) m) v h) (fn (x : X) => fmul_nonneg ((snd (fst cut)) m x) (v0 x)) (fn (x : X) => chi m x * (k (succ n) x - k n x) * v x) (fn (x : X) => (calc (k (succ n) x - k n x) * (chi m x * v x) = chi m x * (k (succ n) x - k n x) * v x by algebra)) J j)) ;
+Schema steps_grow : HoldsAlmost K X L I (fn (x : X) => (Forall (n : Nat) -> k n x <= k (succ n) x)) :=
+  (almost_each em K complete X L I w cc (fn (n : Nat) (x : X) => k n x <= k (succ n) x) (fn (n : Nat) =>
+    null_subset (almost_each em K complete X L I w cc (fn (m : Nat) (x : X) => 0 <= chi m x * (k (succ n) x - k n x)) (fn (m : Nat) => cut_steps_grow d))
+      (fn (x : X) (o : Not (k n x <= k (succ n) x)) (a : (Forall (m : Nat) -> 0 <= chi m x * (k (succ n) x - k n x))) => o (exists_elim (m. z. gap_from_product (fpos_of_nonneg ((snd (fst cut)) m x) z) (a m)) (some_cut_not_zero em complete w cc cn un uc pr cut x))))) ;
+Schema cut_steps_bounded (m : Nat) : HoldsAlmost K X L I (fn (x : X) => (Exists (b : Scalar) * (Forall (n : Nat) -> k n x * chi m x <= b))) :=
+  (exists_elim (J. j. growing_points em K complete X L I w cc (fn (n : Nat) (x : X) => k n x * chi m x) J j (P (chi m)) (fn (n : Nat) => step_integrals_below d ((fst (fst cut)) m) ((snd (fst cut)) m) j)
+      (null_subset (steps_grow d) (fn (x : X) (o : Not (Forall (n : Nat) -> k n x * chi m x <= k (succ n) x * chi m x)) (a : (Forall (n : Nat) -> k n x <= k (succ n) x)) => o (fn (n : Nat) => fmul_le_right ((snd (fst cut)) m x) (a n)))))
+    (step_integrals_exist d ((fst (fst cut)) m) ((snd (fst cut)) m))) ;
+Schema densities_bounded_at_points : HoldsAlmost K X L I (fn (x : X) => (Exists (b : Scalar) * (Forall (n : Nat) -> k n x <= b))) :=
+  (null_subset (almost_each em K complete X L I w cc (fn (m : Nat) (x : X) => (Exists (b : Scalar) * (Forall (n : Nat) -> k n x * chi m x <= b))) (fn (m : Nat) => cut_steps_bounded d))
+    (fn (x : X) (o : Not (Exists (b : Scalar) * (Forall (n : Nat) -> k n x <= b))) (a : (Forall (m : Nat) -> (Exists (b : Scalar) * (Forall (n : Nat) -> k n x * chi m x <= b)))) =>
+      exists_elim (m. z. exists_elim (b. q. o (exists_intro (inv (chi m x) * b) (fn (n : Nat) => undone_factor_bound (fpos_of_nonneg ((snd (fst cut)) m x) z) (q n)))) (a m)) (some_cut_not_zero em complete w cc cn un uc pr cut x))) ;
+let Regular x := (Both (Forall (n : Nat) -> k n x <= k (succ n) x) (Exists (b : Scalar) * (Forall (n : Nat) -> k n x <= b))) ;
+Schema almost_regular : HoldsAlmost K X L I (fn (x : X) => Regular x) := (almost_both em complete w cc (steps_grow d) (densities_bounded_at_points d)) ;
+Schema limit_of_steps : (Exists (f : NumFun K X) * (Forall (x : X) (r : Regular x) -> TendsTo K (fn (n : Nat) => k n x) (f x))) :=
+  (choice_on_set em X Scalar uc (x. Regular x) (x. s. TendsTo K (fn (n : Nat) => k n x) s) 0 (x. r. exists_elim (b. q. exists_elim (s. t. exists_intro s (both (fst t) (fn (z : Scalar) (o : TendsTo K (fn (n : Nat) => k n x) z) => tends_unique o (fst t))))
+      (growing_limit em K complete (fn (n : Nat) => k n x) (fst r) b q)) (snd r))) ;
+Section (f : NumFun K X) (lim : (Forall (x : X) (r : Both (Forall (n : Nat) -> fle K (k n x) (k (succ n) x)) (Exists (b : (rel (ring K))) * (Forall (n : Nat) -> fle K (k n x) b))) -> TendsTo K (fn (n : Nat) => k n x) (f x))) ;
+Schema limit_measurable : IsMeasurable K X L I f :=
+  (measurable_limit em complete w cc un uc (fn (n : Nat) => fst (fst (d n))) (almost_regular d) (fn (x : X) (t : Not (Not (Regular x))) => lim x (by_contradiction em (o. t o)))) ;
+Schema limit_represents_positive (u : NumFun K X) (h : L u) (u0 : (Forall (x : X) -> 0 <= u x)) : IntegralIs K X L I (fn (x : X) => f x * u x) (P u) :=
+  (exists_elim (J. j. exists_elim (G. g. transport (z. IntegralIs K X L I (fn (x : X) => f x * u x) z) (tends_unique (fst g) (step_integrals_tend d h u0 j)) (snd g))
+      (monotone_convergence em K complete X L I w cc (fn (n : Nat) (x : X) => k n x * u x) J j (P u) (fn (n : Nat) => step_integrals_below d h u0 j) (fn (x : X) => Not (Regular x)) (almost_regular d)
+        (fn (x : X) (t : Not (Not (Regular x))) (n : Nat) => fmul_le_right (u0 x) ((fst (by_contradiction em (Regular x) (o. t o))) n)) (fn (x : X) => f x * u x)
+        (fn (x : X) (t : Not (Not (Regular x))) => tends_times_constant em complete (u x) (lim x (by_contradiction em (o. t o))))))
+    (step_integrals_exist d h u0)) ;
+Schema limit_is_density : IsDensityFor K X L I P f :=
+  (both (limit_measurable d lim) (fn (u : NumFun K X) (h : L u) =>
+    transport (z. IntegralIs K X L I (fn (x : X) => f x * u x) z) (eq_trans (eq_sym (functional_difference w lp sp (fst (simple_sum w (simple_abs w h) h)) (simple_abs w h)))
+        (sp (fn (x : X) => |u x| + u x - |u x|) u (fst (simple_difference w (fst (simple_sum w (simple_abs w h) h)) (simple_abs w h))) (fn (x : X) => (calc |u x| + u x - |u x| = u x by algebra))))
+      (integral_is_same em complete w (integral_is_difference em complete w (limit_represents_positive d lim (fst (simple_sum w (simple_abs w h) h)) (fn (x : X) => size_plus_nonneg))
+          (limit_represents_positive d lim (simple_abs w h) (fn (x : X) => fabs_nonneg)))
+        (fn (x : X) => (calc f x * (|u x| + u x) - f x * |u x| = f x * u x by algebra))))) ;
+End ;
+Schema density_of_limit : (Exists (f : NumFun K X) * IsDensityFor K X L I P f) := (exists_elim (f. lim. exists_intro f (limit_is_density d lim)) (limit_of_steps d)) ;
+End ;
+Schema positive_density_exists (uf : UniqueChoice (NumFun K X) Scalar) : (Exists (f : NumFun K X) * IsDensityFor K X L I P f) :=
+  (exists_elim (k. d. density_of_limit d) (function_choice K X cc (fn (n : Nat) (f : NumFun K X) => IsStepDensity em K complete X L I w cc cn un uc pr chi cut P lp sp p0 ac n f) (fn (n : Nat) => step_density_exists uf))) ;
+End ;
+End ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (A : (Pi (f : NumFun K X) -> (rel (ring K)))) (ac : IsAbsolutelyContinuous K X L I A) ;
+open normed_signs K ;
+Schema continuity_used (u : NumFun K X) (k : L u) (u0 : (Forall (x : X) -> 0 <= u x)) (e : Scalar) (e0 : 0 < e) : (Exists (d : Scalar) * Both (0 < d) (Forall (v : NumFun K X) (h : IsUnder K X L u v) (l : I v <= d) -> |A v| <= e)) := (ac u k u0 e e0) ;
+End ;
+# ---- a density for M with values of both signs ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (cn : CountableChoice Nat) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (pr : SimpleProducts K X L) ;
+open normed_signs K ;
+Schema bound_after_division (c n d : Scalar) (n0 : 0 < n) (h : c <= n * d) : inv n * c <= d := (calc inv n * c <= inv n * (n * d) by fmul_le (fst (finv_pos n0)) h = (inv n * n) * d by algebra = 1 * d by finv_left (fpos_ne_zero n0) = d by algebra) ;
+Schema whole_from_share (m n : Scalar) (n0 : 0 < n) (h : inv n * m <= 1) : m <= n := (calc m = 1 * m by algebra = (n * inv n) * m by eq_sym (finv_right (fpos_ne_zero n0)) = n * (inv n * m) by algebra <= n * 1 by fmul_le (fst n0) h = n by algebra) ;
+Schema share_of_number_below (n a : Scalar) (n0 : 0 < n) (n1 : 1 <= n) (a0 : 0 <= a) : inv n * a <= a := (bound_after_division em complete w cc cn un uc pr n0 (fle_trans (fle_of_eq (calc a = 1 * a by algebra)) (fmul_le_right a0 n1))) ;
+Schema share_within (n a b : Scalar) (n1 : 1 <= n) (a0 : 0 <= a) (h : a <= b) : inv n * a <= b :=
+  (fle_trans (share_of_number_below em complete w cc cn un uc pr (flt_le_trans fzero_lt_one n1) n1 a0) h) ;
+Section (M : (Pi (f : NumFun K X) -> (rel (ring K)))) (lm : IsLinearOnSimple K X L I M) (sm : RespectsValues K X L I M M) (ac : IsAbsolutelyContinuous K X L I M) ;
+let Under u v := (IsUnder K X L u v) ;
+Schema divided_under (n : Scalar) (n1 : 1 <= n) (u v : NumFun K X) (h : Under u v) : Under u (fn (x : X) => inv n * v x) :=
+  (both (fst (simple_multiple w (inv n) (fst h))) (both (fn (x : X) => fmul_nonneg (fst (finv_pos (flt_le_trans (fzero_lt_one K) n1))) ((fst (snd h)) x)) (fn (x : X) => share_within em complete w cc cn un uc pr n1 ((fst (snd h)) x) ((snd (snd h)) x)))) ;
+Schema continuity_bounds_order : IsOrderBounded K X L M :=
+  (fn (u : NumFun K X) (k : L u) => or_elim
+    (u0. exists_elim (d. o. exists_elim (i. m. exists_intro (fnat K (succ i)) (fn (v : NumFun K X) (h : Under u v) =>
+        (fn (n1 : 1 <= fnat K (succ i)) => whole_from_share em complete w cc cn un uc pr (flt_le_trans fzero_lt_one n1) (fle_trans (fle_of_eq (eq_sym ((snd lm) (inv (fnat K (succ i))) v (fst h)))) (fle_trans fle_abs
+          ((snd o) (fn (x : X) => inv (fnat K (succ i)) * v x) (divided_under em complete w cc cn un uc pr lm sm ac n1 h) (fle_trans (fle_of_eq (snd (simple_multiple w (inv (fnat K (succ i))) (fst h))))
+            (bound_after_division em complete w cc cn un uc pr (flt_le_trans fzero_lt_one n1) (fle_trans (simple_below w (fst h) k (snd (snd h))) (steps_more em complete (succ zero) (fst o) m))))))))
+        (fle_trans (fle_of_eq (calc 1 = 0 + 1 by algebra)) (fle_add_both (natural_nonneg em complete i) fle_refl))))
+      (enough_steps em complete (I u) (fst o))) (ac u k u0 1 fzero_lt_one))
+    (n. exists_intro 0 (fn (v : NumFun K X) (h : Under u v) => false_elim (n (fn (x : X) => fle_trans ((fst (snd h)) x) ((snd (snd h)) x))))) (em (Forall (x : X) -> 0 <= u x))) ;
+Section (P : (Pi (f : NumFun K X) -> (rel (ring K)))) (t : IsPositivePart K X L I M P) ;
+Schema positive_part_on_nonneg : IsNonnegOnSimple K X L I P := (fn (u : NumFun K X) (k : L u) (u0 : (Forall (x : X) -> 0 <= u x)) => positive_functional_nonneg w lm sm t k u0) ;
+Schema positive_functional_continuous : IsAbsolutelyContinuous K X L I P :=
+  (fn (u : NumFun K X) (k : L u) (u0 : (Forall (x : X) -> 0 <= u x)) (e : Scalar) (e0 : 0 < e) => exists_elim (d. o. exists_intro d (both (fst o) (fn (v : NumFun K X) (h : Under u v) (l : I v <= d) =>
+      fle_trans (fle_of_eq (fabs_of_nonneg (positive_functional_nonneg w lm sm t (fst h) (fst (snd h))))) ((snd ((snd t) v (fst h) (fst (snd h)))) e (fn (r : NumFun K X) (q : Under v r) =>
+        fle_trans fle_abs ((snd o) r (both (fst q) (both (fst (snd q)) (fn (x : X) => fle_trans ((snd (snd q)) x) ((snd (snd h)) x)))) (fle_trans (simple_below w (fst q) (fst h) (snd (snd q))) l)))))))
+    (ac u k u0 e e0)) ;
+let N := (fn (u : NumFun K X) => P u - 1 * M u) ;
+Schema negative_functional_linear : IsLinearOnSimple K X L I N := (combined_linear w (fst (fst t)) lm (snd (fst t)) sm) ;
+Schema negative_functional_respects : RespectsValues K X L I N N := (combined_respects w (fst (fst t)) lm (snd (fst t)) sm) ;
+Schema negative_functional_nonneg : IsNonnegOnSimple K X L I N := (fn (u : NumFun K X) (k : L u) (u0 : (Forall (x : X) -> 0 <= u x)) => fsub_nonneg (fle_trans (fle_of_eq (calc 1 * M u = M u by algebra)) (positive_part_above w lm sm t k u0))) ;
+Schema two_half_sizes (p m e : Scalar) (h : |p| <= half * e) (k : |m| <= half * e) : |p - 1 * m| <= e :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (calc p - 1 * m = p + (-m) by algebra))) (fle_trans (fabs_triangle p (-m)) (fle_trans (fle_add_both h (fle_trans (fle_of_eq fabs_neg) k)) (fle_of_eq (fhalf_sum e))))) ;
+Schema negative_functional_continuous : IsAbsolutelyContinuous K X L I N :=
+  (fn (u : NumFun K X) (k : L u) (u0 : (Forall (x : X) -> 0 <= u x)) (e : Scalar) (e0 : 0 < e) => exists_elim (d. o. exists_elim (r. q. exists_elim (c. m. exists_intro c (both (fst m) (fn (v : NumFun K X) (h : Under u v) (l : I v <= c) =>
+      two_half_sizes em complete w cc cn un uc pr lm sm ac t ((snd o) v h (fle_trans l (fst (snd m)))) ((snd q) v h (fle_trans l (snd (snd m)))))))
+    (smaller_above (fst o) (fst q))) (ac u k u0 (half * e) (fhalf_of_pos e0))) (continuity_used (positive_functional_continuous em complete w cc cn un uc pr lm sm ac t) k u0 (fhalf_of_pos e0))) ;
+Schema density_of_parts (f g : NumFun K X) (a : IsDensityFor K X L I P f) (b : IsDensityFor K X L I N g) : IsDensityFor K X L I M (fn (x : X) => f x - g x) :=
+  (both (measurable_difference em complete w cc un uc (fst a) (fst b)) (fn (u : NumFun K X) (h : L u) => transport (z. IntegralIs K X L I (fn (x : X) => (f x - g x) * u x) z) (calc P u - (P u - 1 * M u) = M u by algebra)
+    (integral_is_same em complete w (integral_is_difference em complete w ((snd a) u h) ((snd b) u h)) (fn (x : X) => (calc f x * u x - g x * u x = (f x - g x) * u x by algebra))))) ;
+Schema density_from_part (chi : (Pi (n : Nat) -> NumFun K X)) (cut : IsCutSequence K X L I chi) (uf : UniqueChoice (NumFun K X) Scalar) : (Exists (f : NumFun K X) * IsDensityFor K X L I M f) :=
+  (exists_elim (f. a. exists_elim (g. b. exists_intro (fn (x : X) => f x - g x) (density_of_parts em complete w cc cn un uc pr lm sm ac t a b))
+      (positive_density_exists em complete w cc cn un uc pr cut (negative_functional_linear em complete w cc cn un uc pr lm sm ac t) (negative_functional_respects em complete w cc cn un uc pr lm sm ac t) (negative_functional_nonneg em complete w cc cn un uc pr lm sm ac t) (negative_functional_continuous em complete w cc cn un uc pr lm sm ac t) uf))
+    (positive_density_exists em complete w cc cn un uc pr cut (fst (fst t)) (snd (fst t)) (positive_part_on_nonneg em complete w cc cn un uc pr lm sm ac t) (positive_functional_continuous em complete w cc cn un uc pr lm sm ac t) uf)) ;
+End ;
+# See the head of the file.
+Schema density_from_continuity (chi : (Pi (n : Nat) -> NumFun K X)) (cut : IsCutSequence K X L I chi) (uf : UniqueChoice (NumFun K X) Scalar) : (Exists (f : NumFun K X) * IsDensityFor K X L I M f) :=
+  (exists_elim (P. t. density_from_part em complete w cc cn un uc pr lm sm ac t cut uf) (positive_part_exists em complete w sm lm (continuity_bounds_order em complete w cc cn un uc pr lm sm ac) uf)) ;
+End ;
+End ;

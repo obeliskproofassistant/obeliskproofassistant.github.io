@@ -1,0 +1,62 @@
+# texts/schroedinger/row_steps.obt
+# The rows rho(s) of a semigroup P(s) = the average of the translations V with the weight Q(s) (the heat semigroup on L^2(K^n) with the Gaussian weights) along a vector a. If
+#   |Q(s)(z + h a) - Q(s)(z)| <= |h| (C/r) (Q(2s)(z + h a) + Q(2s)(z)) for s = r^2,   and Q(s) <= N Q(t) for s <= t <= 4 s,
+# then the premises of row_gradient.obt hold: the steps of rho(s) along a are ordered (HasOrderedSteps, with b = 2 C N), and rho(s) has a slope along a.
+# [WHY] rho(s) is written as P(s/4) rho(3s/4), so that only averages of one vector are compared, and no statement about functions that represent rho is needed.
+# For the first derivatives in x of the kernel of a Schroedinger operator, chapter 3 of the author's thesis (#19).
+use "action_slopes.obt" ;
+use "row_gradient.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let part r := (half * r * (half * r)) ;
+Schema square_in_parts (r : Scalar) : part r + (part r + (part r + part r)) = r * r :=
+  (eq_trans (calc part r + (part r + (part r + part r)) = (half * r + half * r) * (half * r + half * r) by algebra) (eq_map (z. z * z) (fhalf_sum r))) ;
+Schema double_square_in_parts (r : Scalar) : (part r + part r + (part r + (part r + part r))) + (part r + (part r + part r)) = r * r + r * r :=
+  (eq_trans (calc (part r + part r + (part r + (part r + part r))) + (part r + (part r + part r)) = (part r + (part r + (part r + part r))) + (part r + (part r + (part r + part r))) by algebra) (eq_map (z. z + z) (square_in_parts r))) ;
+Schema inverse_of_half_root (r : Scalar) (r0 : 0 < r) : inv (half * r) = (1 + 1) * inv r :=
+  (eq_sym (eq_trans (eq_map (z. (1 + 1) * z) (eq_sym (half_inverse (fhalf_pos K) r0))) (eq_trans (calc (1 + 1) * (half * inv (half * r)) = (half * 1 + half * 1) * inv (half * r) by algebra) (eq_trans (eq_map (z. z * inv (half * r)) (fhalf_sum K 1)) (calc 1 * inv (half * r) = inv (half * r) by algebra))))) ;
+Schema time_ordered (u : Scalar) (u0 : 0 < u) : u + u <= u + u + (u + (u + u)) :=
+  (fle_trans (fle_of_eq (calc u + u = u + u + 0 by algebra)) (fle_add_both fle_refl (fadd_nonneg (fst u0) (fadd_nonneg (fst u0) (fst u0))))) ;
+Schema time_below_four (u : Scalar) (u0 : 0 < u) : u + u + (u + (u + u)) <= ((u + u) + (u + u)) + ((u + u) + (u + u)) :=
+  (fle_trans (fle_of_eq (calc u + u + (u + (u + u)) = u + u + (u + (u + u)) + 0 by algebra)) (fle_trans (fle_add_both fle_refl (fadd_nonneg (fst u0) (fadd_nonneg (fst u0) (fst u0)))) (fle_of_eq (calc u + u + (u + (u + u)) + (u + (u + u)) = ((u + u) + (u + u)) + ((u + u) + (u + u)) by algebra)))) ;
+Section (F : NormedSpace K) (a : (el (vecs F))) (q q' q'' : NumFun K (el (vecs F))) (B N : (rel (ring K))) (B0 : 0 <= B) (m : IsMovedBy K F q q' a B) (l : (Forall (z : (el (vecs F))) -> q' z <= N * q'' z)) ;
+Schema moved_by_larger : IsMovedBy K F q q'' a (B * N) :=
+  (fn (h : Scalar) (z : Vec F) => (fle_trans ((m h) z) (fle_trans (fmul_le (fmul_nonneg fabs_nonneg B0) (fle_add_both (l (z +_F scaled F h a)) (l z))) (fle_of_eq (calc |h| * B * (N * q'' (z +_F scaled F h a) + N * q'' z) = |h| * (B * N) * (q'' (z +_F scaled F h a) + q'' z) by algebra))))) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (act : IsAction K E (x. y. g x y) F V)
+  (lV : (Forall (x : (el (vecs F))) -> IsLinear K E E (V x))) (near : MovesRowsLittle K E F V) (a : (el (vecs F)))
+  (I : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (w : IsSimpleIntegral K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) I) (moves : TranslationInvariant K F I)
+  (D : (Pi (x : (el (vecs E))) -> prop)) (pos : (Forall (x y : (el (vecs E))) (a : D x) (b : D y) -> (fle K (rzero (ring K)) (g x y)))) (kV : ActionKeepsCone K E D F V) (P : TimeFamily K E) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E)))) (kh : (AreHeatRows K E D P F V rho))
+  (Q : (Pi (s : (rel (ring K))) -> NumFun K (el (vecs F)))) (C N : (rel (ring K))) (C0 : (fle K (rzero (ring K)) C)) (N0 : (fle K (rzero (ring K)) N)) ;
+open normed_signs K ;
+Section (av : (Forall (s : (rel (ring K))) (s0 : 0 < s) -> IsAverageOf K E (x. y. g x y) (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) I (Q s) V (P s))) (one : (Forall (s : (rel (ring K))) (s0 : 0 < s) -> IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) I (Q s) (rone (ring K))))
+  (mv : (Forall (r : (rel (ring K))) (r0 : 0 < r) -> IsMovedBy K F (Q (r * r)) (Q (r * r + r * r)) a (C * inv r))) (bt : (Forall (s t : (rel (ring K))) (s0 : 0 < s) (st : s <= t) (ts : t <= (s + s) + (s + s)) (z : (el (vecs F))) -> (Q s) z <= N * (Q t) z)) ;
+let U := (familyAlong K F E V a) ;
+Section (e : (rel (ring K))) (e0 : 0 < e) ;
+let u := (e * e) ;
+let rest := (u + (u + u)) ;
+let u0 := (fmul_pos K e e e0 e0) ;
+let rest0 := (fadd_pos_right K (e * e) (e * e + e * e) (fst (fmul_pos K e e e0 e0)) (fadd_pos_right K (e * e) (e * e) (fst (fmul_pos K e e e0 e0)) (fmul_pos K e e e0 e0))) ;
+let late0 := (fadd_pos_right K (u + u) (u + (u + u)) (fadd_nonneg (fst u0) (fst u0)) rest0) ;
+Schema steps_in_parts (h : Scalar) (k : Vec E) (c : D k) : |g ((U h) (rho (u + rest))) k - g (rho (u + rest)) k| <= |h| * (C * inv e * N) * (g ((U h) (rho (u + u + rest + rest))) k + g (rho (u + u + rest + rest)) k) :=
+  (transport (z. |g ((U h) z) k - g z k| <= |h| * (C * inv e * N) * (g ((U h) (rho (u + u + rest + rest))) k + g (rho (u + u + rest + rest)) k)) ((snd (snd kh)) u rest (fst u0) rest0)
+    (transport (z. |g ((U h) ((P u) (rho rest))) k - g ((P u) (rho rest)) k| <= |h| * (C * inv e * N) * (g ((U h) z) k + g z k)) ((snd (snd kh)) (u + u + rest) rest (fst late0) rest0)
+      (average_steps_ordered em complete ig act lV near w moves (moved_by_larger (fmul_nonneg C0 (fst (finv_pos e0))) (mv e e0) (fn (z : Vec F) => (bt (u + u) (u + u + rest) (fadd_pos_right (fst u0) u0) (time_ordered u0) (time_below_four u0) z))) (av u u0) (av (u + u + rest) late0) (rho rest) k (fn (z : Vec F) => (pos ((V z) (rho rest)) k (kV z (rho rest) ((fst (snd kh)) rest rest0)) c))))) ;
+Schema slope_in_parts (ba : IsBanach K E) (cp : CountableChoice (Path K E)) (uc : UniqueChoice (Sigma (t : Scalar) * Vec E) (Vec E)) : (Exists (y : Vec E) * HasSlope0 K E U (rho (u + rest)) y) :=
+  (transport (z. (Exists (y : Vec E) * HasSlope0 K E U z y)) (eq_trans (eq_map (z. (P u) z) ((snd (snd kh)) u (u + u) (fst u0) (fadd_pos_right (fst u0) u0))) ((snd (snd kh)) u rest (fst u0) rest0))
+    (average_twice_slope em complete ig act lV near w moves (fmul_nonneg C0 (fst (finv_pos e0))) (one (u + u) (fadd_pos_right (fst u0) u0)) (mv e e0) (av u u0) ba cp uc)) ;
+End ;
+let part r := (half * r * (half * r)) ;
+Schema rows_have_ordered_steps : HasOrderedSteps K E (x. y. g x y) D F V rho a ((1 + 1) * C * N) :=
+  (fn (h r : Scalar) (r0 : 0 < r) (k : Vec E) (c : D k) =>
+    (transport (z. |g ((U h) (rho (r * r))) k - g (rho (r * r)) k| <= |h| * ((1 + 1) * C * N) * inv r * (g ((U h) (rho z)) k + g (rho z) k)) (double_square_in_parts r)
+      (transport (z. |g ((U h) (rho z)) k - g (rho z) k| <= |h| * ((1 + 1) * C * N) * inv r * (g ((U h) (rho (part r + part r + (part r + (part r + part r)) + (part r + (part r + part r))))) k + g (rho (part r + part r + (part r + (part r + part r)) + (part r + (part r + part r)))) k)) (square_in_parts r)
+        (transport (z. |g ((U h) (rho (part r + (part r + (part r + part r))))) k - g (rho (part r + (part r + (part r + part r)))) k| <= z * (g ((U h) (rho (part r + part r + (part r + (part r + part r)) + (part r + (part r + part r))))) k + g (rho (part r + part r + (part r + (part r + part r)) + (part r + (part r + part r)))) k))
+          (eq_trans (eq_map (z. |h| * (C * z * N)) (inverse_of_half_root r0)) (calc |h| * (C * ((1 + 1) * inv r) * N) = |h| * ((1 + 1) * C * N) * inv r by algebra)) (steps_in_parts em complete ig act lV near w moves pos kV kh C0 N0 av one mv bt (fhalf_of_pos r0) c))))) ;
+Schema rows_have_slopes (ba : IsBanach K E) (cp : CountableChoice (Path K E)) (uc : UniqueChoice (Sigma (t : Scalar) * Vec E) (Vec E)) (r : Scalar) (r0 : 0 < r) : (Exists (y : Vec E) * HasSlope0 K E U (rho (r * r)) y) :=
+  (transport (z. (Exists (y : Vec E) * HasSlope0 K E U (rho z) y)) (square_in_parts r) (slope_in_parts em complete ig act lV near w moves pos kV kh C0 N0 av one mv bt (fhalf_of_pos r0) ba cp uc)) ;
+End ;
+End ;

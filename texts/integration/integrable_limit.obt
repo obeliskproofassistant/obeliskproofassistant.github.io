@@ -1,0 +1,43 @@
+# texts/integration/integrable_limit.obt
+# A function u that is as near as one likes, at every point, to functions with an integral of the size at most C is integrable, and the integral of |u| is at most C.
+# Letters as in base.obt. In difference to uniform_mean_limit.obt the constant 1 needs no integral, so the statement holds for the line and for K^n.
+#
+#   IsNearIntegrable u C e v     v has an integral, that of |v| is at most C, and |u(x) - v(x)| <= e for all x
+#   integrable_from_near         if for each e > 0 there is such a v, then u is integrable and the integral of |u| is at most C
+#
+# Proof: the lemma of Fatou for |v(n)| with e = 1/(n + 1).
+use "measurable.obt" ;
+use "uniform_mean_limit.obt" ;
+
+Section (K : OrderedField) (X : (LargeType 0)) ;
+open normed_signs K ;
+Schema choice_of_first_terms (cc : CountableChoice (Pi (n : Nat) -> (NumFun K X))) : CountableChoice (NumFun K X) :=
+  (fn (R : (Pi (n : Nat) -> (Pi (x : (NumFun K X)) -> prop))) (h : (Forall (n : Nat) -> (Exists (x : (NumFun K X)) * ((R n) x)))) =>
+    (exists_elim (s. hs. (exists_intro (fn (n : Nat) => s n zero) (fn (n : Nat) => hs n)))
+      (cc (fn (n : Nat) (s : (Pi (n : Nat) -> (NumFun K X))) => (R n) (s zero)) (fn (n : Nat) => (exists_elim (x. hx. (exists_intro (fn (k : Nat) => x) hx)) (h n)))))) ;
+End ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) ;
+open normed_signs K ;
+# Example: on the line u = v = tent, with the integral 1, and C = 1. Counterexample: u = v = tent and C = 1/2.
+abbrevFm IsNearIntegrable (u : NumFun K X) (C e : Scalar) (v : NumFun K X) := (Both (IsIntegrable K X L I v) (Both (Exists (R : Scalar) * Both (IntegralIs K X L I (fn (x : X) => |v x|) R) (R <= C)) (Forall (x : X) -> |u x - v x| <= e))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (u : NumFun K X) (C : (rel (ring K))) ;
+open normed_signs K ;
+Schema near_values_tend (v : (Pi (n : Nat) -> NumFun K X)) (o : (Forall (n : Nat) (x : X) -> |u x - (v n) x| <= freciprocal K n)) (x : X) : TendsTo K (fn (n : Nat) => (v n) x) (u x) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (N. s. (exists_intro N (fn (k : Nat) => fle_trans (transport (z. z <= freciprocal K (nadd N k)) (norm_sub_flip K (fieldNormed K) (u x) ((v (nadd N k)) x)) (o (nadd N k) x)) (s k)))) (freciprocals_vanish em K complete e e0))) ;
+Schema integrable_from_near (h : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (v : NumFun K X) * IsNearIntegrable K X L I u C e v))) : Both (IsIntegrable K X L I u) (Exists (R : Scalar) * Both (IntegralIs K X L I (fn (x : X) => |u x|) R) (R <= C)) :=
+  proof
+    obtain (v : (Pi (n : Nat) -> NumFun K X)) where o : (Forall (n : Nat) -> IsNearIntegrable K X L I u C (freciprocal K n) (v n)) by (choice_of_first_terms cc) (fn (n : Nat) (v : NumFun K X) => IsNearIntegrable K X L I u C (freciprocal K n) v) (fn (n : Nat) => h (freciprocal K n) (freciprocal_pos K n))
+    obtain (J : (Pi (n : Nat) -> Scalar)) where j : (Forall (n : Nat) -> IntegralIs K X L I (fn (x : X) => |(v n) x|) (J n)) by integrals_exist em K complete X L I w un (fn (n : Nat) (x : X) => |(v n) x|) (fn (n : Nat) => (exists_elim (R. a. (exists_intro R (fst a))) (fst (snd (o n)))))
+    have t : (Forall (x : X) -> TendsTo K (fn (n : Nat) => (v n) x) (u x)) by (fn (x : X) => near_values_tend em complete w cc un uc C (fn (n : Nat) (x : X) => (snd (snd (o n))) x))
+    have m : IsMeasurable K X L I u by measurable_limit em complete w cc un uc (fn (n : Nat) => (exists_elim (R. a. (integrable_is_measurable em K complete X L I w (v n) (exists_intro R a))) (fst (o n)))) (null_empty w) (fn (x : X) (z : Not False) => t x)
+    obtain (R : Scalar) where r : IntegralIs K X L I (fn (x : X) => |u x|) R and l : R <= C by
+      fatou em K complete X L I w cc un uc (fn (n : Nat) (x : X) => |(v n) x|) J j C (fn (n : Nat) => (exists_elim (R. a. (transport (z. z <= C) (integral_determined em complete w (fst a) (j n)) (snd a))) (fst (snd (o n))))) (fn (x : X) => False) (null_empty w)
+        (fn (x : X) (z : Not False) (n : Nat) => fabs_nonneg) (fn (x : X) => |u x|) (fn (x : X) (z : Not False) => tends_abs (t x))
+    show Both (IsIntegrable K X L I u) (Exists (R : Scalar) * Both (IntegralIs K X L I (fn (x : X) => |u x|) R) (R <= C)) by
+      both (measurable_is_integrable em K complete X L I w (fn (x : X) => False) (null_empty w) u m (fn (x : X) => |u x|) (exists_intro R r) (fn (x : X) (z : Not False) => fle_refl)) (exists_intro R (both r l))
+  qed ;
+End ;

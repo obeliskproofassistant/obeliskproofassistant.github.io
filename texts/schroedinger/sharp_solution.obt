@@ -1,0 +1,48 @@
+# texts/schroedinger/sharp_solution.obt
+# The bound of H e^(-tH) with the constant of the thesis: |H S(t) x| <= (M e^(Mt) + 1/(e t)) |x| for t > 0 and every x, if S(t) = e^(-tH) is a semigroup of symmetric
+# operators on a Hilbert space with |S(t)| <= e^(Mt). For the strong L^2 heat solution in chapter 3 of the author's thesis on Schroedinger operators (#19).
+# Here dm(t) = e^(-Mt), and D is a function with IsDecay 1 D, so that D(1) = 1/e.
+#
+#   rate_over_time            max(t M e^(Mt), 1/e) / t <= M e^(Mt) + 1/(e t)
+#   growing_sharp_smoothing   S(t) x is in the domain of H for t > 0, with this bound of H S(t) x
+#
+# For H = -L + V on K^r see schroedinger_sharp_domain (schroedinger_derivatives.obt).
+use "sharp_smoothing.obt" ;
+use "semigroup_derivatives.obt" ;
+use "../functional_analysis/real_form.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema rate_over_time (M : Scalar) (d D : (Pi (t : Scalar) -> Scalar)) (t : Scalar) (t0 : 0 < t) (m0 : 0 <= t * (M * inv (d t))) (D0 : 0 <= D 1) : inv t * sharpRate K M d D t <= M * inv (d t) + inv t * D 1 :=
+  (calc inv t * sharpRate K M d D t <= inv t * (t * (M * inv (d t)) + D 1) by fmul_le (fst (finv_pos t0)) (fmax_le (fle_add_nonneg D0) (calc D 1 = 0 + D 1 by algebra <= t * (M * inv (d t)) + D 1 by fle_add_both m0 fle_refl))
+    = (inv t * t) * (M * inv (d t)) + inv t * D 1 by algebra
+    = 1 * (M * inv (d t)) + inv t * D 1 by finv_left (fpos_ne_zero t0)
+    = M * inv (d t) + inv t * D 1 by algebra) ;
+Schema slope_size_over_time (q x : Vec E) (t c b : Scalar) (t0 : 0 < t) (k : t * |q|_E <= c * |x|_E) (l : inv t * c <= b) : | -_E q|_E <= b * |x|_E :=
+  (fle_trans (fle_of_eq (norm_neg q)) (fle_trans (divide_bound t0 k)
+    (fle_trans (fle_of_eq (calc inv t * (c * |x|_E) = (inv t * c) * |x|_E by algebra)) (fmul_le_right norm_nonneg l)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (H(x : (el (vecs E)))(y : (el (vecs E))) : prop) (M : (rel (ring K))) (M0 : (fle K (rzero (ring K)) M)) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : (IsDecay K M d)) (T : TimeFamily K E) (gT : IsGrowingSemigroup K E (x. y. H x y) d T)
+  (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (sy : (Forall (h : (rel (ring K))) (h0 : (fle K (rzero (ring K)) h)) (x y : (el (vecs E))) -> (Id (rel (ring K)) (g ((T h) x) y) (g x ((T h) y)))))
+  (D : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (j : (IsDecay K (rone (ring K)) D)) ;
+open normed_signs K ;
+Schema sharp_maps_of_growing (Q : TimeFamily K E) (c : (Pi (r : Scalar) -> Scalar)) (sm : HasSlopeMaps K E T Q c) : HasSlopeMaps K E T Q (fn (t : Scalar) => sharpRate K M d D t) :=
+  (sharp_slope_maps em complete (fst gT) (fst (snd gT)) (fst (snd (snd (snd gT)))) i M0 (fst (snd (snd gT))) ig sy j sm) ;
+Schema sharp_value_found (Q : TimeFamily K E) (sm : HasSlopeMaps K E T Q (fn (t : Scalar) => sharpRate K M d D t)) (t : Scalar) (t0 : 0 < t) (x : Vec E) : (Exists (z : Vec E) * Both (H ((T t) x) z) (|z|_E <= (M * inv (d t) + inv t * D 1) * |x|_E)) :=
+  (exists_intro (-_E (Q t) x) (both ((snd (snd (snd (snd (snd gT))))) ((T t) x) (-_E (Q t) x) (fst ((snd (sm t t0)) x)))
+    (slope_size_over_time t0 (snd ((snd (sm t t0)) x))
+      (rate_over_time E t0 (fmul_nonneg (fst t0) (fmul_nonneg M0 (fst (finv_pos (fst ((fst (snd i)) t (fst t0))))))) (fst (fst ((fst (snd j)) 1 (fst (fzero_lt_one K))))))))) ;
+Schema sharp_value_exists (c : (Pi (r : Scalar) -> Scalar)) (mp : (Exists (Q : TimeFamily K E) * HasSlopeMaps K E T Q c)) (t : Scalar) (t0 : 0 < t) (x : Vec E) : (Exists (z : Vec E) * Both (H ((T t) x) z) (|z|_E <= (M * inv (d t) + inv t * D 1) * |x|_E)) :=
+  (exists_elim (Q. sm. (sharp_value_found em complete M0 i gT ig sy j (sharp_maps_of_growing em complete M0 i gT ig sy j sm) t0 x)) mp) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (cc : CountableChoice (Path (RealField E) (normedFrom E n nq))) (uc : UniqueChoice (Sigma (t : (rel (ring (RealField E)))) * (Vector E)) (Vector E)) (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E)))))) (join : (Pi (s t : (rel (ring (cf_reals (field_of E))))) -> (rel (cf_ring (field_of E))))) (p : (HasRealParts (field_of E) rpart ipart join)) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+Section (H : Relation E) (M : Real) (M0 : 0_R <=_R M) (dm : (Pi (t : Real) -> Real)) (im : IsDecay Reals M dm) (S : (Pi (t : Real) -> Operator E)) (gS : IsSymmetricGrowing E n nq H dm S) (D : (Pi (t : Real) -> Real)) (j : IsDecay Reals 1_R D) ;
+Schema growing_sharp_smoothing (t : Real) (t0 : pos E t) (x : Vec) : (Exists (z : Vec) * Both (H ((S t) x) z) (n z <=_R (M *_R finv Reals (dm t) +_R finv Reals t *_R D 1_R) *_R n x)) :=
+  (sharp_value_exists em Reals (fst hs) N (x. y. H x y) M M0 dm im S (fst gS) (x. y. rpart (inner x y)) (real_part_form p)
+    (fn (h : Real) (h0 : 0_R <=_R h) (x y : Vec) => eq_map (z. rpart z) ((snd gS) h h0 x y)) D j (fn (r : Real) => growthFactor Reals M dm r) (growing_slope_maps em hs cc uc M0 im gS) t t0 x) ;
+End ;
+End ;

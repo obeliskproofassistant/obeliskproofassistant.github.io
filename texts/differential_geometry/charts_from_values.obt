@@ -19,17 +19,17 @@ Schema choose_family (A : (LargeType 0)) (X : (LargeType 0)) (Y : (LargeType 0))
   (one(a : A) (x : X) (w : (P a x)) : (Exists (y : Y) * (Both (R a x y) (Forall (z : Y) -> (Forall (k : (R a x z)) -> (Id Y z y)))))) :
   (Exists (f : (Pi (a : A) -> (Pi (x : X) -> (Pi (w : (P a x)) -> Y)))) *
     (Forall (a : A) -> (Forall (x : X) -> (Forall (w : (P a x)) -> (R a x (((f a) x) w)))))) :=
-  (exists_elim (g. l. (exists_intro (f. (Forall (a : A) -> (Forall (x : X) -> (Forall (w : (P a x)) -> (R a x (((f a) x) w))))))
-      (fn (a : A) => (fn (x : X) => (fn (w : (P a x)) => (g (pair (a. (Sigma (x : X) * (P a x))) a (pair (x. (P a x)) x w))))))
-      (fn (a : A) => (fn (x : X) => (fn (w : (P a x)) => (l (pair (a. (Sigma (x : X) * (P a x))) a (pair (x. (P a x)) x w))))))))
+  (exists_elim (g. l. (exists_intro
+      (fn (a : A) => (fn (x : X) => (fn (w : (P a x)) => (g (pair a (pair x w))))))
+      (fn (a : A) => (fn (x : X) => (fn (w : (P a x)) => (l (pair a (pair x w))))))))
     ((uc (fn (i : (Sigma (a : A) * (Sigma (x : X) * (P a x)))) => (fn (y : Y) => (R (fst i) (fst (snd i)) y))))
       (fn (i : (Sigma (a : A) * (Sigma (x : X) * (P a x)))) => (one (fst i) (fst (snd i)) (snd (snd i)))))) ;
 
 # two elements of a part U of M are equal if they are the same point of M
 Schema same_part_point (irr : ProofIrrelevance) (M : (LargeType 0)) (U : (Sets M)) (s : (Part M U)) (t : (Part M U)) (e : (Id M (fst s) (fst t))) :
   (Id (Part M U) s t) :=
-  ((transport M (z. (Forall (j : (U z)) -> (Id (Part M U) s (part M U z j)))) (fst s) (fst t) e
-    (fn (j : (U (fst s))) => (eq_map (U (fst s)) (Part M U) (i. (part M U (fst s) i)) (snd s) j (((irr (U (fst s))) (snd s)) j)))) (snd t)) ;
+  ((transport (z. (Forall (j : (U z)) -> (Id (Part M U) s (part M U z j)))) e
+    (fn (j : (U (fst s))) => (eq_map (i. (part M U (fst s) i)) (((irr (U (fst s))) (snd s)) j)))) (snd t)) ;
 
 # The chart C has the domain U, the image V and the values v.
 # Example: U the circle without (1, 0), V the numbers between 0 and 2 pi, v the angle.
@@ -46,7 +46,7 @@ Section (irr : ProofIrrelevance) (P : (LargeType 0)) (T : TopSpace) (U : (Sets P
     (Forall (w : (V x)) -> (Exists (j : (U ((f x) w))) * (Id (pt T) (v ((f x) w) j) x))))) ;
 Schema value_there (x : (pt T)) (w : (V x)) : (U ((f x) w)) := (exists_elim (j. e. j) ((l x) w)) ;
 Schema value_back (x : (pt T)) (w : (V x)) (k : (U ((f x) w))) : (Id (pt T) (v ((f x) w) k) x) :=
-  (exists_elim (j. e. (eq_trans (pt T) (v ((f x) w) k) (v ((f x) w) j) x (eq_map (U ((f x) w)) (pt T) (i. (v ((f x) w) i)) k j (((irr (U ((f x) w))) k) j)) e))
+  (exists_elim (j. e. (eq_trans (eq_map (i. (v ((f x) w) i)) (((irr (U ((f x) w))) k) j)) e))
     ((l x) w)) ;
 # The map from U to V with the values v.
 # Example: v(z) the angle of a point z of the circle without (1, 0).
@@ -56,44 +56,21 @@ abbrevTerm valueMap : (ChartMap P T U V) := (fn (s : (Part P U)) => (point T V (
 abbrevTerm backMap : (ChartInverse P T U V) := (fn (t : (Points T V)) =>
   (part P U ((f (fst t)) (snd t)) (value_there irr P T U V (z. j. (v z j)) inside one f l (fst t) (snd t)))) ;
 Schema value_bijection : (Bijection P T U V (valueMap irr P T U V (z. j. (v z j)) inside one f l) (backMap irr P T U V (z. j. (v z j)) inside one f l)) :=
-  (both (LeftInverse P T U V (valueMap irr P T U V (z. j. (v z j)) inside one f l) (backMap irr P T U V (z. j. (v z j)) inside one f l))
-    (RightInverse P T U V (valueMap irr P T U V (z. j. (v z j)) inside one f l) (backMap irr P T U V (z. j. (v z j)) inside one f l))
-    (fn (s : (Part P U)) => (same_part_point irr P U ((backMap irr P T U V (z. j. (v z j)) inside one f l)
-      ((valueMap irr P T U V (z. j. (v z j)) inside one f l) s)) s
+  (both
+    (fn (s : (Part P U)) => (same_part_point irr
       (((((one ((f (v (fst s) (snd s))) ((inside (fst s)) (snd s)))) (fst s))
-        (value_there irr P T U V (z. j. (v z j)) inside one f l (v (fst s) (snd s)) ((inside (fst s)) (snd s)))) (snd s))
-        (value_back irr P T U V (z. j. (v z j)) inside one f l (v (fst s) (snd s)) ((inside (fst s)) (snd s))
-          (value_there irr P T U V (z. j. (v z j)) inside one f l (v (fst s) (snd s)) ((inside (fst s)) (snd s)))))))
-    (fn (t : (Points T V)) => (point_eq irr T V ((valueMap irr P T U V (z. j. (v z j)) inside one f l)
-      ((backMap irr P T U V (z. j. (v z j)) inside one f l) t)) t
-      (value_back irr P T U V (z. j. (v z j)) inside one f l (fst t) (snd t) (value_there irr P T U V (z. j. (v z j)) inside one f l (fst t) (snd t)))))) ;
+        (value_there irr inside one l)) (snd s))
+        (value_back irr inside one l
+          (value_there irr inside one l ((inside (fst s)) (snd s)))))))
+    (fn (t : (Points T V)) => (point_eq irr
+      (value_back irr inside one l (value_there irr inside one l (snd t)))))) ;
 Schema chart_has_values : (ChartHasValues P T U V (z. j. (v z j)) (mkChart P T U V (valueMap irr P T U V (z. j. (v z j)) inside one f l)
   (backMap irr P T U V (z. j. (v z j)) inside one f l) (value_bijection irr P T U V (z. j. (v z j)) inside one f l))) :=
-  (both (Both (Forall (z : P) -> (Both (Forall (k : ((domainOf (mkChart P T U V (valueMap irr P T U V (z. j. (v z j)) inside one f l)
-    (backMap irr P T U V (z. j. (v z j)) inside one f l) (value_bijection irr P T U V (z. j. (v z j)) inside one f l))) z)) -> (U z))
-    (Forall (j : (U z)) -> ((domainOf (mkChart P T U V (valueMap irr P T U V (z. j. (v z j)) inside one f l)
-    (backMap irr P T U V (z. j. (v z j)) inside one f l) (value_bijection irr P T U V (z. j. (v z j)) inside one f l))) z))))
-    (Forall (x : (pt T)) -> (Both (Forall (k : ((codomainOf (mkChart P T U V (valueMap irr P T U V (z. j. (v z j)) inside one f l)
-    (backMap irr P T U V (z. j. (v z j)) inside one f l) (value_bijection irr P T U V (z. j. (v z j)) inside one f l))) x)) -> (V x))
-    (Forall (j : (V x)) -> ((codomainOf (mkChart P T U V (valueMap irr P T U V (z. j. (v z j)) inside one f l)
-    (backMap irr P T U V (z. j. (v z j)) inside one f l) (value_bijection irr P T U V (z. j. (v z j)) inside one f l))) x)))))
-    (Forall (z : P) -> (Forall (k : ((domainOf (mkChart P T U V (valueMap irr P T U V (z. j. (v z j)) inside one f l)
-    (backMap irr P T U V (z. j. (v z j)) inside one f l) (value_bijection irr P T U V (z. j. (v z j)) inside one f l))) z)) ->
-    (Forall (j : (U z)) -> (Id (pt T) (fst ((mapOf (mkChart P T U V (valueMap irr P T U V (z. j. (v z j)) inside one f l)
-    (backMap irr P T U V (z. j. (v z j)) inside one f l) (value_bijection irr P T U V (z. j. (v z j)) inside one f l)))
-    (part P (domainOf (mkChart P T U V (valueMap irr P T U V (z. j. (v z j)) inside one f l) (backMap irr P T U V (z. j. (v z j)) inside one f l)
-    (value_bijection irr P T U V (z. j. (v z j)) inside one f l))) z k))) (v z j)))))
-    (both (Forall (z : P) -> (Both (Forall (k : ((domainOf (mkChart P T U V (valueMap irr P T U V (z. j. (v z j)) inside one f l)
-      (backMap irr P T U V (z. j. (v z j)) inside one f l) (value_bijection irr P T U V (z. j. (v z j)) inside one f l))) z)) -> (U z))
-      (Forall (j : (U z)) -> ((domainOf (mkChart P T U V (valueMap irr P T U V (z. j. (v z j)) inside one f l)
-      (backMap irr P T U V (z. j. (v z j)) inside one f l) (value_bijection irr P T U V (z. j. (v z j)) inside one f l))) z))))
-      (Forall (x : (pt T)) -> (Both (Forall (k : ((codomainOf (mkChart P T U V (valueMap irr P T U V (z. j. (v z j)) inside one f l)
-      (backMap irr P T U V (z. j. (v z j)) inside one f l) (value_bijection irr P T U V (z. j. (v z j)) inside one f l))) x)) -> (V x))
-      (Forall (j : (V x)) -> ((codomainOf (mkChart P T U V (valueMap irr P T U V (z. j. (v z j)) inside one f l)
-      (backMap irr P T U V (z. j. (v z j)) inside one f l) (value_bijection irr P T U V (z. j. (v z j)) inside one f l))) x))))
-      (fn (z : P) => (both (Forall (k : (U z)) -> (U z)) (Forall (j : (U z)) -> (U z)) (fn (k : (U z)) => k) (fn (k : (U z)) => k)))
-      (fn (x : (pt T)) => (both (Forall (k : (V x)) -> (V x)) (Forall (j : (V x)) -> (V x)) (fn (k : (V x)) => k) (fn (k : (V x)) => k))))
-    (fn (z : P) => (fn (k : (U z)) => (fn (j : (U z)) => (eq_map (U z) (pt T) (i. (v z i)) k j (((irr (U z)) k) j)))))) ;
+  (both
+    (both
+      (fn (z : P) => (both (fn (k : (U z)) => k) (fn (k : (U z)) => k)))
+      (fn (x : (pt T)) => (both (fn (k : (V x)) => k) (fn (k : (V x)) => k))))
+    (fn (z : P) => (fn (k : (U z)) => (fn (j : (U z)) => (eq_map (i. (v z i)) (((irr (U z)) k) j)))))) ;
 End ;
 
 # Charts from one-to-one maps: the set P has for each index a a part U(a) and a one-to-one map v(a) from U(a) onto the set V(a) of T. Then there are charts with
@@ -106,33 +83,31 @@ Section (irr : ProofIrrelevance) (P : (LargeType 0)) (T : TopSpace) (A : (LargeT
 
 Schema value_once (a : A) (x : (pt T)) (w : ((V a) x)) : (Exists (z : P) * (Both (Exists (j : ((U a) z)) * (Id (pt T) (v a z j) x))
     (Forall (y : P) -> (Forall (k : (Exists (j : ((U a) y)) * (Id (pt T) (v a y j) x))) -> (Id P y z))))) :=
-  (exists_elim (z. l. (exists_intro (z. (Both (Exists (j : ((U a) z)) * (Id (pt T) (v a z j) x))
-    (Forall (y : P) -> (Forall (k : (Exists (j : ((U a) y)) * (Id (pt T) (v a y j) x))) -> (Id P y z))))) z
-      (both (Exists (j : ((U a) z)) * (Id (pt T) (v a z j) x)) (Forall (y : P) ->
-        (Forall (k : (Exists (j : ((U a) y)) * (Id (pt T) (v a y j) x))) -> (Id P y z))) l
+  (exists_elim (z. l. (exists_intro z
+      (both l
         (fn (y : P) => (fn (k : (Exists (j : ((U a) y)) * (Id (pt T) (v a y j) x))) => (exists_elim (j. e. (exists_elim (i. d.
-          ((((((one a) y) z) i) j) (eq_trans (pt T) (v a y i) x (v a z j) d (eq_sym (pt T) (v a z j) x e)))) k)) l))))))
+          ((((((one a) y) z) i) j) (eq_trans d (eq_sym e)))) k)) l))))))
     (((onto a) x) w)) ;
 Schema value_family (uc : (UniqueChoice (Sigma (a : A) * (Sigma (x : (pt T)) * ((V a) x))) P)) :
   (Exists (f : (Pi (a : A) -> (Pi (x : (pt T)) -> (Pi (w : ((V a) x)) -> P)))) *
   (Forall (a : A) -> (Forall (x : (pt T)) -> (Forall (w : ((V a) x)) -> (Exists (j : ((U a) (((f a) x) w))) * (Id (pt T) (v a (((f a) x) w) j) x)))))) :=
-  (choose_family A (pt T) P (a. x. ((V a) x)) (a. x. z. (Exists (j : ((U a) z)) * (Id (pt T) (v a z j) x))) uc
-    (a. x. w. (value_once irr P T A (a. (U a)) (a. (V a)) (a. z. j. (v a z j)) inside one onto a x w))) ;
+  (choose_family uc
+    (a. x. w. (value_once irr inside one onto a w))) ;
 Schema charts_from_family (f : (Pi (a : A) -> (Pi (x : (pt T)) -> (Pi (w : ((V a) x)) -> P))))
   (l : (Forall (a : A) -> (Forall (x : (pt T)) -> (Forall (w : ((V a) x)) -> (Exists (j : ((U a) (((f a) x) w))) * (Id (pt T) (v a (((f a) x) w) j) x)))))) :
   (Exists (C : (Pi (a : A) -> (Chart P T))) * (Forall (a : A) -> (ChartHasValues P T (U a) (V a) (z. j. (v a z j)) (C a)))) :=
-  (exists_intro (C. (Forall (a : A) -> (ChartHasValues P T (U a) (V a) (z. j. (v a z j)) (C a))))
+  (exists_intro
       (fn (a : A) => (mkChart P T (U a) (V a) (valueMap irr P T (U a) (V a) (z. j. (v a z j)) (inside a) (one a) (f a) (l a))
         (backMap irr P T (U a) (V a) (z. j. (v a z j)) (inside a) (one a) (f a) (l a))
-        (value_bijection irr P T (U a) (V a) (z. j. (v a z j)) (inside a) (one a) (f a) (l a))))
-      (fn (a : A) => (chart_has_values irr P T (U a) (V a) (z. j. (v a z j)) (inside a) (one a) (f a) (l a)))) ;
+        value_bijection))
+      (fn (a : A) => chart_has_values)) ;
 Schema charts_from_points (f(a : A) (x : (pt T)) (w : ((V a) x)) : P) (l : (Forall (a : A) -> (Forall (x : (pt T)) -> (Forall (w : ((V a) x)) -> (Exists (j : ((U a) (f a x w))) * (Id (pt T) (v a (f a x w) j) x)))))) :
   (Exists (C : (Pi (a : A) -> (Chart P T))) * (Forall (a : A) -> (ChartHasValues P T (U a) (V a) (z. j. (v a z j)) (C a)))) :=
   (charts_from_family irr P T A (a. (U a)) (a. (V a)) (a. z. j. (v a z j)) inside one onto (fn (a : A) => (fn (x : (pt T)) => (fn (w : ((V a) x)) => (f a x w)))) l) ;
 Schema charts_from_values (uc : (UniqueChoice (Sigma (a : A) * (Sigma (x : (pt T)) * ((V a) x))) P)) :
   (Exists (C : (Pi (a : A) -> (Chart P T))) * (Forall (a : A) -> (ChartHasValues P T (U a) (V a) (z. j. (v a z j)) (C a)))) :=
-  (exists_elim (f. l. (charts_from_family irr P T A (a. (U a)) (a. (V a)) (a. z. j. (v a z j)) inside one onto f l))
-    (value_family irr P T A (a. (U a)) (a. (V a)) (a. z. j. (v a z j)) inside one onto uc)) ;
+  (exists_elim (f. l. (charts_from_family irr inside one onto l))
+    (value_family irr inside one onto uc)) ;
 End ;
 
 Section (K : OrderedField) ;
@@ -140,5 +115,5 @@ open normed_signs K ;
 # a set with the same points as an open set is open
 Schema norm_open_same (F : NormedSpace K) (V V' : Sets (Vec F)) (to : (Forall (q : Vec F) (i : V q) -> V' q)) (back : (Forall (q : Vec F) (i : V' q) -> V q))
   (o : IsNormOpen K F V) : IsNormOpen K F V' :=
-  (fn (p : Vec F) (w : V' p) => (norm_ball_within K F V V' p to ((o p) ((back p) w)))) ;
+  (fn (p : Vec F) (w : V' p) => (norm_ball_within to ((o p) ((back p) w)))) ;
 End ;

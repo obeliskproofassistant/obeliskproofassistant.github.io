@@ -1,0 +1,84 @@
+# texts/schroedinger/conjugated_rows.obt
+# Let M > 0 be a function with M(x + y) = M(x) M(y), for example e^(c . x), and P the average of the translations with the weight g (a heat operator). If M(z) g(z) = k g(z + b) for
+# a number k and a vector b, as for the Gaussian weights, then P(M f) = M k P(f( . - b)) for all f with f and M f in L^2. So M is moved through P, which then becomes another operator
+# with the same kernel up to a translation. From chapter 6 of the author's thesis on Schroedinger operators (the conjugated operator of Davies, #19).
+#
+#   Carried u v               M u = v for the classes u and v (the graph of the multiplication by M, l2_unbounded_multiplier.obt)
+#   carried_translation       if M v = u, then M (V_x v) = M(-x) V_x u
+#   carried_row               the theorem
+# [WHY] No new integral is taken: k P(f( . - b)) at x is a scalar product with the row of P, and the multiplication by M is symmetric.
+use "heat_rows.obt" ;
+use "../integration/l2_unbounded_multiplier.obt" ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+Schema moved_to_other_side (A A' : Operator E) (r w u : Vec) (c k : Real) (i : (Forall (x y : Vec) -> inner (A' x) (A' y) =_C inner x y)) (b : A' (A r) = r) (y : inner (complex c \Scaling A r) w =_C inner r (complex k \Scaling u)) : complex c *_C inner r (A' w) =_C complex k *_C inner r u :=
+  (eq_trans (eq_map (z. complex c *_C z) (eq_trans (eq_map (z. inner z (A' w)) (eq_sym b)) (i (A r) w))) (eq_trans (eq_sym (real_moves_left c (A r) w)) (eq_trans y ip_scale_right))) ;
+End ;
+Section (Z : ComplexField) ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+Schema cancelled_factor (rpart ipart : (Pi (z : Complex) -> Scalar)) (join : (Pi (s t : Scalar) -> Complex)) (p : HasRealParts Z rpart ipart join) (a k : Scalar) (u v : Complex) (e : v =_Z complex k *_Z u) (o : a * k = 1) : u =_Z complex a *_Z v :=
+  (eq_sym (eq_trans (eq_map (z. complex a *_Z z) e) (eq_trans (calc complex a *_Z (complex k *_Z u) =_Z (complex a *_Z complex k) *_Z u by algebra) (eq_trans (eq_map (z. z *_Z u) (eq_trans (eq_sym ((fst (snd (complex_laws Z))) a k)) (eq_map (z. complex z) o))) (parts_equal p (eq_trans (real_times_real_part p 1 u) rone_left) (eq_trans (real_times_imag_part p 1 u) rone_left)))))) ;
+Schema split_factor (a c d : Scalar) (u : Complex) (e : a = c * d) : complex a *_Z u =_Z complex c *_Z (complex d *_Z u) :=
+  (eq_trans (eq_map (z. z *_Z u) (eq_trans (eq_map (z. complex z) e) ((fst (snd (complex_laws Z))) c d))) (calc (complex c *_Z complex d) *_Z u =_Z complex c *_Z (complex d *_Z u) by algebra)) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (E : NormedSpace (cf_reals Z)) (J : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) E J) (iv : TranslationInvariant (cf_reals Z) E J)
+  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E)))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (ux : (UniqueChoice (el (vecs E)) (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs E)))) (v : (el G)) -> prop))
+  (s : (IsL2Space Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q)) (l : (L2Laws Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart))
+  (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) (V : (Pi (c : (el (vecs E))) -> (Map G G))) (jV : (AreTranslations Z E J rpart ipart G R V))
+  (M : (NumFun (cf_reals Z) (el (vecs E)))) (mult : (Forall (x y : (el (vecs E))) -> (Id (rel (ring (cf_reals Z))) (M (gadd (vecs E) x y)) (rmul (ring (cf_reals Z)) (M x) (M y))))) (atzero : (Id (rel (ring (cf_reals Z))) (M (gzero (vecs E))) (rone (ring (cf_reals Z))))) ;
+let K := (cf_reals Z) ;
+let X := (el (vecs E)) ;
+let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) ;
+open l2_signs Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart ;
+open normed_signs (cf_reals Z) ;
+open complex_signs Z ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let Carried := (MultiplierGraph em Z complete X Bump J w rpart ipart join p cp un ux (bump_products K E) l G m B Q R s M) ;
+let less x := (gneg (vecs E) x) ;
+Schema weight_undone (x : X) : M x * M (less x) = 1 := (eq_trans (eq_sym (mult x (less x))) (eq_trans (eq_map (z. M z) (group_neg_right x)) atzero)) ;
+Schema translated_weight (x y : X) : M y = M (less x) * M (y +_E x) :=
+  (eq_trans (eq_map (z. M z) (calc y =_E (-_E x) +_E (y +_E x) by algebra)) (mult (less x) (y +_E x))) ;
+Schema translated_in (x : X) (f : Fun) (a : (InL2 f)) : (InL2 ((pullBy Z X (fn (y : X) => y +_E x)) f)) := (all_shifted_in em complete p w iv cp un ux s q l a) ;
+Schema carried_translation (x : X) (v u : (el G)) (k : Carried v u) : Carried ((V x) v) ((m (complex (M (less x)))) ((V x) u)) :=
+  (exists_elim (f. a. (multiplier_pair em complete w p cp un ux bump_products l s (translated_in em complete p w iv cp un ux s l nq jV mult atzero (fst (fst a))) (l2_scale em complete w p cp un ux bump_products (complex (M (less x))) (translated_in em complete p w iv cp un ux s l nq jV mult atzero (snd (fst a))))
+      (same_everywhere w (fn (y : X) => eq_sym (split_factor (f (y +_E x)) (translated_weight em complete p w iv cp un ux s l nq jV mult atzero))))
+      (((jV x f (fst (fst a))) v) (fst (snd a)))
+      ((snd (snd (snd (snd (snd (snd (fst s))))))) ((pullBy Z X (fn (y : X) => y +_E x)) ((mulReal Z X M) f)) (translated_in em complete p w iv cp un ux s l nq jV mult atzero (snd (fst a))) (complex (M (less x))) ((V x) u) (((jV x ((mulReal Z X M) f) (snd (fst a))) u) (snd (snd a)))))) k) ;
+Section (P : (Map G G)) (wt : (NumFun (cf_reals Z) (el (vecs E)))) (rho : (el G)) (row : (IsHeatRow Z E J rpart ipart G m B Q R q n nq V P wt rho))
+  (k : (rel (ring (cf_reals Z)))) (b : (el (vecs E))) (moved : (Forall (x : (el (vecs E))) -> (Id (rel (ring (cf_reals Z))) (rmul (ring (cf_reals Z)) (M x) (wt x)) (rmul (ring (cf_reals Z)) k (wt (gadd (vecs E) x b)))))) ;
+let weightFun := (fn (x : X) => complex (wt x)) ;
+let movedWeight := ((Scale (complex k)) ((pullBy Z X (fn (y : X) => y +_E b)) weightFun)) ;
+Schema moved_weight_in : (InL2 movedWeight) := (l2_scale em complete w p cp un ux bump_products (complex k) (translated_in em complete p w iv cp un ux s l nq jV mult atzero (fst (snd (fst row))))) ;
+Schema moved_weight_class : (R movedWeight ((m (complex k)) ((V b) rho))) :=
+  ((snd (snd (snd (snd (snd (snd (fst s))))))) ((pullBy Z X (fn (y : X) => y +_E b)) weightFun) (translated_in em complete p w iv cp un ux s l nq jV mult atzero (fst (snd (fst row)))) (complex k) ((V b) rho) (((jV b weightFun (fst (snd (fst row)))) rho) (snd (snd (fst row))))) ;
+Schema moved_weight_value (y : X) : movedWeight y =_Z ((mulReal Z X M) weightFun) y :=
+  (eq_trans (eq_sym ((fst (snd (complex_laws Z))) k (wt (y +_E b)))) (eq_trans (eq_map (z. complex z) (eq_sym (moved y))) ((fst (snd (complex_laws Z))) (M y) (wt y)))) ;
+Schema carried_weight : Carried rho ((m (complex k)) ((V b) rho)) :=
+  (multiplier_pair em complete w p cp un ux bump_products l s (fst (snd (fst row))) (moved_weight_in em complete p w iv cp un ux s l jV mult atzero row moved) (same_everywhere w (fn (y : X) => moved_weight_value em complete p w iv cp un ux s l jV mult atzero row moved y)) (snd (snd (fst row))) (moved_weight_class em complete p w iv cp un ux s l jV mult atzero row moved)) ;
+let unitaryV := (fn (x : X) => each_translation_unitary em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l V jV x) ;
+Schema moved_and_back (v : (el G)) : Id (el G) ((V (less b)) ((V b) v)) v :=
+  (eq_trans (eq_sym (translation_by_sum em complete p w iv cp un ux s q l jV)) (eq_trans (eq_map (z. (V z) v) (calc (-_E b) +_E b =_E 0_E by algebra)) (translation_by_zero em complete p w iv cp un ux s q l jV v))) ;
+Schema translations_exchange (v : (el G)) (x : X) : Id (el G) ((V x) ((V (less b)) v)) ((V (less b)) ((V x) v)) :=
+  (eq_trans (eq_sym (translation_by_sum em complete p w iv cp un ux s q l jV)) (eq_trans (eq_map (z. (V z) v) (gcomm x (less b))) (translation_by_sum em complete p w iv cp un ux s q l jV (less b) x v))) ;
+Section (v u : (el G)) (c : Carried v u) ;
+Schema carried_products (x : X) : complex k *_Z (B rho ((V x) ((V (less b)) v))) =_Z complex (M (less x)) *_Z (B rho ((V x) u)) :=
+  (eq_trans (eq_map (z. complex k *_Z (B rho z)) (translations_exchange em complete p w iv cp un ux s l jV mult atzero row moved v x)) (moved_to_other_side Space (V b) (V (less b)) rho ((V x) v) ((V x) u) k (M (less x)) (fst (snd (unitaryV (less b)))) (moved_and_back em complete p w iv cp un ux s l jV mult atzero row moved rho)
+    (eq_sym ((multiplier_graph_symmetric em complete w p cp un ux bump_products l s M q) rho ((m (complex k)) ((V b) rho)) (carried_weight em complete p w iv cp un ux s l jV mult atzero row moved) ((V x) v) ((m (complex (M (less x)))) ((V x) u)) (carried_translation iv nq jV mult atzero c))))) ;
+let rowOf a := (fn (x : X) => B rho ((V x) a)) ;
+let old := ((V (less b)) v) ;
+let scaledRow := ((Scale (complex k)) (rowOf old)) ;
+Schema scaled_row_in : (InL2 scaledRow) := (l2_scale em complete w p cp un ux bump_products (complex k) (fst ((snd (snd row)) old))) ;
+Schema scaled_row_class : (R scaledRow ((m (complex k)) (P old))) := ((snd (snd (snd (snd (snd (snd (fst s))))))) (rowOf old) (fst ((snd (snd row)) old)) (complex k) (P old) (snd ((snd (snd row)) old))) ;
+Schema carried_values (x : X) : (rowOf u) x =_Z ((mulReal Z X M) scaledRow) x :=
+  (cancelled_factor p (carried_products iv jV mult atzero row moved c x) (weight_undone em complete p w iv cp un ux s l nq jV mult atzero)) ;
+# See the head of the file.
+Schema carried_row : Carried ((m (complex k)) (P old)) (P u) :=
+  (multiplier_pair em complete w p cp un ux bump_products l s (scaled_row_in iv jV mult atzero row moved c) (fst ((snd (snd row)) u)) (same_everywhere w (fn (x : X) => carried_values iv jV mult atzero row moved c x)) (scaled_row_class iv jV mult atzero row moved c) (snd ((snd (snd row)) u))) ;
+End ;
+End ;
+End ;

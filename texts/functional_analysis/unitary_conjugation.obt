@@ -1,0 +1,96 @@
+# texts/functional_analysis/unitary_conjugation.obt
+# A unitary operator carries the spectrum of one relation to that of another one. A statement about two isometries and a bounded graph follows from a dense set.
+#
+# How to read the names (F and W are operators of the inner product space E; IsUnitaryBetween: unitary_extension.obt; InGraphSpectrum: selfadjoint_inverse.obt):
+#   CarriesGraph F G H      F takes each pair of the relation G to a pair of H
+#   IsIsometricMap X        X is linear and |X x| = |x|
+# Proved:
+# - unitary_turned: if W is inverse to the unitary F, then F is inverse to the unitary W;
+# - spectrum_carried: if F carries G to H and W carries H to G, then G and H have the same spectrum;
+# - pair_on_dense: if H is the graph of an operator with |H x| <= |x|, X and Y have IsIsometricMap, and H (X u) = Y u for all u of a dense set, then for all u;
+# - conjugated_spectrum: if F U = H F for the unitary F, then U and H have the same spectrum.
+#
+# Example: F the Fourier transform on L^2, G the graph of a translation and H that of the multiplication by e^(-i a x).
+use "unitary_extension.obt" ;
+use "selfadjoint_inverse.obt" ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+let Op := (Operator E) ;
+# Example: a translation on L^2, or a rotation. Counterexample: X x = 2 x.
+abbrevFm IsIsometricMap (X : Op) := (Both (IsLinearOperator E X) (Forall (x : Vec) -> sqnorm (X x) =_R sqnorm x)) ;
+# Example: F x = x and G, H the same relation. Counterexample: F = 0 and H empty, for each G that is not empty.
+abbrevFm CarriesGraph (F : Op) (G H : Relation E) := (Forall (x z : Vec) (g : G x z) -> H (F x) (F z)) ;
+Schema linear_adds (X : Op) (l : IsLinearOperator E X) (x y : Vec) : X (x + y) = X x + X y := ((fst l) x y) ;
+Schema linear_multiples (X : Op) (l : IsLinearOperator E X) (c : Complex) (x : Vec) : X (c \Scaling x) = c \Scaling X x := ((snd l) c x) ;
+Schema linear_map_gap (X : Op) (l : IsLinearOperator E X) (x y : Vec) : X (vsub E x y) = vsub E (X x) (X y) :=
+  (group_hom_sub (r. s. linear_adds l r s) x y) ;
+Schema isometric_distance (X : Op) (i : IsIsometricMap E X) (x y : Vec) : dsq E (X x) (X y) =_R dsq E x y :=
+  (eq_trans (eq_map (z. sqnorm z) (eq_sym (linear_map_gap (fst i) x y))) ((snd i) (vsub E x y))) ;
+Schema length_from_products (X : Op) (h : (Forall (x z : Vec) -> inner x z =_C inner (X x) (X z))) (x : Vec) : sqnorm (X x) =_R sqnorm x :=
+  (creal_injective (eq_trans square_real (eq_trans (eq_sym (h x x)) (eq_sym (square_real x))))) ;
+Section (F W : Op) (u : IsUnitaryBetween E (overOwn E) F W) ;
+Schema unitary_linear : IsLinearOperator E F := (pair (fst (fst (snd u))) (snd (fst (snd u)))) ;
+Schema unitary_isometric : IsIsometricMap E F := (both (unitary_linear u) (fn (x : Vec) => length_from_products (snd (snd u)))) ;
+Schema inverse_after (x : Vec) : W (F x) = x := ((fst (fst u)) x) ;
+Schema inverse_before (y : Vec) : F (W y) = y := ((snd (fst u)) y) ;
+Schema inverse_adds (x y : Vec) : W (x + y) = W x + W y :=
+  (eq_trans (eq_map2 (s. t. W (s + t)) (eq_sym (inverse_before u x)) (eq_sym (inverse_before u y)))
+    (eq_trans (eq_map (z. W z) (eq_sym (linear_adds (unitary_linear u) (W x) (W y)))) (inverse_after u))) ;
+Schema inverse_multiples (c : Complex) (x : Vec) : W (c \Scaling x) = c \Scaling W x :=
+  (eq_trans (eq_map (s. W (c \Scaling s)) (eq_sym (inverse_before u x)))
+    (eq_trans (eq_map (z. W z) (eq_sym (linear_multiples (unitary_linear u) c (W x)))) (inverse_after u))) ;
+# See the head of the file.
+Schema unitary_turned : IsUnitaryBetween E (overOwn E) W F :=
+  (both (both (fn (y : Vec) => inverse_before u) (fn (x : Vec) => inverse_after u x))
+    (both (both (fn (x y : Vec) => inverse_adds u x y) (fn (c : Complex) (x : Vec) => inverse_multiples u c x))
+      (fn (x z : Vec) => eq_trans (eq_map2 (s. t. inner s t) (eq_sym (inverse_before u x)) (eq_sym (inverse_before u z))) (eq_sym ((snd (snd u)) (W x) (W z)))))) ;
+End ;
+Section (F W : Op) (u : IsUnitaryBetween E (overOwn E) F W) (G H : Relation E) (a : CarriesGraph E F G H) (b : CarriesGraph E W H G) (s : Complex) ;
+let lF := (unitary_linear E F W u) ;
+let uW := (unitary_turned E F W u) ;
+let lW := (unitary_linear E W F (unitary_turned E F W u)) ;
+Schema shift_of_image (x w : Vec) : F (vsub E (s \Scaling x) w) = vsub E (s \Scaling F x) (F w) :=
+  (eq_trans (linear_map_gap (unitary_linear u)) (eq_map (z. vsub E z (F w)) (linear_multiples (unitary_linear u) s x))) ;
+Schema shifted_carried : CarriesGraph E F (ShiftedGraph E G s) (ShiftedGraph E H s) :=
+  (fn (x w : Vec) (g : G x (vsub E (s \Scaling x) w)) => transport (z. H (F x) z) (shift_of_image u a b s x w) (a x (vsub E (s \Scaling x) w) g)) ;
+End ;
+Section (F W : Op) (u : IsUnitaryBetween E (overOwn E) F W) (G H : Relation E) (a : CarriesGraph E F G H) (b : CarriesGraph E W H G) ;
+Schema inverse_carried (d : Real) (S : Op) (i : IsGraphInverse E G d S) : IsGraphInverse E H d (fn (w : Vec) => F (S (W w))) :=
+  (both (both (fn (w : Vec) => transport (z. H (F (S (W w))) z) (inverse_before u w) (a (S (W w)) (W w) ((fst (fst i)) (W w))))
+      (fn (x z : Vec) (g : H x z) => eq_trans (eq_map (y. F y) ((snd (fst i)) (W x) (W z) (b x z g))) (inverse_before u)))
+    (both (pair
+        (fn (x y : Vec) => eq_trans (eq_map (z. F (S z)) (inverse_adds u x y)) (eq_trans (eq_map (z. F z) (linear_adds (fst (snd i)) (W x) (W y))) (linear_adds (unitary_linear u) (S (W x)) (S (W y)))))
+        (fn (c : Complex) (x : Vec) => eq_trans (eq_map (z. F (S z)) (inverse_multiples u c x)) (eq_trans (eq_map (z. F z) (linear_multiples (fst (snd i)) c (W x))) (linear_multiples (unitary_linear u) c (S (W x))))))
+      (both (fst (snd (snd i))) (fn (x : Vec) => fle_eq
+        (eq_sym ((snd (unitary_isometric u)) (S (W x)))) (eq_map (z. d *_R z) ((snd (unitary_isometric (unitary_turned u))) x)) ((snd (snd (snd i))) (W x)))))) ;
+End ;
+Schema resolvent_carried (F W : Op) (u : IsUnitaryBetween E (overOwn E) F W) (G H : Relation E) (a : CarriesGraph E F G H) (b : CarriesGraph E W H G) (s : Complex) (r : InGraphResolvent E G s) : InGraphResolvent E H s :=
+  (exists_elim (d. i. exists_elim (S. j. graph_resolvent_intro
+    (inverse_carried u (shifted_carried u a b) (shifted_carried (unitary_turned u) b a s) j)) i) r) ;
+# See the head of the file.
+Schema spectrum_carried (F W : Op) (u : IsUnitaryBetween E (overOwn E) F W) (G H : Relation E) (a : CarriesGraph E F G H) (b : CarriesGraph E W H G) (s : Complex) :
+  Both (Forall (n : InGraphSpectrum E G s) -> InGraphSpectrum E H s) (Forall (n : InGraphSpectrum E H s) -> InGraphSpectrum E G s) :=
+  (both (fn (n : InGraphSpectrum E G s) (r : InGraphResolvent E H s) => n (resolvent_carried (unitary_turned u) b a r))
+    (fn (n : InGraphSpectrum E H s) (r : InGraphResolvent E G s) => n (resolvent_carried u a b r))) ;
+Section (H : Relation E) (sub : IsGraphSubspace E H) (whole : (Forall (y : Vec) -> (Exists (z : Vec) * H y z))) (small : (Forall (y z : Vec) (g : H y z) -> sqnorm z <=_R sqnorm y)) ;
+Schema graph_values_near (x z x' z' : Vec) (g : H x z) (g' : H x' z') : dsq E z z' <=_R dsq E x x' := (small (vsub E x x') (vsub E z z') ((fst (snd sub)) x x' z z' g g')) ;
+Schema short_graph_value (x z z' : Vec) (g : H x z) (g' : H x z') : z = z' :=
+  (dsq_definite (fle_antisym (fle_trans (graph_values_near sub whole small g g') (fle_of_eq (dsq_self x))) (square_nonneg (vsub E z z')))) ;
+# See the head of the file.
+Schema pair_on_dense (X Y : Op) (i : IsIsometricMap E X) (j : IsIsometricMap E Y) (D : (Pi (x : Vec) -> prop)) (dense : (Forall (x : Vec) (e : Real) (e0 : pos E e) -> (Exists (u : Vec) * Both (D u) (dsq E x u <=_R e))))
+  (h : (Forall (u : Vec) (d : D u) -> H (X u) (Y u))) (x : Vec) : H (X x) (Y x) :=
+  (exists_elim (z. g. transport (y. H (X x) y)
+    (dsq_definite E z (Y x) (fzero_of_small Reals (dsq E z (Y x)) (square_nonneg (vsub E z (Y x))) (e. e0.
+      (exists_elim (u. a. dsq_near_trans E z (Y u) (Y x) e
+          (fle_trans (graph_values_near sub whole small g (h u (fst a))) (fle_trans (fle_of_eq (isometric_distance i x u)) (snd a)))
+          (fle_trans (fle_of_eq (eq_trans (isometric_distance j u x) (dsq_sym u x))) (snd a)))
+        (dense x (quarterReal E e) (fquarter_pos e0)))))) g) (whole (X x))) ;
+# See the head of the file.
+Schema conjugated_spectrum (F W U : Op) (u : IsUnitaryBetween E (overOwn E) F W) (a : (Forall (x : Vec) -> H (F x) (F (U x)))) (s : Complex) :
+  Both (Forall (n : InGraphSpectrum E (fn (x z : Vec) => U x = z) s) -> InGraphSpectrum E H s) (Forall (n : InGraphSpectrum E H s) -> InGraphSpectrum E (fn (x z : Vec) => U x = z) s) :=
+  (spectrum_carried u (fn (x z : Vec) (g : U x = z) => transport (y. H (F x) (F y)) g (a x))
+    (fn (x z : Vec) (g : H x z) => eq_trans (eq_sym (inverse_after u)) (eq_map (y. W y)
+      (short_graph_value sub whole small (transport (y. H y (F (U (W x)))) (inverse_before u x) (a (W x))) g)))) ;
+End ;
+End ;

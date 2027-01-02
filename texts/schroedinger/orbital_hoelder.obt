@@ -1,0 +1,138 @@
+# texts/schroedinger/orbital_hoelder.obt
+# The derivatives of each order of the kernels p_z(t, x, y) of e^(-t H_z), H_z = -L + v(T(u, z)), along the orbits h -> T(h, z) are Hoelder continuous in z, with one constant for all x, y
+# after multiplication by a weight, if v and its derivatives along the orbits are Hoelder continuous: the second part of Theorem orbital_higher_regularity, section 6.5 of the author's
+# thesis on Schroedinger operators (#19). The first part, without Hoelder continuity: orbital_smooth.obt.
+#
+#   cap_dominates                 two functions of u that differ by at most dd (1 + |u|) and are at most 1, and a function -min(2, dd (1 + |u|))
+#   orbit_maps_apart              the same for the potentials at two points of the index
+#   orbital_kernel_hoelder        the theorem
+#
+# The functions v form a normed space E9, vo v z is the value at z, and V9 is the space of the Hoelder continuous functions, with the inclusion i9. W is a space of functions on R^d that
+# contains u -> v(T(u, z)), written Ao z v, and the functions -min(2, c (1 + |u|)). An index ix of Ix stands for a point pt ix, for x, y and for a weight; an index j of Jx for two
+# indices a9 j, b9 j of Ix with the same x, y and weight. With the weight e^(a |y|), and g9 j = 1/d(z, w)^alpha for the points z, w of j, the premise near9 holds with
+# dd j = C^alpha d(z, w)^alpha, where d(T(u, z), T(u, w)) <= C d(z, w) (1 + |u|), and the premise close is a bound of e^(a |y|) (1 + |x| + |y|) G_t(x - y). IsSmoothWithPartners
+# (related_composites.obt) says for c : h -> v(T(h, .)) that it has derivatives up to order k in E9 and that their values are in V9. For the kernels, as functions in Y, it says that each
+# derivative f has the function j -> g9 j (f(a9 j) - f(b9 j)) as a partner in Y0, a space of bounded functions: so |f(a9 j) - f(b9 j)| <= C d(z, w)^alpha.
+use "kernel_after_maps.obt" ;
+use "../functional_analysis/gaps_on_orbits.obt" ;
+
+Section (K : OrderedField) (F W : NormedSpace K) (w1 : (Pi (w : (el (vecs W))) -> (NumFun K (el (vecs F))))) ;
+open normed_signs K ;
+# e is a vector of W with values -min(2, dd (1 + |u|)).
+# Example: W is the space of bounded continuous functions, dd = 1, e(u) = -min(2, 1 + |u|). Counterexample: e = 0 for dd = 1.
+abbrevFm IsCap (dd : Scalar) (e : Vec W) := Both (|e|_W <= 1 + 1) (Forall (u : Vec F) -> Both (Both ((w1 e) u <= 0) (|(w1 e) u| <= dd * (1 + |u|_F))) (Forall (m s : Scalar) (m0 : 0 <= m) (l : s <= m * (1 + 1)) (k : s <= m * (dd * (1 + |u|_F))) -> s <= m * (-((w1 e) u)))) ;
+Section (aw : (Forall (w b1 : (el (vecs W))) (x : (el (vecs F))) -> (Id (rel (ring K)) ((w1 (gadd (vecs W) w b1)) x) (radd (ring K) ((w1 w) x) ((w1 b1) x))))) (cw : (Forall (c : (rel (ring K))) (w : (el (vecs W))) (x : (el (vecs F))) -> (Id (rel (ring K)) ((w1 (scaled W c w)) x) (rmul (ring K) c ((w1 w) x))))) ;
+Schema potential_of_difference (a b : Vec W) (u : Vec F) : (w1 (a -_W b)) u = (w1 a) u - (w1 b) u :=
+  (eq_trans (calc (w1 (a -_W b)) u = (w1 (a -_W b)) u + (w1 b) u - (w1 b) u by algebra) (eq_map (y. y - (w1 b) u) (eq_trans (eq_sym (aw (a -_W b) b u)) (eq_map (w. (w1 w) u) (calc (a -_W b) +_W b =_W a by algebra))))) ;
+Schema sum_of_sizes (a b m : Scalar) (l : |a| <= m) (k : |b| <= m) : a - b <= m * (1 + 1) :=
+  (fle_trans (fle_add_both (fle_trans fle_abs l) (fle_trans (fneg_le_abs b) k)) (fle_of_eq (calc m + m = m * (1 + 1) by algebra))) ;
+Schema below_by_cap (x m e : Scalar) (l : x <= m * (-e)) : m * e + x <= 0 := (fle_trans (fle_add_both (fle_refl (m * e)) l) (fle_of_eq (calc m * e + m * (-e) = 0 by algebra))) ;
+Schema cap_dominates (dd : Scalar) (e : Vec W) (hc : IsCap K F W w1 dd e) (a b : Vec W) (m : Scalar) (m0 : 0 <= m) (u : Vec F) (la : |(w1 a) u| <= m) (lb : |(w1 b) u| <= m) (l : |(w1 a) u - (w1 b) u| <= m * (dd * (1 + |u|_F))) : (w1 (m \Scaling_W e +_W (a -_W b))) u <= 0 :=
+  (fle_trans (fle_of_eq (eq_trans (aw (m \Scaling_W e) (a -_W b) u) (eq_map2 (x. y. x + y) (cw m e u) (potential_of_difference aw cw a b u))))
+    (below_by_cap aw cw ((snd ((snd hc) u)) m ((w1 a) u - (w1 b) u) m0 (sum_of_sizes aw cw la lb) (fle_trans fle_abs l)))) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (r : Nat) (J : (Pi (f : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (v : GivesLineValues (cf_reals Z) J) (complete : (SupremumLaw (cf_reals Z)))
+  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice (el (vecs (normedPower (cf_reals Z) r))) (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r))))) (v : (el G)) -> prop))
+  (s : (IsL2Space Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+  (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
+  (d : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (i : IsDecay (cf_reals Z) (rone (ring (cf_reals Z))) d)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z))))))
+  (cl : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) (ux : UniqueChoice (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (uq : UniqueChoice (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (rel (ring (cf_reals Z))))
+  (up : UniqueChoice (rel (ring (cf_reals Z))) (PairOf (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) (fieldNormed (cf_reals Z))))
+  (V : (Pi (c : (el (vecs (normedPower (cf_reals Z) r)))) -> (Map G G))) (jV : (AreTranslations Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G R V))
+  (D : (Pi (j : Nat) -> (Pi (y : (rel (ring (cf_reals Z)))) -> (Map G G)))) (h : (IsHeatOf Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R q n nq d J (fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) D))
+  (cns : (Forall (n : Nat) -> (CountableChoice (Pi (i : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) n)))))))) (uxs : (Forall (n : Nat) -> (UniqueChoice (el (vecs (normedPower (cf_reals Z) n))) (rel (ring (cf_reals Z))))))
+  (T : (Pi (x : (el (vecs (normedPower (cf_reals Z) r)))) -> prop)) (null : (IsNull (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) T))
+  (W : NormedSpace (cf_reals Z)) (w1 : (Pi (w : (el (vecs W))) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r)))))) (mw : (Forall (w : (el (vecs W))) -> (IsMeasurable (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) (w1 w)))) (bw : (Forall (w : (el (vecs W))) -> (BoundedOutside (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))) (w1 w) (norm W w) T)))
+  (aw : (Forall (w b1 : (el (vecs W))) (x : (el (vecs (normedPower (cf_reals Z) r)))) -> (Id (rel (ring (cf_reals Z))) ((w1 (gadd (vecs W) w b1)) x) (radd (ring (cf_reals Z)) ((w1 w) x) ((w1 b1) x))))) (cw : (Forall (c : (rel (ring (cf_reals Z)))) (w : (el (vecs W))) (x : (el (vecs (normedPower (cf_reals Z) r)))) -> (Id (rel (ring (cf_reals Z))) ((w1 (scaled W c w)) x) (rmul (ring (cf_reals Z)) c ((w1 w) x)))))
+  (U : (Pi (w : (el (vecs W))) -> (Map G G))) (jU : (Forall (w : (el (vecs W))) -> (MapsVectors (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r)))) (IsL2 Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart) G R (mulReal Z (el (vecs (normedPower (cf_reals Z) r))) (w1 w)) (U w))))
+  (dmf : (Pi (M : (rel (ring (cf_reals Z)))) (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (im : (Forall (M : (rel (ring (cf_reals Z)))) (M0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) M)) -> (IsDecay (cf_reals Z) M (dmf M))))
+  (cq : CountableChoice (Path (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq))) (ut : (UniqueChoice (Sigma (y : (rel (ring (cf_reals Z)))) * (el G)) (el G))) (uv : (UniqueChoice (el G) (el G))) (ur : (UniqueChoice (rel (ring (cf_reals Z))) (el G)))
+  (S : (Pi (w : (el (vecs W))) (t : (rel (ring (cf_reals Z)))) -> (Map G G))) (gS : (Forall (w : (el (vecs W))) (M : (rel (ring (cf_reals Z)))) (l : (fle (cf_reals Z) (norm W w) M)) -> (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq (familyProduct (mkInnerProductSpace Z G m B Q q) n nq D r)) (U w)) (dmf M) (S w)))) ; 
+let K := (cf_reals Z) ;
+let F := (normedPower (cf_reals Z) r) ;
+let Whole := (powerIntegral (cf_reals Z) J r) ;
+let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let H := (powerHilbert Z rpart ipart join r J G m B Q R q n nq) ;
+let val x y := (powerValue Z rpart ipart join r J G m B Q R q n nq x y) ;
+let ig := (real_part_form Space rpart ipart join p n nq) ;
+let simple := (power_simple_integral em Z complete rpart ipart join p J v r) ;
+let moves := (power_translated em (cf_reals Z) complete J v r) ;
+let laws := (power_l2_laws em Z complete rpart ipart join p J v r cp un uc) ;
+let ax j := (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j)) ;
+let X := (el (vecs F)) ;
+let Nonneg := (fn (x : (el G)) => (IsNonnegClass Z X Bump Whole rpart ipart G R x)) ;
+let Cone := (fn (x : (el G)) => (InPowerCone Z rpart ipart join r J G m B Q R q n nq x)) ;
+let P := (familyProduct Space n nq D r) ;
+open normed_signs K ;
+let Below := (fn (w : Vec W) => IsNonpositivePotential K W X T w1 w) ;
+Section (top : (el (vecs W))) (eT : (Forall (x : (el (vecs (normedPower (cf_reals Z) r)))) -> (Id (rel (ring (cf_reals Z))) ((w1 top) x) (rneg (ring (cf_reals Z)) (rone (ring (cf_reals Z))))))) ;
+Section (a : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (ja : (Forall (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) -> (IntegralIs (cf_reals Z) (rel (ring (cf_reals Z))) (fn (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) => (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) J (bell (cf_reals Z) d (heatRate (cf_reals Z) t)) (a t))))
+  (rho : (Pi (t : (rel (ring (cf_reals Z)))) -> (el G))) (rows : (Forall (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) -> (IsHeatRow Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R q n nq V ((familyProduct (mkInnerProductSpace Z G m B Q q) n nq D r) t) (powerWeight (cf_reals Z) (gaussWeight (cf_reals Z) d (a t) (heatRate (cf_reals Z) t)) r) (rho t))))
+  (kk : (Pi (w : (el (vecs W))) (t : (rel (ring (cf_reals Z)))) (x : (el (vecs (normedPower (cf_reals Z) r)))) -> (el G))) (fam : (Forall (w : (el (vecs W))) (M : (rel (ring (cf_reals Z)))) (l : (fle (cf_reals Z) (norm W w) M)) -> (IsRowFamily (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) (normedPower (cf_reals Z) r) M (dmf M) (S w) V rho (kk w)))) 
+  (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) ;
+let pair_ w x y := (val (((kk w) (half * t)) x) (((kk w) (half * t)) y)) ;
+Section (all : (Forall (A B : Large) -> UniqueChoice A B)) (Om : Large) (act : (Pi (u : (el (vecs (normedPower (cf_reals Z) r)))) (zz : Om) -> Om)) (law : (Forall (u u' : (el (vecs (normedPower (cf_reals Z) r)))) (zz : Om) -> (Id Om ((act (gadd (vecs (normedPower (cf_reals Z) r)) u u')) zz) ((act u) ((act u') zz)))))
+  (E9 : NormedSpace (cf_reals Z)) (vo : (Pi (w : (el (vecs E9))) (zz : Om) -> (rel (ring (cf_reals Z))))) (ao : (Forall (w b1 : Vec E9) (zz : Om) -> (vo (w +_E9 b1)) zz = (vo w) zz + (vo b1) zz)) (co : (Forall (w : Vec E9) (zz : Om) -> |(vo w) zz| <= |w|_E9))
+  (Ao : (Pi (zz : Om) (w : (el (vecs E9))) -> (el (vecs W)))) (eA : (Forall (zz : Om) (w : Vec E9) (u : X) -> (w1 ((Ao zz) w)) u = (vo w) ((act u) zz))) (sz : (Forall (zz : Om) (w : Vec E9) -> |(Ao zz) w|_W <= |w|_E9))
+  (sep : (Forall (w b1 : Vec W) (same : (Forall (u : X) -> (w1 w) u = (w1 b1) u)) -> w =_W b1)) ;
+Schema orbit_map_additive (zz : Om) (w b1 : Vec E9) : (Ao zz) (w +_E9 b1) =_W (Ao zz) w +_W (Ao zz) b1 :=
+  (sep ((Ao zz) (w +_E9 b1)) ((Ao zz) w +_W (Ao zz) b1) (fn (u : X) => (eq_trans (eA zz (w +_E9 b1) u) (eq_trans (ao w b1 ((act u) zz)) (eq_sym (eq_trans (aw ((Ao zz) w) ((Ao zz) b1) u) (eq_map2 (x. y. x + y) (eA zz w u) (eA zz b1 u)))))))) ;
+Schema orbit_steps_swapped (u g1 : X) (zz : Om) : (Id Om ((act g1) ((act u) zz)) ((act u) ((act g1) zz))) :=
+  (eq_trans (eq_sym (law g1 u zz)) (eq_trans (eq_map (y. (act y) zz) (calc g1 +_F u =_F u +_F g1 by algebra)) (law u g1 zz))) ;
+Schema potential_moved_exactly (v0 : Vec E9) (c : (Pi (g1 : X) -> Vec E9)) (ec : (Forall (g1 : X) (zz : Om) -> (vo (c g1)) zz = (vo v0) ((act g1) zz))) (g1 : X) (zz : Om) : (Ao zz) (c g1) =_W (Ao ((act g1) zz)) v0 :=
+  (sep ((Ao zz) (c g1)) ((Ao ((act g1) zz)) v0) (fn (u : X) => (eq_trans (eA zz (c g1) u) (eq_trans (ec g1 ((act u) zz)) (eq_trans (eq_map (y. (vo v0) y) (orbit_steps_swapped em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT ja rows fam t0 all law ao co eA sz sep u g1 zz)) (eq_sym (eA ((act g1) zz) v0 u))))))) ;
+Section (Ix : Large) (pt : (Pi (ix : Ix) -> Om)) (xx yy : (Pi (ix : Ix) -> (el (vecs (normedPower (cf_reals Z) r))))) (wg : (Pi (ix : Ix) -> (rel (ring (cf_reals Z))))) (wg0 : (Forall (ix : Ix) -> 0 <= wg ix)) (H1 : (rel (ring (cf_reals Z)))) (H10 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) H1)) (start : (Forall (ix : Ix) -> wg ix * pair_ 0_W (xx ix) (yy ix) <= H1)) ;
+let pf := (fn (x y : X) (w : Vec W) => pair_ w x y) ;
+let one0 := (fst (fzero_lt_one K)) ;
+Schema map_constant_nonneg (R9 : Scalar) (R0 : 0 <= R9) (n9 : Nat) : 0 <= 1 * powered K (growthConstant K dmf R9 t) (inv ((dmf R9) t) * H1) n9 :=
+  (fmul_nonneg one0 (powered_stays_nonneg em complete (fle_trans one0 (growth_constant_above em complete im R0 (fst t0))) (fmul_nonneg (fst (finv_pos (fst ((fst (snd (im R9 R0))) t (fst t0))))) H10))) ;
+Schema kernels_all_flat (R9 : Scalar) (R0 : 0 <= R9) (n9 : Nat) : (Exists (C : Scalar) * Both (0 <= C) (Forall (ix : Ix) -> HasFlatDifferences K E9 (fieldNormed K) R9 n9 C (fn (w : Vec E9) => wg ix * ((pf (xx ix)) (yy ix)) ((Ao (pt ix)) w)))) :=
+  (exists_intro (1 * powered K (growthConstant K dmf R9 t) (inv ((dmf R9) t) * H1) n9) (both (map_constant_nonneg em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT ja rows fam t0 all law ao co eA sz sep pt wg0 H10 start R0)
+    (fn (ix : Ix) => (kernel_after_map_flat em Z rpart ipart join p r J v complete cp un uc G m B Q R s q hE n nq d i cc cl ux uq up V jV D h cns uxs T null W w1 mw bw aw cw U jU dmf im cq ut uv ur S gS top eT a ja rho rows kk fam t t0 E9 (xx ix) (yy ix) (wg ix) (wg0 ix) R9 R0 H1 (start ix) (Ao (pt ix)) (fn (w5 b5 : Vec E9) => (orbit_map_additive em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT ja rows fam t0 all law ao co eA sz sep)) (sz (pt ix)) n9)))) ;
+Section (L : (Pi (f : (Pi (ix : Ix) -> (rel (ring (cf_reals Z))))) -> prop)) (Y : NormedSpace (cf_reals Z)) (at1 : (Pi (s : (el (vecs Y))) (ix : Ix) -> (rel (ring (cf_reals Z))))) (bY : IsFunctionSpaceOf (cf_reals Z) Ix L Y at1) (closed : IsUniformlyClosed (cf_reals Z) Ix L)
+  (inL : (Forall (w : Vec E9) -> L (fn (ix : Ix) => wg ix * ((pf (xx ix)) (yy ix)) ((Ao (pt ix)) w))))
+  (Jx : Large) (Y0 : NormedSpace (cf_reals Z)) (at0 : (Pi (s : (el (vecs Y0))) (j : Jx) -> (rel (ring (cf_reals Z))))) (bY0 : IsFunctionSpaceOf (cf_reals Z) Jx (fn (f : (Pi (j : Jx) -> (rel (ring (cf_reals Z))))) => HasFiniteBound (cf_reals Z) Jx f) Y0 at0) (g9 : (Pi (j : Jx) -> (rel (ring (cf_reals Z))))) (g0 : (Forall (j : Jx) -> 0 <= g9 j)) (a9 b9 : (Pi (j : Jx) -> Ix))
+  (ex : (Forall (j : Jx) -> xx (b9 j) =_F xx (a9 j))) (ey : (Forall (j : Jx) -> yy (b9 j) =_F yy (a9 j))) (ew : (Forall (j : Jx) -> wg (b9 j) = wg (a9 j))) ;
+Section (V9 : NormedSpace (cf_reals Z)) (i9 : (Pi (g8 : (el (vecs V9))) -> (el (vecs E9)))) (ai : (Forall (g8 w : Vec V9) -> i9 (g8 +_V9 w) =_E9 i9 g8 +_E9 i9 w)) (mi : (Forall (c : Scalar) (g8 : Vec V9) -> i9 (c \Scaling_V9 g8) =_E9 c \Scaling_E9 i9 g8)) (bi : (Forall (g8 : Vec V9) -> |i9 g8|_E9 <= |g8|_V9))
+  (dd : (Pi (j : Jx) -> (rel (ring (cf_reals Z))))) (dd0 : (Forall (j : Jx) -> 0 <= dd j)) (near9 : (Forall (j : Jx) (g8 : Vec V9) (u : X) -> |(vo (i9 g8)) ((act u) (pt (a9 j))) - (vo (i9 g8)) ((act u) (pt (b9 j)))| <= |g8|_V9 * (dd j * (1 + |u|_F))))
+  (caps : (Forall (c : Scalar) (c0 : 0 <= c) -> (Exists (e : Vec W) * IsCap K F W w1 c e))) ;
+let wide hh := (half * hh + half * (inv hh * (half * t))) ;
+let gauss x y := ((powerWeight K (gaussWeight K d (a t) (heatRate K t)) r) (gadd (vecs F) x (gneg (vecs F) y))) ;
+Section (hh : (rel (ring (cf_reals Z)))) (hh0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) hh)) (H9 : (rel (ring (cf_reals Z)))) (H90 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) H9)) (close : (Forall (j : Jx) -> (g9 j * wg (a9 j)) * (dd j * ((1 + ((|xx (a9 j)|_F + |yy (a9 j)|_F) + wide hh * fnat K r)) * gauss (xx (a9 j)) (yy (a9 j)))) <= H9)) ;
+Schema part_map_additive (zz : Om) (g8 w : Vec V9) : (Ao zz) (i9 (g8 +_V9 w)) =_W (Ao zz) (i9 g8) +_W (Ao zz) (i9 w) := (eq_trans (eq_map (y. (Ao zz) y) (ai g8 w)) (orbit_map_additive em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT ja rows fam t0 all law ao co eA sz sep)) ;
+Schema part_map_bounded (zz : Om) (g8 : Vec V9) : |(Ao zz) (i9 g8)|_W <= |g8|_V9 := (fle_trans (sz zz (i9 g8)) (bi g8)) ;
+Schema part_value_bounded (zz : Om) (g8 : Vec V9) (u : X) : |(w1 ((Ao zz) (i9 g8))) u| <= |g8|_V9 := (fle_trans (fle_of_eq (eq_map (y. |y|) (eA zz (i9 g8) u))) (fle_trans (co (i9 g8) ((act u) zz)) (bi g8))) ;
+Schema orbit_maps_apart (j : Jx) (e : Vec W) (hc : IsCap K F W w1 (dd j) e) (g8 : Vec V9) : IsNonpositivePotential K W X T w1 (|g8|_V9 \Scaling_W e +_W ((Ao (pt (a9 j))) (i9 g8) -_W (Ao (pt (b9 j))) (i9 g8))) :=
+  (fn (u : X) (o : Not (T u)) => (cap_dominates aw cw hc (norm_nonneg g8) (part_value_bounded em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT ja rows fam t0 all law ao co eA sz sep wg0 H10 start bY closed inL bY0 g0 ex ey ew ai mi bi dd0 near9 caps hh0 H90 close) (part_value_bounded em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT ja rows fam t0 all law ao co eA sz sep wg0 H10 start bY closed inL bY0 g0 ex ey ew ai mi bi dd0 near9 caps hh0 H90 close)
+    (fle_trans (fle_of_eq (eq_map2 (x. y. |x - y|) (eA (pt (a9 j)) (i9 g8) u) (eA (pt (b9 j)) (i9 g8) u))) (near9 j g8 u)))) ;
+let Ec := (1 + 1) ;
+let gapSize R9 := ((t * inv ((dmf (((R9 + R9) + R9 * Ec) + (R9 + R9) * Ec)) t) * (1 + 1)) * H9) ;
+let gapConstant R9 n9 := (1 * (powered K (growthConstant K dmf R9 t) (gapSize R9 + gapSize R9) n9 * (R9 + fnat K n9))) ;
+let GapFlat R9 n9 j := (HasFlatDifferences K V9 (fieldNormed K) R9 n9 (gapConstant R9 n9) (fn (g8 : Vec V9) => (g9 j * wg (a9 j)) * ((pf (xx (a9 j))) (yy (a9 j))) ((Ao (pt (a9 j))) (i9 g8)) - (g9 j * wg (a9 j)) * ((pf (xx (a9 j))) (yy (a9 j))) ((Ao (pt (b9 j))) (i9 g8)))) ;
+Schema kernel_gaps_with_cap (R9 : Scalar) (R0 : 0 <= R9) (n9 : Nat) (j : Jx) (e : Vec W) (hc : IsCap K F W w1 (dd j) e) : GapFlat R9 n9 j :=
+  (kernel_gap_after_map em Z rpart ipart join p r J v complete cp un uc G m B Q R s q hE n nq d i cc cl ux uq up V jV D h cns uxs T null W w1 mw bw aw cw U jU dmf im cq ut uv ur S gS top eT a ja rho rows kk fam t t0 V9 (xx (a9 j)) (yy (a9 j)) (g9 j * wg (a9 j)) (fmul_nonneg (g0 j) (wg0 (a9 j))) R9 R0 Ec (fst (ftwo_pos K)) hh hh0 H9 H90 (dd j) (dd0 j) (close j) e (fn (u : X) (o : Not (T u)) => (fst (fst ((snd hc) u)))) (fst hc) (fn (u : X) (o : Not (T u)) => (snd (fst ((snd hc) u))))
+    E9 (Ao (pt (a9 j))) (Ao (pt (b9 j))) i9 (fn (g8 w5 : Vec V9) => (part_map_additive em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT ja rows fam t0 all law ao co eA sz sep wg0 H10 start bY closed inL bY0 g0 ex ey ew ai mi bi dd0 near9 caps hh0 H90 close)) (fn (g8 : Vec V9) => (part_map_bounded em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT ja rows fam t0 all law ao co eA sz sep wg0 H10 start bY closed inL bY0 g0 ex ey ew ai mi bi dd0 near9 caps hh0 H90 close)) (fn (g8 w5 : Vec V9) => (part_map_additive em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT ja rows fam t0 all law ao co eA sz sep wg0 H10 start bY closed inL bY0 g0 ex ey ew ai mi bi dd0 near9 caps hh0 H90 close)) (fn (g8 : Vec V9) => (part_map_bounded em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT ja rows fam t0 all law ao co eA sz sep wg0 H10 start bY closed inL bY0 g0 ex ey ew ai mi bi dd0 near9 caps hh0 H90 close)) (fn (g8 : Vec V9) => (orbit_maps_apart em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT ja rows fam t0 all law ao co eA sz sep wg0 H10 start bY closed inL bY0 g0 ex ey ew ai mi bi dd0 near9 caps hh0 H90 close hc)) n9) ;
+Schema kernel_gaps_flat (R9 : Scalar) (R0 : 0 <= R9) (n9 : Nat) (j : Jx) : GapFlat R9 n9 j := (exists_elim (e. hc. (kernel_gaps_with_cap em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT ja rows fam t0 all law ao co eA sz sep wg0 H10 start bY closed inL bY0 g0 ex ey ew ai mi bi dd0 near9 caps hh0 H90 close R0 hc)) (caps (dd j) (dd0 j))) ;
+Schema moved_total_nonneg (R9 c : Scalar) (R0 : 0 <= R9) (c0 : 0 <= c) : 0 <= ((R9 + R9) + R9 * c) + (R9 + R9) * c := (fadd_nonneg (fadd_nonneg (fadd_nonneg R0 R0) (fmul_nonneg R0 c0)) (fmul_nonneg (fadd_nonneg R0 R0) c0)) ;
+Schema gap_size_nonneg (R9 : Scalar) (R0 : 0 <= R9) : 0 <= gapSize R9 := (fmul_nonneg (fmul_nonneg (fmul_nonneg (fst t0) (fst (finv_pos (fst ((fst (snd (im (((R9 + R9) + R9 * Ec) + (R9 + R9) * Ec) (moved_total_nonneg em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT ja rows fam t0 all law ao co eA sz sep wg0 H10 start bY closed inL bY0 g0 ex ey ew ai mi bi dd0 near9 caps hh0 H90 close R0 (fst (ftwo_pos K)))))) t (fst t0)))))) (fst (ftwo_pos K))) H90) ;
+Schema gaps_constant_nonneg (R9 : Scalar) (R0 : 0 <= R9) (n9 : Nat) : 0 <= gapConstant R9 n9 :=
+  (fmul_nonneg one0 (fmul_nonneg (powered_stays_nonneg em complete (fle_trans one0 (growth_constant_above em complete im R0 (fst t0))) (fadd_nonneg (gap_size_nonneg em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT ja rows fam t0 all law ao co eA sz sep wg0 H10 start bY closed inL bY0 g0 ex ey ew ai mi bi dd0 near9 caps hh0 H90 close R0) (gap_size_nonneg em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT ja rows fam t0 all law ao co eA sz sep wg0 H10 start bY closed inL bY0 g0 ex ey ew ai mi bi dd0 near9 caps hh0 H90 close R0))) (fadd_nonneg R0 fnat_nonneg))) ;
+Schema all_kernel_gaps_flat (R9 : Scalar) (R0 : 0 <= R9) (n9 : Nat) : (Exists (C : Scalar) * Both (0 <= C) (Forall (j : Jx) -> HasFlatDifferences K V9 (fieldNormed K) R9 n9 C (fn (g8 : Vec V9) => (g9 j * wg (a9 j)) * ((pf (xx (a9 j))) (yy (a9 j))) ((Ao (pt (a9 j))) (i9 g8)) - (g9 j * wg (a9 j)) * ((pf (xx (a9 j))) (yy (a9 j))) ((Ao (pt (b9 j))) (i9 g8))))) :=
+  (exists_intro (gapConstant R9 n9) (both (gaps_constant_nonneg em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT ja rows fam t0 all law ao co eA sz sep wg0 H10 start bY closed inL bY0 g0 ex ey ew ai mi bi dd0 near9 caps hh0 H90 close R0) (fn (j : Jx) => (kernel_gaps_flat em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT ja rows fam t0 all law ao co eA sz sep wg0 H10 start bY closed inL bY0 g0 ex ey ew ai mi bi dd0 near9 caps hh0 H90 close R0)))) ;
+Schema orbital_kernel_hoelder (v0 : Vec E9) (c : (Pi (g1 : X) -> Vec E9)) (ec : (Forall (g1 : X) (zz : Om) -> (vo (c g1)) zz = (vo v0) ((act g1) zz))) (k9 : Nat) (hc : IsSmoothWithPartners K E9 V9 (fn (g8 : Vec E9) (z0 : Vec V9) => g8 =_E9 i9 z0) F k9 c) :
+    (Exists (Phi : (Pi (g1 : X) -> Vec Y)) * Both (IsSmoothWithPartners K Y Y0 (fn (y : Vec Y) (y0 : Vec Y0) => HasGaps K Ix Jx L Y at1 bY Y0 at0 bY0 g9 a9 b9 y y0) F k9 Phi) (Forall (g1 : X) (ix : Ix) -> (at1 (Phi g1)) ix = wg ix * ((pf (xx ix)) (yy ix)) ((Ao ((act g1) (pt ix))) v0))) :=
+  (moved_orbit_of_values em complete all closed inL (fn (R9 : Scalar) (R0 : 0 <= R9) (n9 : Nat) => (kernels_all_flat em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT ja rows fam t0 all law ao co eA sz sep wg0 H10 start R0)) ex ey ew ai mi (fn (R9 : Scalar) (R0 : 0 <= R9) (n9 : Nat) => (all_kernel_gaps_flat em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT ja rows fam t0 all law ao co eA sz sep wg0 H10 start bY closed inL bY0 g0 ex ey ew ai mi bi dd0 near9 caps hh0 H90 close R0)) hc (fn (g1 : X) (zz : Om) => (potential_moved_exactly em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs null mw bw aw cw jU im cq ut uv ur gS eT ja rows fam t0 all law ao co eA sz sep ec))) ;
+End ;
+End ;
+End ;
+End ;
+End ;
+End ;
+End ;
+End ;

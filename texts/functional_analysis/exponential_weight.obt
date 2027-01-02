@@ -1,0 +1,145 @@
+# texts/functional_analysis/exponential_weight.obt
+# The weight P(x) = e^(a g(x)) for a smooth function g whose slopes b(j) along the directions e(j) have a sum of squares of at most 1: it changes slowly with the constant a^2
+# (ChangesSlowly, weighted_second_difference.obt). X is the exponential function of the real numbers.
+#
+#   two_sided_growth           e^s + e^(-s) - 2 <= s^2 e^|s|
+#   steady_exponential         e^(c g) is bounded and has a Lipschitz constant, if g does
+#   exponential_changes_slowly the theorem
+#
+# For the bound of Davies and Gaffney with the exact constant, chapter 6 of the author's thesis on Schroedinger operators (#19).
+use "sum_of_slopes.obt" ;
+use "real_exponential.obt" ;
+use "mean_space_dense.obt" ;
+
+Section (K : OrderedField) (X : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ex : IsRealExponential K X) ;
+open normed_signs K ;
+let sums := (fst (fst ex)) ;
+let stays := (snd (fst ex)) ;
+let grows := (fst (snd ex)) ;
+Schema gap_squared_below (A B s : Scalar) (e : A * B = 1) (l : 0 <= A - B) (u : A - B <= s * A) : (A * A + B * B) - (1 + 1) <= (s * s) * (A * A) :=
+  (fle_trans (fle_of_eq (eq_trans (eq_map (z. (A * A + B * B) - (z + z)) (eq_sym e)) (calc (A * A + B * B) - (A * B + A * B) = (A - B) * (A - B) by algebra))) (fle_trans (fmul_le_both l u l u) (fle_of_eq (calc (s * A) * (s * A) = (s * s) * (A * A) by algebra)))) ;
+Schema halves_of_exponential (s : Scalar) : X s = X (half * s) * X (half * s) := (eq_trans (eq_map (z. X z) (eq_sym (fhalf_sum s))) (sums (half * s) (half * s))) ;
+Schema growth_to_the_right (s : Scalar) (s0 : 0 <= s) : (X s + X (-s)) - (1 + 1) <= (s * s) * X s :=
+  (fle_trans (fle_of_eq (eq_map2 (y. z. (y + z) - (1 + 1)) (halves_of_exponential ex s) (eq_trans (halves_of_exponential ex (-s)) (eq_map (z. X z * X z) (calc half * (-s) = -(half * s) by algebra)))))
+    (fle_trans (gap_squared_below K X ex (X (half * s)) (X (-(half * s))) s (real_exponential_inverse sums stays grows)
+      (fsub_nonneg (exponential_increases sums stays grows (fle_trans (fle_trans (fle_neg (fmul_nonneg (fst (fhalf_pos K)) s0)) (fle_of_eq (calc -0 = 0 by algebra))) (fmul_nonneg (fst (fhalf_pos K)) s0))))
+      (fle_trans (snd (exponential_slopes sums stays grows (-(half * s)) (half * s))) (fle_of_eq (eq_map (z. z * X (half * s)) (eq_trans (calc half * s - (-(half * s)) = half * s + half * s by algebra) (fhalf_sum s))))))
+      (fle_of_eq (eq_map (z. (s * s) * z) (eq_sym (halves_of_exponential ex s)))))) ;
+Schema two_sided_growth (s : Scalar) : (X s + X (-s)) - (1 + 1) <= (s * s) * X (|s|) :=
+  (or_elim (i. fle_trans (growth_to_the_right ex i) (fle_of_eq (eq_map (z. (s * s) * X z) (eq_sym (fabs_of_nonneg i)))))
+    (i. (fn (n : 0 <= -s) => fle_trans (fle_of_eq (eq_trans (eq_map (z. (X z + X (-s)) - (1 + 1)) (calc s = -(-s) by algebra)) (calc (X (-(-s)) + X (-s)) - (1 + 1) = (X (-s) + X (-(-s))) - (1 + 1) by algebra))) (fle_trans (growth_to_the_right ex n)
+      (fle_of_eq (eq_map2 (y. z. y * X z) (calc (-s) * (-s) = s * s by algebra) (eq_trans (eq_sym (fabs_of_nonneg n)) (fabs_neg s)))))) (fneg_nonneg i))
+    (fle_total 0 s)) ;
+# ---- small steps ----
+Schema small_step_size (h q t Q C : Scalar) (h0 : 0 <= h) (h1 : h <= 1) (C0 : 0 <= C) (q1 : |q| <= Q) (t1 : |t| <= C * (h * h)) : |h * q + t| <= h * (Q + C) :=
+  (fle_trans fabs_triangle (fle_trans (fle_add_both (fle_trans (fle_of_eq (eq_trans (fabs_mul h q) (eq_map (z. z * |q|) (fabs_of_nonneg h0)))) (fmul_le h0 q1)) (fle_trans t1 (fle_trans (fle_of_eq (calc C * (h * h) = (C * h) * h by algebra)) (fmul_le (fmul_nonneg C0 h0) h1))))
+    (fle_of_eq (calc h * Q + (C * h) * 1 = h * (Q + C) by algebra)))) ;
+Schema cross_small (h q t Q C : Scalar) (h0 : 0 <= h) (q1 : |q| <= Q) (t1 : |t| <= C * (h * h)) : (h * q) * t <= (h * Q) * (C * (h * h)) :=
+  (fle_trans fle_abs (fle_trans (fle_of_eq (eq_trans (fabs_mul (h * q) t) (eq_map (z. z * |t|) (eq_trans (fabs_mul h q) (eq_map (z. z * |q|) (fabs_of_nonneg h0))))))
+    (fmul_le_both (fmul_nonneg h0 fabs_nonneg) (fmul_le h0 q1) fabs_nonneg t1))) ;
+Schema step_squared (h q t Q C : Scalar) (h0 : 0 <= h) (h1 : h <= 1) (C0 : 0 <= C) (Q0 : 0 <= Q) (q1 : |q| <= Q) (t1 : |t| <= C * (h * h)) : (h * q + t) * (h * q + t) <= (h * h) * (q * q + h * ((Q * C + Q * C) + C * C)) :=
+  (fle_trans (fle_of_eq (calc (h * q + t) * (h * q + t) = (h * h) * (q * q) + (((h * q) * t + (h * q) * t) + t * t) by algebra))
+    (fle_trans (fle_add_both fle_refl (fle_add_both (fle_add_both (cross_small ex h0 q1 t1) (cross_small ex h0 q1 t1))
+      (fle_trans (fle_of_eq (eq_sym fabs_square)) (fle_trans (fmul_le_both fabs_nonneg t1 fabs_nonneg t1) (fle_trans (fle_of_eq (calc (C * (h * h)) * (C * (h * h)) = ((C * C) * ((h * h) * h)) * h by algebra)) (fmul_le (fmul_nonneg (fsquare_nonneg C) (fmul_nonneg (fsquare_nonneg h) h0)) h1))))))
+      (fle_of_eq (calc (h * h) * (q * q) + (((h * Q) * (C * (h * h)) + (h * Q) * (C * (h * h))) + ((C * C) * ((h * h) * h)) * 1) = (h * h) * (q * q + h * ((Q * C + Q * C) + C * C)) by algebra)))) ;
+Schema small_argument (r R h : Scalar) (h0 : 0 <= h) (h1 : h <= 1) (R0 : 0 <= R) (l : r <= h * R) : X r <= 1 + h * (R * X R) :=
+  (fle_trans (exponential_increases sums stays grows l) (fle_trans (fle_of_eq (calc X (h * R) = X 0 + (X (h * R) - X 0) by algebra)) (fle_add_both (fle_of_eq (real_exponential_at_zero sums stays grows))
+    (fle_trans (snd (exponential_slopes sums stays grows 0 (h * R))) (fle_trans (fle_of_eq (calc (h * R - 0) * X (h * R) = (h * R) * X (h * R) by algebra)) (fle_trans (fmul_le (fmul_nonneg h0 R0) (exponential_increases sums stays grows (fle_trans (fmul_le_right R0 h1) (fle_of_eq (calc 1 * R = R by algebra)))))
+      (fle_of_eq (calc (h * R) * X R = h * (R * X R) by algebra)))))))) ;
+Schema product_of_near (q2 Q2 h M N : Scalar) (h0 : 0 <= h) (h1 : h <= 1) (M0 : 0 <= M) (N0 : 0 <= N) (l : q2 <= Q2) : (q2 + h * M) * (1 + h * N) <= q2 + h * (M + (Q2 + M) * N) :=
+  (fle_trans (fle_of_eq (calc (q2 + h * M) * (1 + h * N) = (q2 + h * M) + (h * N) * (q2 + h * M) by algebra)) (fle_trans (fle_add_both fle_refl (fmul_le (fmul_nonneg h0 N0) (fle_add_both l (fle_trans (fmul_le_right M0 h1) (fle_of_eq (calc 1 * M = M by algebra))))))
+    (fle_of_eq (calc (q2 + h * M) + (h * N) * (Q2 + M) = q2 + h * (M + (Q2 + M) * N) by algebra)))) ;
+Schema argument_below (c u B : Scalar) (l : |u| <= B) : c * u <= |c| * B := (fle_trans fle_abs (fle_trans (fle_of_eq (fabs_mul c u)) (fmul_le (fabs_nonneg c) l))) ;
+Schema exponential_speed_both (T s t : Scalar) (l : s <= T) (m : t <= T) : |X s - X t| <= X T * |s - t| :=
+  (or_elim (i. fle_trans (fle_of_eq (size_turned sums stays grows (X s) (X t))) (fle_trans (exponential_speed sums stays grows i m) (fle_of_eq (eq_map (z. X T * z) (size_turned sums stays grows t s)))))
+    (i. exponential_speed sums stays grows i l) (fle_total s t)) ;
+let firstOrder Q C := ((Q * C + Q * C) + C * C) ;
+let farthest a Q C := (a * (Q + C)) ;
+let wholeRate a Q C := ((a * a) * (firstOrder Q C + (Q * Q + firstOrder Q C) * (farthest a Q C * X (farthest a Q C)))) ;
+Schema first_order_nonneg (Q C : Scalar) (Q0 : 0 <= Q) (C0 : 0 <= C) : 0 <= firstOrder Q C := (fadd_nonneg (fadd_nonneg (fmul_nonneg Q0 C0) (fmul_nonneg Q0 C0)) (fsquare_nonneg C)) ;
+Schema combined_step (Y u2 x h a q2 B : Scalar) (y : Y <= ((a * a) * u2) * x) (x0 : 0 <= x) (l : u2 <= (h * h) * B) (r : B * x <= q2) : Y <= (h * h) * ((a * a) * q2) :=
+  (fle_trans y (fle_trans (fmul_le_right x0 (fmul_le (fsquare_nonneg a) l)) (fle_trans (fle_of_eq (calc ((a * a) * ((h * h) * B)) * x = ((a * a) * (h * h)) * (B * x) by algebra)) (fle_trans (fmul_le (fmul_nonneg (fsquare_nonneg a) (fsquare_nonneg h)) r) (fle_of_eq (calc ((a * a) * (h * h)) * q2 = (h * h) * ((a * a) * q2) by algebra)))))) ;
+Schema combined_growth (Y u2 x h a p P M N : Scalar) (h0 : 0 <= h) (h1 : h <= 1) (M0 : 0 <= M) (N0 : 0 <= N) (p0 : 0 <= p) (l : p <= P) (y : Y <= ((a * a) * u2) * x) (x0 : 0 <= x) (u : u2 <= (h * h) * (p + h * M)) (r : x <= 1 + h * N) : Y <= (h * h) * ((a * a) * p + h * ((a * a) * (M + (P + M) * N))) :=
+  (fle_trans (combined_step ex y x0 u (fle_trans (fmul_le (fadd_nonneg p0 (fmul_nonneg h0 M0)) r) (product_of_near ex h0 h1 M0 N0 l)))
+    (fle_of_eq (calc (h * h) * ((a * a) * (p + h * (M + (P + M) * N))) = (h * h) * ((a * a) * p + h * ((a * a) * (M + (P + M) * N))) by algebra))) ;
+Schema growth_by_square (a z : Scalar) : (X (a * z) + X (-(a * z))) - (1 + 1) <= ((a * a) * (z * z)) * X (|a * z|) :=
+  (fle_trans (two_sided_growth ex (a * z)) (fle_of_eq (eq_map (y. y * X (|a * z|)) (calc (a * z) * (a * z) = (a * a) * (z * z) by algebra)))) ;
+Schema size_after_factor (a h z R : Scalar) (a0 : 0 <= a) (l : |z| <= h * R) : |a * z| <= h * (a * R) :=
+  (fle_trans (fle_of_eq (eq_trans fabs_mul (eq_map (y. y * |z|) (fabs_of_nonneg a0)))) (fle_trans (fmul_le a0 l) (fle_of_eq (calc a * (h * R) = h * (a * R) by algebra)))) ;
+Schema squares_in_order_here (q Q : Scalar) (l : |q| <= Q) : q * q <= Q * Q := (fle_trans (fle_of_eq (eq_sym fabs_square)) (fmul_le_both fabs_nonneg l fabs_nonneg l)) ;
+Schema step_growth (a h q t Q C : Scalar) (a0 : 0 <= a) (h0 : 0 <= h) (h1 : h <= 1) (C0 : 0 <= C) (Q0 : 0 <= Q) (q1 : |q| <= Q) (t1 : |t| <= C * (h * h)) : (X (a * (h * q + t)) + X (-(a * (h * q + t)))) - (1 + 1) <= (h * h) * ((a * a) * (q * q) + h * wholeRate a Q C) :=
+  (combined_growth ex h0 h1 (first_order_nonneg ex Q0 C0)
+    (fmul_nonneg (fmul_nonneg a0 (fadd_nonneg Q0 C0)) (fst (stays (farthest a Q C)))) (fsquare_nonneg q) (squares_in_order_here ex q1) (growth_by_square ex) (fst (stays (|a * (h * q + t)|)))
+    (step_squared ex h0 h1 C0 Q0 q1 t1)
+    (small_argument ex h0 h1 (fmul_nonneg a0 (fadd_nonneg Q0 C0)) (size_after_factor ex a0 (small_step_size ex h0 h1 C0 q1 t1)))) ;
+Schema total_nonneg_here (a Q C : Scalar) (a0 : 0 <= a) (Q0 : 0 <= Q) (C0 : 0 <= C) : 0 <= wholeRate a Q C :=
+  (fmul_nonneg (fsquare_nonneg a) (fadd_nonneg (first_order_nonneg ex Q0 C0) (fmul_nonneg (fadd_nonneg (fsquare_nonneg Q) (first_order_nonneg ex Q0 C0)) (fmul_nonneg (fmul_nonneg a0 (fadd_nonneg Q0 C0)) (fst (stays (farthest a Q C))))))) ;
+End ;
+
+Section (K : OrderedField) (X : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ex : IsRealExponential K X) (E : NormedSpace K) ;
+open normed_signs K ;
+let sums := (fst (fst ex)) ;
+let stays := (snd (fst ex)) ;
+let grows := (fst (snd ex)) ;
+let firstOrder Q C := ((Q * C + Q * C) + C * C) ;
+let farthest a Q C := (a * (Q + C)) ;
+let wholeRate a Q C := ((a * a) * (firstOrder Q C + (Q * Q + firstOrder Q C) * (farthest a Q C * X (farthest a Q C)))) ;
+let Weight c g := (fn (x : Vec E) => X (c * g x)) ;
+Schema steady_exponential (c : Scalar) (g : NumFun K (Vec E)) (s : IsBoundedSteady K E g) : IsBoundedSteady K E (Weight c g) :=
+  (exists_elim (N. n. exists_elim (B. b. exists_intro (X (|c| * B) * (|c| * N)) (exists_intro (X (|c| * B)) (both (fmul_nonneg (fst (stays (|c| * B))) (fmul_nonneg fabs_nonneg (fst b))) (both
+    (fn (x y : Vec E) => fle_trans (exponential_speed_both ex (argument_below ex c ((snd (snd b)) x)) (argument_below ex c ((snd (snd b)) y)))
+      (fle_trans (fmul_le (fst (stays (|c| * B))) (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc c * g x - c * g y = c * (g x - g y) by algebra)) fabs_mul)) (fmul_le (fabs_nonneg c) ((fst (snd b)) x y))))
+        (fle_of_eq (calc X (|c| * B) * (|c| * (N * |x -_E y|_E)) = (X (|c| * B) * (|c| * N)) * |x -_E y|_E by algebra))))
+    (fn (x : Vec E) => fle_trans (fle_of_eq (fabs_of_nonneg (fst (stays (c * g x))))) (exponential_increases sums stays grows (argument_below ex ((snd (snd b)) x)))))))) n) s) ;
+Schema opposite_weights (a : Scalar) (g : NumFun K (Vec E)) (x : Vec E) : (Weight a g) x * (Weight (-a) g) x = 1 := (eq_trans (eq_map (z. X (a * g x) * X z) (calc (-a) * g x = -(a * g x) by algebra)) (real_exponential_inverse sums stays grows)) ;
+Schema change_of_exponential (a : Scalar) (g : NumFun K (Vec E)) (c x : Vec E) (s : Scalar) (e : g (x +_E c) - g x = s) : (weightChange K E (Weight a g) (Weight (-a) g) c) x = X (a * s) + X (-(a * s)) :=
+  (eq_trans (eq_map2 (y. z. y + z) (eq_trans (eq_sym (sums (a * g x) ((-a) * g (x +_E c)))) (eq_map (z. X z) (eq_trans (calc a * g x + (-a) * g (x +_E c) = -(a * (g (x +_E c) - g x)) by algebra) (eq_map (z. -(a * z)) e))))
+      (eq_trans (eq_sym (sums (a * g (x +_E c)) ((-a) * g x))) (eq_map (z. X z) (eq_trans (calc a * g (x +_E c) + (-a) * g x = a * (g (x +_E c) - g x) by algebra) (eq_map (z. a * z) e)))))
+    (calc X (-(a * s)) + X (a * s) = X (a * s) + X (-(a * s)) by algebra)) ;
+Schema exponential_change_nonneg (a : Scalar) (g : NumFun K (Vec E)) (x c : Vec E) : 0 <= (weightChange K E (Weight a g) (Weight (-a) g) c) x :=
+  (fadd_nonneg (fmul_nonneg (fst (stays (a * g x))) (fst (stays ((-a) * g (x +_E c))))) (fmul_nonneg (fst (stays (a * g (x +_E c)))) (fst (stays ((-a) * g x))))) ;
+Schema change_along_slope (a : Scalar) (a0 : 0 <= a) (g : NumFun K (Vec E)) (c x : Vec E) (h q Q C : Scalar) (h0 : 0 <= h) (h1 : h <= 1) (C0 : 0 <= C) (Q0 : 0 <= Q) (q1 : |q| <= Q) (t : |(g (x +_E c) - g x) - h * q| <= C * (h * h))
+    : (weightChange K E (Weight a g) (Weight (-a) g) c) x - (1 + 1) <= (h * h) * ((a * a) * (q * q) + h * wholeRate a Q C) :=
+  (fle_trans (fle_of_eq (eq_map (z. z - (1 + 1)) (change_of_exponential K X ex E a g c x (h * q + ((g (x +_E c) - g x) - h * q)) (calc g (x +_E c) - g x = h * q + ((g (x +_E c) - g x) - h * q) by algebra))))
+    (step_growth ex a0 h0 h1 C0 Q0 q1 t)) ;
+Schema two_bounds_together (U V h p p' W r : Scalar) (u : U - (1 + 1) <= (h * h) * (p + W)) (v : V - (1 + 1) <= (h * h) * (p' + W)) (e : p' = p) (l : W <= r) : (U + V) - ((1 + 1) + (1 + 1)) <= (1 + 1) * ((p + r) * (h * h)) :=
+  (fle_trans (fle_of_eq (calc (U + V) - ((1 + 1) + (1 + 1)) = (U - (1 + 1)) + (V - (1 + 1)) by algebra)) (fle_trans (fle_add_both u (fle_trans v (fle_of_eq (eq_map (z. (h * h) * (z + W)) e))))
+    (fle_trans (fle_of_eq (calc (h * h) * (p + W) + (h * h) * (p + W) = (1 + 1) * ((h * h) * (p + W)) by algebra)) (fle_trans (fmul_le (fst (ftwo_pos K)) (fmul_le (fsquare_nonneg h) (fle_add_both (fle_refl p) l))) (fle_of_eq (calc (1 + 1) * ((h * h) * (p + r)) = (1 + 1) * ((p + r) * (h * h)) by algebra)))))) ;
+Schema opposite_slope_error (u h q C : Scalar) (t : |u - (-h) * q| <= C * ((-h) * (-h))) : |u - h * (-q)| <= C * (h * h) :=
+  (fle_trans (fle_of_eq (eq_map (z. |u - z|) (calc h * (-q) = (-h) * q by algebra))) (fle_trans t (fle_of_eq (calc C * ((-h) * (-h)) = C * (h * h) by algebra)))) ;
+Schema both_changes_small (a : Scalar) (a0 : 0 <= a) (g : NumFun K (Vec E)) (c c' x : Vec E) (h q Q C : Scalar) (h0 : 0 <= h) (h1 : h <= 1) (C0 : 0 <= C) (Q0 : 0 <= Q) (q1 : |q| <= Q) (t : |(g (x +_E c) - g x) - h * q| <= C * (h * h)) (t' : |(g (x +_E c') - g x) - (-h) * q| <= C * ((-h) * (-h)))
+    (r : Scalar) (l : h * wholeRate a Q C <= r) : ((weightChange K E (Weight a g) (Weight (-a) g) c) x + (weightChange K E (Weight a g) (Weight (-a) g) c') x) - ((1 + 1) + (1 + 1)) <= (1 + 1) * (((a * a) * (q * q) + r) * (h * h)) :=
+  (two_bounds_together ex E
+    (change_along_slope ex a0 h0 h1 C0 Q0 q1 t)
+    (change_along_slope ex a0 h0 h1 C0 Q0 (fle_trans (fle_of_eq fabs_neg) q1) (opposite_slope_error ex E t'))
+    (calc (a * a) * ((-q) * (-q)) = (a * a) * (q * q) by algebra) l) ;
+# ---- the sum over the directions ----
+Section (a : Scalar) (a0 : 0 <= a) (g : NumFun K (Vec E)) (e : (Pi (j : Nat) -> Vec E)) (b : (Pi (j : Nat) -> NumFun K (Vec E))) (s : (Forall (j : Nat) -> Both (IsBoundedSteady K E (b j)) (IsSmoothAlong K E g (b j) (e j)))) ;
+let change h j x := (((weightChange K E (Weight a g) (Weight (-a) g) (h \Scaling_E e j)) x + (weightChange K E (Weight a g) (Weight (-a) g) ((-h) \Scaling_E e j)) x) - ((1 + 1) + (1 + 1))) ;
+Schema direction_slow_near (j : Nat) (Q C d : Scalar) (bQ : (Forall (x : Vec E) -> |(b j) x| <= Q)) (C0 : 0 <= C) (m : (Forall (h : Scalar) (l : |h| <= d) (x : Vec E) -> |(g (x +_E h \Scaling_E e j) - g x) - h * (b j) x| <= C * (h * h))) (r : Scalar) (h : Scalar) (h0 : 0 <= h) (h1 : h <= 1) (hd : h <= d) (hr : h * wholeRate a Q C <= r) (x : Vec E) : change h j x <= (1 + 1) * (((a * a) * ((b j) x * (b j) x) + r) * (h * h)) :=
+  (both_changes_small ex a0 h0 h1 C0 (fle_trans fabs_nonneg (bQ x)) (bQ x)
+    (m h (fle_trans (fle_of_eq (fabs_of_nonneg h0)) hd) x) (m (-h) (fle_trans (fle_of_eq (eq_trans fabs_neg (fabs_of_nonneg h0))) hd) x) hr) ;
+Schema small_enough_rate (h d W q r : Scalar) (W0 : 0 <= W) (l : h <= d) (l' : d <= q) (k : W * q <= r) : h * W <= r := (fle_trans (fle_of_eq (calc h * W = W * h by algebra)) (fle_trans (fmul_le W0 (fle_trans l l')) k)) ;
+let SlowHere j r := (Exists (d : Scalar) * Both (0 < d) (Forall (h : Scalar) (h0 : 0 < h) (l : h < d) (x : Vec E) -> change h j x <= (1 + 1) * (((a * a) * ((b j) x * (b j) x) + r) * (h * h)))) ;
+Schema direction_slow_from (j : Nat) (Q C d : Scalar) (bQ : (Forall (x : Vec E) -> |(b j) x| <= Q)) (C0 : 0 <= C) (d0 : 0 < d) (m : (Forall (h : Scalar) (l : |h| <= d) (x : Vec E) -> |(g (x +_E h \Scaling_E e j) - g x) - h * (b j) x| <= C * (h * h))) (r : Scalar) (r0 : 0 < r) : SlowHere j r :=
+  ((fn (W0 : 0 <= wholeRate a Q C) => exists_elim (s1. p. exists_elim (d1. q. exists_intro d1 (both (fst q) (fn (h : Scalar) (h0 : 0 < h) (l : h < d1) (x : Vec E) =>
+      direction_slow_near ex a0 s bQ C0 m (fst h0) (fle_trans (fst l) (fle_trans (fst (snd q)) (fst (snd p)))) (fle_trans (fst l) (snd (snd q)))
+        (small_enough_rate ex a0 s W0 (fst l) (fst (snd q)) (snd (snd p))))))
+      (below_two (fst p) d0)) (step_factor_small W0 r0))
+    (total_nonneg_here ex a0 (fle_trans fabs_nonneg (bQ 0_E)) C0)) ;
+Schema one_direction_slow (j : Nat) (r : Scalar) (r0 : 0 < r) : SlowHere j r :=
+  (exists_elim (N. n1. exists_elim (Q. n. exists_elim (C. m1. exists_elim (d. m. direction_slow_from ex a0 s (snd (snd n)) (fst (fst m)) (snd (fst m)) (snd m) r0) m1) (snd (s j))) n1) (fst (s j))) ;
+Schema one_more_slow (u v p q h r : Scalar) (h1 : u <= (1 + 1) * (((a * a) * p + half * r) * (h * h))) (h2 : v <= (1 + 1) * (((a * a) * q + half * r) * (h * h))) : u + v <= (1 + 1) * (((a * a) * (p + q) + r) * (h * h)) :=
+  (fle_trans (fle_add_both h1 h2) (fle_of_eq (eq_trans (calc (1 + 1) * (((a * a) * p + half * r) * (h * h)) + (1 + 1) * (((a * a) * q + half * r) * (h * h)) = (1 + 1) * (((a * a) * (p + q) + (half * r + half * r)) * (h * h)) by algebra) (eq_map (z. (1 + 1) * (((a * a) * (p + q) + z) * (h * h))) (fhalf_sum r))))) ;
+Schema no_direction_slow (h r : Scalar) (r0 : 0 < r) : 0 <= (1 + 1) * (((a * a) * 0 + r) * (h * h)) := (fmul_nonneg (fst (ftwo_pos K)) (fmul_nonneg (fadd_nonneg (fmul_nonneg (fsquare_nonneg a) fle_refl) (fst r0)) (fsquare_nonneg h))) ;
+Schema directions_slow (n : Nat) : (Forall (r : Scalar) (r0 : 0 < r) -> (Exists (d : Scalar) * Both (0 < d) (Forall (h : Scalar) (h0 : 0 < h) (l : h < d) (x : Vec E) -> psum K (fn (j : Nat) => change h j x) n <= (1 + 1) * (((a * a) * psum K (fn (j : Nat) => (b j) x * (b j) x) n + r) * (h * h))))) :=
+  (nat_rec (n. (Forall (r : Scalar) (r0 : 0 < r) -> (Exists (d : Scalar) * Both (0 < d) (Forall (h : Scalar) (h0 : 0 < h) (l : h < d) (x : Vec E) -> psum K (fn (j : Nat) => change h j x) n <= (1 + 1) * (((a * a) * psum K (fn (j : Nat) => (b j) x * (b j) x) n + r) * (h * h))))))
+    (fn (r : Scalar) (r0 : 0 < r) => exists_intro 1 (both fzero_lt_one (fn (h : Scalar) (h0 : 0 < h) (l : h < 1) (x : Vec E) => no_direction_slow ex a0 s r0)))
+    (k. i. (fn (r : Scalar) (r0 : 0 < r) => exists_elim (d1. p. exists_elim (d2. q. exists_elim (d. m. exists_intro d (both (fst m) (fn (h : Scalar) (h0 : 0 < h) (l : h < d) (x : Vec E) =>
+      one_more_slow ex a0 s ((snd p) h h0 (flt_le_trans l (fst (snd m))) x) ((snd q) h h0 (flt_le_trans l (snd (snd m))) x))))
+      (below_two (fst p) (fst q))) (one_direction_slow ex a0 s k (fhalf_of_pos r0))) (i (half * r) (fhalf_of_pos r0)))) n) ;
+Schema exponential_changes_slowly (n : Nat) (m : MovesShort K E e n g) : ChangesSlowly K E (Weight a g) (Weight (-a) g) e n (a * a) :=
+  (fn (r : Scalar) (r0 : 0 < r) => exists_elim (d. p. exists_intro d (both (fst p) (fn (h : Scalar) (h0 : 0 < h) (l : h < d) (x : Vec E) => fle_trans ((snd p) h h0 l x)
+    (fmul_le (fst (ftwo_pos K)) (fmul_le_right (fsquare_nonneg h) (fle_add_both (fle_trans (fmul_le (fsquare_nonneg a) (sum_of_slopes_below_one m s)) (fle_of_eq (calc (a * a) * 1 = a * a by algebra))) fle_refl)))))) ((directions_slow ex a0 s n) r r0)) ;
+End ;
+End ;

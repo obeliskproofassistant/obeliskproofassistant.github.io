@@ -5,6 +5,7 @@
 # Proved:
 # - waves_linear, waves_start, waves_add, waves_keep_square: M(t) is linear, M(0) = 1, M(s + t) = M(s) M(t) and |M(t) x| = |x|;
 # - continuous_from_dense: contractions T(t) with T(t) x -> x for t -> 0 for the vectors x with a slope have this for each x, if such x are dense;
+# - continuous_by_dense_set: the same with any dense set of vectors;
 # - waves_flow: if M(t) multiplies the functions on the plane by e^(itx) (wave_slopes.obt), it is strongly continuous.
 #
 # [WHY] The multiplications by the bounded functions cos(tx) and sin(tx) on L^2 exist (../integration/l2_multiplier.obt), so no theory of complex multipliers is needed.
@@ -23,15 +24,13 @@ Schema near_in_steps (d : Scalar) (x v y z : Vec E) (a : IsNear K E d x y) (b : 
 Schema quarters_make_whole (e : Scalar) : Quarter e + Quarter e + (Quarter e + Quarter e) = e :=
   (eq_trans Scalar (Quarter e + Quarter e + (Quarter e + Quarter e)) (half * e + half * e) e
     (eq_map Scalar Scalar (z. z + z) (Quarter e + Quarter e) (half * e) (fhalf_sum K (half * e))) (fhalf_sum K e)) ;
-# See the head of the file.
-Schema continuous_from_dense (d : MeetsEachBall K E (fn (x : Vec E) => (Exists (y : Vec E) * HasSlope0 K E T x y))) : StronglyContinuous K E T :=
+Schema continuous_by_dense_set (D : (Pi (x : Vec E) -> prop)) (d : MeetsEachBall K E D) (a : (Forall (v : Vec E) (g : D v) -> (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (r : Scalar) * Both (0 < r) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= r) -> IsNear K E e ((T h) v) v))))) : StronglyContinuous K E T :=
   (fn (x : Vec E) (e : Scalar) (e0 : 0 < e) =>
     proof
       let q := (half * (half * e))
       have q0 : 0 < q by fhalf_of_pos K (half * e) (fhalf_of_pos K e e0)
-      obtain v where k : Both (Exists (y : Vec E) * HasSlope0 K E T v y) (IsNear K E q v x) by d x q q0
-      obtain y where s by fst k
-      obtain r where j by (continuous_at_slope K E T v y s) q q0
+      obtain v where k : Both (D v) (IsNear K E q v x) by d x q q0
+      obtain r where j by (a v (fst k)) q q0
       show (Exists (d : Scalar) * Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E e ((T h) x) x)) by
         exists_intro (d. Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E e ((T h) x) x)) r
           (both (0 < r) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= r) -> IsNear K E e ((T h) x) x) (fst j)
@@ -39,6 +38,9 @@ Schema continuous_from_dense (d : MeetsEachBall K E (fn (x : Vec E) => (Exists (
               (near_in_steps K E T l c q ((T h) x) x ((T h) v) v (values_stay_near K E T l c h q h0 x v (snd k)) ((snd j) h h0 i)
                 (near_less K E q (q + q) (fle_add_nonneg K q q (fst q0)) v x (snd k)))))
     qed) ;
+# See the head of the file.
+Schema continuous_from_dense (d : MeetsEachBall K E (fn (x : Vec E) => (Exists (y : Vec E) * HasSlope0 K E T x y))) : StronglyContinuous K E T :=
+  (continuous_by_dense_set l c d (fn (v : Vec E) (g : (Exists (y : Vec E) * HasSlope0 K E T v y)) => (exists_elim (y. s. continuous_at_slope K E T v y s) g))) ;
 End ;
 
 Section (E : InnerProductSpace) (A : Relation E) ;

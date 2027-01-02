@@ -1,0 +1,276 @@
+# texts/functional_analysis/partial_function_space.obt
+# Two examples of Fréchet spaces in several variables: the Schwartz space on K^n, and the smooth functions on K^n that are 0 outside of a set.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Example 3.33 and Exercise 3.35.
+# The case of one variable is in smooth_function_space.obt, which has the same steps.
+#
+# The partial derivatives of a function on X are numbered by words of directions i in I: the word i_1 i_2 ... i_k stands for the derivative by i_k, then ..., then by i_1.
+# How to read the names (g a is the partial derivative with the word a of the function g (nil I); ev x a t is the value at t of that of the element x of V):
+#   move i s x               the point x + s e_i, for a direction i and a number s
+#   wordLength I a           the number of letters of a, which is the order of the derivative
+#   IsPartialChain g         g (cons I i a) is the partial derivative of g a in the direction i, for all a and i
+#   IsWordBound w g n C      |w n t| |g a t| <= C for all t and all words a with at most n letters
+#   IsPartialSpaceBy ev w Z  the elements of V are the functions with partial derivatives of all orders that are 0 at the points of Z and have a bound C for each n
+#   IsWordSize ev w p        p n x is the smallest of the bounds C
+# Proved:
+# - word_seminorms: the p n are seminorms; word_separating: they separate the points;
+# - partial_space_complete: V is complete for them, so that V is a Fréchet space;
+# - multi_schwartz_complete: the case X = K^n with the weights (1 + |t|)^n and no set Z, which is the Schwartz space;
+# - multi_supported_complete: the case X = K^n with the weights 1, which are the smooth functions that are 0 at the points of Z.
+#
+# [WHY] The notes number the derivatives by multi-indices. By the theorem of Schwarz the derivative for a word depends only on the multi-index that counts its letters, so the
+# words give the same functions and the same seminorms, and no order of the letters has to be chosen. A function whose partial derivatives exist for all words, with bounds, is
+# smooth in the usual sense, because bounded partial derivatives make each of these derivatives continuous. Both remarks are not proved here.
+# Nothing is assumed about move, so that other sets with curves in several directions, such as a torus, are covered too.
+# Premises: excluded middle, the supremum law, and unique choice for the limit function.
+use "smooth_function_space.obt" ;
+use "../analysis/partial_derivative.obt" ;
+
+# ---- words of directions ----
+Section (I : (LargeType 0)) ;
+# The number of letters of a word.
+# Example: 2 for the word i j.
+abbrevTerm wordLength (a : (List I)) : Nat := (list_rec (b. Nat) 0 (i. b. n. (succ n)) a) ;
+End ;
+Section (X I : (LargeType 0)) ;
+# The pairs of a word and a point.
+# Example: X = K^2: the word 0 1 and the point (1, 2).
+abbrevTerm WordAndPoint : (LargeType 0) := (Sigma (a : (List I)) * X) ;
+End ;
+
+Section (K : OrderedField) (X I : (LargeType 0)) ;
+open normed_signs K ;
+let Word := (List I) ;
+let len a := (wordLength I a) ;
+# The functions for all words.
+# Example: X = K^2, I the numbers of the two coordinates: a function on K^2 with all its partial derivatives.
+abbrevTerm WordValues : Large := (Pi (a : Word) (t : X) -> Scalar) ;
+# Example: w n t = 1 for the function t1 -> sin t1 of t = (t1, t2) and C = 1.
+# Counterexample: w n t = 1 + |t| for the same function, for each C.
+abbrevFm IsWordBound (w : (Pi (n : Nat) (t : X) -> Scalar)) (g : WordValues K X I) (n : Nat) (C : Scalar) :=
+  (Forall (k : Word) (j : Nat) (l : Id Nat n (nadd (len k) j)) (t : X) -> |(w n) t| * |(g k) t| <= C) ;
+End ;
+Section (K : OrderedField) (X : (LargeType 0)) ;
+open normed_signs K ;
+# Example: X = K^2: w n t = (1 + |t|)^n.
+abbrevTerm PointWeights : Large := (Pi (n : Nat) (t : X) -> Scalar) ;
+# w n t = 1
+abbrevTerm flatWeight : PointWeights K X := (fn (n : Nat) (t : X) => 1) ;
+End ;
+
+Section (K : OrderedField) (X I : (LargeType 0)) (move : (Pi (i : I) (s : rel (ring K)) (x : X) -> X)) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let Word := (List I) ;
+# Along each line s -> move i s t the function g (cons I i a) is the derivative of g a.
+# Example: X = K^2 and g the partial derivatives of t1 t2: g (nil I) t = t1 t2, for the two words of one letter t2 and t1, for the words 0 1 and 1 0 the number 1, and 0 else.
+# Counterexample: g a t = t1 t2 for each word a.
+abbrevFm IsPartialChain (g : WordValues K X I) := (Forall (a : Word) (i : I) (t : X) (u v : Scalar) ->
+  IsCurvePrimitive K Line (fn (s : Scalar) => (g (cons I i a)) (move i s t)) (fn (s : Scalar) => (g a) (move i s t)) u v) ;
+# g is a chain of partial derivatives, 0 at the points of Z, and has a bound for each n.
+# Example: the partial derivatives of e^(-|t|^2) on K^2 for the Euclidean length, w n t = (1 + |t|)^n and Z empty.
+# Counterexample: the function 1 with the same w.
+abbrevFm IsPartialAdmitted (w : PointWeights K X) (Z : Sets X) (g : WordValues K X I) :=
+  (Both (IsPartialChain K X I move g) (Both (Forall (k : Word) (t : X) (o : Z t) -> (g k) t = 0)
+  (Forall (n : Nat) -> (Exists (C : Scalar) * IsWordBound K X I w g n C)))) ;
+End ;
+
+Section (K : OrderedField) (X I : (LargeType 0)) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V))
+  (ev : (Pi (x : el V) -> WordValues K X I)) ;
+open normed_signs K ;
+open groups_signs ;
+let Word := (List I) ;
+# Sums and multiples of the elements of V are those of all partial derivatives.
+# Example: ev f a = the partial derivative of f with the word a.
+abbrevFm IsLinearReading := (Both (Forall (x y : el V) (k : Word) (t : X) -> ((ev (x +_V y)) k) t = ((ev x) k) t + ((ev y) k) t)
+  (Forall (c : Scalar) (x : el V) (k : Word) (t : X) -> ((ev (m c x)) k) t = c * ((ev x) k) t)) ;
+# Example: w n t = 1 and p n x = the largest of the numbers sup |D^a x| for the words a with at most n letters.
+# Counterexample: the sum of these numbers, which is a bound, but not the smallest.
+abbrevFm IsWordSize (w : PointWeights K X) (p : (Pi (n : Nat) -> SizeOn K V m)) :=
+  (Forall (n : Nat) (x : el V) -> Both (IsWordBound K X I w (ev x) n ((p n) x))
+  (Forall (C : Scalar) (b : IsWordBound K X I w (ev x) n C) -> (p n) x <= C)) ;
+End ;
+Section (K : OrderedField) (X I : (LargeType 0)) (move : (Pi (i : I) (s : rel (ring K)) (x : X) -> X)) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> WordValues K X I)) ;
+open normed_signs K ;
+open groups_signs ;
+let Word := (List I) ;
+# V has linear readings, its elements are admitted, each admitted chain is that of an element, and only 0 has the values 0.
+# Example: V = the Schwartz space on X = K^2, w n t = (1 + |t|)^n and Z empty.
+# Counterexample: V = the functions e^(-|t|^2) q(t) with polynomials q: not each rapidly falling function is one.
+abbrevFm IsPartialSpaceBy (w : PointWeights K X) (Z : Sets X) := (Both (IsLinearReading K X I V m ev)
+  (Both (Forall (x : el V) -> IsPartialAdmitted K X I move w Z (ev x))
+  (Both (Forall (g : WordValues K X I) (a : IsPartialAdmitted K X I move w Z g) -> (Exists (x : el V) * (Forall (k : Word) (t : X) -> ((ev x) k) t = (g k) t)))
+    (Forall (x : el V) (z : (Forall (k : Word) (t : X) -> ((ev x) k) t = 0)) -> x =_V 0_V)))) ;
+End ;
+
+# ---- the numbers p n are seminorms ----
+Section (K : OrderedField) (X I : (LargeType 0)) (move : (Pi (i : I) (s : rel (ring K)) (x : X) -> X)) (start : X) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K X I)) (w : PointWeights K X)
+  (p : (Pi (n : Nat) -> SizeOn K V m)) (lin : IsLinearReading K X I V m ev) (sz : IsWordSize K X I V m ev w p) ;
+open normed_signs K ;
+open groups_signs ;
+let Line := (fieldNormed K) ;
+let Word := (List I) ;
+let Point := X ;
+let len a := (wordLength I a) ;
+Schema word_evaluated_sum (x y : el V) (k : Word) (t : Point) : ((ev (x +_V y)) k) t = ((ev x) k) t + ((ev y) k) t := ((((fst lin) x) y) k) t ;
+Schema word_evaluated_multiple (c : Scalar) (x : el V) (k : Word) (t : Point) : ((ev (m c x)) k) t = c * ((ev x) k) t := ((((snd lin) c) x) k) t ;
+Schema word_evaluated_difference (x y : el V) (k : Word) (t : Point) : ((ev (x -_V y)) k) t = ((ev x) k) t - ((ev y) k) t :=
+  (calc ((ev (x -_V y)) k) t = ((ev (x -_V y)) k) t + ((ev y) k) t - ((ev y) k) t by algebra = ((ev (x -_V y +_V y)) k) t -
+  ((ev y) k) t by sym word_evaluated_sum move start vl lin sz = ((ev x) k) t - ((ev y) k) t by eq_map (z. ((ev z) k) t)
+  (calc x -_V y +_V y =_V x by algebra) at ((ev (x -_V y +_V y)) k) t) ;
+Schema word_size_is_bound (n : Nat) (x : el V) : IsWordBound K X I w (ev x) n ((p n) x) := fst ((sz n) x) ;
+Schema word_size_is_smallest (n : Nat) (x : el V) (C : Scalar) (b : IsWordBound K X I w (ev x) n C) : (p n) x <= C := ((snd ((sz n) x)) C) b ;
+Schema word_weighted_sum (n : Nat) (x y : el V) : (p n) (x +_V y) <= (p n) x + (p n) y :=
+  (word_size_is_smallest move start vl lin sz (fn (k : Word) (j : Nat) (l : Id Nat n (nadd (len k) j)) (t : Point) =>
+  (calc |(w n) t| * |((ev (x +_V y)) k) t| = |(w n) t| * |((ev x) k) t + ((ev y) k) t| by word_evaluated_sum move start vl lin sz <= |(w n) t| *
+  (|((ev x) k) t| + |((ev y) k) t|) by fmul_le fabs_nonneg fabs_triangle = |(w n) t| * |((ev x) k) t| + |(w n) t| * |((ev y) k) t| by algebra <= (p n) x +
+  (p n) y by fle_add_both (((((word_size_is_bound move start vl lin sz n x) k) j) l) t) (((((word_size_is_bound move start vl lin sz n y) k) j) l) t)))) ;
+Schema word_weighted_multiple_below (n : Nat) (c : Scalar) (x : el V) : (p n) (m c x) <= |c| * (p n) x :=
+  (word_size_is_smallest move start vl lin sz (fn (k : Word) (j : Nat) (l : Id Nat n (nadd (len k) j)) (t : Point) =>
+  (calc |(w n) t| * |((ev (m c x)) k) t| = |(w n) t| * |c * ((ev x) k) t| by word_evaluated_multiple move start vl lin sz = |(w n) t| *
+  (|c| * |((ev x) k) t|) by fabs_mul = |c| * (|(w n) t| * |((ev x) k) t|) by algebra <= |c| * (p n) x by fmul_le fabs_nonneg
+  (((((word_size_is_bound move start vl lin sz n x) k) j) l) t)))) ;
+Schema word_weighted_nonneg (n : Nat) (x : el V) : 0 <= (p n) x := (fle_trans (fmul_nonneg fabs_nonneg fabs_nonneg)
+  (((((word_size_is_bound move start vl lin sz n x) (nil I)) n) (eq_sym nadd_zero_left)) start)) ;
+Schema word_seminorms : IsSeminormFamily K V m Nat p := (fn (n : Nat) => seminorm_from_bounds vl (fn (x : el V) => word_weighted_nonneg move start vl lin sz)
+  (fn (c : Scalar) (x : el V) => word_weighted_multiple_below move start vl lin sz) (fn (x y : el V) => word_weighted_sum move start vl lin sz)) ;
+# each value is below the seminorm of its order
+Schema word_value_below_size (w1 : (Forall (n : Nat) (t : Point) -> 1 <= (w n) t)) (x : el V) (k : Word) (t : Point) : |((ev x) k) t| <= (p (len k)) x :=
+  (calc |((ev x) k) t| = 1 * |((ev x) k) t| by algebra <= |(w (len k)) t| * |((ev x) k) t| by fmul_le_right fabs_nonneg (fle_trans ((w1 (len k)) t) fle_abs) <=
+  (p (len k)) x by (((((word_size_is_bound move start vl lin sz (len k) x) k) zero) refl) t)) ;
+Schema word_separating (w1 : (Forall (n : Nat) (t : Point) -> 1 <= (w n) t))
+  (only : (Forall (x : el V) (z : (Forall (k : Word) (t : Point) -> ((ev x) k) t = 0)) -> x =_V 0_V)) : IsSeparatingFamily K V m vl Nat p
+  (word_seminorms K X I move start V m vl ev w p lin sz) := (fn (x : el V) (z : (Forall (n : Nat) -> (p n) x = 0)) => (only x)
+  (fn (k : Word) (t : Point) => fabs_definite (fle_antisym (fle_eq refl (z (len k)) (word_value_below_size move start vl lin sz w1 x k t)) fabs_nonneg))) ;
+End ;
+
+# ---- the space is complete ----
+Section (K : OrderedField) (X I : (LargeType 0)) (move : (Pi (i : I) (s : rel (ring K)) (x : X) -> X)) (start : X) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K X I)) (w : PointWeights K X)
+  (w1 : (Forall (n : Nat) (t : X) -> fle K (rone (ring K)) ((w n) t))) (Z : Sets X) (p : (Pi (n : Nat) -> SizeOn K V m))
+  (sp : IsPartialSpaceBy K X I move V m ev w Z) (sz : IsWordSize K X I V m ev w p) ;
+open normed_signs K ;
+open groups_signs ;
+let Line := (fieldNormed K) ;
+let Word := (List I) ;
+let Point := X ;
+let len a := (wordLength I a) ;
+Schema word_chain_of_element (x : el V) : IsPartialChain K X I move (ev x) := fst ((fst (snd sp)) x) ;
+# the growths of two elements on [u, v] differ by at most (v - u) p (k + 1) (y - z)
+Schema word_growths_differ (em : ExcludedMiddle) (complete : SupremumLaw K) (y z : el V) (k : Word) (q : I) (t : Point) (u v : Scalar) (uv : u <= v)
+  (B : Scalar) (b : (p (succ (len k))) (y -_V z) <= B) : |((ev y) k) (move q v t) - ((ev y) k) (move q u t) -
+  (((ev z) k) (move q v t) - ((ev z) k) (move q u t))| <= (v - u) * B :=
+  (calc |((ev y) k) (move q v t) - ((ev y) k) (move q u t) - (((ev z) k) (move q v t) - ((ev z) k) (move q u t))| = |((ev y) k) (move q v t) - ((ev z) k)
+  (move q v t) - (((ev y) k) (move q u t) - ((ev z) k) (move q u t))| by algebra = |((ev (y -_V z)) k) (move q v t) -
+  (((ev y) k) (move q u t) - ((ev z) k) (move q u t))| by sym word_evaluated_difference move start vl (fst sp) sz = |((ev (y -_V z)) k) (move q v t) -
+  ((ev (y -_V z)) k) (move q u t)| by sym word_evaluated_difference move start vl (fst sp) sz <= (v - u) * B by flat_bound em K Line complete
+  (fn (s : Scalar) => ((ev (y -_V z)) (cons I q k)) (move q s t)) (fn (s : Scalar) => ((ev (y -_V z)) k) (move q s t)) B u v uv
+  ((((((word_chain_of_element start vl w1 sp sz (y -_V z)) k) q) t) u) v)
+  (fn (r : Scalar) (ar : u <= r) (rb : r <= v) => fle_trans (word_value_below_size move start vl (fst sp) sz w1 (y -_V z) (cons I q k) (move q r t)) b)) ;
+Section (D : Large) (le : (Pi (a : D) (b : D) -> prop)) (dir : IsDirected D le) (x : (Pi (a : D) -> el V))
+  (h : IsCauchyNet K V m vl Nat p (word_seminorms K X I move start V m vl ev w p (fst sp) sz) D le x) ;
+Schema word_net_values_cauchy (k : Word) (t : Point) : NumbersCauchy K D le (fn (b : D) => ((ev (x b)) k) t) :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_elim (a. i. exists_intro a (fn (b c : D) (j : le a b) (j' : le a c) => fle_lt_trans
+  (calc |((ev (x b)) k) t - ((ev (x c)) k) t| = |((ev (x b -_V x c)) k) t| by sym word_evaluated_difference move start vl (fst sp) sz <= (p (len k))
+  (x b -_V x c) by word_value_below_size move start vl (fst sp) sz w1) ((((i b) c) j) j'))) (((h (len k)) e) e0)) ;
+Section (g : WordValues K X I) (l : (Forall (k : List I) (t : X) -> NumbersTendTo K D le (fn (b : D) => ((ev (x b)) k) t) ((g k) t))) ;
+# x b is near g in each seminorm, for all b after some index
+Schema word_net_near_limit (n : Nat) (e : Scalar) (e0 : 0 < e) : (Exists (a : D) *
+  (Forall (b : D) (j : le a b) -> IsWordBound K X I w (fn (k : Word) (t : Point) => ((ev (x b)) k) t - (g k) t) n e)) :=
+  (exists_elim (a. i. exists_intro a (fn (b : D) (j : le a b) (k : Word) (i' : Nat) (q : Id Nat n (nadd (len k) i')) (t : Point) => limit_keeps_bound dir
+  ((l k) t) (exists_intro a (fn (c : D) (j' : le a c) => (calc |(w n) t| * |((ev (x b)) k) t -
+  ((ev (x c)) k) t| = |(w n) t| * |((ev (x b -_V x c)) k) t| by sym word_evaluated_difference move start vl (fst sp) sz <= (p n) (x b -_V x c) by
+  (((((word_size_is_bound move start vl (fst sp) sz n (x b -_V x c)) k) i') q) t) <= e by fst ((((i b) c) j) j')))))) (((h n) e) e0)) ;
+Schema word_limit_vanishes (k : Word) (t : Point) (o : Z t) : (g k) t = 0 :=
+  (number_limit_unique dir ((l k) t) (fn (e : Scalar) (e0 : 0 < e) => after_always dir
+  (fn (b : D) => flt_eq (eq_sym (calc |((ev (x b)) k) t - 0| = |0 - 0| by (((fst (snd (((fst (snd sp))) (x b)))) k) t) o at
+  ((ev (x b)) k) t = |0| by algebra = 0 by fabs_zero)) refl e0))) ;
+Schema word_limit_bounded (n : Nat) : (Exists (C : Scalar) * IsWordBound K X I w g n C) :=
+  (exists_elim (a. i. exists_intro ((p n) (x a) + 1) (fn (k : Word) (j : Nat) (q : Id Nat n (nadd (len k) j)) (t : Point) =>
+  (calc |(w n) t| * |(g k) t| <= |(w n) t| * (|((ev (x a)) k) t| + |((ev (x a)) k) t -
+  (g k) t|) by fmul_le fabs_nonneg size_from_difference = |(w n) t| * |((ev (x a)) k) t| + |(w n) t| * |((ev (x a)) k) t - (g k) t| by algebra <= (p n)
+  (x a) + 1 by fle_add_both (((((word_size_is_bound move start vl (fst sp) sz n (x a)) k) j) q) t) ((((((i a) (((fst (snd dir)) a))) k) j) q) t))))
+  (word_net_near_limit w1 dir h l n (fzero_lt_one K))) ;
+Schema word_growth_near_limit (em : ExcludedMiddle) (complete : SupremumLaw K) (a : D) (k : Word) (q : I) (t : Point) (e : Scalar)
+  (i : (Forall (c : D) (j : le a c) -> (p (succ (len k))) (x a -_V x c) < e)) (u v : Scalar) (uv : u <= v) : |((ev (x a)) k) (move q v t) - ((ev (x a)) k)
+  (move q u t) - ((g k) (move q v t) - (g k) (move q u t))| <= (v - u) * e :=
+  (limit_keeps_distance dir (number_limit_difference dir ((l k) (move q v t)) ((l k) (move q u t)))
+  (exists_intro a (fn (c : D) (j : le a c) => word_growths_differ start vl w1 sp sz em complete uv (fst ((i c) j))))) ;
+Schema word_value_near_limit (a : D) (k : Word) (e : Scalar) (i : (Forall (c : D) (j : le a c) -> (p (len k)) (x a -_V x c) < e)) (t : Point)
+  : |((ev (x a)) k) t - (g k) t| <= e := (limit_keeps_distance dir ((l k) t)
+  (exists_intro a (fn (c : D) (j : le a c) => (calc |((ev (x a)) k) t -
+  ((ev (x c)) k) t| = |((ev (x a -_V x c)) k) t| by sym word_evaluated_difference move start vl (fst sp) sz <= (p (len k))
+  (x a -_V x c) by word_value_below_size move start vl (fst sp) sz w1 <= e by fst ((i c) j))))) ;
+Schema word_limit_is_chain (em : ExcludedMiddle) (complete : SupremumLaw K) : IsPartialChain K X I move g :=
+  (fn (k : Word) (q : I) (t : Point) (a b r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) => exists_elim
+  (a'. i. exists_elim (d. j. exists_intro d (both (fst j) (fn (u v : Scalar) (au : a <= u) (uv : u <= v) (vb : v <= b) (m1 : |u - r| < d)
+  (m2 : |v - r| < d) => slope_from_three (fsub_nonneg uv) e0 (word_growth_near_limit w1 dir h l em complete q t
+  (fn (c : D) (j' : le a' c) => ((((i a') c) ((fst (snd dir)) a')) j')) uv) ((((((((snd j) u) v) au) uv) vb) m1) m2)
+  (word_value_near_limit K X I move start V m vl ev w w1 Z p sp sz D le dir x h g l a' (cons I q k) (half * (half * e))
+  (fn (c : D) (j' : le a' c) => ((((i a') c) ((fst (snd dir)) a')) j')) (move q r t)))))
+  (((((((((((word_chain_of_element start vl w1 sp sz (x a')) k) q) t) a) b) r) ar) rb) (half * (half * e))) (fhalf_of_pos (fhalf_of_pos e0))))
+  (((h (succ (len k))) (half * (half * e))) (fhalf_of_pos (fhalf_of_pos e0)))) ;
+Schema word_limit_admitted (em : ExcludedMiddle) (complete : SupremumLaw K) : IsPartialAdmitted K X I move w Z g :=
+  (both (word_limit_is_chain w1 dir h l em complete) (both (fn (k : Word) (t : Point) (o : Z t) => word_limit_vanishes w1 dir h l o)
+  (fn (n : Nat) => word_limit_bounded w1 dir h l))) ;
+Schema word_net_tends_to_element (c : el V) (y : (Forall (k : Word) (t : Point) -> ((ev c) k) t = (g k) t)) : NetTendsTo D le (el V)
+  (familyOpens K V m Nat p) x c := (net_tends_from_seminorms K V m vl Nat p (word_seminorms move start vl (fst sp) sz) D le dir x c
+  (fn (n : Nat) (e : Scalar) (e0 : 0 < e) => exists_elim (a. i. exists_intro a
+  (fn (b : D) (j : le a b) => fle_lt_trans (word_size_is_smallest move start vl (fst sp) sz
+  (fn (k : Word) (i' : Nat) (q : Id Nat n (nadd (len k) i')) (t : Point) =>
+  (calc |(w n) t| * |((ev (x b -_V c)) k) t| = |(w n) t| * |((ev (x b)) k) t - ((ev c) k) t| by word_evaluated_difference move start vl
+  (fst sp) sz = |(w n) t| * |((ev (x b)) k) t - (g k) t| by (y k) t at ((ev c) k) t <= half * e by ((((((i b) j) k) i') q) t))))
+  (flt_eq K (half * e) (half * e) (half * e + half * e) e refl fhalf_sum (fabove (fhalf_of_pos e0))))) (word_net_near_limit w1 dir h l n (fhalf_of_pos e0)))) ;
+End ;
+End ;
+Schema partial_space_complete (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : UniqueChoice (WordAndPoint X I) Scalar) : IsCompleteFamily K V m vl Nat p
+  (word_seminorms K X I move start V m vl ev w p (fst sp) sz) := (fn (D : Large) (le : (Pi (a : D) (b : D) -> prop)) (dir : IsDirected D le)
+  (x : (Pi (a : D) -> el V)) (h : IsCauchyNet K V m vl Nat p (word_seminorms move start vl (fst sp) sz) D le x) => exists_elim
+  (f. l. exists_elim (c. y. exists_intro c (word_net_tends_to_element w1 dir h (fn (k : Word) (t : Point) => l (pair k t)) y))
+  (((fst (snd (snd sp))) (fn (k : Word) (t : Point) => f (pair k t))) (word_limit_admitted w1 dir h (fn (k : Word) (t : Point) => l (pair k t)) em complete)))
+  ((uc (fn (q : WordAndPoint X I) (s : Scalar) => NumbersTendTo K D le (fn (b : D) => ((ev (x b)) (fst q)) (snd q)) s))
+  (fn (q : WordAndPoint X I) => exists_elim (s. i. exists_intro s (both i
+  (fn (z : Scalar) (k : NumbersTendTo K D le (fn (b : D) => ((ev (x b)) (fst q)) (snd q)) z) => number_limit_unique dir k i)))
+  (cauchy_numbers_converge dir complete (word_net_values_cauchy w1 dir h (fst q) (snd q)))))) ;
+End ;
+
+
+# ---- functions of n variables ----
+Section (K : OrderedField) (d : Nat) ;
+open normed_signs K ;
+let Points := (Coordinates K d) ;
+let Space := (normedPower K d) ;
+# The point t + s e_i of K^d. For i >= d it is t, because e_i is 0 then, and the partial derivatives in these directions are 0.
+# Example: d = 2, i = 0, s = 5 and t = (1, 2): (1, 7).
+abbrevTerm coordinateMove : (Pi (i : Nat) (s : Scalar) (t : Points) -> Points) :=
+  (fn (i : Nat) (s : Scalar) (t : Points) => (lineThrough K (normedPower K d) t (axis K d i)) s) ;
+# w n t = (1 + |t|)^n
+# Example: d = 1: w 2 1 = 4.
+abbrevTerm multiGrowingWeight : PointWeights K (Coordinates K d) := (fn (n : Nat) (t : Points) => powered K (1 + |t|_Space) (1) n) ;
+# Example: no point is in it.
+abbrevTerm noPlace : Sets (Coordinates K d) := (fn (t : Points) => False) ;
+Schema multi_weight_grows (t : Points) (c : Scalar) (h : 1 <= c) : 1 <= (1 + |t|_Space) * c :=
+  (calc 1 = 1 * 1 by algebra <= (1 + |t|_Space) * c by fmul_le_both (fst (fzero_lt_one K))
+    (fle_add_nonneg norm_nonneg) (fst (fzero_lt_one K)) h) ;
+Schema multi_growing_weight_large (n : Nat) (t : Points) : 1 <= ((multiGrowingWeight K d) n) t :=
+  (nat_rec (n. 1 <= ((multiGrowingWeight K d) n) t) fle_refl (n. h. multi_weight_grows h) n) ;
+Section (V : AbelianGroup) (m : (Pi (c : Scalar) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x))
+  (ev : (Pi (x : el V) -> WordValues K (Coordinates K d) Nat))
+  (p : (Pi (n : Nat) -> SizeOn K V m)) ;
+let start := (gzero (vecs (normedPower K d))) ;
+let Moves := (coordinateMove K d) ;
+# the Schwartz space
+Schema multi_schwartz_complete (sp : IsPartialSpaceBy K (Coordinates K d) Nat Moves V m ev (multiGrowingWeight K d) (noPlace K d))
+  (sz : IsWordSize K (Coordinates K d) Nat V m ev (multiGrowingWeight K d) p)
+  (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : UniqueChoice (WordAndPoint (Coordinates K d) Nat) Scalar)
+    : IsCompleteFamily K V m vl Nat p (word_seminorms K (Coordinates K d) Nat Moves start V m vl ev (multiGrowingWeight K d) p (fst sp) sz) :=
+  (partial_space_complete (fn (n : Nat) (t : Points) => multi_growing_weight_large) em complete uc) ;
+# the smooth functions with all partial derivatives bounded that are 0 at the points of Z; compare supported_space_complete
+Schema multi_supported_complete (Z : Sets (Coordinates K d)) (sp : IsPartialSpaceBy K (Coordinates K d) Nat Moves V m ev (flatWeight K (Coordinates K d)) Z)
+  (sz : IsWordSize K (Coordinates K d) Nat V m ev (flatWeight K (Coordinates K d)) p)
+  (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : UniqueChoice (WordAndPoint (Coordinates K d) Nat) Scalar)
+    : IsCompleteFamily K V m vl Nat p (word_seminorms K (Coordinates K d) Nat Moves start V m vl ev (flatWeight K (Coordinates K d)) p (fst sp) sz) :=
+  (partial_space_complete (fn (n : Nat) (t : Points) => fle_refl) em complete uc) ;
+End ;
+End ;

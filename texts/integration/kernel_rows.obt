@@ -1,0 +1,103 @@
+# texts/integration/kernel_rows.obt
+# A bounded function k(x, y) on a product E x F, tested with products r(x) f(y) of bumps, determines the integrals of its rows y -> k(x, y) f(y).
+#
+#   HasRowsTested f A     for each bump r on E, the integral of k(x, y) r(x) f(y) on E x F is the integral of r(x) A(x) on E
+#   kernel_rows_determined       then the integral of k(x, .) f is A(x), for almost every x
+#
+# Idea: cut k(x, y) f(y) by plateaus chi(x). The theorem of Fubini gives a function h(x) of the integrals of the rows, and h r and chi A r have the same integral for each bump r.
+use "product_tents.obt" ;
+use "tonelli.obt" ;
+use "tested_functions.obt" ;
+use "mean_limit.obt" ;
+use "almost_all.obt" ;
+use "measurable_products.obt" ;
+use "test_sequences.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (pr : SimpleProducts K X L) ;
+open normed_signs K ;
+Schema simple_measurable (c : NumFun K X) (lc : L c) : IsMeasurable K X L I c := (integrable_is_measurable em complete w (exists_intro (I c) (integral_is_simple em complete w lc))) ;
+Schema cut_square_within (c d B : Scalar) (h : |d| <= B) : |(c * d) * (c * d)| <= (B * B) * (c * c) :=
+  (fle_trans (fle_of_eq (fabs_of_nonneg fsquare_nonneg)) (calc (c * d) * (c * d) = (d * d) * (c * c) by algebra <= (B * B) * (c * c) by fmul_le_right fsquare_nonneg (bounded_square h))) ;
+Schema cut_bounded_square (c d : NumFun K X) (lc : L c) (md : IsMeasurable K X L I d) (B : Scalar) (b : HoldsAlmost K X L I (fn (x : X) => |d x| <= B)) : IsSquareIntegrable K X L I (fn (x : X) => c x * d x) :=
+  ((fn (m : IsMeasurable K X L I (fn (x : X) => c x * d x)) => both m (measurable_is_integrable em K complete X L I w (fn (x : X) => Not (|d x| <= B)) b (fn (x : X) => (c x * d x) * (c x * d x))
+      (measurable_product em complete w cc un uc pr m m) (fn (x : X) => (B * B) * (c x * c x))
+      (exists_intro ((B * B) * I (fn (x : X) => c x * c x)) (integral_is_multiple em complete w (B * B) (integral_is_simple em complete w (pr c lc c lc))))
+      (fn (x : X) (n : Not (Not (|d x| <= B))) => cut_square_within em complete w cc un uc pr (by_contradiction em (m. n m)))))
+    (measurable_product em complete w cc un uc pr (simple_measurable em complete w cc un uc pr lc) md)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E I) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K)))
+  (k : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) (C : (rel (ring K))) (kb : (Forall (p : XYPairs (el (vecs E)) (el (vecs F))) -> fle K (fabs K (k p)) C)) ;
+open normed_signs K ;
+let Pt := (XYPairs (Vec E) (Vec F)) ;
+let BumpE := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let BumpF := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
+let BumpP := (fn (f : NumFun K Pt) => IsBump K (normedProduct K E F) f) ;
+let Double := (fn (f : NumFun K Pt) => iterated K (Vec E) (Vec F) I J f) ;
+let chi n x := (plateau K E (psum K (fn (i : Nat) => 1) n) x) ;
+# See the head of the file.
+# Example: k = 0 and A = 0, for each f. Counterexample: k = 0 and A = 1.
+abbrevFm HasRowsTested (f : NumFun K (Vec F)) (A : NumFun K (Vec E)) := (Forall (r : NumFun K (Vec E)) (br : IsBump K E r) -> (Exists (Q : Scalar) * Both (IntegralIs K Pt BumpP Double (fn (p : Pt) => k p * (r (fst p) * f (snd p))) Q) (IntegralIs K (Vec E) BumpE I (fn (x : Vec E) => r x * A x) Q))) ;
+# The integral of k(x, .) f is A(x).
+# Example: k = 0 and A = 0, for each f. Counterexample: k = 0 and A = 1.
+abbrevFm HasRowValue (f : NumFun K (Vec F)) (A : NumFun K (Vec E)) (x : Vec E) := (IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * f y) (A x)) ;
+Section (f : NumFun K (el (vecs F))) (bf : IsBump K F f) (A : NumFun K (el (vecs E))) (D : (rel (ring K))) (mA : IsMeasurable K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => IsBump K E f) I A) (hD : (Forall (x : el (vecs E)) -> fle K (fabs K (A x)) D)) (t : HasRowsTested em K complete E F I S J T cc un uc k C kb f A) ;
+# h is a function of the integrals of the rows y -> k(x, y) r(x) f(y), and Q its integral.
+# Example: h = 0, Q = 0 and r = 0. Counterexample: h = 0 and Q = 1.
+abbrevFm AreRowIntegrals (r h : NumFun K (Vec E)) (Q : Scalar) := (Both (IntegralIs K (Vec E) BumpE I h Q) (HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (r x * f y)) (h x)))) ;
+Schema row_integrals_exist (r : NumFun K (Vec E)) (Q : Scalar) (q : IntegralIs K Pt BumpP Double (fn (p : Pt) => k p * (r (fst p) * f (snd p))) Q) : (Exists (h : NumFun K (Vec E)) * AreRowIntegrals em K complete E F I S J T cc un uc k C kb f bf A D mA hD t r h Q) :=
+  (exists_elim (h. o. exists_elim (N. n. exists_intro h (both (fst o) (null_subset (fst n) (fn (x : Vec E) (z : Not (IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (r x * f y)) (h x))) => by_contradiction em (m. z ((snd n) x m)))))) (snd o))
+    (finite_of_integral em complete S T (bump_slices T) (bumps_are_a_class (normedProduct K E F)) uc q)) ;
+Schema row_size (x : Vec E) (r : Scalar) (r1 : |r| <= 1) (s : Scalar) (j : IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (r * f y)) s) : |s| <= C * J (fn (y : Vec F) => |f y|) :=
+  (exists_elim (H. h. fle_trans (snd h) (integral_is_monotone em complete T (fst h)
+      (integral_is_multiple em complete T C (integral_is_simple em complete T (simple_abs K (Vec F) BumpF J T f bf)))
+      (fn (y : Vec F) => product_abs_below (kb (xyPair (Vec E) (Vec F) x y)) (fle_trans (fle_of_eq (fabs_mul r (f y))) (fle_trans (fmul_le_right fabs_nonneg r1) (fle_of_eq (calc 1 * |f y| = |f y| by algebra)))))))
+    (integral_is_abs em complete T j)) ;
+Schema row_cut_size (n : Nat) (x : Vec E) : |chi n x| <= 1 := (fle_trans (fle_of_eq (fabs_of_nonneg plateau_nonneg)) (plateau_le_one (psum K (fn (i : Nat) => 1) n) x)) ;
+Schema row_cut_is_bump (n : Nat) : IsBump K E (fn (x : Vec E) => chi n x) := (plateau_is_bump (psum_nonneg (fn (i : Nat) => fst (fzero_lt_one K)))) ;
+Schema row_cuts_reach (x : Vec E) : (Exists (n : Nat) * chi n x = 1) := (exists_elim (n. h. exists_intro (nadd n zero) (plateau_one (h zero))) (constant_sums_exceed em complete (fzero_lt_one K) (|x|_E))) ;
+Schema product_with_test (n : Nat) (h : NumFun K (Vec E)) (Q : Scalar) (o : AreRowIntegrals em K complete E F I S J T cc un uc k C kb f bf A D mA hD t (fn (x : Vec E) => chi n x) h Q) (r : NumFun K (Vec E)) (br : IsBump K E r) :
+    (Exists (s : Scalar) * Both (IntegralIs K (Vec E) BumpE I (fn (x : Vec E) => h x * r x) s) (IntegralIs K (Vec E) BumpE I (fn (x : Vec E) => (chi n x * A x) * r x) s)) :=
+  proof
+    obtain (s : Scalar) where a : Both (IntegralIs K Pt BumpP Double (fn (p : Pt) => k p * ((chi n (fst p) * r (fst p)) * f (snd p))) s) (IntegralIs K (Vec E) BumpE I (fn (x : Vec E) => (chi n x * r x) * A x) s) by (t (fn (x : Vec E) => chi n x * r x) (bump_product_is_bump (row_cut_is_bump bf mA hD t n) br))
+    obtain (g : NumFun K (Vec E)) where b : AreRowIntegrals em K complete E F I S J T cc un uc k C kb f bf A D mA hD t (fn (x : Vec E) => chi n x * r x) g s by (row_integrals_exist em K complete E F I S J T cc un uc k C kb f bf A D mA hD t (fn (x : Vec E) => chi n x * r x) s (fst a))
+    have e : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => g x = h x * r x) by (almost_two em complete S cc (snd b) (snd o)
+      (fn (x : Vec E) (p : IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * ((chi n x * r x) * f y)) (g x)) (q : IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y)) (h x)) =>
+        eq_trans (integral_determined em complete T p (integral_is_same em complete T
+          (integral_is_multiple em complete T (r x) q) (fn (y : Vec F) => (calc r x * (k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y)) = k (xyPair (Vec E) (Vec F) x y) * ((chi n x * r x) * f y) by algebra)))) (calc r x * h x = h x * r x by algebra)))
+    show (Exists (s : Scalar) * Both (IntegralIs K (Vec E) BumpE I (fn (x : Vec E) => h x * r x) s) (IntegralIs K (Vec E) BumpE I (fn (x : Vec E) => (chi n x * A x) * r x) s)) by
+      (exists_intro s (both (integral_is_same_outside em complete S e (fst b) (fn (x : Vec E) (z : Not (Not (g x = h x * r x))) => by_contradiction em (m. z m)))
+        (integral_is_same em complete S (snd a) (fn (x : Vec E) => (calc (chi n x * r x) * A x = (chi n x * A x) * r x by algebra)))))
+  qed ;
+Schema row_gap_triangle (a b : Scalar) : |a - b| <= |a| + |b| := (fle_trans (fle_of_eq (eq_map (z. |z|) (calc a - b = a + (-(b)) by algebra))) (fle_trans (fabs_triangle a (-(b))) (fle_add_both fle_refl (fle_of_eq fabs_neg)))) ;
+Schema cut_row_gap_size (n : Nat) (x : Vec E) (s : Scalar) (h : |s| <= C * J (fn (y : Vec F) => |f y|)) : |s - chi n x * A x| <= C * J (fn (y : Vec F) => |f y|) + 1 * D :=
+  (fle_trans (row_gap_triangle bf mA hD t) (fle_add_both h (product_abs_below (row_cut_size bf mA hD t n x) (hD x)))) ;
+Schema cut_rows_equal (n : Nat) (h : NumFun K (Vec E)) (Q : Scalar) (o : AreRowIntegrals em K complete E F I S J T cc un uc k C kb f bf A D mA hD t (fn (x : Vec E) => chi n x) h Q) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => h x = chi n x * A x) :=
+  proof
+    have pr : SimpleProducts K (Vec E) BumpE by bump_products
+    have mg : IsMeasurable K (Vec E) BumpE I (fn (x : Vec E) => h x - chi n x * A x) by (measurable_difference em complete S cc un uc (integrable_is_measurable em K complete (Vec E) BumpE I S h (exists_intro Q (fst o)))
+      (measurable_product em complete S cc un uc pr (simple_measurable em K complete (Vec E) BumpE I S cc un uc pr (fn (x : Vec E) => chi n x) (row_cut_is_bump bf mA hD t)) mA))
+    have b : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => |h x - chi n x * A x| <= C * J (fn (y : Vec F) => |f y|) + 1 * D) by (null_subset (snd o)
+      (fn (x : Vec E) (z : Not (|h x - chi n x * A x| <= C * J (fn (y : Vec F) => |f y|) + 1 * D)) (j : IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y)) (h x)) => z (cut_row_gap_size bf mA hD t (row_size bf mA hD t (row_cut_size bf mA hD t) j))))
+    show HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => h x = chi n x * A x) by
+      (equal_from_tests em K complete (Vec E) BumpE I S cc un uc pr h (fn (x : Vec E) => chi n x * A x) (fn (r : NumFun K (Vec E)) (br : IsBump K E r) (r0 : (Forall (x : Vec E) -> 0 <= r x)) => product_with_test o br)
+        (fn (m : Nat) (x : Vec E) => chi m x) (fn (m : Nat) => row_cut_is_bump bf mA hD t)
+        (fn (x : Vec E) => exists_elim (m. e. exists_intro m (fn (z : chi m x = 0) => (fpos_ne_zero (fzero_lt_one K)) (eq_trans (eq_sym e) z))) (row_cuts_reach bf mA hD t x))
+        (fn (m : Nat) => cut_bounded_square em K complete (Vec E) BumpE I S cc un uc pr (fn (x : Vec E) => chi m x) (fn (x : Vec E) => h x - chi n x * A x) (row_cut_is_bump bf mA hD t) mg (C * J (fn (y : Vec F) => |f y|) + 1 * D) b))
+  qed ;
+Schema cut_rows_value (n : Nat) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y)) (chi n x * A x)) :=
+  (exists_elim (Q. q. exists_elim (h. o. almost_two em complete S cc (snd o) (cut_rows_equal o)
+      (fn (x : Vec E) (j : IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y)) (h x)) (e : h x = chi n x * A x) => transport (z. IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y)) z) e j))
+    (row_integrals_exist bf mA hD t (fst q))) (t (fn (x : Vec E) => chi n x) (row_cut_is_bump bf mA hD t))) ;
+Schema kernel_rows_determined : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => HasRowValue em K complete E F I S J T cc un uc k C kb f A x) :=
+  (null_subset
+    (almost_each em K complete (Vec E) BumpE I S cc (fn (n : Nat) (x : Vec E) => IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y)) (chi n x * A x)) (fn (n : Nat) => cut_rows_value bf mA hD t))
+    (fn (x : Vec E) (z : Not (HasRowValue em K complete E F I S J T cc un uc k C kb f A x)) (h : (Forall (n : Nat) -> IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * (chi n x * f y)) (chi n x * A x))) =>
+      exists_elim (n. e. z (transport (s. IntegralIs K (Vec F) BumpF J (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y) * f y) s) (eq_trans (eq_map (s. s * A x) e) (calc 1 * A x = A x by algebra))
+        (integral_is_same em complete T (h n)
+          (fn (y : Vec F) => eq_trans (eq_map (s. k (xyPair (Vec E) (Vec F) x y) * (s * f y)) e) (calc k (xyPair (Vec E) (Vec F) x y) * (1 * f y) = k (xyPair (Vec E) (Vec F) x y) * f y by algebra)))))
+      (row_cuts_reach bf mA hD t x))) ;
+End ;
+End ;

@@ -1,0 +1,191 @@
+# texts/functional_analysis/taylor_differences.obt
+# If at each point v of a ball the map q : E -> Y is near a polynomial of a degree below n up to C |w|^n, q(v + w) = P(w) + O(|w|^n), for each n and with C the same for all v, then q has bounded
+# differences of each order (flat_differences.obt): the difference of q in the steps h1, .., hn is at most C' |h1| .. |hn|. For the kernel as a function of the potential, in chapter 6 of
+# the author's thesis on Schroedinger operators (#19).
+#
+#   HasSmallDifferences n r B q v   the differences of q of the order n at v with steps of a length <= r are at most B
+#   taylor_small                    if q(v + w) = P(w) + O(|w|^n), this holds with B = C r^n for small r: the differences of P vanish
+#   long_step                       one long step h is a sum of m short steps h/m, so its difference is at most m times as large
+#   flat_from_powers                from such bounds with B = C r^n to HasFlatDifferences. The theorem above is taylor_smooth in differences_at_once.obt
+#
+# [WHY] The factors |h1| .. |hn| come from cutting the steps into parts of nearly equal length r, for r to 0. So no polarization and no multilinear map is needed.
+use "smooth_composites.obt" ;
+use "difference_degree.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+open normed_signs K ;
+Schema steps_near_from (y r : Scalar) (y0 : 0 <= y) (r0 : 0 <= r) (N : Nat) : (Pi (l : y <= fnat K N * r) -> (Exists (m : Nat) * Both (y <= fnat K m * r) (fnat K m * r <= y + r))) :=
+  (nat_rec (N. (Pi (l : y <= fnat K N * r) -> (Exists (m : Nat) * Both (y <= fnat K m * r) (fnat K m * r <= y + r))))
+    (fn (l : y <= fnat K zero * r) => (exists_intro zero (both l (fle_trans (fle_of_eq (calc 0 * r = 0 by algebra)) (fadd_nonneg y0 r0)))))
+    (N. g. (fn (l : y <= fnat K (succ N) * r) => (or_elim (k. (g k)) (o. (exists_intro (succ N) (both l (fle_trans (fle_of_eq (calc (fnat K N + 1) * r = fnat K N * r + r by algebra)) (fle_add_both o (fle_refl r))))))
+      (fle_total y (fnat K N * r))))) N) ;
+Schema step_count_near (y r : Scalar) (y0 : 0 <= y) (r0 : 0 < r) : (Exists (m : Nat) * Both (y <= fnat K m * r) (fnat K m * r <= y + r)) :=
+  (exists_elim (N. l. ((steps_near_from em complete y0 (fst r0) N) (fle_trans (fle_of_eq (eq_trans (calc y = 1 * y by algebra) (eq_trans (eq_map (z. z * y) (eq_sym (finv_left (fpos_ne_zero r0)))) (calc inv r * r * y = y * inv r * r by algebra)))) (fmul_le_right (fst r0) (fst l)))))
+    (archimedean em (mkCompleteOrderedField K complete) (y * inv r))) ;
+Schema powered_scaled (q a c : Scalar) (n : Nat) : powered K q (a * c) n = a * powered K q c n :=
+  (nat_rec (n. powered K q (a * c) n = a * powered K q c n)
+    refl
+    (n. h. (eq_trans (eq_map (z. q * z) h) (calc q * (a * powered K q c n) = a * (q * powered K q c n) by algebra))) n) ;
+Schema powered_of_product (a b c : Scalar) (n : Nat) : powered K (a * b) c n = powered K b (powered K a c n) n :=
+  (nat_rec (n. powered K (a * b) c n = powered K b (powered K a c n) n)
+    refl
+    (n. h. (eq_trans (eq_trans (eq_map (z. a * b * z) h) (calc a * b * powered K b (powered K a c n) n = b * (a * powered K b (powered K a c n) n) by algebra)) (eq_map (z. b * z) (eq_sym (powered_scaled em complete b a (powered K a c n) n))))) n) ;
+Schema powered_exchanged (a b c : Scalar) (n : Nat) : powered K a (powered K b c n) n = powered K b (powered K a c n) n :=
+  (eq_trans (eq_sym (powered_of_product em complete b a c n)) (eq_trans (eq_map (z. powered K z c n) (calc b * a = a * b by algebra)) (powered_of_product em complete a b c n))) ;
+Schema powered_stays_nonneg (a c : Scalar) (a0 : 0 <= a) (c0 : 0 <= c) (n : Nat) : 0 <= powered K a c n :=
+  (nat_rec (n. 0 <= powered K a c n)
+    c0
+    (n. h. (fmul_nonneg a0 h)) n) ;
+Schema powered_base_larger (a b c : Scalar) (a0 : 0 <= a) (l : a <= b) (c0 : 0 <= c) (n : Nat) : powered K a c n <= powered K b c n :=
+  (nat_rec (n. powered K a c n <= powered K b c n)
+    (fle_refl c)
+    (n. h. (fle_trans (fmul_le a0 h) (fmul_le_right (powered_stays_nonneg em complete (fle_trans a0 l) c0 n) l))) n) ;
+Schema powered_two_grows (c : Scalar) (c0 : 0 <= c) (n : Nat) : c <= powered K (1 + 1) c n :=
+  (nat_rec (n. c <= powered K (1 + 1) c n)
+    (fle_refl c)
+    (n. h. (fle_trans h (fle_trans (fle_add_nonneg (powered K (1 + 1) c n) (powered_stays_nonneg em complete two_nonneg c0 n)) (fle_of_eq (calc powered K (1 + 1) c n + powered K (1 + 1) c n = (1 + 1) * powered K (1 + 1) c n by algebra))))) n) ;
+Schema powered_start_larger (a c c2 : Scalar) (a0 : 0 <= a) (l : c <= c2) (n : Nat) : powered K a c n <= powered K a c2 n :=
+  (nat_rec (n. powered K a c n <= powered K a c2 n)
+    l
+    (n. h. (fmul_le a0 h)) n) ;
+Schema doubled_constant (c h : Scalar) (n : Nat) : powered K (1 + 1) (c * h + c * h) n = powered K (1 + 1) c (succ n) * h :=
+  (eq_trans (eq_trans (eq_map (z. powered K (1 + 1) z n) (calc c * h + c * h = (1 + 1) * h * c by algebra)) (powered_scaled em complete (1 + 1) ((1 + 1) * h) c n)) (calc (1 + 1) * h * powered K (1 + 1) c n = (1 + 1) * powered K (1 + 1) c n * h by algebra)) ;
+End ;
+
+Section (K : OrderedField) (E Y : NormedSpace K) ;
+open normed_signs K ;
+let MapHere := (Pi (v : Vec E) -> Vec Y) ;
+# The differences of q of the order n at the point v, with steps of a length <= r, are at most B.
+# Example: q(v) = v^2 on the line, n = 2 and B = 2 r^2, at each v.
+# Counterexample: q(v) = |v| on the line, n = 2, v = - r: with both steps r the difference is 2 r, more than each multiple of r^2 for small r.
+abbrevFm HasSmallDifferences (n : Nat) (r B : Scalar) (q : MapHere) (v : Vec E) := ((nat_rec (k. (Pi (q : MapHere) -> prop)) (fn (q : MapHere) => |q v|_Y <= B) (k. S. (fn (q : MapHere) => (Forall (h : Vec E) (l : |h|_E <= r) -> S (fn (u : Vec E) => q (u +_E h) -_Y q u)))) n) q) ;
+Section (r : (rel (ring K))) ;
+Schema small_same (B : Scalar) (v : Vec E) (n : Nat) : (Forall (q q' : MapHere) (e : (Forall (u : Vec E) -> q u =_Y q' u)) (f : HasSmallDifferences K E Y n r B q v) -> HasSmallDifferences K E Y n r B q' v) :=
+  (nat_rec (n. (Forall (q q' : MapHere) (e : (Forall (u : Vec E) -> q u =_Y q' u)) (f : HasSmallDifferences K E Y n r B q v) -> HasSmallDifferences K E Y n r B q' v))
+    (fn (q q' : MapHere) (e : (Forall (u : Vec E) -> q u =_Y q' u)) (f : HasSmallDifferences K E Y zero r B q v) => (transport (z. |z|_Y <= B) (e v) f))
+    (n. i. (fn (q q' : MapHere) (e : (Forall (u : Vec E) -> q u =_Y q' u)) (f : HasSmallDifferences K E Y (succ n) r B q v) (h : Vec E) (l : |h|_E <= r) => (i (fn (u : Vec E) => q (u +_E h) -_Y q u) (fn (u : Vec E) => q' (u +_E h) -_Y q' u) (fn (u : Vec E) => (eq_map2 (x. y. x -_Y y) (e (u +_E h)) (e u))) (f h l)))) n) ;
+Schema small_larger (B B' : Scalar) (m : B <= B') (v : Vec E) (n : Nat) : (Forall (q : MapHere) (f : HasSmallDifferences K E Y n r B q v) -> HasSmallDifferences K E Y n r B' q v) :=
+  (nat_rec (n. (Forall (q : MapHere) (f : HasSmallDifferences K E Y n r B q v) -> HasSmallDifferences K E Y n r B' q v))
+    (fn (q : MapHere) (f : HasSmallDifferences K E Y zero r B q v) => (fle_trans f m))
+    (n. i. (fn (q : MapHere) (f : HasSmallDifferences K E Y (succ n) r B q v) (h : Vec E) (l : |h|_E <= r) => (i (fn (u : Vec E) => q (u +_E h) -_Y q u) (f h l)))) n) ;
+Schema small_differences_sum (B B' : Scalar) (v : Vec E) (n : Nat) : (Forall (q q' : MapHere) (f : HasSmallDifferences K E Y n r B q v) (f' : HasSmallDifferences K E Y n r B' q' v) -> HasSmallDifferences K E Y n r (B + B') (fn (u : Vec E) => q u +_Y q' u) v) :=
+  (nat_rec (n. (Forall (q q' : MapHere) (f : HasSmallDifferences K E Y n r B q v) (f' : HasSmallDifferences K E Y n r B' q' v) -> HasSmallDifferences K E Y n r (B + B') (fn (u : Vec E) => q u +_Y q' u) v))
+    (fn (q q' : MapHere) (f : HasSmallDifferences K E Y zero r B q v) (f' : HasSmallDifferences K E Y zero r B' q' v) => (fle_trans (norm_triangle (q v) (q' v)) (fle_add_both f f')))
+    (n. i. (fn (q q' : MapHere) (f : HasSmallDifferences K E Y (succ n) r B q v) (f' : HasSmallDifferences K E Y (succ n) r B' q' v) (h : Vec E) (l : |h|_E <= r) => ((small_same Y r (B + B') v n) (fn (u : Vec E) => (q (u +_E h) -_Y q u) +_Y (q' (u +_E h) -_Y q' u)) (fn (u : Vec E) => (q (u +_E h) +_Y q' (u +_E h)) -_Y (q u +_Y q' u)) (fn (u : Vec E) => gaps_summed) (i (fn (u : Vec E) => q (u +_E h) -_Y q u) (fn (u : Vec E) => q' (u +_E h) -_Y q' u) (f h l) (f' h l))))) n) ;
+Schema small_moved (B : Scalar) (v a : Vec E) (n : Nat) : (Forall (q : MapHere) (f : HasSmallDifferences K E Y n r B q (v +_E a)) -> HasSmallDifferences K E Y n r B (fn (u : Vec E) => q (u +_E a)) v) :=
+  (nat_rec (n. (Forall (q : MapHere) (f : HasSmallDifferences K E Y n r B q (v +_E a)) -> HasSmallDifferences K E Y n r B (fn (u : Vec E) => q (u +_E a)) v))
+    (fn (q : MapHere) (f : HasSmallDifferences K E Y zero r B q (v +_E a)) => f)
+    (n. i. (fn (q : MapHere) (f : HasSmallDifferences K E Y (succ n) r B q (v +_E a)) (h : Vec E) (l : |h|_E <= r) => ((small_same Y r B v n) (fn (u : Vec E) => q ((u +_E a) +_E h) -_Y q (u +_E a)) (fn (u : Vec E) => q ((u +_E h) +_E a) -_Y q (u +_E a)) (fn (u : Vec E) => (eq_map (z. q z -_Y q (u +_E a)) (calc (u +_E a) +_E h =_E (u +_E h) +_E a by algebra))) (i (fn (u : Vec E) => q (u +_E h) -_Y q u) (f h l))))) n) ;
+Schema small_from_origin (B : Scalar) (v : Vec E) (n : Nat) : (Forall (q : MapHere) (f : HasSmallDifferences K E Y n r B (fn (u : Vec E) => q (v +_E u)) 0_E) -> HasSmallDifferences K E Y n r B q v) :=
+  (nat_rec (n. (Forall (q : MapHere) (f : HasSmallDifferences K E Y n r B (fn (u : Vec E) => q (v +_E u)) 0_E) -> HasSmallDifferences K E Y n r B q v))
+    (fn (q : MapHere) (f : HasSmallDifferences K E Y zero r B (fn (u : Vec E) => q (v +_E u)) 0_E) => (transport (z. |q z|_Y <= B) (calc v +_E 0_E =_E v by algebra) f))
+    (n. i. (fn (q : MapHere) (f : HasSmallDifferences K E Y (succ n) r B (fn (u : Vec E) => q (v +_E u)) 0_E) (h : Vec E) (l : |h|_E <= r) => (i (fn (u : Vec E) => q (u +_E h) -_Y q u) ((small_same Y r B 0_E n) (fn (u : Vec E) => q (v +_E (u +_E h)) -_Y q (v +_E u)) (fn (u : Vec E) => q ((v +_E u) +_E h) -_Y q (v +_E u)) (fn (u : Vec E) => (eq_map (z. q z -_Y q (v +_E u)) (calc v +_E (u +_E h) =_E (v +_E u) +_E h by algebra))) (f h l))))) n) ;
+Schema small_of_degree (B : Scalar) (B0 : 0 <= B) (v : Vec E) (n : Nat) : (Forall (q : MapHere) (f : HasDegreeBelow (vecs E) (vecs Y) (fn (w : Vec E) => (Id Nat zero zero)) n q) -> HasSmallDifferences K E Y n r B q v) :=
+  (nat_rec (n. (Forall (q : MapHere) (f : HasDegreeBelow (vecs E) (vecs Y) (fn (w : Vec E) => (Id Nat zero zero)) n q) -> HasSmallDifferences K E Y n r B q v))
+    (fn (q : MapHere) (f : HasDegreeBelow (vecs E) (vecs Y) (fn (w : Vec E) => (Id Nat zero zero)) zero q) => (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|_Y) (f v refl)) norm_zero)) B0))
+    (n. i. (fn (q : MapHere) (f : HasDegreeBelow (vecs E) (vecs Y) (fn (w : Vec E) => (Id Nat zero zero)) (succ n) q) (h : Vec E) (l : |h|_E <= r) => (i (fn (u : Vec E) => q (u +_E h) -_Y q u) (f h refl)))) n) ;
+Schema small_if_zero (B : Scalar) (B0 : 0 <= B) (v : Vec E) (n : Nat) : (Forall (q : MapHere) (e : (Forall (u : Vec E) -> q u =_Y 0_Y)) -> HasSmallDifferences K E Y n r B q v) :=
+  (nat_rec (n. (Forall (q : MapHere) (e : (Forall (u : Vec E) -> q u =_Y 0_Y)) -> HasSmallDifferences K E Y n r B q v))
+    (fn (q : MapHere) (e : (Forall (u : Vec E) -> q u =_Y 0_Y)) => (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|_Y) (e v)) norm_zero)) B0))
+    (n. i. (fn (q : MapHere) (e : (Forall (u : Vec E) -> q u =_Y 0_Y)) (h : Vec E) (l : |h|_E <= r) => (i (fn (u : Vec E) => q (u +_E h) -_Y q u) (fn (u : Vec E) => (eq_trans (eq_map2 (x. y. x -_Y y) (e (u +_E h)) (e u)) (calc 0_Y -_Y 0_Y =_Y 0_Y by algebra)))))) n) ;
+Schema count_times_nonneg (m : Nat) (x : Scalar) (x0 : 0 <= x) : 0 <= fnat K m * x := (fmul_nonneg fnat_nonneg x0) ;
+Schema one_step_more (m : Nat) (x : Scalar) : (fnat K m + 1) * x = fnat K m * x + x := (calc (fnat K m + 1) * x = fnat K m * x + x by algebra) ;
+Schema small_from_ball (em : ExcludedMiddle) (complete : SupremumLaw K) (r0 : 0 <= r) (n : Nat) : (Forall (B : Scalar) (q : MapHere) (b : (Forall (u : Vec E) (l : |u|_E <= fnat K n * r) -> |q u|_Y <= B)) -> HasSmallDifferences K E Y n r (powered K (1 + 1) B n) q 0_E) :=
+  (nat_rec (n. (Forall (B : Scalar) (q : MapHere) (b : (Forall (u : Vec E) (l : |u|_E <= fnat K n * r) -> |q u|_Y <= B)) -> HasSmallDifferences K E Y n r (powered K (1 + 1) B n) q 0_E))
+    (fn (B : Scalar) (q : MapHere) (b : (Forall (u : Vec E) (l : |u|_E <= fnat K zero * r) -> |q u|_Y <= B)) => (b 0_E (fle_of_eq (eq_trans norm_zero (calc 0 = 0 * r by algebra)))))
+    (n. i. (fn (B : Scalar) (q : MapHere) (b : (Forall (u : Vec E) (l : |u|_E <= fnat K (succ n) * r) -> |q u|_Y <= B)) (h : Vec E) (l : |h|_E <= r) => ((small_larger Y r (fle_of_eq (eq_trans (eq_map (z. powered K (1 + 1) z n) (calc B + B = (1 + 1) * B by algebra)) (powered_scaled em complete (1 + 1) (1 + 1) B n))) 0_E n) (fn (u : Vec E) => q (u +_E h) -_Y q u)
+      (i (B + B) (fn (u : Vec E) => q (u +_E h) -_Y q u) (fn (u : Vec E) (k : |u|_E <= fnat K n * r) => (gap_of_two E (b (u +_E h) (fle_trans (norm_triangle u h) (fle_trans (fle_add_both k l) (fle_of_eq (eq_sym (one_step_more E Y r n r)))))) (b u (fle_trans k (fle_trans (fle_add_nonneg (fnat K n * r) r0) (fle_of_eq (eq_sym (one_step_more E Y r n r))))))))))))  n) ;
+Schema taylor_remainder_below (em : ExcludedMiddle) (complete : SupremumLaw K) (r0 : 0 <= r) (n : Nat) (C x : Scalar) (C0 : 0 <= C) (x0 : 0 <= x) (l : x <= fnat K n * r) : powered K x C n <= powered K r (powered K (fnat K n) C n) n :=
+  (fle_trans (powered_base_larger em complete x0 l C0 n) (fle_of_eq (powered_of_product em complete (fnat K n) r C n))) ;
+Schema taylor_small (em : ExcludedMiddle) (complete : SupremumLaw K) (r0 : 0 <= r) (n : Nat) (n1 : fnat K n * r <= 1) (C : Scalar) (C0 : 0 <= C) (q P : MapHere) (v : Vec E) (d : HasDegreeBelow (vecs E) (vecs Y) (fn (w : Vec E) => (Id Nat zero zero)) n P)
+    (b : (Forall (w : Vec E) (l : |w|_E <= 1) -> |q (v +_E w) -_Y P w|_Y <= powered K (|w|_E) C n)) : HasSmallDifferences K E Y n r (powered K r (powered K (1 + 1) (powered K (fnat K n) C n) n) n) q v :=
+  ((small_from_origin Y r (powered K r (powered K (1 + 1) (powered K (fnat K n) C n) n) n) v n) q
+    ((small_larger K E Y r (powered K (1 + 1) (powered K r (powered K (fnat K n) C n) n) n + 0) (powered K r (powered K (1 + 1) (powered K (fnat K n) C n) n) n) (fle_of_eq (eq_trans (calc powered K (1 + 1) (powered K r (powered K (fnat K n) C n) n) n + 0 = powered K (1 + 1) (powered K r (powered K (fnat K n) C n) n) n by algebra) (powered_exchanged em complete (1 + 1) r (powered K (fnat K n) C n) n))) 0_E n) (fn (u : Vec E) => q (v +_E u))
+      ((small_same Y r (powered K (1 + 1) (powered K r (powered K (fnat K n) C n) n) n + 0) 0_E n) (fn (u : Vec E) => (q (v +_E u) -_Y P u) +_Y P u) (fn (u : Vec E) => q (v +_E u)) (fn (u : Vec E) => (calc (q (v +_E u) -_Y P u) +_Y P u =_Y q (v +_E u) by algebra))
+        ((small_differences_sum Y r (powered K (1 + 1) (powered K r (powered K (fnat K n) C n) n) n) 0 0_E n) (fn (u : Vec E) => q (v +_E u) -_Y P u) P
+          ((small_from_ball E Y em complete r0 n) (powered K r (powered K (fnat K n) C n) n) (fn (u : Vec E) => q (v +_E u) -_Y P u) (fn (u : Vec E) (l : |u|_E <= fnat K n * r) => (fle_trans (b u (fle_trans l n1)) (taylor_remainder_below E Y em complete r0 C0 (norm_nonneg u) l))))
+          ((small_of_degree Y r (fle_refl 0) 0_E n) P d))))) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E Y : NormedSpace K) ;
+open normed_signs K ;
+let MapHere := (Pi (v : Vec E) -> Vec Y) ;
+let dif h q := (fn (u : Vec E) => q (u +_E h) -_Y q u) ;
+Schema order_absurd (a b : Scalar) (h : a <= b) (k : b < a) : False := ((snd (fle_lt_trans h k)) refl) ;
+Schema step_taken_off (q : MapHere) (m : Nat) (k u : Vec E) : (q ((u +_E fnat K m \Scaling_E k) +_E k) -_Y q (u +_E fnat K m \Scaling_E k)) +_Y (q (u +_E fnat K m \Scaling_E k) -_Y q u) =_Y q (u +_E fnat K (succ m) \Scaling_E k) -_Y q u :=
+  (eq_trans (calc (q ((u +_E fnat K m \Scaling_E k) +_E k) -_Y q (u +_E fnat K m \Scaling_E k)) +_Y (q (u +_E fnat K m \Scaling_E k) -_Y q u) =_Y q ((u +_E fnat K m \Scaling_E k) +_E k) -_Y q u by algebra)
+    (eq_map (z. q z -_Y q u) (eq_trans (calc (u +_E fnat K m \Scaling_E k) +_E k =_E u +_E (fnat K m \Scaling_E k +_E k) by algebra) (eq_map (z. u +_E z) (eq_sym (eq_trans (add_scaled (fnat K m) 1 k) (eq_map (z. fnat K m \Scaling_E k +_E z) (one_scaled k)))))))) ;
+Schema multiple_size (m : Nat) (k : Vec E) : |fnat K m \Scaling_E k|_E = fnat K m * |k|_E := (eq_trans (norm_scaled (fnat K m) k) (eq_map (z. z * |k|_E) (fabs_of_nonneg (fnat_nonneg K m)))) ;
+Schema no_steps (q : MapHere) (k u : Vec E) : q (u +_E 0 \Scaling_E k) -_Y q u =_Y 0_Y := (eq_trans (eq_map (z. q z -_Y q u) (eq_trans (eq_map (z. u +_E z) (zero_scaled k)) (calc u +_E 0_E =_E u by algebra))) (calc q u -_Y q u =_Y 0_Y by algebra)) ;
+Schema small_of_steps (n : Nat) (r B : Scalar) (q : MapHere) (v k : Vec E) (m : Nat) : (Pi (g : (Forall (u : Vec E) (l : |u|_E <= fnat K m * |k|_E) -> HasSmallDifferences K E Y n r B (dif k q) (v +_E u))) -> HasSmallDifferences K E Y n r (fnat K m * B) (dif (fnat K m \Scaling_E k) q) v) :=
+  (nat_rec (m. (Pi (g : (Forall (u : Vec E) (l : |u|_E <= fnat K m * |k|_E) -> HasSmallDifferences K E Y n r B (dif k q) (v +_E u))) -> HasSmallDifferences K E Y n r (fnat K m * B) (dif (fnat K m \Scaling_E k) q) v))
+    (fn (g : (Forall (u : Vec E) (l : |u|_E <= fnat K zero * |k|_E) -> HasSmallDifferences K E Y n r B (dif k q) (v +_E u))) => ((small_if_zero Y r (fle_of_eq (calc 0 = 0 * B by algebra)) v n) (dif (0 \Scaling_E k) q) (fn (u : Vec E) => (no_steps em complete q k u))))
+    (m. i. (fn (g : (Forall (u : Vec E) (l : |u|_E <= fnat K (succ m) * |k|_E) -> HasSmallDifferences K E Y n r B (dif k q) (v +_E u))) =>
+      ((small_larger Y r (fle_of_eq (calc B + fnat K m * B = (fnat K m + 1) * B by algebra)) v n) (dif (fnat K (succ m) \Scaling_E k) q)
+        ((small_same Y r (B + fnat K m * B) v n) (fn (u : Vec E) => (dif k q) (u +_E fnat K m \Scaling_E k) +_Y (dif (fnat K m \Scaling_E k) q) u) (dif (fnat K (succ m) \Scaling_E k) q) (fn (u : Vec E) => (step_taken_off em complete q m k u))
+          ((small_differences_sum Y r B (fnat K m * B) v n) (fn (u : Vec E) => (dif k q) (u +_E fnat K m \Scaling_E k)) (dif (fnat K m \Scaling_E k) q)
+            ((small_moved Y r B v (fnat K m \Scaling_E k) n) (dif k q) (g (fnat K m \Scaling_E k) (fle_trans (fle_of_eq (multiple_size em complete Y m k)) (fmul_le_right (norm_nonneg k) (fle_add_nonneg (fnat K m) (fst (fzero_lt_one K)))))))
+            (i (fn (u : Vec E) (l : |u|_E <= fnat K m * |k|_E) => (g u (fle_trans l (fmul_le_right (norm_nonneg k) (fle_add_nonneg (fnat K m) (fst (fzero_lt_one K)))))))))))))
+    m) ;
+# For small r the differences of q of the order n with steps of a length <= r are at most C r^n, at each point v with |v| <= S.
+# Example: q(v) = v^2 on the line, n = 1, C = 2 S + 1.
+# Counterexample: q(v) = |v| on the line, n = 2: see HasSmallDifferences.
+abbrevFm HasPowerDifferences (n : Nat) (C S : Scalar) (q : MapHere) := (Exists (a : Scalar) * Both (0 < a) (Forall (r : Scalar) (r0 : 0 < r) (l : r <= a) (v : Vec E) (lv : |v|_E <= S) -> HasSmallDifferences K E Y n r (powered K r C n) q v)) ;
+Section (r : (rel (ring K))) (r0 : (flt K (rzero (ring K)) r)) (h : (el (vecs E))) (big : (fle K r (norm E h))) (m : Nat) (m1 : (fle K (norm E h) (rmul (ring K) (fnat K m) r))) (m2 : (fle K (rmul (ring K) (fnat K m) r) (radd (ring K) (norm E h) r))) ;
+let k := (inv (fnat K m) \Scaling_E h) ;
+Schema part_count_positive : 0 < fnat K m := (or_elim (o. (false_elim (order_absurd em complete E Y (fle_trans (fmul_le_right (fst r0) o) (fle_of_eq (calc 0 * r = 0 by algebra))) (flt_le_trans r0 (fle_trans big m1))))) (o. o) (fle_or_lt (fnat K m) 0)) ;
+Schema parts_make_step : fnat K m \Scaling_E k =_E h := (eq_trans (eq_sym (mul_scaled (fnat K m) (inv (fnat K m)) h)) (eq_trans (eq_map (z. z \Scaling_E h) (eq_trans (calc fnat K m * inv (fnat K m) = inv (fnat K m) * fnat K m by algebra) (finv_left (fpos_ne_zero (part_count_positive em complete Y r0 big m1 m2))))) (one_scaled h))) ;
+Schema part_short : |k|_E <= r := (halving_quotient_below (part_count_positive em complete Y r0 big m1 m2) m1) ;
+Schema parts_total : fnat K m * |k|_E = |h|_E := (eq_trans (eq_sym (multiple_size em complete Y m k)) (eq_map (z. |z|_E) (parts_make_step em complete Y r0 big m1 m2))) ;
+Schema long_step (n : Nat) (B : Scalar) (q : MapHere) (v : Vec E) (g : (Forall (u : Vec E) (l : |u|_E <= |h|_E) -> HasSmallDifferences K E Y (succ n) r B q (v +_E u))) : HasSmallDifferences K E Y n r (fnat K m * B) (dif h q) v :=
+  (transport (z. HasSmallDifferences K E Y n r (fnat K m * B) (dif z q) v) (parts_make_step em complete Y r0 big m1 m2)
+    ((small_of_steps em complete n r B q v k m) (fn (u : Vec E) (l : |u|_E <= fnat K m * |k|_E) => ((g u (fle_trans l (fle_of_eq (parts_total em complete Y r0 big m1 m2)))) k (part_short em complete Y r0 big m1 m2))))) ;
+Schema long_step_bound (n : Nat) (C : Scalar) (C0 : 0 <= C) : fnat K m * powered K r C (succ n) <= powered K r (C * |h|_E + C * |h|_E) n :=
+  (fle_trans (fle_of_eq (calc fnat K m * (r * powered K r C n) = fnat K m * r * powered K r C n by algebra)) (fle_trans (fmul_le_right (powered_stays_nonneg em complete (fst r0) C0 n) (fle_trans m2 (fle_add_both (fle_refl (|h|_E)) big)))
+    (fle_of_eq (eq_trans (eq_sym (powered_scaled em complete r (|h|_E + |h|_E) C n)) (eq_map (z. powered K r z n) (calc (|h|_E + |h|_E) * C = C * |h|_E + C * |h|_E by algebra)))))) ;
+End ;
+Schema power_differences_step (n : Nat) (C S R : Scalar) (C0 : 0 <= C) (q : MapHere) (f : HasPowerDifferences em K complete E Y (succ n) C (S + R) q) (h : Vec E) (l : |h|_E <= R) : HasPowerDifferences em K complete E Y n (C * |h|_E + C * |h|_E) S (dif h q) :=
+  (or_elim (o. (exists_intro 1 (both fzero_lt_one (fn (r : Scalar) (r0 : 0 < r) (l1 : r <= 1) (v : Vec E) (lv : |v|_E <= S) =>
+      ((small_if_zero Y r (powered_stays_nonneg em complete (fst r0) (fadd_nonneg (fmul_nonneg C0 (norm_nonneg h)) (fmul_nonneg C0 (norm_nonneg h))) n) v n) (dif h q)
+        (fn (u : Vec E) => (eq_trans (eq_map (z. q z -_Y q u) (eq_trans (eq_map (z. u +_E z) (norm_definite (fle_antisym o (norm_nonneg h)))) (calc u +_E 0_E =_E u by algebra))) (calc q u -_Y q u =_Y 0_Y by algebra))))))))
+    (o. (exists_elim (a. i. (exists_elim (b. j. (exists_intro b (both (fst j) (fn (r : Scalar) (r0 : 0 < r) (l1 : r <= b) (v : Vec E) (lv : |v|_E <= S) => (exists_elim (m. t.
+        ((small_larger Y r (long_step_bound em complete Y r0 (fle_trans l1 (snd (snd j))) (fst t) (snd t) n C0) v n) (dif h q)
+          (long_step em complete r0 (fle_trans l1 (snd (snd j))) (fst t) (snd t) (fn (u : Vec E) (lu : |u|_E <= |h|_E) => ((snd i) r r0 (fle_trans l1 (fst (snd j))) (v +_E u) (fle_trans (norm_triangle v u) (fle_add_both lv (fle_trans lu l))))))))
+        (step_count_near em complete (norm_nonneg h) r0))))))
+      (common_radius (fst i) o))) f))
+    (fle_or_lt (|h|_E) 0)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E Y : NormedSpace K) ;
+open normed_signs K ;
+let MapHere := (Pi (v : Vec E) -> Vec Y) ;
+let dif h q := (fn (u : Vec E) => q (u +_E h) -_Y q u) ;
+Schema power_differences_larger (n : Nat) (C C' S : Scalar) (l : C <= C') (q : MapHere) (f : HasPowerDifferences em K complete E Y n C S q) : HasPowerDifferences em K complete E Y n C' S q :=
+  (exists_elim (a. i. (exists_intro a (both (fst i) (fn (r : Scalar) (r0 : 0 < r) (k : r <= a) (v : Vec E) (lv : |v|_E <= S) =>
+    ((small_larger Y r (powered_start_larger em complete (fst r0) l n) v n) q ((snd i) r r0 k v lv)))))) f) ;
+Schema power_differences_size (C S : Scalar) (q : MapHere) (f : HasPowerDifferences em K complete E Y zero C S q) (v : Vec E) (lv : |v|_E <= S) : |q v|_Y <= C := (exists_elim (a. i. ((snd i) a (fst i) (fle_refl a) v lv)) f) ;
+# The premise HasPowerDifferences for the orders 1, .., n, and |q| <= C on the ball of radius S.
+# Example: q(v) = v^2 on the line with C = S^2 + 2 S + 2, for each n.
+# Counterexample: q(v) = |v| on the line, n = 2.
+abbrevFm HasPowerDifferencesUpTo (n : Nat) (C S : Scalar) (q : MapHere) := (nat_rec (k. prop) (Forall (v : Vec E) (lv : |v|_E <= S) -> |q v|_Y <= C) (k. P. Both (HasPowerDifferences em K complete E Y (succ k) C S q) P) n) ;
+let UpTo n C S q := (HasPowerDifferencesUpTo em K complete E Y n C S q) ;
+Schema up_to_size (n : Nat) (C S : Scalar) (q : MapHere) : (Pi (f : UpTo n C S q) -> (Forall (v : Vec E) (lv : |v|_E <= S) -> |q v|_Y <= C)) :=
+  (nat_rec (n. (Pi (f : UpTo n C S q) -> (Forall (v : Vec E) (lv : |v|_E <= S) -> |q v|_Y <= C))) (fn (f : UpTo zero C S q) => f) (n. i. (fn (f : UpTo (succ n) C S q) => (i (snd f)))) n) ;
+Schema up_to_larger (C C' S : Scalar) (l : C <= C') (q : MapHere) (n : Nat) : (Pi (f : UpTo n C S q) -> UpTo n C' S q) :=
+  (nat_rec (n. (Pi (f : UpTo n C S q) -> UpTo n C' S q)) (fn (f : UpTo zero C S q) (v : Vec E) (lv : |v|_E <= S) => (fle_trans (f v lv) l))
+    (n. i. (fn (f : UpTo (succ n) C S q) => (both (power_differences_larger l (fst f)) (i (snd f))))) n) ;
+Schema up_to_step (C S R : Scalar) (C0 : 0 <= C) (q : MapHere) (h : Vec E) (l : |h|_E <= R) (n : Nat) : (Pi (f : UpTo (succ n) C (S + R) q) -> UpTo n (C * |h|_E + C * |h|_E) S (dif h q)) :=
+  (nat_rec (n. (Pi (f : UpTo (succ n) C (S + R) q) -> UpTo n (C * |h|_E + C * |h|_E) S (dif h q))) (fn (f : UpTo (succ zero) C (S + R) q) (v : Vec E) (lv : |v|_E <= S) => (power_differences_size (power_differences_step C0 (fst f) l) lv))
+    (n. i. (fn (f : UpTo (succ (succ n)) C (S + R) q) => (both (power_differences_step C0 (fst f) l) (i (snd f))))) n) ;
+Section (R : (rel (ring K))) (R0 : (fle K (rzero (ring K)) R)) ;
+let rad n := (nat_rec (k. Scalar) R (k. x. x + R) n) ;
+Schema radii_grow (n : Nat) : R <= rad n := (nat_rec (n. R <= rad n) (fle_refl R) (n. h. (fle_trans h (fle_add_nonneg (rad n) R0))) n) ;
+Schema flat_from_powers (n : Nat) : (Forall (C : Scalar) (C0 : 0 <= C) (q : MapHere) (f : UpTo n C (rad n) q) -> HasFlatDifferences K E Y R n (powered K (1 + 1) C n) q) :=
+  (nat_rec (n. (Forall (C : Scalar) (C0 : 0 <= C) (q : MapHere) (f : UpTo n C (rad n) q) -> HasFlatDifferences K E Y R n (powered K (1 + 1) C n) q)) (fn (C : Scalar) (C0 : 0 <= C) (q : MapHere) (f : UpTo zero C (rad zero) q) => f)
+    (n. i. (fn (C : Scalar) (C0 : 0 <= C) (q : MapHere) (f : UpTo (succ n) C (rad (succ n)) q) => (both
+      (fn (v : Vec E) (lv : |v|_E <= R) => (fle_trans ((up_to_size em complete (succ n) C (rad (succ n)) q) f v (fle_trans lv (radii_grow em complete E Y R0 (succ n)))) (powered_two_grows em complete C0 (succ n))))
+      (fn (h : Vec E) (l : |h|_E <= R) => (transport (z. HasFlatDifferences K E Y R n z (dif h q)) (doubled_constant em complete C (|h|_E) n) (i (C * |h|_E + C * |h|_E) (fadd_nonneg (fmul_nonneg C0 (norm_nonneg h)) (fmul_nonneg C0 (norm_nonneg h))) (dif h q) ((up_to_step em complete (rad n) C0 q l n) f))))))) n) ;
+Schema final_radius_nonneg (n : Nat) : 0 <= rad n := (fle_trans R0 (radii_grow em complete E Y R0 n)) ;
+End ;
+End ;

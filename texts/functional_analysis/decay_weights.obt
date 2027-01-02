@@ -1,0 +1,224 @@
+# texts/functional_analysis/decay_weights.obt
+# The integrals of e^t h(t) and of e^(-t) h(t) over the half line, for continuous functions h with compact support.
+# For Example 2.25 of E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020).
+#
+# How to read the names (the allowed left ends O: compact_curves.obt; IsWeightPair: slope_defects.obt; lineDecay: line_exponential.obt):
+#   IsOpenAbove K O     with a also each larger number is an allowed left end, as for O a = (0 < a)
+#   StartsAtZero K O    all allowed left ends are at least 0
+# Proved, with e(t) = e^(-t) and the integral I:
+# - decay_weight_pair, growth_weight_pair: e^(-t) with r = 1, and e^t with r = -1, are weights;
+# - growth_small_units: some h have I(e^t h) = 1 and I(h h) as small as we like;
+# - decay_total_bounded: I(e^(-t) h)^2 <= 2 I(h h), if all functions live at t >= 0.
+use "slope_defects.obt" ;
+use "line_exponential.obt" ;
+use "curve_moments.obt" ;
+
+Section (K : OrderedField) (O : (Pi (a : (rel (ring K))) -> prop)) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+# Example: O a = True and O a = (0 < a).
+# Counterexample: O a = (a < 0).
+abbrevFm IsOpenAbove := (Forall (a b : Scalar) (o : O a) (l : a <= b) -> O b) ;
+# Example: O a = (0 < a).
+# Counterexample: O a = True.
+abbrevFm StartsAtZero := (Forall (a : Scalar) (o : O a) -> 0 <= a) ;
+Schema zero_around_times (d g : RealMap) (a b : Scalar) (z : ZeroAround K O g a b) : ZeroAround K O (fn (t : Scalar) => d t * g t) a b :=
+  (both (fn (t : Scalar) (l : t <= a) => eq_trans (eq_map (x. d t * x) ((fst z) t l)) ring_mul_zero)
+    (fn (t : Scalar) (l : b <= t) => eq_trans (eq_map (x. d t * x) ((snd z) t l)) ring_mul_zero)) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema two_from_unit_length (a : Scalar) : (1 + 1) * (a + 1) - (1 + 1) * a = 1 + 1 := (calc (1 + 1) * (a + 1) - (1 + 1) * a = 1 + 1 by algebra) ;
+Schema square_of_twice (a m : Scalar) : (a + 1 - a) * (m * (1 + 1) * (m * (1 + 1))) = (1 + 1 + (1 + 1)) * (m * m) :=
+  (calc (a + 1 - a) * (m * (1 + 1) * (m * (1 + 1))) = (1 + 1 + (1 + 1)) * (m * m) by algebra) ;
+Schema unit_weighted (e d g : Scalar) (u : e * d = 1) : g = e * (d * g) := (calc g = 1 * g by algebra = e * d * g by sym u = e * (d * g) by algebra) ;
+Schema unit_as_multiple (e : Scalar) : (-1) * e = -e := (calc (-1) * e = -e by algebra) ;
+Schema opposite_unit_multiple (e : Scalar) : e = (-(-1)) * e := (calc e = (-(-1)) * e by algebra) ;
+Schema one_as_multiple (e : Scalar) : e = 1 * e := (calc e = 1 * e by algebra) ;
+Schema square_as_sums (x e h : Scalar) : (-(x * x)) * ((-e) * e + e * (-e)) + ((-(1 + 1 + (1 + 1))) * x * (e * h) + (1 + 1) * (h * h))
+  = (x * e + (-1) * h) * (x * e + (-1) * h) + (x * e + (-1) * h) * (x * e + (-1) * h) :=
+    (calc (-(x * x)) * ((-e) * e + e * (-e)) + ((-(1 + 1 + (1 + 1))) * x * (e * h) + (1 + 1) * (h * h))
+  = (x * e + (-1) * h) * (x * e + (-1) * h) + (x * e + (-1) * h) * (x * e + (-1) * h) by algebra) ;
+Schema growth_of_sums (z1 z2 z3 a1 a2 a3 b1 b2 b3 : Scalar) : z1 * b1 + (z2 * b2 + z3 * b3) - (z1 * a1 + (z2 * a2 + z3 * a3)) = z1 * (b1 - a1) +
+  (z2 * (b2 - a2) + z3 * (b3 - a3)) :=
+  (calc z1 * b1 + (z2 * b2 + z3 * b3) - (z1 * a1 + (z2 * a2 + z3 * a3)) = z1 * (b1 - a1) + (z2 * (b2 - a2) + z3 * (b3 - a3)) by algebra) ;
+Schema square_from_growth (B C na nb : Scalar) (n1 : na <= 1) (n0 : 0 <= nb) (h : 0 <= (-(B * B)) * (nb - na) + ((-(1 + 1 + (1 + 1))) * B * B + (1 + 1) * C))
+  : B * B <= (1 + 1) * C :=
+  proof
+    let S := (B * B)
+    have s0 : 0 <= S by fsquare_nonneg
+    have a : S * (na - nb) <= S * 1 by fmul_le s0 (calc na - nb <= na - nb + nb by fle_add_nonneg n0 = na by algebra <= 1 by n1)
+    have b : 0 <= S + ((-(1 + 1 + (1 + 1))) * S + (1 + 1) * C) by (calc 0 <= (-(B * B)) * (nb - na) + ((-(1 + 1 + (1 + 1))) * B * B + (1 + 1) * C) by h
+      = S * (na - nb) + ((-(1 + 1 + (1 + 1))) * S + (1 + 1) * C) by algebra
+      <= S * 1 + ((-(1 + 1 + (1 + 1))) * S + (1 + 1) * C) by fle_add a = S + ((-(1 + 1 + (1 + 1))) * S + (1 + 1) * C) by algebra)
+    show B * B <= (1 + 1) * C by (calc B * B <= B * B + (B * B + B * B) by fle_add_nonneg (fadd_nonneg s0 s0) = 0 + (B * B + B * B + B * B) by algebra
+      <= S + ((-(1 + 1 + (1 + 1))) * S + (1 + 1) * C) + (B * B + B * B + B * B) by fle_add b = (1 + 1) * C by algebra)
+  qed ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (O : (Pi (a : (rel (ring K))) -> prop))
+  (cc : CountableChoice (Path K (fieldNormed K)))
+  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (I : (Pi (f : (Pi (t : (rel (ring K))) -> (rel (ring K)))) -> (rel (ring K))))
+    (j : IsCompactIntegral K O I) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+let Prim f F := (Forall (a b : Scalar) -> IsCurvePrimitive K Line f F a b) ;
+let Good f := (IsCompactCurve K O f) ;
+
+# ---- a hump divided by the weight ----
+Section (F : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsHump K F) (av : Averages K F F)
+  (r : (rel (ring K))) (e d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (w : IsWeightPair K r e d)
+  (a b s : (rel (ring K))) (oa : O a) (ab : fle K a b) (g G : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (u : IsUnitHump em K complete O F h av a b g G s) ;
+Schema hump_zero_around : ZeroAround K O g a b :=
+  (exists_elim (c. q. zero_around_same (fn (t : Scalar) => eq_sym ((snd q) t)) ((snd (fst q)) zero)) (fst (fst u))) ;
+Schema hump_good : Good g := (both (fn (x y : Scalar) => smooth_is_curve (fst (fst u)))
+  (exists_intro a (exists_intro b (both oa (both ab (hump_zero_around cc us j w oa ab u)))))) ;
+let k := (fn (t : Scalar) => d t * g t) ;
+Schema weighted_hump_good : Good k := (unweighted_good em complete cc us j w (hump_good cc us j w oa ab u)) ;
+Schema weighted_hump_total : I (fn (t : Scalar) => e t * k t) = 1 :=
+  proof
+    have q : I g = 1 by eq_trans (j g G (hump_good cc us j w oa ab u) (snd (fst u)) a b ab (hump_zero_around cc us j w oa ab u)) (fst (snd u))
+    show I (fn (t : Scalar) => e t * k t) = 1 by eq_trans (eq_sym (total_of_equal em complete cc us j (hump_good cc us j w oa ab u)
+      (weighted_good em complete cc us j w (weighted_hump_good cc us j w oa ab u)) (fn (t : Scalar) => unit_weighted ((snd w) t)))) q
+  qed ;
+Section (m : (rel (ring K))) (m0 : fle K (rzero (ring K)) m) (l : (Forall (t : rel (ring K)) (l : fle K a t) -> fle K (fabs K (d t)) m)) ;
+let kz := (zero_around_times K O d g a b (hump_zero_around em K complete O cc us I j F h av r e d w a b s oa ab g G u)) ;
+let s0 := (fst (snd (snd u))) ;
+Schema weighted_hump_size (t : Scalar) : |k t| <= m * s :=
+  (or_elim (q. fle_trans (fle_of_eq (eq_map (x. |x|) ((fst kz) t q))) (fle_trans (fle_of_eq fabs_zero) (fmul_nonneg m0 s0)))
+    (q. (calc |d t * g t| = |d t| * |g t| by fabs_mul <= m * s by fmul_le_both fabs_nonneg (l t q) fabs_nonneg ((snd (snd (snd u))) t))) (fle_total t a)) ;
+Schema weighted_hump_square : I (fn (t : Scalar) => k t * k t) <= (b - a) * (m * s * (m * s)) :=
+  proof
+    have kk : Good (fn (t : Scalar) => k t * k t) by (compact_products_simple em complete cc us j) k (weighted_hump_good cc us j w oa ab u) k
+      (weighted_hump_good cc us j w oa ab u)
+    have n : (Forall (t : Scalar) -> |k t| <= m * s) by (fn (t : Scalar) => weighted_hump_size cc us j w oa ab u m0 l)
+    show I (fn (t : Scalar) => k t * k t) <= (b - a) * (m * s * (m * s)) by total_within em complete cc us j kk ab (zero_around_times kz)
+      (fn (t : Scalar) => (calc |k t * k t| = |k t| * |k t| by fabs_mul <= m * s * (m * s) by fmul_le_both fabs_nonneg (n t) fabs_nonneg (n t)))
+  qed ;
+End ;
+End ;
+Schema weighted_unit_exists (r : Scalar) (e d : RealMap) (w : IsWeightPair K r e d) (a : Scalar) (oa : O a) (F : (Pi (t : Scalar) -> Scalar)) (h : IsHump K F)
+  (av : Averages K F F) :
+  (Exists (k : RealMap) * Both (Good k) (I (fn (t : Scalar) => e t * k t) = 1)) :=
+  proof
+    let s := (1 + 1)
+    have ab : a <= a + 1 by fst (above_by_one O a)
+    obtain (g : RealMap) where u1 by unit_hump_with_bound em complete O h av (fadd_pos_right (fst (fzero_lt_one K)) fzero_lt_one) (two_from_unit_length a)
+    obtain (G : RealMap) where u by u1
+    show (Exists (k : RealMap) * Both (Good k) (I (fn (t : Scalar) => e t * k t) = 1)) by exists_intro (fn (t : Scalar) => d t * g t)
+      (both (weighted_hump_good cc us j w oa ab u) (weighted_hump_total cc us j w oa ab u))
+  qed ;
+
+# ---- the weights e^(-t) and e^t ----
+Section (dd : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) dd) ;
+let E t := (lineDecay K dd i t) ;
+Schema decay_weight_pair : IsWeightPair K 1 (fn (t : Scalar) => E t) (fn (t : Scalar) => E (-t)) :=
+  (both (both (fn (a b : Scalar) => primitive_same_both
+      (fn (t : Scalar) => eq_sym unit_as_multiple) (fn (t : Scalar) => refl) (line_decay_primitive i a b))
+    (fn (a b : Scalar) => primitive_same_both
+      (fn (t : Scalar) => one_as_multiple) (fn (t : Scalar) => refl) (line_growth_primitive i em a b))) (fn (t : Scalar) => line_decay_inverse)) ;
+Schema growth_weight_pair : IsWeightPair K (-1) (fn (t : Scalar) => E (-t)) (fn (t : Scalar) => E t) :=
+  (both (both (fn (a b : Scalar) => primitive_same_both
+      (fn (t : Scalar) => opposite_unit_multiple) (fn (t : Scalar) => refl) (line_growth_primitive i em a b))
+    (fn (a b : Scalar) => primitive_same_both
+      (fn (t : Scalar) => eq_sym unit_as_multiple) (fn (t : Scalar) => refl) (line_decay_primitive i a b)))
+    (fn (t : Scalar) => eq_trans rmul_comm (line_decay_inverse i t))) ;
+let Four := (1 + 1 + (1 + 1)) ;
+# See the head of the file.
+Schema growth_small_units (up : IsOpenAbove K O) (o : Scalar) (oo : O o) (F : (Pi (t : Scalar) -> Scalar)) (h : IsHump K F) (av : Averages K F F) (e : Scalar)
+  (e0 : 0 < e) :
+  (Exists (k : RealMap) * Both (Good k) (Both (I (fn (t : Scalar) => E (-t) * k t) = 1) (I (fn (t : Scalar) => k t * k t) <= e))) :=
+  proof
+    obtain (m : Scalar) where mp by square_share_small em complete cc us j h av (four_at_least_zero K) e0
+    obtain (z : Scalar) where zp by line_decay_far i em complete (fst mp)
+    obtain (a : Scalar) where ap by common_right O o z
+    let s := (1 + 1)
+    have s0 : 0 < s by fadd_pos_right (fst (fzero_lt_one K)) fzero_lt_one
+    obtain (g : RealMap) where u1 by unit_hump_with_bound em complete O h av s0 (two_from_unit_length a)
+    obtain (G : RealMap) where u by u1
+    have oa : O a by up o a oo (fst ap)
+    have ab : a <= a + 1 by fst (above_by_one O a)
+    let w := (growth_weight_pair em complete cc us j)
+    let k := (fn (t : Scalar) => E t * g t)
+    have l : (Forall (t : Scalar) (l : a <= t) -> |E t| <= m) by (fn (t : Scalar) (l : a <= t) => fle_trans
+      (fle_of_eq (fabs_of_nonneg (fst (line_decay_positive i t)))) ((snd zp) t (fle_trans (snd ap) l)))
+    have q : I (fn (t : Scalar) => k t * k t) <= (a + 1 - a) * (m * s * (m * s)) by weighted_hump_square em K complete O cc us I j F h av (-1)
+      (fn (t : Scalar) => E (-t)) (fn (t : Scalar) => E t) w a (a + 1) s oa ab g G u m (fst (fst mp)) l
+    show (Exists (k : RealMap) * Both (Good k) (Both (I (fn (t : Scalar) => E (-t) * k t) = 1) (I (fn (t : Scalar) => k t * k t) <= e))) by exists_intro k
+      (both (weighted_hump_good em K complete O cc us I j F h av (-1) (fn (t : Scalar) => E (-t)) (fn (t : Scalar) => E t) w a (a + 1) s oa ab g G u)
+        (both (weighted_hump_total em K complete O cc us I j F h av (-1) (fn (t : Scalar) => E (-t)) (fn (t : Scalar) => E t) w a (a + 1) s oa ab g G u)
+          (fle_trans q (fle_trans (fle_of_eq square_of_twice) (snd mp)))))
+  qed ;
+Schema decay_square_primitive (a b : Scalar) : IsCurvePrimitive K Line (fn (t : Scalar) => (-E t) * E t + E t * (-E t)) (fn (t : Scalar) => E t * E t) a b :=
+  (primitive_product (line_decay_primitive i a b) (line_decay_primitive i a b)
+    (primitive_continuous (line_decay_primitive i a b)) (primitive_continuous (line_decay_primitive i a b))) ;
+Schema primitive_multiplied (c : Scalar) (f F : RealMap) (a b : Scalar) (q : IsCurvePrimitive K Line f F a b) : IsCurvePrimitive K Line
+  (fn (t : Scalar) => c * f t) (fn (t : Scalar) => c * F t) a b :=
+  (primitive_through (product_with_linear em complete c) (fabs_nonneg c) (fn (x : Scalar) => fle_of_eq fabs_mul) q) ;
+Section (g : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (gc : (Forall (a b : (rel (ring K))) -> CurveContinuous K (fieldNormed K) g a b))
+  (x : (rel (ring K))) ;
+let gap := (fn (t : Scalar) => x * E t + (-1) * g t) ;
+let z1 := (-(x * x)) ;
+let z2 := ((-(1 + 1 + (1 + 1))) * x) ;
+let z3 := (1 + 1) ;
+Schema gap_square_continuous (a b : Scalar) : CurveContinuous K Line (fn (t : Scalar) => gap t * gap t) a b :=
+  (square_curve_continuous (curves_add_continuous em
+    (curve_multiple_continuous x (primitive_continuous (line_decay_primitive i a b)))
+    (curve_multiple_continuous (-1) (gc a b)))) ;
+Section (P Q : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (pp : Prim (fn (t : Scalar) => E t * g t) P) (qq : Prim (fn (t : Scalar) => g t * g t) Q) ;
+let Total := (fn (t : Scalar) => z1 * (E t * E t) + (z2 * P t + z3 * Q t)) ;
+Schema gap_square_primitive (a b : Scalar) : IsCurvePrimitive K Line (fn (t : Scalar) => gap t * gap t + gap t * gap t) Total a b :=
+  (primitive_same_both
+    (fn (t : Scalar) => square_as_sums x (E t) (g t)) (fn (t : Scalar) => refl)
+    (primitive_sum
+      (primitive_multiplied em complete cc us j i z1 (decay_square_primitive em complete cc us j i a b))
+      (primitive_sum
+        (primitive_multiplied em complete cc us j i z2 (pp a b)) (primitive_multiplied em complete cc us j i z3 (qq a b))))) ;
+Schema gap_square_grows (a b : Scalar) (ab : a <= b) : 0 <= Total b - Total a :=
+  proof
+    obtain (N : Scalar) where m by continuous_curve_bounded em complete ab (gap_square_continuous em complete cc us j i gc x a b)
+    have n : (Forall (t : Scalar) (l : a <= t) (l' : t <= b) -> Both (0 <= gap t * gap t + gap t * gap t) (gap t * gap t + gap t * gap t <= N + N)) by
+      (fn (t : Scalar) (l : a <= t) (l' : t <= b) =>
+      both (fadd_nonneg fsquare_nonneg fsquare_nonneg) (fle_add_both (fle_trans (fle_abs (gap t * gap t)) (m t l l'))
+        (fle_trans (fle_abs (gap t * gap t)) (m t l l'))))
+    show 0 <= Total b - Total a by (calc 0 = (b - a) * 0 by algebra <= Total b - Total a by growth_at_least em K complete
+      (fn (t : Scalar) => gap t * gap t + gap t * gap t) Total 0 (N + N) a b ab (gap_square_primitive em complete cc us j gc pp qq) n)
+  qed ;
+End ;
+End ;
+Schema decay_square_start (a : Scalar) (a0 : 0 <= a) : E a * E a <= 1 :=
+  proof
+    have l : E a <= 1 by fle_trans (fle_of_eq (line_decay_right a0)) (snd ((fst (snd i)) a a0))
+    have p : 0 <= E a by fst (line_decay_positive i a)
+    show E a * E a <= 1 by (calc E a * E a <= 1 * 1 by fmul_le_both p l p l = 1 by algebra)
+  qed ;
+Section (g P Q : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (gc : (Forall (a b : (rel (ring K))) -> CurveContinuous K (fieldNormed K) g a b))
+  (pp : Prim (fn (t : Scalar) => E t * g t) P) (qq : Prim (fn (t : Scalar) => g t * g t) Q) (a b x y : (rel (ring K))) (a0 : fle K (rzero (ring K)) a)
+    (ab : fle K a b)
+  (e1 : Id (rel (ring K)) x (P b - P a)) (e2 : Id (rel (ring K)) y (Q b - Q a)) ;
+Schema growth_in_totals : 0 <= (-(x * x)) * (E b * E b - E a * E a) + ((-(1 + 1 + (1 + 1))) * x * x + (1 + 1) * y) :=
+  (fle_trans (gap_square_grows em complete cc us j gc x pp qq ab)
+    (fle_trans (fle_of_eq growth_of_sums)
+      (fle_of_eq (eq_map2 (y. c. (-(x * x)) * (E b * E b - E a * E a) + ((-(1 + 1 + (1 + 1))) * x * y + (1 + 1) * c)) (eq_sym e1) (eq_sym e2))))) ;
+Schema bound_from_totals : x * x <= (1 + 1) * y :=
+  (square_from_growth (decay_square_start em complete cc us j a0) fsquare_nonneg (growth_in_totals em complete cc us j gc pp qq a0 ab e1 e2)) ;
+End ;
+Section (st : StartsAtZero K O) (g : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (p : Good g) ;
+let eg := (fn (t : Scalar) => E t * g t) ;
+let gg := (fn (t : Scalar) => g t * g t) ;
+Schema decay_times_good : Good eg := (weighted_good em complete cc us j (decay_weight_pair em complete cc us j i) p) ;
+Schema own_square_good : Good gg := ((compact_products_simple em complete cc us j) g p g p) ;
+Schema bound_in_room (P Q : RealMap) (pp : Prim eg P) (qq : Prim gg Q) (a b : Scalar) (r : HasRoomFor K O g a b) : I eg * I eg <= (1 + 1) * I gg :=
+  (bound_from_totals em complete cc us j (fst p) pp qq (st a (fst r)) (fst (snd r))
+    (j eg P (decay_times_good em complete cc us j st p) pp a b (fst (snd r)) (zero_around_times (fn (t : Scalar) => E t) (snd (snd r))))
+    (j gg Q (own_square_good em complete cc us j i st p) qq a b (fst (snd r)) (zero_around_times (snd (snd r))))) ;
+# See the head of the file.
+Schema decay_total_bounded : I eg * I eg <= (1 + 1) * I gg :=
+  (exists_elim (P. pp. exists_elim (Q. qq. exists_elim (a. q. exists_elim (b. r. bound_in_room em complete cc us j st p (fst pp) (fst qq) r) q) (snd p))
+    (line_primitive_exists em complete cc us (fst (own_square_good em complete cc us j i st p))))
+      (line_primitive_exists em complete cc us (fst (decay_times_good em complete cc us j i st p)))) ;
+End ;
+End ;
+End ;

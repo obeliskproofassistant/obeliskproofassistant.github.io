@@ -1,0 +1,60 @@
+# texts/integration/dominated_times.obt
+# An integral over all times t > 0 and over a normed space F, below another one that is known. For the bounds of the kernel of the resolvent in chapter 6 of the author's thesis on
+# Schroedinger operators (#19). Letters as in exchange_with_time.obt.
+#
+#   dominated_with_time   let h, H >= 0 and e^(-ct) h(t, y) <= e^(-kt) H(t, y), where a(t) is the integral of H(t, y) over y and g that of e^(-kt) a(t) over t > 0. Then h(t, y) has
+#                         a time integral A(y) with the rate c for almost all y, and the integral of A over y is at most g
+#
+# [WHY] Nothing is asked of the integrals of h(t, y) over y: whether they are measurable in t follows from the theorem of Tonelli.
+use "later_measurable.obt";
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
+  (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
+  (up : UniqueChoice (rel (ring K)) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) (uq : UniqueChoice (XYPairs (rel (ring K)) (el (vecs F))) (rel (ring K)))
+  (cp : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (rel (ring K)) (el (vecs F))))) (cl : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K)))
+  (ux : UniqueChoice (rel (ring K)) (rel (ring K))) (uf : UniqueChoice (el (vecs F)) (rel (ring K)))
+  (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (c k : (rel (ring K))) (c0 : flt K (rzero (ring K)) c) (k0 : flt K (rzero (ring K)) k) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let Pt := (XYPairs Scalar (Vec F)) ;
+let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
+let BumpF := (fn (f : NumFun K (Vec F)) => (IsBump K F f)) ;
+let Bump2 := (fn (f : NumFun K Pt) => (IsBump K (normedProduct K (fieldNormed K) F) f)) ;
+let I2 := (fn (f : NumFun K Pt) => (iterated K Scalar (Vec F) I J f)) ;
+let laws := (line_integral_laws em K complete I v) ;
+let w2 := (bump_product K (fieldNormed K) F I (line_integral_laws em K complete I v) J T) ;
+let Strip := (fn (p : Pt) => fst p = 0) ;
+Section (h H : (Pi (t : (rel (ring K))) -> NumFun K (el (vecs F)))) (h0 : (Forall (t : (rel (ring K))) (t0 : 0 < t) (y : (el (vecs F))) -> 0 <= (h t) y))
+  (mh : IsMeasurable K (XYPairs (rel (ring K)) (el (vecs F))) (fn (f : NumFun K (XYPairs (rel (ring K)) (el (vecs F)))) => (IsBump K (normedProduct K (fieldNormed K) F) f)) (fn (f : NumFun K (XYPairs (rel (ring K)) (el (vecs F)))) => (iterated K (rel (ring K)) (el (vecs F)) I J f)) (laterPairs K F d c h))
+  (H0 : (Forall (t : (rel (ring K))) (t0 : 0 < t) (y : (el (vecs F))) -> 0 <= (H t) y))
+  (mH : IsMeasurable K (XYPairs (rel (ring K)) (el (vecs F))) (fn (f : NumFun K (XYPairs (rel (ring K)) (el (vecs F)))) => (IsBump K (normedProduct K (fieldNormed K) F) f)) (fn (f : NumFun K (XYPairs (rel (ring K)) (el (vecs F)))) => (iterated K (rel (ring K)) (el (vecs F)) I J f)) (laterPairs K F d k H))
+  (a : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (j : (Forall (t : (rel (ring K))) (t0 : 0 < t) -> IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) J (H t) (a t)))
+  (g : (rel (ring K))) (o : IsTimeIntegral K I d k a g) (l : (Forall (t : (rel (ring K))) (t0 : 0 < t) (y : (el (vecs F))) -> d (c * t) * (h t) y <= d (k * t) * (H t) y)) ;
+Schema rate_of_size (r s : Scalar) (r0 : 0 < r) : |r * s| = r * |s| := (size_of_product em complete v d (fst r0)) ;
+Schema major_pairs_total : IntegralIs K Pt Bump2 I2 (laterPairs K F d k H) (g + g) :=
+  (exists_elim (R. q. (transport (z. IntegralIs K Pt Bump2 I2 (laterPairs K F d k H) z) (time_total em complete v T up uq cp cl un ux uf i k0 H0 mH j o (fst (snd q))) (fst q)))
+    (tonelli_line em complete up uq laws (line_integrates v) T cp un ux mH (time_finite em complete v T up uq cp cl un ux uf i k0 H0 mH j o))) ;
+Schema pairs_below (p : Pt) (n : Not (fst p = 0)) : |(laterPairs K F d c h) p| <= (laterPairs K F d k H) p :=
+  ((fn (s0 : 0 < |fst p|) => (calc |d (|c * fst p|) * (h (|fst p|)) (snd p)| = d (|c * fst p|) * (h (|fst p|)) (snd p) by fabs_of_nonneg (fmul_nonneg (decay_nonneg i (fabs_nonneg (c * fst p))) (h0 (|fst p|) s0 (snd p)))
+      = d (c * |fst p|) * (h (|fst p|)) (snd p) by rate_of_size em complete v T up uq cp cl un ux uf i c0 k0 h0 mh H0 mH j o l c0
+      <= d (k * |fst p|) * (H (|fst p|)) (snd p) by l (|fst p|) s0 (snd p)
+      = d (|k * fst p|) * (H (|fst p|)) (snd p) by sym rate_of_size em complete v T up uq cp cl un ux uf i c0 k0 h0 mh H0 mH j o l k0))
+    (size_above_zero em complete v cl un ux i c0 n)) ;
+Schema minor_pairs_total : (Exists (R : Scalar) * Both (IntegralIs K Pt Bump2 I2 (laterPairs K F d c h) R) (R <= g + g)) :=
+  (exists_elim (R. q. exists_intro R (both q (integral_is_monotone_outside em K complete Pt Bump2 I2 w2 Strip (strip_is_null em complete v T uq cp un ux h) (laterPairs K F d c h) R q (laterPairs K F d k H) (g + g)
+      (major_pairs_total em complete v T up uq cp cl un ux uf i c0 k0 h0 mh H0 mH j o l)
+      (fn (p : Pt) (n : Not (fst p = 0)) => fle_trans (fle_abs ((laterPairs K F d c h) p)) (pairs_below em complete v T up uq cp cl un ux uf i c0 k0 h0 mh H0 mH j o l n)))))
+    (measurable_is_integrable em K complete Pt Bump2 I2 w2 Strip (strip_is_null em complete v T uq cp un ux h) (laterPairs K F d c h) mh (laterPairs K F d k H)
+      (exists_intro (g + g) (major_pairs_total em complete v T up uq cp cl un ux uf i c0 k0 h0 mh H0 mH j o l))
+      (fn (p : Pt) (n : Not (fst p = 0)) => pairs_below em complete v T up uq cp cl un ux uf i c0 k0 h0 mh H0 mH j o l n))) ;
+Schema dominated_with_time : (Exists (A : NumFun K (Vec F)) (R : Scalar) * Both (Both (IntegralIs K (Vec F) BumpF J A R) (R <= g))
+    (Exists (N : (Pi (y : Vec F) -> prop)) * Both (IsNull K (Vec F) BumpF J N) (Forall (y : Vec F) (n : Not (N y)) -> IsTimeIntegral K I d c (fn (t : Scalar) => (h t) y) (A y)))) :=
+  (exists_elim (R. q. (exists_elim (b. u. (exists_elim (N. m. (exists_intro (fn (y : Vec F) => half * b y) (exists_intro (half * R) (both
+          (both (integral_is_multiple em complete T half ((snd (snd (fubini_line em complete up uq laws (line_integrates v) T (fst q)))) b (fst u)))
+            (fle_eq refl (fhalf_double g) (fmul_le (fst (fhalf_pos K)) (snd q))))
+          (exists_intro N (both (fst m) (fn (y : Vec F) (n : Not (N y)) => (transport (z. IntegralIs K Scalar Bump I (overTimes K d c (fn (t : Scalar) => (h t) y)) z) (eq_sym (fhalf_sum (b y))) ((snd u) y ((snd m) y n)))))))))
+        ) (fst (snd (fubini_line em complete up uq laws (line_integrates v) T (fst q))))))
+      (slice_integral_function em complete laws uf (swapped K Scalar (Vec F) (laterPairs K F d c h))))) 
+    (minor_pairs_total em complete v T up uq cp cl un ux uf i c0 k0 h0 mh H0 mH j o l)) ;
+End ;
+End ;

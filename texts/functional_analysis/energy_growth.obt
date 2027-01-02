@@ -1,0 +1,159 @@
+# texts/functional_analysis/energy_growth.obt
+# A number N(t) that grows at each time at most at the rate c N(t) satisfies N(b) <= e^(c (b - a)) N(a). It is used for N(t) = |y(t)|^2 along a curve y in a Hilbert
+# space: if y has the derivative -z at t and -2 Re <y(t), z> <= c |y(t)|^2, then N has this rate at t.
+#
+#   RateAtMost N c t     near t, N(q) <= N(p) + (q - p) (c N(p) + e) for all p <= q and each e > 0
+#   growth_over_interval  then N(b) <= X(c (b - a)) N(a), if it holds at each t in [a, b]; X is the exponential function
+#   energy_falls_rate           |y(t)|^2 has the rate c at t
+#
+# [WHY] No derivative of N is needed, and no mean value theorem: N(q) + d <= X(c (q - p)) (N(p) + d) is a transitive relation between p and q, and it holds near
+# each point (interval_chain), for every d > 0.
+use "real_exponential.obt" ;
+use "rough_starts.obt" ;
+use "graph_bound.obt" ;
+use "curve_products.obt" ;
+use "friedrichs_form.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema room_gone (em : ExcludedMiddle) (a b G : Scalar) (G0 : 0 <= G) (h : (Forall (d : Scalar) (d0 : 0 < d) -> a + d <= G * (b + d))) : a <= G * b :=
+  (below_all_small (fn (e : Scalar) (e0 : 0 < e) => exists_elim (d. i. fle_trans (calc a = a + 0 by algebra <= a + d by fle_add_both fle_refl (fst (fst i))) (fle_trans (h d (fst i))
+      (calc G * (b + d) = G * b + G * d by algebra <= G * b + e by fle_add_both fle_refl (snd (snd i))))) (step_factor_small G0 e0))) ;
+Schema size_of_itself (t : Scalar) : |t - t| = 0 := (eq_trans (eq_map (z. |z|) (calc t - t = 0 by algebra)) (fabs_zero K)) ;
+Schema gap_size_turned (a b : Scalar) : |a - b| = |b - a| := (eq_trans (eq_map (z. |z|) (calc a - b = -(b - a) by algebra)) fabs_neg) ;
+Schema growth_of_factor (u c x : Scalar) (l : 1 + c * u <= x) (B d : Scalar) (B0 : 0 <= B + d) (A : Scalar) (k : A <= B + u * (c * B + c * d)) : A + d <= x * (B + d) :=
+  (calc A + d <= (B + u * (c * B + c * d)) + d by fle_add_both k fle_refl = (1 + c * u) * (B + d) by algebra <= x * (B + d) by fmul_le_right B0 l) ;
+End ;
+
+Section (K : OrderedField) (N : (Pi (t : rel (ring K)) -> rel (ring K))) (c : rel (ring K)) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: N(t) = e^(c t) at each t. Counterexample: N(t) = e^(2 t) with c = 1.
+abbrevFm RateAtMost (t : Scalar) := (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (h : Scalar) * Both (0 < h)
+  (Forall (p q : Scalar) (pq : p <= q) (k : |p - t| < h) (k' : |q - t| < h) -> N q <= N p + (q - p) * (c * N p + e)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (X : (Pi (t : rel (ring K)) -> rel (ring K))) (ex : IsRealExponential K X) (N : (Pi (t : rel (ring K)) -> rel (ring K))) (c : rel (ring K)) ;
+open normed_signs K ;
+let Related d s t := (N t + d <= X (c * (t - s)) * (N s + d)) ;
+Schema growth_transitive (d : Scalar) : TransitiveRelation K (s. t. N t + d <= X (c * (t - s)) * (N s + d)) :=
+  (fn (r s t : Scalar) (h : Related d r s) (k : Related d s t) => fle_trans k
+    (calc X (c * (t - s)) * (N s + d) <= X (c * (t - s)) * (X (c * (s - r)) * (N r + d)) by fmul_le (fst ((snd (fst ex)) (c * (t - s)))) h
+      = (X (c * (t - s)) * X (c * (s - r))) * (N r + d) by algebra
+      = X (c * (t - s) + c * (s - r)) * (N r + d) by sym (fst (fst ex)) (c * (t - s)) (c * (s - r))
+      = X (c * (t - r)) * (N r + d) by (calc c * (t - s) + c * (s - r) = c * (t - r) by algebra))) ;
+Schema zero_time_related (d t : Scalar) : Related d t t := (fle_of_eq (calc N t + d = 1 * (N t + d) by algebra = X 0 * (N t + d) by sym (real_exponential_at_zero (fst (fst ex)) (snd (fst ex)) (fst (snd ex))) = X (c * (t - t)) * (N t + d) by (calc 0 = c * (t - t) by algebra))) ;
+Schema rate_related_near (positive : (Forall (t : Scalar) -> 0 <= N t)) (c0 : 0 < c) (d : Scalar) (d0 : 0 < d) (t : Scalar) (g : RateAtMost K N c t) : LocallyRelated K (s. t. N t + d <= X (c * (t - s)) * (N s + d)) t :=
+  (exists_elim (h. i. exists_intro h (both (fst i) (fn (q : Scalar) (k : |q - t| < h) =>
+      both (fn (l : t <= q) => growth_of_factor ((fst (snd ex)) (c * (q - t))) (fadd_nonneg (positive t) (fst d0)) (((snd i) t q l (fle_lt_trans (fle_of_eq size_of_itself) (fst i))) k))
+        (fn (l : q <= t) => growth_of_factor ((fst (snd ex)) (c * (t - q))) (fadd_nonneg (positive q) (fst d0)) (((snd i) q t l k) (fle_lt_trans (fle_of_eq size_of_itself) (fst i)))))))
+    (g (c * d) (fmul_pos c0 d0))) ;
+# See the head of the file.
+Schema growth_over_interval (complete : SupremumLaw K) (positive : (Forall (t : Scalar) -> 0 <= N t)) (c0 : 0 < c) (a b : Scalar) (ab : a <= b) (g : (Forall (t : Scalar) (s1 : a <= t) (tb : t <= b) -> RateAtMost K N c t)) : N b <= X (c * (b - a)) * N a :=
+  (room_gone em (fst ((snd (fst ex)) (c * (b - a)))) (fn (d : Scalar) (d0 : 0 < d) => interval_chain em complete ab (growth_transitive em ex N c d)
+    (fn (t : Scalar) (s1 : a <= t) (tb : t <= b) => rate_related_near em ex positive c0 d0 (g t s1 tb)))) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# All the bounds together: Nq, Np, Nt are |y(q)|^2, |y(p)|^2, |y(t)|^2, d = q - p, m bounds |y|, Z is |z|, g bounds |y(q) - y(t)| and |y(p) - y(t)|, and r the error of the slope.
+Schema energy_shares (Nq Np Nt c d m Z g r e : Scalar) (d0 : 0 <= d) (c0 : 0 <= c) (k : Nq <= Np + d * (c * Nt + (g * Z + g * Z) + (r * m + r * m))) (n : Nt <= Np + g * (m + m))
+    (s1 : ((Z + Z) + c * (m + m)) * g <= half * e) (s2 : (m + m) * r <= half * e) : Nq <= Np + d * (c * Np + e) :=
+  (calc Nq <= Np + d * (c * Nt + (g * Z + g * Z) + (r * m + r * m)) by k
+    <= Np + d * (c * (Np + g * (m + m)) + (g * Z + g * Z) + (r * m + r * m)) by fle_add_both fle_refl (fmul_le d0 (fle_add_both (fle_add_both (fmul_le c0 n) fle_refl) fle_refl))
+    = Np + d * (c * Np + (((Z + Z) + c * (m + m)) * g + (m + m) * r)) by algebra
+    <= Np + d * (c * Np + (half * e + half * e)) by fle_add_both fle_refl (fmul_le d0 (fle_add_both fle_refl (fle_add_both s1 s2)))
+    = Np + d * (c * Np + e) by fhalf_sum) ;
+Schema opposite_below_size (b B : Scalar) (h : |b| <= B) : -b <= B := (fle_trans (fle_trans (fle_abs (-b)) (fle_of_eq fabs_neg)) h) ;
+Schema energy_step_below (Nx Nw s a al be v ga d c Nt G M : Scalar) (d0 : 0 <= d) (s0 : 0 <= s) (w : Nw = a + (Nx + s)) (e1 : a = d * al + be) (e2 : al = v + ga) (b1 : |be| <= d * M) (b2 : |ga| <= G) (k : -v <= c * Nt) : Nx <= Nw + d * (c * Nt + G + M) :=
+  (calc Nx = Nx + 0 by algebra <= Nx + s by fle_add_both fle_refl s0 = (a + (Nx + s)) + (-a) by algebra = Nw + (-a) by sym w = Nw + (-(d * al + be)) by e1 = Nw + (-(d * (v + ga) + be)) by e2
+    = Nw + (d * (-v + (-ga)) + (-be)) by algebra <= Nw + (d * (c * Nt + G) + d * M) by fle_add_both fle_refl (fle_add_both (fmul_le d0 (fle_add_both k (opposite_below_size b2))) (opposite_below_size b1))
+    = Nw + d * (c * Nt + G + M) by algebra) ;
+# x^2 <= y^2 + 2 m g if x <= y + g and x, y <= m
+Schema square_gap_shared (x y g m : Scalar) (x0 : 0 <= x) (y0 : 0 <= y) (g0 : 0 <= g) (h : x <= y + g) (xm : x <= m) (ym : y <= m) : x * x <= y * y + g * (m + m) :=
+  (calc x * x <= x * (y + g) by fmul_le x0 h = x * y + x * g by algebra <= (y + g) * y + m * g by fle_add_both (fmul_le_right y0 h) (fmul_le_right g0 xm)
+    = y * y + (y * g + m * g) by algebra <= y * y + (m * g + m * g) by fle_add_both fle_refl (fle_add_both (fmul_le_right g0 ym) fle_refl) = y * y + g * (m + m) by algebra) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema value_from_step (a b x : Vec E) (l r : Scalar) (h : |a -_E b -_E x|_E <= l) (k : |x|_E <= r) : |a -_E b|_E <= l + r :=
+  (fle_trans (fle_of_eq (norm_eq (calc a -_E b =_E (a -_E b -_E x) +_E x by algebra))) (norm_sum_below h k)) ;
+Section (y : Path K E) (t : Scalar) (z : Vec E) (f : FallsWithSlope K E y t z) ;
+# Near t the curve moves at most at the speed |z| + 1.
+Schema falling_is_steady : (Exists (h : Scalar) * Both (0 < h) (Forall (p q : Scalar) (pq : p <= q) (k : |p - t| < h) (k' : |q - t| < h) -> |y p -_E y q|_E <= (q - p) * (1 + |z|_E))) :=
+  (exists_elim (h. i. exists_intro h (both (fst i) (fn (p q : Scalar) (pq : p <= q) (k : |p - t| < h) (k' : |q - t| < h) =>
+      fle_trans (value_from_step (((snd i) p q pq k) k') (norm_scaled_below (fsub_nonneg pq) fle_refl)) (fle_of_eq (calc (q - p) * 1 + (q - p) * |z|_E = (q - p) * (1 + |z|_E) by algebra)))))
+    (f 1 fzero_lt_one)) ;
+# For numbers p, q at a distance of less than h from t: |y(q) - y(t)| <= g, and y(p) - y(q) is (q - p) z up to (q - p) r, if p <= q.
+# Example: y(s) = x - s z with h |z| <= g. Counterexample: the same with r = 0 and y(s) = x - 2 s z, z not 0.
+abbrevFm FallsWithin (h g r : Scalar) := Both (Forall (q : Scalar) (k : |q - t| < h) -> |y q -_E y t|_E <= g)
+  (Forall (p q : Scalar) (pq : p <= q) (k : |p - t| < h) (k' : |q - t| < h) -> IsNear K E ((q - p) * r) (y p -_E y q) ((q - p) \Scaling_E z)) ;
+Schema steady_at_center (w g h : Scalar) (w1 : (1 + |z|_E) * w <= g) (hw : h <= w) (h0 : 0 < h) (i : (Forall (p q : Scalar) (pq : p <= q) (k : |p - t| < h) (k' : |q - t| < h) -> |y p -_E y q|_E <= (q - p) * (1 + |z|_E)))
+    (q : Scalar) (k : |q - t| < h) : |y q -_E y t|_E <= g :=
+  ((fn (o : |t - t| < h) (size : (Forall (a : Scalar) (l : a <= h) -> a * (1 + |z|_E) <= g)) => or_elim
+      (l. fle_trans (i q t l k o) (size (t - q) (fle_trans (fle_trans fle_abs (fle_of_eq (gap_size_turned t q))) (fst k))))
+      (l. fle_trans (fle_of_eq norm_sub_flip) (fle_trans (i t q l o k) (size (q - t) (fle_trans fle_abs (fst k)))))
+      (fle_total q t))
+    (fle_lt_trans (fle_of_eq size_of_itself) h0)
+    (fn (a : Scalar) (l : a <= h) => fle_trans (fmul_le_right (fadd_nonneg (fst (fzero_lt_one K)) norm_nonneg) (fle_trans l hw)) (fle_trans (fle_of_eq (calc w * (1 + |z|_E) = (1 + |z|_E) * w by algebra)) w1))) ;
+Schema falls_within_exists (g r : Scalar) (g0 : 0 < g) (r0 : 0 < r) : (Exists (h : Scalar) * Both (0 < h) (FallsWithin K E y t z f h g r)) :=
+  (exists_elim (w. a. exists_elim (u. b. exists_elim (v. c. exists_elim (h. d.
+      exists_intro h (both (fst d) (both (fn (x : Scalar) (o : |x - t| < h) => steady_at_center f (snd (snd a)) (fst (fst (snd d))) (fst d)
+          (fn (p q : Scalar) (pq : p <= q) (k : |p - t| < h) (k' : |q - t| < h) => (snd b) p q pq (flt_le_trans k (snd (fst (snd d)))) (flt_le_trans k' (snd (fst (snd d))))) o)
+        (fn (p q : Scalar) (pq : p <= q) (k : |p - t| < h) (k' : |q - t| < h) => (snd c) p q pq (flt_le_trans k (snd (snd d))) (flt_le_trans k' (snd (snd d)))))))
+      (time_below_three (fst a) (fst b) (fst c))) (f r r0)) (falling_is_steady f)) (step_factor_small K (1 + |z|_E) g (fadd_nonneg (fst (fzero_lt_one K)) norm_nonneg) g0)) ;
+End ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema shared_out (d r m : Scalar) : m * (d * r) + m * (d * r) = d * (r * m + r * m) := (calc m * (d * r) + m * (d * r) = d * (r * m + r * m) by algebra) ;
+Schema add_back_gap (a b : Scalar) : a = (a - b) + b := (calc a = (a - b) + b by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+Schema cross_by_norms (x y : Vec) : fabs Reals (Cross E x y) <=_R n x *_R n y +_R n x *_R n y := (cross_bound (fmul_nonneg Reals (n x) (n y) (snd (nq x)) (snd (nq y))) (cauchy_schwarz_norms nq)) ;
+Schema square_of_end (x w : Vec) : sqnorm w =_R Cross E x (w - x) +_R (sqnorm x +_R sqnorm (w - x)) :=
+  (eq_trans (eq_map (v. sqnorm v) (calc w = x + (w - x) by algebra)) (add_back_gap Reals (sqnorm (x + (w - x))) (sqnorm x +_R sqnorm (w - x)))) ;
+Schema cross_of_step (x w z : Vec) (d : Real) : Cross E x (w - x) =_R d *_R Cross E x z +_R Cross E x (w - x - complex d \Scaling z) :=
+  (eq_trans (eq_map (v. Cross E x v) (calc w - x = complex d \Scaling z + (w - x - complex d \Scaling z) by algebra))
+    (eq_trans cross_add_right (eq_map (r. r +_R Cross E x (w - x - complex d \Scaling z))
+      (eq_trans (cross_flip x (complex d \Scaling z)) (eq_trans (cross_left_scale d z x) (eq_map (r. d *_R r) (cross_flip z x))))))) ;
+Schema cross_of_moved (x v z : Vec) : Cross E x z =_R Cross E v z +_R Cross E (x - v) z := (eq_trans (eq_map (u. Cross E u z) (calc x = v + (x - v) by algebra)) cross_left_sum) ;
+Schema cross_shares (x y : Vec) (a b : Real) (ha : n x <=_R a) (hb : n y <=_R b) (a0 : 0_R <=_R a) : fabs Reals (Cross E x y) <=_R a *_R b +_R a *_R b :=
+  (fle_trans (cross_by_norms nq x y) ((fn (k : n x *_R n y <=_R a *_R b) => fle_add_both k k) (fmul_le_both (snd (nq x)) ha (snd (nq y)) hb))) ;
+Schema norm_within_gap (x v : Vec) (g : Real) (h : n (x - v) <=_R g) : n x <=_R n v +_R g :=
+  (fle_trans (fle_of_eq (eq_map (u. n u) (calc x = v + (x - v) by algebra))) (norm_sum_below Reals N v (x - v) (n v) g fle_refl h)) ;
+Schema energy_between (v x w z : Vec) (c g r d m e : Real) (c0 : 0_R <=_R c) (d0 : 0_R <=_R d) (g0 : 0_R <=_R g) (k : -_R Cross E v z <=_R c *_R sqnorm v) (hx : n (x - v) <=_R g) (hw : n (v - w) <=_R g)
+    (near : n (w - x - complex d \Scaling z) <=_R d *_R r) (xm : n x <=_R m) (wm : n w <=_R m) (vm : n v <=_R m)
+    (s1 : ((n z +_R n z) +_R c *_R (m +_R m)) *_R g <=_R fhalf Reals *_R e) (s2 : (m +_R m) *_R r <=_R fhalf Reals *_R e) : sqnorm x <=_R sqnorm w +_R d *_R (c *_R sqnorm w +_R e) :=
+  (energy_shares Reals (sqnorm x) (sqnorm w) (sqnorm v) c d m (n z) g r e d0 c0
+    (energy_step_below Reals (sqnorm x) (sqnorm w) (sqnorm (w - x)) (Cross E x (w - x)) (Cross E x z) (Cross E x (w - x - complex d \Scaling z)) (Cross E v z) (Cross E (x - v) z) d c (sqnorm v) (g *_R n z +_R g *_R n z) (r *_R m +_R r *_R m) d0
+      (square_nonneg E (w - x)) (square_of_end nq x w) (cross_of_step nq x w z d) (cross_of_moved nq x v z)
+      (fle_trans (cross_shares nq xm near (fle_trans (snd (nq x)) xm)) (fle_of_eq (shared_out Reals d r m)))
+      (cross_shares E n nq (x - v) z g (n z) hx fle_refl g0) k)
+    (transport (a. a <=_R sqnorm w +_R g *_R (m +_R m)) (fst (nq v)) (transport (a. n v *_R n v <=_R a +_R g *_R (m +_R m)) (fst (nq w))
+      (square_gap_shared Reals (n v) (n w) g m (snd (nq v)) (snd (nq w)) g0 (norm_within_gap nq hw) vm wm)))
+    s1 s2) ;
+Schema energy_near (y : Path Reals N) (t : Real) (z : Vec) (f : FallsWithSlope Reals N y t z) (c g r m e h : Real) (c0 : 0_R <=_R c) (k : -_R Cross E (y t) z <=_R c *_R sqnorm (y t)) (g0 : 0_R <=_R g) (g1 : n (y t) +_R g <=_R m)
+    (s1 : ((n z +_R n z) +_R c *_R (m +_R m)) *_R g <=_R fhalf Reals *_R e) (s2 : (m +_R m) *_R r <=_R fhalf Reals *_R e) (i : FallsWithin Reals N y t z f h g r)
+    (p q : Real) (pq : p <=_R q) (o : flt Reals (fabs Reals (p -_R t)) h) (o' : flt Reals (fabs Reals (q -_R t)) h) : sqnorm (y q) <=_R sqnorm (y p) +_R (q -_R p) *_R (c *_R sqnorm (y p) +_R e) :=
+  (energy_between nq c0 (fsub_nonneg pq) g0 k ((fst i) q o') (fle_trans (fle_of_eq (norm_sub_flip (y t) (y p))) ((fst i) p o)) (((snd i) p q pq o) o')
+    (fle_trans (norm_within_gap E n nq (y q) (y t) g ((fst i) q o')) g1) (fle_trans (norm_within_gap E n nq (y p) (y t) g ((fst i) p o)) g1)
+    (fle_trans (fle_add_nonneg Reals (n (y t)) g g0) g1) s1 s2) ;
+Schema energy_rate_at (y : Path Reals N) (t : Real) (z : Vec) (f : FallsWithSlope Reals N y t z) (c g r m e : Real) (c0 : 0_R <=_R c) (k : -_R Cross E (y t) z <=_R c *_R sqnorm (y t)) (g0 : 0_R <=_R g) (g1 : n (y t) +_R g <=_R m)
+    (s1 : ((n z +_R n z) +_R c *_R (m +_R m)) *_R g <=_R fhalf Reals *_R e) (s2 : (m +_R m) *_R r <=_R fhalf Reals *_R e) (a : (Exists (h : Real) * Both (pos E h) (FallsWithin Reals N y t z f h g r))) :
+    (Exists (h : Real) * Both (pos E h) (Forall (p q : Real) (pq : p <=_R q) (o : flt Reals (fabs Reals (p -_R t)) h) (o' : flt Reals (fabs Reals (q -_R t)) h) -> sqnorm (y q) <=_R sqnorm (y p) +_R (q -_R p) *_R (c *_R sqnorm (y p) +_R e))) :=
+  (exists_elim (h. i. exists_intro h (both (fst i) (fn (p q : Real) (pq : p <=_R q) (o : flt Reals (fabs Reals (p -_R t)) h) (o' : flt Reals (fabs Reals (q -_R t)) h) => energy_near c0 k g0 g1 s1 s2 (snd i) pq o o'))) a) ;
+Schema energy_rate_for (y : Path Reals N) (t : Real) (z : Vec) (f : FallsWithSlope Reals N y t z) (c m : Real) (c0 : 0_R <=_R c) (k : -_R Cross E (y t) z <=_R c *_R sqnorm (y t)) (m0 : 0_R <=_R m) (m1 : n (y t) +_R 1_R <=_R m) : RateAtMost Reals (fn (s : Real) => sqnorm (y s)) c t :=
+  (fn (e : Real) (e0 : pos E e) => exists_elim (g. a. exists_elim (r. b. energy_rate_at E n nq y t z f c g r m e c0 k (fst (fst a)) (fle_trans (fle_add_both (fle_refl Reals (n (y t))) (fst (snd a))) m1) (snd (snd a)) (snd (snd b))
+        (falls_within_exists f (fst a) (fst b)))
+      (step_factor_small (fadd_nonneg Reals m m m0 m0) (fhalf_of_pos e0)))
+      (step_factor_small (fadd_nonneg (fadd_nonneg Reals (n z) (n z) (snd (nq z)) (snd (nq z))) (fmul_nonneg Reals c (m +_R m) c0 (fadd_nonneg Reals m m m0 m0))) (fhalf_of_pos e0))) ;
+# See the head of the file.
+Schema energy_falls_rate (y : Path Reals N) (t : Real) (z : Vec) (f : FallsWithSlope Reals N y t z) (c : Real) (c0 : 0_R <=_R c) (k : -_R Cross E (y t) z <=_R c *_R sqnorm (y t)) : RateAtMost Reals (fn (s : Real) => sqnorm (y s)) c t :=
+  (energy_rate_for E n nq y t z f c (n (y t) +_R 1_R) c0 k (fadd_nonneg Reals (n (y t)) 1_R (snd (nq (y t))) (fst (fzero_lt_one Reals))) fle_refl) ;
+End ;

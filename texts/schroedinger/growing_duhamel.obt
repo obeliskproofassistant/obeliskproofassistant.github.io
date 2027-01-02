@@ -1,0 +1,32 @@
+# texts/schroedinger/growing_duhamel.obt
+# Duhamel's formula S(t) x - T(t) x = the integral of S(t - s) W T(s) x over 0 <= s <= t, as in gap_duhamel.obt, for semigroups with |S(t)|, |T(t)| <= e^(Mt) instead of contractions.
+# For S = e^(-t(-L + V)) and T = e^(-t(-L + V')), with bounded V and V' of any sign. For chapter 6 of the author's thesis on Schroedinger operators (#19).
+# Proof: the formula holds for the contractions d(t) S(t) and d(t) T(t) with d(t) = e^(-Mt) (damped_gap.obt), and d(t - s) d(s) = d(t).
+use "damped_gap.obt" ;
+use "dyson_expansion.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema integrand_undamped (S W : Fun K E E) (l : IsLinear K E E S) (lW : IsLinear K E E W) (p q c : Scalar) (e : c * (p * q) = 1) (y : Vec E) : c \Scaling_E (p \Scaling_E S (W (q \Scaling_E y))) =_E S (W y) :=
+  (eq_trans (eq_map (z. c \Scaling_E (p \Scaling_E z)) (eq_trans (eq_map (z. S z) ((snd lW) q y)) ((snd l) q (W y))))
+    (eq_trans (eq_trans (eq_map (z. c \Scaling_E z) (eq_sym (mul_scaled p q (S (W y))))) (eq_sym (mul_scaled c (p * q) (S (W y))))) (eq_trans (eq_map (z. z \Scaling_E S (W y)) e) (one_scaled (S (W y)))))) ;
+Schema gap_undamped (p c : Scalar) (e : c * p = 1) (y z : Vec E) : c \Scaling_E (p \Scaling_E y -_E p \Scaling_E z) =_E y -_E z :=
+  (eq_trans (eq_map (z. c \Scaling_E z) (eq_sym (scaled_sub p y z))) (eq_trans (eq_sym (mul_scaled c p (y -_E z))) (eq_trans (eq_map (r. r \Scaling_E (y -_E z)) e) (one_scaled (y -_E z))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : (SupremumLaw K)) (M : (rel (ring K))) (M0 : (fle K (rzero (ring K)) M)) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K M d)
+  (S : TimeFamily K E) (lS : FamilyLinear K E S) (sS : IsSemigroup K E S) (cS : StronglyContinuous K E S) (bS : (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) -> BoundedBy K E E (S r) (finv K (d r))))
+  (T : TimeFamily K E) (lT : FamilyLinear K E T) (sT : IsSemigroup K E T) (cT : StronglyContinuous K E T) (bT : (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) -> BoundedBy K E E (T r) (finv K (d r))))
+  (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (W : Fun K E E) (lW : IsLinear K E E W) (k b : (rel (ring K))) (k0 : (fle K (rzero (ring K)) k)) (near : IsGapBelow K E S T k b) (slope : IsGapSlope K E S T W) ;
+open normed_signs K ;
+Schema damped_duhamel (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) : IsCurveIntegral K E (duhamelCurve K E (timesNumbers K E d S) W (timesNumbers K E d T) t x) 0 t ((timesNumbers K E d S) t x -_E (timesNumbers K E d T) t x) :=
+  (gap_duhamel em complete (times_numbers_linear lS) (times_numbers_semigroup (fst (fst i)) (snd (fst i)) lS sS) (continuous_multiplied M0 i cS) (damped_contraction M0 i bS)
+    (times_numbers_linear lT) (times_numbers_semigroup (fst (fst i)) (snd (fst i)) lT sT) (continuous_multiplied M0 i cT) (fst (fzero_lt_one K)) (fn (r : Scalar) (r0 : 0 <= r) (rb : r <= b) => ((damped_contraction M0 i bT) r r0)) ig k0
+    (damped_gap_below M0 i W near) (damped_gap_slope M0 i k b slope) t0 tb) ;
+Schema growth_of_parts (t s : Scalar) (s0 : 0 <= s) (st : s <= t) : inv (d t) * (d (t - s) * d s) = 1 :=
+  (eq_trans (eq_map (z. inv (d t) * z) (eq_trans (eq_sym ((snd (fst i)) (t - s) s (fsub_nonneg st) s0)) (eq_map (z. d z) (calc t - s + s = t by algebra)))) (finv_left (fpos_ne_zero (fst ((fst (snd i)) t (fle_trans s0 st)))))) ;
+Schema growing_duhamel (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) : IsCurveIntegral K E (duhamelCurve K E S W T t x) 0 t ((S t) x -_E (T t) x) :=
+  (transport (z. IsCurveIntegral K E (duhamelCurve K E S W T t x) 0 t z) (gap_undamped (finv_left (fpos_ne_zero (fst ((fst (snd i)) t t0)))) ((S t) x) ((T t) x))
+    (curve_integral_same em (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) => (integrand_undamped (lS (t - s)) lW (growth_of_parts em complete M0 i lS sS cS bS lT sT cT bT ig lW k0 near slope s0 st) ((T s) x)))
+      (integral_through em number_map_linear fabs_nonneg (number_map_bounded E (inv (d t))) (damped_duhamel em complete M0 i lS sS cS bS lT sT cT bT ig lW k0 near slope t0 tb x)))) ;
+End ;

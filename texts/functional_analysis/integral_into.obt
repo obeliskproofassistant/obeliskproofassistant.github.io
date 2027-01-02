@@ -1,0 +1,30 @@
+# texts/functional_analysis/integral_into.obt
+# A bounded linear map L between two normed spaces E and F goes into the integral of a curve u: L(integral of u) = integral of L u.
+#
+#   primitive_into        the same for a primitive of u
+#   curve_integral_into   the statement above
+use "continuous_curve.obt" ;
+
+Section (K : OrderedField) (E F : NormedSpace K) (L : Fun K E F) (l : IsLinear K E F L) (C : (rel (ring K))) (C0 : fle K (rzero (ring K)) C) (b : BoundedBy K E F L C) ;
+open normed_signs K ;
+Schema near_into (e : Scalar) (x y : Vec E) (h : IsNear K E e x y) : IsNear K F (C * e) (L x) (L y) :=
+  (fle_trans
+    (transport (z. z <= C * |x -_E y|_E) (norm_eq (linear_sub l x y)) (b (x -_E y)))
+    (fmul_le C0 h)) ;
+Schema slope_into (f : Path K E) (p1 p2 : Scalar) (w : Vec E) (e e' r d : Scalar) (n : C * e <= e') (h : SlopeNear K E f p1 p2 w e r d) : SlopeNear K F (fn (t : Scalar) => L (f t)) p1 p2 (L w) e' r d :=
+  (fn (p q : Scalar) (ap : p1 <= p) (pq : p <= q) (qb : q <= p2) (i : |p - r| < d) (j : |q - r| < d) =>
+    (near_replaced (linear_sub l) ((snd l) (q - p) w)
+      (near_less
+        (fle_eq K ((q - p) * (C * e)) (C * ((q - p) * e)) ((q - p) * e') ((q - p) * e') (calc (q - p) * (C * e) = C * ((q - p) * e) by algebra) refl (fmul_le (fsub_nonneg pq) n)) (near_into l C0 b (h p q ap pq qb i j))))) ;
+Schema primitive_into (u f : Path K E) (p1 p2 : Scalar) (h : IsCurvePrimitive K E u f p1 p2) : IsCurvePrimitive K F (fn (t : Scalar) => L (u t)) (fn (t : Scalar) => L (f t)) p1 p2 :=
+  (fn (r : Scalar) (ar : p1 <= r) (rb : r <= p2) (e : Scalar) (e0 : 0 < e) => (exists_elim (e'. n. (exists_elim (d. i. (exists_intro d
+      (both (fst i) (slope_into K E F L l C C0 b f p1 p2 (u r) e' e r d (snd n) (snd i))))) (h r ar rb e' (fst n)))) (short_enough C0 e0))) ;
+Schema curve_integral_into (u : Path K E) (p1 p2 : Scalar) (w : Vec E) (h : IsCurveIntegral K E u p1 p2 w) : IsCurveIntegral K F (fn (t : Scalar) => L (u t)) p1 p2 (L w) :=
+  (exists_elim (f. j. (exists_intro (fn (t : Scalar) => L (f t))
+    (both (primitive_into l C0 b (fst j))
+      (eq_trans (eq_map (z. L z) (snd j)) (linear_sub l))))) h) ;
+Schema curve_into (u : Path K E) (p1 p2 : Scalar) (h : CurveContinuous K E u p1 p2) : CurveContinuous K F (fn (t : Scalar) => L (u t)) p1 p2 :=
+  (fn (r : Scalar) (ar : p1 <= r) (rb : r <= p2) (e : Scalar) (e0 : 0 < e) => (exists_elim (e'. n. (exists_elim (d. i. (exists_intro d
+      (both (fst i) (fn (s : Scalar) (sa : p1 <= s) (sb : s <= p2) (k : |s - r| < d) => (near_less (snd n) (near_into K E F L l C C0 b e' (u s) (u r) ((snd i) s sa sb k)))))))
+    (h r ar rb e' (fst n)))) (short_enough C0 e0))) ;
+End ;

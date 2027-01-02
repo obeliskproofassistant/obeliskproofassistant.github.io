@@ -1,0 +1,60 @@
+# texts/functional_analysis/operator_of_rows.obt
+# The operator A of a kernel k(x, y) on functions of a normed space M: (A v)(x) is the integral of k(x, y) f(y) over y, for almost every x, if the function f has the vector v.
+#
+#   HasVectorRow v x t        t is the integral of k(x, y) f(y) over y for some f with the vector v
+#   HasOneVectorRow v x       there is exactly one such number
+#   IsRowOperator A           the sentence above
+#   row_operator_exists       there is such an A, if for almost every x the integrals exist and depend only on the vector
+#   row_values_added          A(v + z) = A v + A z almost everywhere
+#   row_values_scaled         A(c v) = c A v almost everywhere
+#
+# Only the laws of the relation "f has the vector v" are used, so the theorems hold for L^1 and for L^2 (operator_of_kernel.obt, operator_of_square_kernel.obt).
+use "../integration/bump_rows.obt" ;
+use "../common/choice_on_set.obt" ;
+
+Section (K : OrderedField) (E F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (M : NormedSpace K) (R : (Pi (f : NumFun K (el (vecs F))) (x : el (vecs M)) -> prop)) (k : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: v = 0 and t = 0. Counterexample: v = 0 and t = 1.
+abbrevFm HasVectorRow (v : Vec M) (x : Vec E) (t : Scalar) := (Exists (f : NumFun K (Vec F)) * Both (R f v) (HasRowAt K E F J k f x t)) ;
+# Any two such numbers are equal.
+# Example: k = 0. Counterexample: M = 0, so that all functions have the same vector, and k = 1.
+abbrevFm HasEqualVectorRows (v : Vec M) (x : Vec E) := (Forall (s t : Scalar) (p : HasVectorRow K E F J M R k v x s) (q : HasVectorRow K E F J M R k v x t) -> s = t) ;
+# See the head of the file.
+# Example: k = 0, with the number 0. Counterexample: M = 0 and k = 1, where every number is an integral.
+abbrevFm HasOneVectorRow (v : Vec M) (x : Vec E) := (Both (Exists (t : Scalar) * HasVectorRow K E F J M R k v x t) (HasEqualVectorRows K E F J M R k v x)) ;
+End ;
+
+Section (K : OrderedField) (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (M : NormedSpace K) (R : (Pi (f : NumFun K (el (vecs F))) (x : el (vecs M)) -> prop)) (k : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: A = 0 and k = 0. Counterexample: A = 0 and k = 1.
+abbrevFm IsRowOperator (A : (Pi (v : Vec M) -> NumFun K (Vec E))) := (Forall (f : NumFun K (Vec F)) (v : Vec M) (h : R f v) -> IsRowImageOf K E F I J k f (A v)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E I) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (M : NormedSpace K) (R : (Pi (f : NumFun K (el (vecs F))) (x : el (vecs M)) -> prop)) (k : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) ;
+open normed_signs K ;
+let BumpE := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+Schema vector_rows_chosen (up : UniqueChoice (XYPairs (Vec M) (Vec E)) Scalar) : (Exists (A : (Pi (v : Vec M) -> NumFun K (Vec E))) * (Forall (v : Vec M) (x : Vec E) (h : HasOneVectorRow K E F J M R k v x) -> HasVectorRow K E F J M R k v x (A v x))) :=
+  (exists_elim (g. h. exists_intro (fn (v : Vec M) (x : Vec E) => g (xyPair (Vec M) (Vec E) v x)) (fn (v : Vec M) (x : Vec E) (e : HasOneVectorRow K E F J M R k v x) => h (xyPair (Vec M) (Vec E) v x) e))
+    (choice_on_set em (XYPairs (Vec M) (Vec E)) Scalar up (p. HasOneVectorRow K E F J M R k (fst p) (snd p)) (p. t. HasVectorRow K E F J M R k (fst p) (snd p) t) 0
+      (p. e. exists_elim (t. j. exists_intro t (both j (fn (s : Scalar) (l : HasVectorRow K E F J M R k (fst p) (snd p) s) => (snd e) s t l j))) (fst e)))) ;
+Schema row_operator_exists (up : UniqueChoice (XYPairs (Vec M) (Vec E)) Scalar)
+    (rows : (Forall (f : NumFun K (Vec F)) (v : Vec M) (h : R f v) -> HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => (Exists (t : Scalar) * HasRowAt K E F J k f x t))))
+    (one : (Forall (v : Vec M) -> HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => HasEqualVectorRows K E F J M R k v x))) : (Exists (A : (Pi (v : Vec M) -> NumFun K (Vec E))) * IsRowOperator K E F I J M R k A) :=
+  (exists_elim (A. a. exists_intro A (fn (f : NumFun K (Vec F)) (v : Vec M) (h : R f v) => almost_two em complete S cc (rows f v h) (one v)
+    (fn (x : Vec E) (e : (Exists (t : Scalar) * HasRowAt K E F J k f x t)) (u : HasEqualVectorRows K E F J M R k v x) => exists_elim (t. j. transport (s. HasRowAt K E F J k f x s)
+      (u t (A v x) (exists_intro f (both h j)) (a v x (both (exists_intro t (exists_intro f (both h j))) u))) j) e))) (vector_rows_chosen em complete S T cc R k up)) ;
+Section (A : (Pi (v : el (vecs M)) -> NumFun K (el (vecs E)))) (h : IsRowOperator K E F I J M R k A) (onto : (Forall (v : el (vecs M)) -> (Exists (f : NumFun K (el (vecs F))) * R f v))) ;
+Schema row_values_added (add : (Forall (f g : NumFun K (Vec F)) (u v : Vec M) (p : R f u) (q : R g v) -> R (fn (z : Vec F) => f z + g z) (u +_M v))) (v z : Vec M) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => A (v +_M z) x = A v x + A z x) :=
+  (exists_elim (f. r. exists_elim (g. q. almost_two em complete S cc
+      (almost_both em complete S cc (h f v r) (h g z q)) (h (fn (y : Vec F) => f y + g y) (v +_M z) (add f g v z r q))
+      (fn (x : Vec E) (a : Both (HasRowAt K E F J k f x (A v x)) (HasRowAt K E F J k g x (A z x))) (b : HasRowAt K E F J k (fn (y : Vec F) => f y + g y) x (A (v +_M z) x)) => integral_determined em complete T b
+        (integral_is_same em complete T (integral_is_sum em complete T (fst a) (snd a)) (fn (y : Vec F) => (calc k (xyPair (Vec E) (Vec F) x y) * f y + k (xyPair (Vec E) (Vec F) x y) * g y = k (xyPair (Vec E) (Vec F) x y) * (f y + g y) by algebra))))) (onto z)) (onto v)) ;
+Schema row_values_scaled (mul : (Forall (c : Scalar) (f : NumFun K (Vec F)) (v : Vec M) (p : R f v) -> R (fn (z : Vec F) => c * f z) (c \Scaling_M v))) (c : Scalar) (v : Vec M) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => A (c \Scaling_M v) x = c * A v x) :=
+  (exists_elim (f. r. almost_two em complete S cc (h f v r) (h (fn (y : Vec F) => c * f y) (c \Scaling_M v) (mul c f v r))
+      (fn (x : Vec E) (a : HasRowAt K E F J k f x (A v x)) (b : HasRowAt K E F J k (fn (y : Vec F) => c * f y) x (A (c \Scaling_M v) x)) => integral_determined em complete T b
+        (integral_is_same em complete T (integral_is_multiple em complete T c a) (fn (y : Vec F) => (calc c * (k (xyPair (Vec E) (Vec F) x y) * f y) = k (xyPair (Vec E) (Vec F) x y) * (c * f y) by algebra))))) (onto v)) ;
+End ;
+End ;

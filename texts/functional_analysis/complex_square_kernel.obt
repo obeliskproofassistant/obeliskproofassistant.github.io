@@ -1,0 +1,183 @@
+# texts/functional_analysis/complex_square_kernel.obt
+# Corollary A.1.2 of the thesis for p = 2 and complex functions: the operators A from L^2 to the bounded functions and their kernels a(x, y).
+#
+# A complex linear operator is given by its values on the real functions: A f = A1 f + i A2 f with two real operators A1 and A2, so A(f + i g) = (A1 f - A2 g) + i (A2 f + A1 g).
+# Its kernel is k + i l, with the kernels k of A1 and l of A2.
+#
+#   HasComplexBound               |A(f + i g)|^2 <= C^2 (|f|^2 + |g|^2) for almost every x, for all f and g
+#   IsComplexBoundedRow r s       the integral of r^2 + s^2 is at most C^2
+#   complex_square_kernel_exists  if A has the first bound, almost every row (k(x, .), l(x, .)) has the second
+#   complex_square_operator       if almost every row has the second bound, k + i l is the kernel of an operator A with the first bound
+#
+# Idea of the first theorem: for f + i g near l(x, .) + i k(x, .), the imaginary part of A(f + i g)(x) is near the integral S of k(x, y)^2 + l(x, y)^2, and |f|^2 + |g|^2 is near S. So 2 S <= C^2 + S.
+# A dense sequence of functions is enough, so one null set is enough.
+# The kernels k and l of A1 and A2 are unique by square_kernel_unique.obt.
+# Idea of the second: the inequality of Cauchy and Schwarz for complex functions, from the real one by a rotation of f + i g.
+use "operator_of_square_kernel.obt" ;
+use "complex_operator_kernel.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema twice_below_sum (c W t : Scalar) (c0 : 0 <= c) (W0 : 0 <= W) (h : t * t <= c * W) : t + t <= c + W :=
+  (fle_trans fle_abs (fabs_le_of_square (fadd_nonneg c0 W0) (calc (t + t) * (t + t) = (t * t) * ((1 + 1) * (1 + 1)) by algebra <= (c * W) * ((1 + 1) * (1 + 1)) by fmul_le_right fsquare_nonneg h
+    <= (c * W) * ((1 + 1) * (1 + 1)) + (c - W) * (c - W) by fle_add_nonneg fsquare_nonneg = (c + W) * (c + W) by algebra))) ;
+Schema square_of_near_size (N n e C : Scalar) (n0 : 0 <= n) (h : n <= N + e) (l : N <= C) (e0 : 0 <= e) (e1 : e <= 1) : n * n <= N * N + e * ((C + C) + 1) :=
+  (calc n * n <= (N + e) * (N + e) by fmul_le_both n0 h n0 h = N * N + e * ((N + N) + e) by algebra <= N * N + e * ((C + C) + 1) by fle_add_both fle_refl (fmul_le e0 (fle_add_both (fle_add_both l l) e1))) ;
+Schema total_from_near (G H a b P Q C e k : Scalar) (p : G <= a + C * e) (q : H <= b + C * e) (r : (b + a) + (b + a) <= C * C + (Q + P)) (u : P <= G + e * k) (v : Q <= H + e * k) : G + H <= C * C + e * (((C + C) + (C + C)) + (k + k)) :=
+  (calc G + H = ((G + H) + (G + H)) - (G + H) by algebra <= (((a + C * e) + (b + C * e)) + ((a + C * e) + (b + C * e))) - (G + H) by fle_add_both (fle_add_both (fle_add_both p q) (fle_add_both p q)) fle_refl
+    = ((b + a) + (b + a)) + (((C + C) + (C + C)) * e - (G + H)) by algebra <= (C * C + ((H + e * k) + (G + e * k))) + (((C + C) + (C + C)) * e - (G + H)) by fle_add_both (fle_trans r (fle_add_both fle_refl (fle_add_both v u))) fle_refl
+    = C * C + e * (((C + C) + (C + C)) + (k + k)) by algebra) ;
+Schema second_square_below (a b c : Scalar) (h : a * a + b * b <= c) : b * b <= c := (fle_trans (fle_trans (fle_add_nonneg (b * b) (fsquare_nonneg a)) (fle_of_eq gcomm)) h) ;
+Schema from_rotation (T S W D : Scalar) (T0 : 0 <= T) (S0 : 0 <= S) (W0 : 0 <= W) (e : D = T) (h : D * D <= S * (T * W)) : T <= S * W :=
+  (number_below_by_square T0 (fmul_nonneg S0 W0) (fle_trans (transport (z. z * z <= S * (T * W)) e h) (fle_of_eq (calc S * (T * W) = (S * W) * T by algebra)))) ;
+Schema size_with_gap (t s d : Scalar) (h : |t - s| <= d) : t <= s + d := (calc t = s + (t - s) by algebra <= s + d by fle_add_both fle_refl (fle_trans fle_abs h)) ;
+Schema pair_product_square (a b N P p q : Scalar) (N0 : 0 <= N) (P0 : 0 <= P) (p0 : 0 <= p) (q0 : 0 <= q) (h : |a| <= N * p) (k : |b| <= P * q) : (a - b) * (a - b) <= (N * N + P * P) * (p * p + q * q) :=
+  (fle_trans (calc (a - b) * (a - b) = |a - b| * |a - b| by eq_sym fabs_square <= (N * p + P * q) * (N * p + P * q) by fmul_le_both fabs_nonneg (fle_trans (norm_sub_le K (fieldNormed K) a b) (fle_add_both h k)) fabs_nonneg (fle_trans (norm_sub_le K (fieldNormed K) a b) (fle_add_both h k))) mixed_square) ;
+End ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (C : (rel (ring K))) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: r = s = 0. Counterexample: C = 0, and r not 0 on a set that is not a null set.
+abbrevFm IsComplexBoundedRow (r s : NumFun K X) := (Both (Both (IsSquareIntegrable K X L I r) (IsSquareIntegrable K X L I s)) (Exists (G H : Scalar) * Both (Both (IntegralIs K X L I (fn (x : X) => r x * r x) G) (IntegralIs K X L I (fn (x : X) => s x * s x) H)) (G + H <= C * C))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (cn : CountableChoice Nat) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (pr : SimpleProducts K X L)
+  (M : NormedSpace K) (R : (Pi (f : NumFun K X) (x : el (vecs M)) -> prop)) (m : IsSquareSpace K X L I M R) (V : (Pi (f : NumFun K X) -> el (vecs M))) (hV : (Forall (f : NumFun K X) (i : IsSquareIntegrable K X L I f) -> R f (V f)))
+  (C : (rel (ring K))) (C0 : fle K (rzero (ring K)) C) ;
+open normed_signs K ;
+let Is f J := (IntegralIs K X L I f J) ;
+Schema parts_of_row (r s : NumFun K X) (b : IsComplexBoundedRow K X L I C r s) : Both (IsBoundedRow K X L I C r) (IsBoundedRow K X L I C s) :=
+  (exists_elim (G. o. exists_elim (H. h. both (both (fst (fst b)) (exists_intro G (both (fst (fst h)) (fle_trans (fle_add_nonneg (integral_is_nonneg em complete w (snd (fst h)) (fn (x : X) => fsquare_nonneg))) (snd h)))))
+      (both (snd (fst b)) (exists_intro H (both (snd (fst h)) (fle_trans (fle_trans (fle_add_nonneg H (integral_is_nonneg em complete w (fst (fst h)) (fn (x : X) => fsquare_nonneg))) (fle_of_eq gcomm)) (snd h)))))) o) (snd b)) ;
+Schema row_length_below (r : NumFun K X) (b : IsBoundedRow K X L I C r) : |V r|_M <= C :=
+  (exists_elim (G. g. fle_trans fle_abs (fabs_le_of_square C0 (fle_trans (fle_of_eq (integral_determined em complete w (size_of_vector em complete w cc cn un uc pr m hV (hV r (fst b))) (fst g))) (snd g)))) (snd b)) ;
+# ---- a bounded operator has bounded rows ----
+# See the head of the file: the function u(i) is near the row r, a is its integral with r.
+# Example: r = 0, u(i) = 0, a = 0. Counterexample: |V(u(i))|^2 = 2 |V r|^2, with |V r| = 1 and e = 1/(4 C + 4).
+abbrevFm IsNearRow (r f : NumFun K X) (a e : Scalar) := (Both (|V r|_M * |V r|_M <= a + C * e) (|V f|_M * |V f|_M <= |V r|_M * |V r|_M + e * ((C + C) + 1))) ;
+Section (u : (Pi (j : Nat) -> NumFun K X)) (du : IsSquareDenseList em K complete X L I w cc cn un uc pr M R m V hV u) ;
+Schema row_near_listed (r : NumFun K X) (b : IsBoundedRow K X L I C r) (a : (Pi (j : Nat) -> Scalar)) (t : (Forall (j : Nat) -> Is (fn (x : X) => r x * (u j) x) (a j))) (e : Scalar) (e0 : 0 < e) (e1 : e <= 1) : (Exists (i : Nat) * IsNearRow em K complete X L I w cc cn un uc pr M R m V hV C C0 r (u i) (a i) e) :=
+  (exists_elim (i. h. exists_intro i (both
+      (size_with_gap (fle_trans (row_value_gap em complete w cc cn un uc pr m hV C0 b (hV r (fst b)) (hV (u i) (simple_in_square em complete w cc cn un uc pr m hV ((fst du) i))) (size_of_vector em complete w cc cn un uc pr m hV (hV r (fst b))) (t i)) (fmul_le C0 h)))
+      (square_of_near_size (norm_nonneg (V (u i))) (fle_trans (norm_from_difference (V r) (V (u i))) (fle_add_both fle_refl h)) (row_length_below em complete w cc cn un uc pr m hV C0 b) (fst e0) e1)))
+    ((snd du) (V r) e e0)) ;
+Section (r s : NumFun K X) (br : IsBoundedRow K X L I C r) (bs : IsBoundedRow K X L I C s) (a c : (Pi (j : Nat) -> (rel (ring K)))) (ta : (Forall (j : Nat) -> Is (fn (x : X) => r x * (u j) x) (a j))) (tc : (Forall (j : Nat) -> Is (fn (x : X) => s x * (u j) x) (c j)))
+  (h : (Forall (i j : Nat) -> (c j + a i) * (c j + a i) <= (C * C) * (|V (u j)|_M * |V (u j)|_M + |V (u i)|_M * |V (u i)|_M))) ;
+Schema pair_total_near (e : Scalar) (e0 : 0 < e) (e1 : e <= 1) : |V r|_M * |V r|_M + |V s|_M * |V s|_M <= C * C + e * (((C + C) + (C + C)) + (((C + C) + 1) + ((C + C) + 1))) :=
+  (exists_elim (i. p. exists_elim (j. q. total_from_near (fst p) (fst q)
+      (twice_below_sum fsquare_nonneg (fadd_nonneg fsquare_nonneg fsquare_nonneg) (h i j)) (snd p) (snd q))
+    (row_near_listed C0 du bs tc e0 e1)) (row_near_listed C0 du br ta e0 e1)) ;
+Schema pair_total_below : |V r|_M * |V r|_M + |V s|_M * |V s|_M <= C * C :=
+  (below_by_small (fadd_nonneg (fadd_nonneg (fadd_nonneg C0 C0) (fadd_nonneg C0 C0)) (fadd_nonneg (fadd_nonneg (fadd_nonneg C0 C0) (fst (fzero_lt_one K))) (fadd_nonneg (fadd_nonneg C0 C0) (fst (fzero_lt_one K)))))
+    (fn (e : Scalar) (e0 : 0 < e) => exists_elim (d. o. fle_trans (pair_total_near C0 du br bs ta tc h (fst o) (snd (snd o))) (fle_add_both fle_refl (fmul_le_right
+      (fadd_nonneg (fadd_nonneg (fadd_nonneg C0 C0) (fadd_nonneg C0 C0)) (fadd_nonneg (fadd_nonneg (fadd_nonneg C0 C0) (fst (fzero_lt_one K))) (fadd_nonneg (fadd_nonneg C0 C0) (fst (fzero_lt_one K))))) (fst (snd o))))) (below_two e0 (fzero_lt_one K)))) ;
+Schema pair_is_bounded : IsComplexBoundedRow K X L I C r s :=
+  (both (both (fst br) (fst bs)) (exists_intro (|V r|_M * |V r|_M) (exists_intro (|V s|_M * |V s|_M) (both (both (size_of_vector em complete w cc cn un uc pr m hV (hV r (fst br))) (size_of_vector em complete w cc cn un uc pr m hV (hV s (fst bs)))) (pair_total_below C0 du br bs ta tc h))))) ;
+End ;
+End ;
+# ---- the inequality of Cauchy and Schwarz for complex functions ----
+Section (r s : NumFun K X) (b : IsComplexBoundedRow K X L I C r s) ;
+Schema pair_vectors_total : |V r|_M * |V r|_M + |V s|_M * |V s|_M <= C * C :=
+  (exists_elim (G. o. exists_elim (H. h. fle_trans (fle_of_eq (eq_trans (eq_map (z. z + |V s|_M * |V s|_M) (integral_determined em complete w (size_of_vector em complete w cc cn un uc pr m hV (hV r (fst (fst b)))) (fst (fst h)))) (eq_map (z. G + z) (integral_determined em complete w (size_of_vector em complete w cc cn un uc pr m hV (hV s (snd (fst b)))) (snd (fst h)))))) (snd h)) o) (snd b)) ;
+Schema real_part_below (f g : NumFun K X) (v z : Vec M) (hf : R f v) (hg : R g z) (p q : Scalar) (jp : Is (fn (x : X) => r x * f x) p) (jq : Is (fn (x : X) => s x * g x) q) : (p - q) * (p - q) <= (C * C) * (|v|_M * |v|_M + |z|_M * |z|_M) :=
+  (fle_trans (pair_product_square (norm_nonneg (V r)) (norm_nonneg (V s)) (norm_nonneg v) (norm_nonneg z)
+      (inner_below em complete w cc cn un uc pr m hV (norm_nonneg (V r)) (norm_nonneg v) (size_of_vector em complete w cc cn un uc pr m hV (hV r (fst (fst b)))) (size_of_vector em complete w cc cn un uc pr m hV hf) jp)
+      (inner_below em complete w cc cn un uc pr m hV (norm_nonneg (V s)) (norm_nonneg z) (size_of_vector em complete w cc cn un uc pr m hV (hV s (snd (fst b)))) (size_of_vector em complete w cc cn un uc pr m hV hg) jq))
+    (fmul_le_right (fadd_nonneg fsquare_nonneg fsquare_nonneg) (pair_vectors_total em complete w cc cn un uc pr m hV C0 b))) ;
+Section (f g : NumFun K X) (v z : (el (vecs M))) (hf : R f v) (hg : R g z) ;
+let mix i n := (fn (x : X) => i * f x + n * g x) ;
+Schema mixed_vector (i n : Scalar) : R (mix i n) ((i \Scaling_M v) +_M (n \Scaling_M z)) := ((fst (fst (snd m))) (fn (x : X) => i * f x) (fn (x : X) => n * g x) (i \Scaling_M v) (n \Scaling_M z) ((snd (fst (snd m))) i f v hf) ((snd (fst (snd m))) n g z hg)) ;
+Schema rotated_sizes (i n : Scalar) : |(i \Scaling_M v) +_M (n \Scaling_M z)|_M * |(i \Scaling_M v) +_M (n \Scaling_M z)|_M + |((-(n)) \Scaling_M v) +_M (i \Scaling_M z)|_M * |((-(n)) \Scaling_M v) +_M (i \Scaling_M z)|_M = (i * i + n * n) * (|v|_M * |v|_M + |z|_M * |z|_M) :=
+  (integral_determined em complete w
+    (integral_is_sum em complete w (size_of_vector em complete w cc cn un uc pr m hV (mixed_vector em complete w cc cn un uc pr m hV C0 b hf hg i n)) (size_of_vector em complete w cc cn un uc pr m hV (mixed_vector em complete w cc cn un uc pr m hV C0 b hf hg (-(n)) i)))
+    (integral_is_same em complete w (integral_is_multiple em complete w (i * i + n * n) (integral_is_sum em complete w (size_of_vector em complete w cc cn un uc pr m hV hf) (size_of_vector em complete w cc cn un uc pr m hV hg)))
+      (fn (x : X) => (calc (i * i + n * n) * (f x * f x + g x * g x) = (i * f x + n * g x) * (i * f x + n * g x) + ((-(n)) * f x + i * g x) * ((-(n)) * f x + i * g x) by algebra)))) ;
+Schema mixed_row_value (t : NumFun K X) (p q : Scalar) (jp : Is (fn (x : X) => t x * f x) p) (jq : Is (fn (x : X) => t x * g x) q) (i n : Scalar) : Is (fn (x : X) => t x * (i * f x + n * g x)) (i * p + n * q) :=
+  (integral_is_same em complete w (integral_is_sum em complete w (integral_is_multiple em complete w i jp) (integral_is_multiple em complete w n jq)) (fn (x : X) => (calc i * (t x * f x) + n * (t x * g x) = t x * (i * f x + n * g x) by algebra))) ;
+Schema rotated_value_below (p q c d : Scalar) (jp : Is (fn (x : X) => r x * f x) p) (jq : Is (fn (x : X) => s x * g x) q) (jc : Is (fn (x : X) => s x * f x) c) (jd : Is (fn (x : X) => r x * g x) d) (i n : Scalar) :
+    ((i * p + n * d) - ((-(n)) * c + i * q)) * ((i * p + n * d) - ((-(n)) * c + i * q)) <= (C * C) * ((i * i + n * n) * (|v|_M * |v|_M + |z|_M * |z|_M)) :=
+  (fle_trans (real_part_below em K complete X L I w cc cn un uc pr M R m V hV C C0 r s b (mix i n) (mix (-(n)) i) ((i \Scaling_M v) +_M (n \Scaling_M z)) (((-(n)) \Scaling_M v) +_M (i \Scaling_M z)) (mixed_vector em complete w cc cn un uc pr m hV C0 b hf hg) (mixed_vector em complete w cc cn un uc pr m hV C0 b hf hg)
+      (i * p + n * d) ((-(n)) * c + i * q) (mixed_row_value em complete w cc cn un uc pr m hV C0 b hf hg jp jd) (mixed_row_value em complete w cc cn un uc pr m hV C0 b hf hg jc jq))
+    (fle_of_eq (eq_map (z. (C * C) * z) (rotated_sizes em complete w cc cn un uc pr m hV C0 b hf hg i n)))) ;
+Schema complex_value_below (p q c d : Scalar) (jp : Is (fn (x : X) => r x * f x) p) (jq : Is (fn (x : X) => s x * g x) q) (jc : Is (fn (x : X) => s x * f x) c) (jd : Is (fn (x : X) => r x * g x) d) :
+    (p - q) * (p - q) + (c + d) * (c + d) <= (C * C) * (|v|_M * |v|_M + |z|_M * |z|_M) :=
+  (from_rotation (fadd_nonneg fsquare_nonneg fsquare_nonneg) fsquare_nonneg (fadd_nonneg fsquare_nonneg fsquare_nonneg)
+    (calc ((p - q) * p + (c + d) * d) - ((-(c + d)) * c + (p - q) * q) = (p - q) * (p - q) + (c + d) * (c + d) by algebra)
+    (rotated_value_below em complete w cc cn un uc pr m hV C0 b hf hg jp jq jc jd (p - q) (c + d))) ;
+End ;
+End ;
+End ;
+
+Section (K : OrderedField) (E M : NormedSpace K) (C : (rel (ring K))) (A B : (Pi (v : el (vecs M)) -> NumFun K (el (vecs E)))) ;
+open normed_signs K ;
+# The bound |A(f + i g)(x)|^2 <= C^2 (|f|^2 + |g|^2) at x, for functions f and g with the vectors v and z.
+# Example: A = B = 0. Counterexample: C = 0 and A v x = 1, B = 0.
+abbrevFm IsBoundedPair (v z : Vec M) (x : Vec E) := ((A v x - B z x) * (A v x - B z x) + (B v x + A z x) * (B v x + A z x) <= (C * C) * (|v|_M * |v|_M + |z|_M * |z|_M)) ;
+End ;
+
+Section (K : OrderedField) (E M : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (C : (rel (ring K))) (A B : (Pi (v : el (vecs M)) -> NumFun K (el (vecs E)))) ;
+open normed_signs K ;
+# See the head of the file; v and z are the vectors of f and g.
+# Example: A = B = 0. Counterexample: C = 0 and A not 0.
+abbrevFm HasComplexBound := (Forall (v z : Vec M) -> HoldsAlmost K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I (fn (x : Vec E) => IsBoundedPair K E M C A B v z x)) ;
+End ;
+
+Section (K : OrderedField) (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (C : (rel (ring K))) (k l : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) ;
+open normed_signs K ;
+# Almost every row of k + i l has the bound C.
+# Example: k = l = 0. Counterexample: k = 1 and l = 0 on the line, for each C.
+abbrevFm HasComplexRows := (HoldsAlmost K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I (fn (x : Vec E) => IsComplexBoundedRow K (Vec F) (fn (f : NumFun K (Vec F)) => IsBump K F f) J C (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y)) (fn (y : Vec F) => l (xyPair (Vec E) (Vec F) x y)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E I) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
+  (M : NormedSpace K) (R : (Pi (f : NumFun K (el (vecs F))) (x : el (vecs M)) -> prop)) (m : IsSquareSpace K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J M R)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (ccF : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs F)))) (cp : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs E)) (el (vecs F))))) (cn : CountableChoice Nat) (all : (Forall (A : (LargeType 0)) -> UniqueChoice A (rel (ring K)))) ;
+open normed_signs K ;
+let Pt := (XYPairs (Vec E) (Vec F)) ;
+let BumpE := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let BumpF := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
+let BumpP := (fn (f : NumFun K Pt) => IsBump K (normedProduct K E F) f) ;
+let Double := (fn (f : NumFun K Pt) => iterated K (Vec E) (Vec F) I J f) ;
+let row k x := (fn (y : Vec F) => k (xyPair (Vec E) (Vec F) x y)) ;
+let Ker A C k := (IsKernelWithSquareBound em K complete E F I S J T M R m cc ccF cp cn all A C k) ;
+Section (V : (Pi (f : NumFun K (el (vecs F))) -> el (vecs M))) (hV : (Forall (f : NumFun K (el (vecs F))) (i : IsSquareIntegrable K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J f) -> R f (V f))) (C : (rel (ring K))) (C0 : fle K (rzero (ring K)) C)
+  (A B : (Pi (v : el (vecs M)) -> NumFun K (el (vecs E)))) (k l : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) ;
+Section (u : (Pi (j : Nat) -> NumFun K (el (vecs F)))) (du : IsSquareDenseList em K complete (Vec F) BumpF J T ccF cn (all Nat) (all (Vec F)) (bump_products K F) M R m V hV u) ;
+# The values of A and B at x are the integrals of the rows, and satisfy the bound, for all functions u(j).
+# Example: k = l = 0 and A = B = 0. Counterexample: k = l = 0 and A = 1.
+abbrevFm HasListedValues (x : Vec E) := (Both (Both (Forall (j : Nat) -> HasRowAt K E F J k (u j) x (A (V (u j)) x)) (Forall (j : Nat) -> HasRowAt K E F J l (u j) x (B (V (u j)) x)))
+  (Forall (i j : Nat) -> IsBoundedPair K E M C A B (V (u j)) (V (u i)) x)) ;
+Schema listed_values_almost (hA : IsRowOperator K E F I J M R k A) (hB : IsRowOperator K E F I J M R l B) (h : HasComplexBound K E M I C A B) : HoldsAlmost K (Vec E) BumpE I (fn (x : Vec E) => HasListedValues em K complete E F I S J T M R m cc ccF cp cn all V hV C C0 A B k l u du x) :=
+  (almost_both em complete S cc
+    (almost_both em complete S cc (almost_each em K complete (Vec E) BumpE I S cc (fn (j : Nat) (x : Vec E) => HasRowAt K E F J k (u j) x (A (V (u j)) x)) (fn (j : Nat) => hA (u j) (V (u j)) (hV (u j) (simple_in_square em complete T ccF cn (all Nat) (all (Vec F)) bump_products m hV ((fst du) j)))))
+      (almost_each em K complete (Vec E) BumpE I S cc (fn (j : Nat) (x : Vec E) => HasRowAt K E F J l (u j) x (B (V (u j)) x)) (fn (j : Nat) => hB (u j) (V (u j)) (hV (u j) (simple_in_square em complete T ccF cn (all Nat) (all (Vec F)) bump_products m hV ((fst du) j))))))
+    (almost_each em K complete (Vec E) BumpE I S cc (fn (i : Nat) (x : Vec E) => (Forall (j : Nat) -> IsBoundedPair K E M C A B (V (u j)) (V (u i)) x))
+      (fn (i : Nat) => almost_each em K complete (Vec E) BumpE I S cc (fn (j : Nat) (x : Vec E) => IsBoundedPair K E M C A B (V (u j)) (V (u i)) x)
+        (fn (j : Nat) => h (V (u j)) (V (u i)))))) ;
+Schema row_from_values (x : Vec E) (bk : IsBoundedRow K (Vec F) BumpF J C (row k x)) (bl : IsBoundedRow K (Vec F) BumpF J C (row l x)) (h : HasListedValues em K complete E F I S J T M R m cc ccF cp cn all V hV C C0 A B k l u du x) : IsComplexBoundedRow K (Vec F) BumpF J C (row k x) (row l x) :=
+  (pair_is_bounded em K complete (Vec F) BumpF J T ccF cn (all Nat) (all (Vec F)) bump_products M R m V hV C C0 u du (row k x) (row l x) bk bl (fn (j : Nat) => A (V (u j)) x) (fn (j : Nat) => B (V (u j)) x) (fst (fst h)) (snd (fst h))
+    (fn (i j : Nat) => second_square_below ((snd h) i j))) ;
+Schema complex_rows_bounded (hA : Ker A C k) (hB : Ker B C l) (h : HasComplexBound K E M I C A B) : HasComplexRows K E F I J C k l :=
+  (almost_two em complete S cc (almost_both em complete S cc (snd (fst hA)) (snd (fst hB))) (listed_values_almost em K complete E F I S J T M R m cc ccF cp cn all V hV C C0 A B k l u du (snd hA) (snd hB) h)
+    (fn (x : Vec E) (b : Both (IsBoundedRow K (Vec F) BumpF J C (row k x)) (IsBoundedRow K (Vec F) BumpF J C (row l x))) (v : HasListedValues em K complete E F I S J T M R m cc ccF cp cn all V hV C C0 A B k l u du x) => row_from_values (fst b) (snd b) v)) ;
+End ;
+Schema complex_rows_parts (mk : IsMeasurable K Pt BumpP Double k) (ml : IsMeasurable K Pt BumpP Double l) (h : HasComplexRows K E F I J C k l) : Both (HasSquareRows em K complete E F I S J T cc ccF cp cn all C k) (HasSquareRows em K complete E F I S J T cc ccF cp cn all C l) :=
+  (both (both mk (null_subset h (fn (x : Vec E) (z : Not (IsBoundedRow K (Vec F) BumpF J C (row k x))) (b : IsComplexBoundedRow K (Vec F) BumpF J C (row k x) (row l x)) => z (fst (parts_of_row em complete T ccF cn (all Nat) (all (Vec F)) bump_products m hV C0 b)))))
+    (both ml (null_subset h (fn (x : Vec E) (z : Not (IsBoundedRow K (Vec F) BumpF J C (row l x))) (b : IsComplexBoundedRow K (Vec F) BumpF J C (row k x) (row l x)) => z (snd (parts_of_row em complete T ccF cn (all Nat) (all (Vec F)) bump_products m hV C0 b)))))) ;
+Schema complex_rows_give_bound (hA : IsRowOperator K E F I J M R k A) (hB : IsRowOperator K E F I J M R l B) (h : HasComplexRows K E F I J C k l) : HasComplexBound K E M I C A B :=
+  (fn (v z : Vec M) => exists_elim (f. r. exists_elim (g. q. almost_two em complete S cc h (almost_both em complete S cc (almost_both em complete S cc (hA f v r) (hB g z q)) (almost_both em complete S cc (hB f v r) (hA g z q)))
+    (fn (x : Vec E) (b : IsComplexBoundedRow K (Vec F) BumpF J C (row k x) (row l x)) (o : Both (Both (HasRowAt K E F J k f x (A v x)) (HasRowAt K E F J l g x (B z x))) (Both (HasRowAt K E F J l f x (B v x)) (HasRowAt K E F J k g x (A z x)))) =>
+      complex_value_below em complete T ccF cn (all Nat) (all (Vec F)) bump_products m hV C0 b r q (fst (fst o)) (snd (fst o)) (fst (snd o)) (snd (snd o)))) ((snd (fst m)) z)) ((snd (fst m)) v)) ;
+End ;
+Schema complex_square_kernel_exists (b : (Pi (i : Nat) -> Vec M)) (dense : IsDenseSequence K M b) (uv : UniqueChoice (NumFun K (Vec F)) (Vec M)) (A B : (Pi (v : Vec M) -> NumFun K (Vec E))) (C : Scalar) (C0 : 0 <= C) (oA : IsOperatorToBounded K M (Vec E) BumpE I A C) (oB : IsOperatorToBounded K M (Vec E) BumpE I B C) (h : HasComplexBound K E M I C A B) :
+    (Exists (k l : NumFun K Pt) * Both (Both (Ker A C k) (Ker B C l)) (HasComplexRows K E F I J C k l)) :=
+  (exists_elim (V. hV. exists_elim (u. du. exists_elim (k. hk. exists_elim (l. hl. exists_intro k (exists_intro l (both (both hk hl) (complex_rows_bounded C0 du hk hl h))))
+    (square_operator_has_kernel em complete S T m cc ccF cp cn all dense uv C0 oB)) (square_operator_has_kernel em complete S T m cc ccF cp cn all dense uv C0 oA)) (dense_list_exists em complete T ccF cn (all Nat) (all (Vec F)) bump_products m hV dense)) (square_vector_choice em complete S T m cc ccF cp cn all uv)) ;
+Schema complex_square_operator (uv : UniqueChoice (NumFun K (Vec F)) (Vec M)) (C : Scalar) (C0 : 0 <= C) (k l : NumFun K Pt) (mk : IsMeasurable K Pt BumpP Double k) (ml : IsMeasurable K Pt BumpP Double l) (h : HasComplexRows K E F I J C k l) :
+    (Exists (A B : (Pi (v : Vec M) -> NumFun K (Vec E))) * Both (Both (Both (IsOperatorToBounded K M (Vec E) BumpE I A C) (Ker A C k)) (Both (IsOperatorToBounded K M (Vec E) BumpE I B C) (Ker B C l))) (HasComplexBound K E M I C A B)) :=
+  (exists_elim (V. hV. exists_elim (A. a. exists_elim (B. b. exists_intro A (exists_intro B (both (both a b) (complex_rows_give_bound em complete S T m cc ccF cp cn all hV C0 (snd (snd a)) (snd (snd b)) h))))
+    (square_kernel_gives_operator m uv C0 (snd (complex_rows_parts em complete S T m cc ccF cp cn all hV C0 (fn (v : Vec M) (x : Vec E) => 0) (fn (v : Vec M) (x : Vec E) => 0) mk ml h))))
+    (square_kernel_gives_operator m uv C0 (fst (complex_rows_parts em complete S T m cc ccF cp cn all hV C0 (fn (v : Vec M) (x : Vec E) => 0) (fn (v : Vec M) (x : Vec E) => 0) mk ml h)))) (square_vector_choice em complete S T m cc ccF cp cn all uv)) ;
+End ;

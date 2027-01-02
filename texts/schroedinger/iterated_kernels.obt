@@ -1,0 +1,87 @@
+# texts/schroedinger/iterated_kernels.obt
+# The products (P A)^(k + 1) on L^2 are integral operators, if P is one and A is a multiplication by a real function e. For statement (1) of Theorem trotter_lipschitz_proof in chapter 5 of
+# the author's thesis on Schroedinger operators (#19), where P = e^(hL) has the kernel g_h(x - y) and e = e^(-h V).
+#
+# The rows of P are vectors row(x) with (P v)(x) = <row(x), v>. Then the row of (P A)^(k + 1) at x is productRow A P row(x) k = A (P A)^k row(x) (product_rows.obt).
+#   iteratedKernel c k x     the function y -> e(y) c(x)(y) for k = 0, and y -> e(y) <row(y), A (P A)^(k - 1) row(x)> for k > 0, where c(x) is a function of the class row(x)
+#   iterated_kernel_class    it is a function of the class of the row at x
+#   iterated_row_class       (P A)^(k + 1) v is the class of the function x -> <the row at x, v>
+#   iterated_kernel_integral  this number is the integral of iteratedKernel c k x times f, for each function f of the class v
+# [WHY] The thesis writes the kernel as an integral over k points. Here each step is one integral, the inner product <row(y), .>, so that no integral over a product space is needed.
+# Both forms have the same step from k to k + 1: K(x, y) becomes the integral of K(x, u) p(u - y) du, times e(y).
+use "kernel_function.obt" ;
+use "product_rows.obt" ;
+use "l2_order.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema iterates_from_first (T : Fun K E E) (v : Vec E) (k : Nat) : (iterates K E T (T v)) k =_E (iterates K E T v) (succ k) :=
+  (nat_rec (k. (iterates K E T (T v)) k =_E (iterates K E T v) (succ k)) refl (k. i. eq_map (z. T z) i) k) ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (P A : Operator E) (yP : SymmetricOperator E P) (yA : SymmetricOperator E A) (u : (el (vectors E))) ;
+open inner_signs E ;
+let H := (normedFrom E n nq) ;
+let Step := (fn (v : Vec) => (P (A v))) ;
+Schema iterated_pair (k : Nat) : (Forall (v : Vec) -> inner (productRow Reals H A P u k) v =_C inner u (A ((iterates Reals H Step v) k))) :=
+  (nat_rec (k. (Forall (v : Vec) -> inner (productRow Reals H A P u k) v =_C inner u (A ((iterates Reals H Step v) k)))) (fn (v : Vec) => (yA u v))
+    (k. i. (fn (v : Vec) => (eq_trans (yA (P (productRow Reals H A P u k)) v) (eq_trans (yP (productRow Reals H A P u k) (A v)) (eq_trans (i (Step v)) (eq_map (z. inner u (A z)) (iterates_from_first Reals H Step v k))))))) k) ;
+End ;
+
+# The names for the space L^2 of functions on X: G with m, B and Q is the space, row the rows of P, and e the function of the multiplication A.
+Section (Z : ComplexField) (X : (LargeType 0)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (q : (SpaceLaws Z G m B Q)) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) (P A : (Map G G)) (row : (Pi (x : X) -> (el G))) ;
+# the row A (P A)^k row(x) of (P A)^(k + 1) at x
+# Example: A = 1: the row of P^(k + 1).
+abbrevTerm iteratedRow (k : Nat) (x : X) : (el G) := (productRow (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) A P (row x) k) ;
+# A (P A)^k v, to which P is applied in the last step
+# Example: k = 0: A v.
+abbrevTerm iteratedVector (k : Nat) (v : (el G)) : (el G) := (A ((iterates (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) (fn (v : (el G)) => (P (A v))) v) k)) ;
+# Example: P = e^(hL) on the line, e = 1 and c(x)(y) = g_h(x - y): the kernels g_((k + 1) h)(x - y).
+abbrevTerm iteratedKernel (e : (NumFun (cf_reals Z) X)) (c : (Pi (x : X) -> (ComplexFun Z X))) (k : Nat) (x : X) : (ComplexFun Z X) := (nat_rec (k. (ComplexFun Z X)) ((mulReal Z X e) (c x)) (k. f. ((mulReal Z X e) (fn (y : X) => (B (row y) (iteratedRow Z X G m B Q q n nq P A row k x))))) k) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z)))))
+  (w : (IsSimpleIntegral (cf_reals Z) X L I)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop))
+  (s : (IsL2Space Z X L I rpart ipart G m B Q R))  ;
+open l2_signs Z X L I rpart ipart ;
+Schema class_of_equal_function (f g : Fun) (j : (Forall (x : X) -> (Id Number (f x) (g x)))) (u : (el G)) (a : (Both (InL2 f) (R f u))) : (Both (InL2 g) (R g u)) :=
+  ((fn (b : (InL2 g)) => (both b (class_of_same em complete w p l s (fst a) b (same_everywhere w j) (snd a)))) (l2_same em complete w p (fst a) j)) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z)))))
+  (w : (IsSimpleIntegral (cf_reals Z) X L I)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop))
+  (s : (IsL2Space Z X L I rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+
+  (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) (P A : (Map G G)) (yP : (SymmetricOperator (mkInnerProductSpace Z G m B Q q) P)) (yA : (SymmetricOperator (mkInnerProductSpace Z G m B Q q) A))
+  (row : (Pi (x : X) -> (el G))) (op : (Forall (v : (el G)) -> (Both ((IsL2 Z X L I rpart ipart) (fn (x : X) => (B (row x) v))) (R (fn (x : X) => (B (row x) v)) (P v)))))
+  (e : (NumFun (cf_reals Z) X)) (jA : (MapsVectors (ComplexFun Z X) (IsL2 Z X L I rpart ipart) G R (mulReal Z X e) A)) (ie : (Forall (f : (ComplexFun Z X)) (a : ((IsL2 Z X L I rpart ipart) f)) -> ((IsL2 Z X L I rpart ipart) ((mulReal Z X e) f)))) ;
+open l2_signs Z X L I rpart ipart ;
+open normed_signs (cf_reals Z) ;
+let K := (cf_reals Z) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let H := (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) ;
+let Step := (fn (v : (el G)) => (P (A v))) ;
+let RowAt k x := (iteratedRow Z X G m B Q q n nq P A row k x) ;
+let Last k v := (iteratedVector Z X G m B Q q n nq P A row k v) ;
+Schema class_times_real (f : Fun) (u : (el G)) (a : (Both (InL2 f) (R f u))) : (Both (InL2 ((mulReal Z X e) f)) (R ((mulReal Z X e) f) (A u))) := (both (ie f (fst a)) (jA f (fst a) u (snd a))) ;
+Schema pair_at_row (k : Nat) (v : (el G)) (x : X) : (Id Number (B (row x) (Last k v)) (B (RowAt k x) v)) := (eq_sym ((iterated_pair nq yP yA (row x) k) v)) ;
+Schema class_of_equal_pairs (rows' : (Pi (x : X) -> (el G))) (v z : (el G)) (j : (Forall (x : X) -> (Id Number (B (row x) z) (B (rows' x) v)))) : (Both (InL2 (fn (x : X) => (B (rows' x) v))) (R (fn (x : X) => (B (rows' x) v)) (P z))) :=
+  (class_of_equal_function em complete w p l s j (op z)) ;
+let RowValue k v := (fn (x : X) => (B (RowAt k x) v)) ;
+Schema iterated_values (k : Nat) (v : (el G)) : (Both (InL2 (RowValue k v)) (R (RowValue k v) (P (Last k v)))) :=
+  (class_of_equal_pairs em Z complete X L I w rpart ipart join p l G m B Q R s q n nq P A yP yA row op e jA ie (fn (x : X) => RowAt k x) v (Last k v) (fn (x : X) => pair_at_row em complete w p l s yP yA op jA ie)) ;
+Schema step_again (k : Nat) (v : (el G)) : (Id (el G) (P (Last k v)) ((iterates K H Step v) (succ k))) := refl ;
+Schema iterated_row_class (k : Nat) (v : (el G)) : (Both (InL2 (RowValue k v)) (R (RowValue k v) ((iterates K H Step v) (succ k)))) :=
+  (transport (u. (Both (InL2 (RowValue k v)) (R (RowValue k v) u))) (step_again em complete w p l s nq yP yA op jA ie k v) (iterated_values em complete w p l s yP yA op jA ie)) ;
+Schema integral_of_rows (f g : Fun) (u v : (el G)) (a : (Both (InL2 f) (R f u))) (b : (InL2 g)) (r : (R g v)) : (Inner f g (B u v)) := ((fst (snd s)) f g (fst a) b u v (snd a) r) ;
+Section (c : (Pi (x : X) -> (ComplexFun Z X))) (ic : (Forall (x : X) -> (Both ((IsL2 Z X L I rpart ipart) (c x)) (R (c x) (row x))))) ;
+let KernelAt k x := (iteratedKernel Z X G m B Q q n nq P A row e c k x) ;
+Schema iterated_kernel_class (k : Nat) (x : X) : (Both (InL2 (KernelAt k x)) (R (KernelAt k x) (RowAt k x))) :=
+  (nat_rec (k. (Both (InL2 (KernelAt k x)) (R (KernelAt k x) (RowAt k x)))) (class_times_real em complete w p l s nq yP yA op jA ie (ic x))
+    (k. i. (class_times_real em complete w p l s nq yP yA op jA ie (op (RowAt k x)))) k) ;
+# See the head of the file.
+Schema iterated_kernel_integral (k : Nat) (v : (el G)) (f : Fun) (a : (InL2 f)) (r : (R f v)) (x : X) : (Inner (KernelAt k x) f (B (RowAt k x) v)) := (integral_of_rows em complete w p l s nq yP yA op jA ie (iterated_kernel_class em complete w p l s yP yA op jA ie ic) a r) ;
+End ;
+End ;

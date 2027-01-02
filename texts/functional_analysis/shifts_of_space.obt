@@ -1,0 +1,120 @@
+# texts/functional_analysis/shifts_of_space.obt
+# All shifts U c of L^2 of a space, (U c f)(x) = f(x + c) for all vectors c: a strongly continuous unitary representation of the additive group of the space.
+# From chapter 1 of the author's thesis on Schroedinger operators (#19), proposition "Fourier transform of the shift operator", part 2. One direction a and real times: ../schroedinger/l2_translation_group.obt.
+#
+# How to read the names:
+#   IsShiftFamily U      U c takes the class of f to that of x -> f(x + c), for each vector c
+# Proved:
+# - shift_family_exists: there is such a family;
+# - shift_family_zero, shift_family_sum: U 0 = 1 and U (b + c) = U b U c;
+# - shift_family_unitary: each U c is linear and unitary; shift_family_adjoint: <U c v, u> = <v, U (-c) u>;
+# - shift_family_continuous: for each v, a and e > 0 there is a d > 0 with |U b v - U a v|^2 <= e for all b with |b - a| < d.
+#
+# Letters and premises: as in l2_translation_group.obt. For K^n: I = powerIntegral K I n with power_integral and power_translated.
+use "../schroedinger/l2_translation_group.obt" ;
+use "unitary_conjugation.obt" ;
+
+Section (Z : ComplexField) (E : NormedSpace (cf_reals Z)) (I : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z))))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (R : (Pi (f : (ComplexFun Z (el (vecs E)))) (v : (el G)) -> prop)) ;
+# Example: E = K^2 and U c f = f(. + c). Counterexample: U c f = f for all c.
+abbrevFm IsShiftFamily (U : (Pi (c : el (vecs E)) -> Map G G)) :=
+  (Forall (c : el (vecs E)) -> (MapsVectors (ComplexFun Z (el (vecs E))) (IsL2 Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I rpart ipart) G R
+    (pullBy Z (el (vecs E)) (fn (x : (el (vecs E))) => (gadd (vecs E) x c))) (U c))) ;
+End ;
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema half_is_at_most_whole (e : Scalar) (e0 : 0 <= e) : half * e <= e := (fle_trans (fle_add_nonneg (half * e) (fmul_nonneg (fst (fhalf_pos K)) e0)) (fle_of_eq fhalf_sum)) ;
+Schema quarter_is_smaller (e : Scalar) (e0 : 0 <= e) : fquarter K e <= e :=
+  (fle_trans (half_is_at_most_whole (fmul_nonneg (fst (fhalf_pos K)) e0)) (half_is_at_most_whole e0)) ;
+End ;
+Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (E : NormedSpace (cf_reals Z)) (I : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) E I) (inv : TranslationInvariant (cf_reals Z) E I)
+  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E)))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice (el (vecs E)) (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs E)))) (v : (el G)) -> prop))
+  (s : (IsL2Space Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+  (l : (L2Laws Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I rpart ipart)) ;
+let K := (cf_reals Z) ;
+let X := (el (vecs E)) ;
+let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) ;
+open l2_signs Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I rpart ipart ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let x +_E c := (gadd (vecs E) x c) ;
+let -_E c := (gneg (vecs E) c) ;
+let 0_E := (gzero (vecs E)) ;
+let by_c c := (fn (x : (el (vecs E))) => (x +_E c)) ;
+let P c := (pullBy Z (el (vecs E)) (by_c c)) ;
+let Gr := (fst (snd l)) ;
+Schema pulled_shift_in (c : X) (f : Fun) (b : (InL2 f)) : (InL2 ((P c) f)) :=
+  (l2_pulled_in em complete w p (inv c) (inv (-_E c)) (fn (x : X) => translated_back) b) ;
+# two vectors are equal, if they are the classes of f and g with f(x) = g(x) for all x
+Schema same_class (f g : Fun) (a : InL2 f) (b : InL2 g) (v u : el G) (i : R f v) (j : R g u) (e : (Forall (x : X) -> Id (rel (cf_ring Z)) (f x) (g x))) : Id (el G) v u :=
+  (related_same_vector (fst l) Gr (fst s) a b i j (same_everywhere w e)) ;
+Schema shift_at_exists (uv : (UniqueChoice (el G) (el G))) (c : X) : (Exists (V : (Map G G)) * (MapsVectors Fun InL2 G R (P c) V)) :=
+  (pulled_operator_exists em complete w p (inv c) (inv (-_E c)) (fn (x : X) => translated_back) l s uv) ;
+# z is the vector of x -> f(x + c), if f has the vector v, for the pair (c, v).
+Schema shifted_vector_only (t : (Sigma (c : X) * (el G))) : (Exists (z : el G) * Both (Exists (f : Fun) * Both (Both (InL2 f) (R f (snd t))) (R ((P (fst t)) f) z))
+    (Forall (z' : el G) (k : (Exists (f : Fun) * Both (Both (InL2 f) (R f (snd t))) (R ((P (fst t)) f) z'))) -> Id (el G) z' z)) :=
+  (exists_elim (f. b. (exists_elim (z. r. exists_intro z (both (exists_intro f (both (both (fst b) (snd b)) r))
+      (fn (z' : el G) (k : (Exists (f : Fun) * Both (Both (InL2 f) (R f (snd t))) (R ((P (fst t)) f) z'))) => exists_elim (g. j.
+        (related_same_vector (fst l) Gr (fst s) (pulled_shift_in em complete p w inv cc un uc s q l (fst (fst j))) (pulled_shift_in em complete p w inv cc un uc s q l (fst b)) (snd j) r
+          (l2_pulled_same em complete w p (inv (fst t)) (inv (-_E (fst t))) (fn (x : X) => translated_back) (l2_functions_same l s (fst (fst j)) (snd (fst j)) (fst b) (snd b))))) k)))
+      ((fst (snd (fst s))) ((P (fst t)) f) (pulled_shift_in em complete p w inv cc un uc s q l (fst b)))))
+    ((fst (fst s)) (snd t))) ;
+let Shifts := (Sigma (c : X) * (el G)) ;
+let Value := (fn (t : (Sigma (c : X) * (el G))) (z : el G) => (Exists (f : Fun) * Both (Both (InL2 f) (R f (snd t))) (R ((P (fst t)) f) z))) ;
+Schema shifted_vectors_same (t : Shifts) (z z' : el G) (a : Value t z) (b : Value t z') : Id (el G) z z' :=
+  (exists_elim (y. i. eq_trans ((snd i) z a) (eq_sym ((snd i) z' b))) (shifted_vector_only em complete p w inv cc un uc s q l t)) ;
+# See the head of the file.
+Schema shift_family_exists (ut : (UniqueChoice (Sigma (c : X) * (el G)) (el G))) : (Exists (U : (Pi (c : el (vecs E)) -> Map G G)) * (IsShiftFamily Z E I rpart ipart G R U)) :=
+  (exists_elim (F. h. exists_intro (fn (c : X) (v : el G) => (F (pair c v)))
+      (fn (c : X) (f : Fun) (a : (InL2 f)) (v : el G) (r : ((R f) v)) => exists_elim (z. j. transport (y. (R ((P c) f)) y)
+          (shifted_vectors_same em Z complete rpart ipart join p E I w inv cc un uc G m B Q R s q l (pair c v) z (F (pair c v)) (exists_intro f (both (both a r) j)) (h (pair c v))) j)
+        ((fst (snd (fst s))) ((P c) f) (pulled_shift_in em complete p w inv cc un uc s q l a))))
+    ((ut Value) (fn (t : Shifts) => shifted_vector_only em complete p w inv cc un uc s q l))) ;
+Section (U : (Pi (c : el (vecs E)) -> Map G G)) (jU : (IsShiftFamily Z E I rpart ipart G R U)) ;
+Schema shift_family_unitary (c : X) : (Both (IsLinearOperator Space (U c)) (IsUnitaryOperator Space (U c))) :=
+  (both
+    (pulled_operator_linear em complete w p (inv c) (inv (-_E c)) (fn (x : X) => translated_back) l s (jU c))
+    (pulled_operator_unitary em complete w p (inv c) (inv (-_E c)) (fn (x : X) => translated_back) l s (jU c) (fn (x : X) => back_translated))) ;
+Schema shift_family_zero (v : el G) : Id (el G) ((U 0_E) v) v :=
+  (exists_elim (f. b. same_class em complete p w inv cc un uc s q l (pulled_shift_in em complete p w inv cc un uc s q l (fst b)) (fst b) (jU 0_E f (fst b) v (snd b)) (snd b)
+      (fn (x : X) => eq_map (z. f z) (group_zero_right x)))
+    ((fst (fst s)) v)) ;
+Schema shift_family_sum (b c : X) (v : el G) : Id (el G) ((U (b +_E c)) v) ((U b) ((U c) v)) :=
+  (exists_elim (f. i. same_class em complete p w inv cc un uc s q l (pulled_shift_in em complete p w inv cc un uc s q l (fst i)) (pulled_shift_in em complete p w inv cc un uc s q l (pulled_shift_in em complete p w inv cc un uc s q l (fst i))) (jU (b +_E c) f (fst i) v (snd i)) (jU b ((P c) f) (pulled_shift_in em complete p w inv cc un uc s q l (fst i)) ((U c) v) (jU c f (fst i) v (snd i)))
+      (fn (x : X) => eq_map (z. f z) (eq_sym (gassoc x b c))))
+    ((fst (fst s)) v)) ;
+# <U c v, u> = <v, U (-c) u>
+Schema shift_family_adjoint (c : X) (v u : el G) : Id (rel (cf_ring Z)) (B ((U c) v) u) (B v ((U (-_E c)) u)) :=
+  (eq_trans (eq_map (z. B ((U c) v) z) (eq_trans (eq_sym (shift_family_zero em complete p w inv cc un uc s q l jU u)) (eq_trans (eq_map (z. (U z) u) (eq_sym (group_neg_right c))) (shift_family_sum em complete p w inv cc un uc s q l jU c (-_E c) u))))
+    ((fst (snd (shift_family_unitary em complete p w inv cc un uc s q l jU c))) v ((U (-_E c)) u))) ;
+Section (r : Fun) (b : (HasSimpleParts Z X Bump rpart ipart r)) (v : (el G)) (i : ((R r) v)) ;
+let in2 := (simple_parts_in_l2 em Z complete X Bump I w rpart ipart join p (bump_products K E) r b) ;
+Schema shift_moves_within (e : Real) (c : X) (h : (SquareNear K X Bump I (fn (x : X) => (rpart (r x))) (fn (x : X) => (rpart (((P c) r) x))) (rmul (ring K) (fhalf K) e)))
+  (h' : (SquareNear K X Bump I (fn (x : X) => (ipart (r x))) (fn (x : X) => (ipart (((P c) r) x))) (rmul (ring K) (fhalf K) e))) : fle K (dsq Space v ((U c) v)) e :=
+  (l2_vectors_near em complete w p cc un uc bump_products l s in2 i (pulled_shift_in em complete p w inv cc un uc s q l in2) (jU c r in2 v i)
+    (parts_from_halves em Z complete rpart ipart join p E I w inv cc un uc G m B Q R s q l c (fn (y : Real) => U (scaled E y c)) (fn (y : Real) => jU (scaled E y c)) r ((P c) r) e h h')) ;
+Schema bump_class_still (e : Real) (e0 : Positive K e) : (Exists (d : Real) * Both (Positive K d) (Forall (c : X) (j : flt K (norm E c) d) -> fle K (dsq Space v ((U c) v)) e)) :=
+  (exists_elim (d1. h1. (exists_elim (d2. h2. (exists_elim (d. k. (exists_intro d (both (fst k) (fn (c : X) (j : flt K (norm E c) d) =>
+        (shift_moves_within em complete p w inv cc un uc s l jU b i ((snd h1) c (flt_le_trans j (fst (snd k)))) ((snd h2) c (flt_le_trans j (snd (snd k)))))))))
+      (smaller_above (fst h1) (fst h2))))
+      (shift_square_near em complete w (snd b) (fhalf_of_pos e0))))
+      (shift_square_near em complete w (fst b) (fhalf_of_pos e0))) ;
+End ;
+Schema shift_isometric (c : X) : IsIsometricMap Space (U c) :=
+  (both (fst (shift_family_unitary em complete p w inv cc un uc s q l jU c)) (fn (v : el G) => length_from_products (fn (x z : el G) => eq_sym ((fst (snd (shift_family_unitary em complete p w inv cc un uc s q l jU c))) x z)))) ;
+Schema moved_by_three (e : Real) (e0 : Positive K e) (v u : el G) (c : X) (h : fle K (dsq Space v u) (fquarter K (fquarter K e))) (k : fle K (dsq Space u ((U c) u)) (fquarter K (fquarter K e))) : fle K (dsq Space v ((U c) v)) e :=
+  (dsq_near_trans Space v ((U c) u) ((U c) v) e (dsq_near_trans Space v u ((U c) u) (fquarter K e) h k)
+    (fle_eq (eq_sym (eq_trans (isometric_distance (shift_isometric em complete p w inv cc un uc s q l jU c) u v) (dsq_sym Space u v))) refl (fle_trans h (quarter_is_smaller (fst (fquarter_pos e0)))))) ;
+Schema shift_family_still (v : el G) (e : Real) (e0 : Positive K e) : (Exists (d : Real) * Both (Positive K d) (Forall (c : X) (j : flt K (norm E c) d) -> fle K (dsq Space v ((U c) v)) e)) :=
+  (exists_elim (r. h. (exists_elim (u. k. (exists_elim (d. j. exists_intro d (both (fst j) (fn (c : X) (t : flt K (norm E c) d) => moved_by_three em complete p w inv cc un uc s l jU e0 (snd k) ((snd j) c t))))
+      (bump_class_still em complete p w inv cc un uc s q l jU (fst (fst k)) (snd (fst k)) (fquarter_pos (fquarter_pos e0))))) h))
+    (l2_simple_vectors_dense em complete w p cc un uc bump_products l s v (fquarter_pos (fquarter_pos e0)))) ;
+Schema shift_gap (a b : X) (v : el G) : Id Real (dsq Space ((U a) v) ((U b) v)) (dsq Space v ((U (b +_E (-_E a))) v)) :=
+  (eq_trans (eq_map (z. dsq Space ((U a) v) z) (eq_trans (eq_map (z. (U z) v) (eq_sym (group_add_sub a b))) (shift_family_sum em complete p w inv cc un uc s q l jU a (b +_E (-_E a)) v)))
+    (isometric_distance (shift_isometric em complete p w inv cc un uc s q l jU a) v ((U (b +_E (-_E a))) v))) ;
+# See the head of the file.
+Schema shift_family_continuous (v : el G) (a : X) (e : Real) (e0 : Positive K e) : (Exists (d : Real) * Both (Positive K d) (Forall (b : X) (j : flt K (norm E (b +_E (-_E a))) d) -> fle K (dsq Space ((U a) v) ((U b) v)) e)) :=
+  (exists_elim (d. h. exists_intro d (both (fst h) (fn (b : X) (j : flt K (norm E (b +_E (-_E a))) d) => fle_eq (eq_sym (shift_gap em complete p w inv cc un uc s l jU)) refl ((snd h) (b +_E (-_E a)) j)))) (shift_family_still em complete p w inv cc un uc s q l jU v e0)) ;
+End ;
+End ;

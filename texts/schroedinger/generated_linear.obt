@@ -1,0 +1,39 @@
+# texts/schroedinger/generated_linear.obt
+# A contraction semigroup on a complex Hilbert space whose generator is linear over the complex numbers consists of linear operators over the complex numbers.
+#   complex_step x     c x / (1 + |c|^2), a contraction that keeps the graph of the generator, so it commutes with the semigroup (kept_graph_commutes)
+# Proved: generated_is_complex.
+# [WHY] kept_graph_commutes asks for a contraction. So c is divided by 1 + |c|^2, and a real number may always be taken out of the semigroup.
+use "holomorphic_semigroup.obt" ;
+use "drift_generator.obt" ;
+use "../functional_analysis/turned_accretive.obt" ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+Section (c : Complex) ;
+let q := (1_R +_R sqabs c) ;
+let B := (fn (x : Vec) => complex (finv Reals (1_R +_R sqabs c)) \Scaling (c \Scaling x)) ;
+Schema size_plus_one_pos : pos E q := (one_plus_is_positive Reals (sqabs c) (modulus_nonneg c)) ;
+Schema numbers_exchanged (b d : Complex) (z : Vec) : d \Scaling (b \Scaling z) = b \Scaling (d \Scaling z) := (eq_trans (scale_product d b z) (eq_trans (eq_map (r. r \Scaling z) (rmul_comm (cf_ring (field_of E)) d b)) (eq_sym (scale_product b d z)))) ;
+Schema complex_step_linear : IsLinear Reals N N B :=
+  (both (fn (x y : Vec) => (eq_trans (eq_map (p. complex (finv Reals q) \Scaling p) (scale_sum_of_vectors c x y)) (scale_sum_of_vectors (complex (finv Reals q)) (c \Scaling x) (c \Scaling y))))
+    (fn (r : Real) (x : Vec) => (eq_trans (eq_map (p. complex (finv Reals q) \Scaling p) (numbers_exchanged nq c (complex r) c x)) (numbers_exchanged nq c (complex r) (complex (finv Reals q)) (c \Scaling x))))) ;
+Schema complex_step_back (x : Vec) : complex q \Scaling (B x) = c \Scaling x :=
+  (eq_trans (eq_sym (mul_scaled Reals N q (finv Reals q) (c \Scaling x))) (eq_trans (eq_map (p. complex p \Scaling (c \Scaling x)) (finv_right (fpos_ne_zero (size_plus_one_pos nq c)))) scale_one)) ;
+Schema complex_step_contracts : BoundedBy Reals N N B 1_R :=
+  (fn (x : Vec) => (fle_trans (fle_of_eq (norm_scaled_pos Reals N (finv Reals q) (c \Scaling x) (finv_pos (size_plus_one_pos nq c)))) (fle_trans (fmul_le (fst (finv_pos (size_plus_one_pos nq c))) (multiple_norm_below nq c x))
+    (fle_of_eq (eq_trans (eq_sym rmul_assoc) (eq_map (p. p *_R n x) (finv_left (fpos_ne_zero (size_plus_one_pos nq c))))))))) ;
+Schema complex_step_keeps (A : Relation E) (l : IsGraphSubspace E A) (x y : Vec) (a : A x y) : A (B x) (B y) := ((snd (snd l)) (complex (finv Reals q)) (c \Scaling x) (c \Scaling y) ((snd (snd l)) c x y a)) ;
+Section (em : ExcludedMiddle) (hs : HilbertSpace E) (cc : CountableChoice (Path Reals N)) (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec) (A : Relation E) (l : IsGraphSubspace E A) (S : TimeFamily Reals N) (g : IsGeneratedBy Reals N (x. y. A x y) S) ;
+Schema generated_multiple (t : Real) (t0 : 0_R <=_R t) (x : Vec) : (S t) (c \Scaling x) = c \Scaling ((S t) x) :=
+  (eq_trans (eq_map (p. (S t) p) (eq_sym (complex_step_back nq c x))) (eq_trans ((snd ((fst g) t)) q (B x)) (eq_trans (eq_map (p. complex q \Scaling p)
+    (eq_sym (kept_graph_commutes em Reals (fst hs) N (hilbert_is_banach hs) cc uc (x. y. A x y) B (complex_step_linear nq c) (complex_step_contracts nq c) (fn (x y : Vec) (r : A x y) => complex_step_keeps nq c l r) S g t t0 x))) (complex_step_back nq c ((S t) x))))) ;
+End ;
+End ;
+End ;
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (em : ExcludedMiddle) (hs : HilbertSpace E) (cc : CountableChoice (Path (RealField E) (normedFrom E n nq))) (uc : UniqueChoice (Sigma (t : rel (ring (RealField E))) * Vector E) (Vector E)) ;
+open inner_signs E ;
+let N := (normedFrom E n nq) ;
+Schema generated_is_complex (A : Relation E) (l : IsGraphSubspace E A) (S : TimeFamily Reals N) (g : IsGeneratedBy Reals N (x. y. A x y) S) : IsLinearLater E n nq S :=
+  (both (fst g) (fn (t : Real) (t0 : 0_R <=_R t) => (both (fst ((fst g) t)) (fn (c : Complex) (x : Vec) => generated_multiple c em hs cc uc l g t0 x)))) ;
+End ;

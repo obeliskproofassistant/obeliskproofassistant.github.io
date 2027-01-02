@@ -1,0 +1,105 @@
+# texts/integration/bounded_density.obt
+# The dual of L^1: a linear functional M on the simple functions with |M u| <= C * (the integral of |u|) is u -> the integral of f u,
+# for one measurable function f with |f| <= C at each point.
+#
+# Proved:
+# - densities_overlap: the local densities h(n) of bounded_functionals.obt fit together, chi(n) h(m) = chi(m) h(n) almost everywhere;
+# - glued_exists: so there is f with chi(n) f = h(n) for all n, almost everywhere;
+# - bounded_density_exists: the statement above.
+#
+# [WHY] No total measure is assumed to be finite and no measurable function w > 0 with a finite integral is formed: the functions chi(n) of a cut sequence
+# take the place of sets with a finite measure, because the integral is given on simple functions.
+use "bounded_functionals.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema one_not_below_half (h : 1 <= half) : False := (flt_not_le fhalf_pos (fle_add_cancel (calc half + half = half * 1 + half * 1 by algebra = 1 by fhalf_sum 1 <= half by h = 0 + half by algebra))) ;
+Schema cancel_cut_factor (x y z : Scalar) (x0 : 0 < x) (h : x * y <= x * z) : y <= z :=
+  proof
+    have one : inv x * x = 1 by (finv_left (fpos_ne_zero x0))
+    show y <= z by (calc y = 1 * y by algebra = (inv x * x) * y by eq_sym one = inv x * (x * y) by algebra <= inv x * (x * z) by fmul_le (fst (finv_pos x0)) h = (inv x * x) * z by algebra = 1 * z by one = z by algebra)
+  qed ;
+Schema undo_cut (c h : Scalar) (n : c ≠ 0) : c * (inv c * h) = h := (calc c * (inv c * h) = (c * inv c) * h by algebra = 1 * h by finv_right n = h by algebra) ;
+Schema same_values_gap (p q : Scalar) (e : p = q) : p - q = 0 := (transport (z. z - q = 0) (eq_sym e) (calc q - q = 0 by algebra)) ;
+Schema glued_product (c f h u : Scalar) (e : c * f = h) (o : c * u = u) : h * u = f * u := (calc h * u = (c * f) * u by eq_sym e = f * (c * u) by algebra = f * u by o) ;
+Schema product_square_below (c f C d : Scalar) (h : |f| <= C * d) : |(c * f) * (c * f)| <= (C * C) * ((c * d) * (c * d)) :=
+  (calc |(c * f) * (c * f)| = (c * f) * (c * f) by fabs_of_nonneg fsquare_nonneg = c * c * (f * f) by algebra <= c * c * ((C * d) * (C * d)) by fmul_le fsquare_nonneg (calc f * f = |f| * |f| by eq_sym fabs_square <= (C * d) * (C * d) by fsquare_le fabs_nonneg h) = (C * C) * ((c * d) * (c * d)) by algebra) ;
+Schema cut_tends (c h : (Pi (n : Nat) -> Scalar)) (f : Scalar) (t : TendsTo K c 1) (e : (Forall (n : Nat) -> c n * f = h n)) : TendsTo K h f :=
+  (fn (a : Scalar) (a0 : 0 < a) => exists_elim (N. j. exists_intro N (fn (k : Nat) => transport (z. |z - f| <= a) (eq_trans (calc f * c (nadd N k) = c (nadd N k) * f by algebra) (e (nadd N k))) (j k)))
+    ((transport (z. TendsTo K (fn (n : Nat) => f * c n) z) (calc f * 1 = f by algebra) (tends_multiple t)) a a0)) ;
+Schema cut_near_one_not_zero (c : Scalar) (h : |c - 1| <= half) : c ≠ 0 :=
+  (fn (e : c = 0) => one_not_below_half (calc 1 <= |(-1)| by fle_of_eq (eq_sym (eq_trans fabs_neg (fabs_of_nonneg (fst (fzero_lt_one K))))) = |0 - 1| by algebra <= half by transport (z. |z - 1| <= half) e h)) ;
+Schema cut_of_glued (c m y u v : Scalar) (n : m ≠ 0) (h : m * y = v) (o : m * u = c * v) : c * y = u :=
+  (fmul_cancel n (calc m * (c * y) = c * (m * y) by algebra = c * v by h = m * u by eq_sym o)) ;
+Schema bound_of_glued (c y u C : Scalar) (c0 : 0 <= c) (n : c ≠ 0) (h : c * y = u) (b : |u| <= C * c) : |y| <= C :=
+  (cancel_cut_factor (fpos_of_nonneg c0 n) (calc c * |y| = |c * y| by eq_sym (size_of_scaled c0) = |u| by h <= C * c by b = c * C by algebra)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (cn : CountableChoice Nat) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (pr : SimpleProducts K X L) ;
+open normed_signs K ;
+Schema cut_density_square_integrable (c : NumFun K X) (lc : L c) (C : Scalar) (f : NumFun K X) (sf : IsSquareIntegrable K X L I f) (d : NumFun K X) (ld : L d) (b : HoldsAlmost K X L I (fn (x : X) => |f x| <= C * d x)) : IsSquareIntegrable K X L I (fn (x : X) => c x * f x) :=
+  proof
+    have m : IsMeasurable K X L I (fn (x : X) => c x * f x) by (measurable_product em complete w cc un uc pr (fst (simple_square_integrable em complete w pr lc)) (fst sf))
+    have lp : L (fn (x : X) => c x * d x) by (pr c lc d ld)
+    have q : IsIntegrable K X L I (fn (x : X) => (C * C) * ((c x * d x) * (c x * d x))) by (exists_intro ((C * C) * I (fn (x : X) => (c x * d x) * (c x * d x))) (integral_is_multiple em complete w (C * C) (integral_is_simple em complete w (pr (fn (x : X) => c x * d x) lp (fn (x : X) => c x * d x) lp))))
+    show IsSquareIntegrable K X L I (fn (x : X) => c x * f x) by (both m (measurable_is_integrable em complete w b (measurable_product em complete w cc un uc pr m m) q
+      (fn (x : X) (t : Not (Not (|f x| <= C * d x))) => product_square_below (by_contradiction em (n. t n)))))
+  qed ;
+Schema clipped_density (M : (Pi (f : NumFun K X) -> Scalar)) (C : Scalar) (C0 : 0 <= C) (f : NumFun K X) (m : IsMeasurable K X L I f) (b : HoldsAlmost K X L I (fn (x : X) => |f x| <= C)) (r : (Forall (u : NumFun K X) (k : L u) -> IntegralIs K X L I (fn (x : X) => f x * u x) (M u)))
+    : Both (Both (IsMeasurable K X L I (fn (x : X) => clip K C (f x))) (Forall (x : X) -> |clip K C (f x)| <= C)) (Forall (u : NumFun K X) (k : L u) -> IntegralIs K X L I (fn (x : X) => clip K C (f x) * u x) (M u)) :=
+  proof
+    have e : (Forall (x : X) (t : Not (Not (|f x| <= C))) -> f x = clip K C (f x)) by (fn (x : X) (t : Not (Not (|f x| <= C))) => eq_sym (clip_inside (by_contradiction em (n. t n))))
+    show Both (Both (IsMeasurable K X L I (fn (x : X) => clip K C (f x))) (Forall (x : X) -> |clip K C (f x)| <= C)) (Forall (u : NumFun K X) (k : L u) -> IntegralIs K X L I (fn (x : X) => clip K C (f x) * u x) (M u))
+      by (both (both (measurable_same_outside em complete w b m e) (fn (x : X) => clip_bounded C0))
+        (fn (u : NumFun K X) (k : L u) => integral_is_same_outside em complete w b (r u k) (fn (x : X) (t : Not (Not (|f x| <= C))) => eq_map (z. z * u x) (e x t))))
+  qed ;
+Section (chi : (Pi (n : Nat) -> NumFun K X)) (cut : IsCutSequence K X L I chi) ;
+Schema some_cut_not_zero (x : X) : (Exists (n : Nat) * chi n x ≠ 0) := (exists_elim (N. h. exists_intro (nadd N zero) (cut_near_one_not_zero (h zero))) ((fst (snd cut)) x half fhalf_pos)) ;
+Section (M : (Pi (f : NumFun K X) -> (rel (ring K)))) (C : (rel (ring K))) (C0 : fle K (rzero (ring K)) C) (l : IsLinearOnSimple K X L I M) (b : IsMeanBounded K X L I M C) ;
+Schema local_densities_exist : (Exists (h : (Pi (n : Nat) -> NumFun K X)) * AreLocalDensities K X L I chi M h) :=
+  (function_choice K X cc (fn (n : Nat) (f : NumFun K X) => Both (IsSquareIntegrable K X L I f) (Forall (v : NumFun K X) (k : L v) -> IntegralIs K X L I (fn (x : X) => f x * v x) (M (fn (x : X) => chi n x * v x)))) (fn (n : Nat) => local_density_exists em complete w cc cn un uc pr C0 l b ((fst (fst cut)) n) ((snd (fst cut)) n))) ;
+Section (h : (Pi (n : Nat) -> NumFun K X)) (d : AreLocalDensities K X L I chi M h) ;
+Schema densities_bounded (n : Nat) : HoldsAlmost K X L I (fn (x : X) => |h n x| <= C * chi n x) := (local_density_bound em complete w cc cn un uc pr C0 l b ((fst (fst cut)) n) ((snd (fst cut)) n) (fst (d n)) (snd (d n))) ;
+Schema cut_density_value (n m : Nat) (v : NumFun K X) (k : L v) : IntegralIs K X L I (fn (x : X) => (chi n x * h m x) * v x) (M (fn (x : X) => chi n x * (chi m x * v x))) :=
+  (transport (z. IntegralIs K X L I (fn (x : X) => (chi n x * h m x) * v x) z)
+    (functional_same em K complete X L I w cc cn un uc pr M C C0 l b (fn (x : X) => chi m x * (chi n x * v x)) (pr (chi m) ((fst (fst cut)) m) (fn (x : X) => chi n x * v x) (pr (chi n) ((fst (fst cut)) n) v k)) (fn (x : X) => chi n x * (chi m x * v x)) (fn (x : X) => (calc chi m x * (chi n x * v x) = chi n x * (chi m x * v x) by algebra)))
+    (integral_is_same em complete w ((snd (d m)) (fn (x : X) => chi n x * v x) (pr (chi n) ((fst (fst cut)) n) v k)) (fn (x : X) => (calc h m x * (chi n x * v x) = (chi n x * h m x) * v x by algebra)))) ;
+Schema densities_overlap (n m : Nat) : HoldsAlmost K X L I (fn (x : X) => chi n x * h m x = chi m x * h n x) :=
+  proof
+    have p : (Forall (i j : Nat) -> IsSquareIntegrable K X L I (fn (x : X) => chi i x * h j x)) by (fn (i j : Nat) => cut_density_square_integrable em complete w cc cn un uc pr ((fst (fst cut)) i) (fst (d j)) ((fst (fst cut)) j) (densities_bounded em complete w cc cn un uc pr cut C0 l b d j))
+    have z : IsNull K X L I (fn (x : X) => chi n x * h m x - chi m x * h n x ≠ 0) by (zero_from_tests em complete w cc un uc pr (fn (v : NumFun K X) (k : L v) (v0 : (Forall (x : X) -> 0 <= v x)) =>
+      integral_is_same em complete w (transport (z. IntegralIs K X L I (fn (x : X) => (chi n x * h m x) * v x - (chi m x * h n x) * v x) z) (same_values_gap
+          (functional_same em K complete X L I w cc cn un uc pr M C C0 l b (fn (x : X) => chi n x * (chi m x * v x)) (pr (chi n) ((fst (fst cut)) n) (fn (x : X) => chi m x * v x) (pr (chi m) ((fst (fst cut)) m) v k)) (fn (x : X) => chi m x * (chi n x * v x)) (fn (x : X) => (calc chi n x * (chi m x * v x) = chi m x * (chi n x * v x) by algebra))))
+        (integral_is_difference em complete w (cut_density_value em complete w cc cn un uc pr cut C0 l b d n m k) (cut_density_value em complete w cc cn un uc pr cut C0 l b d m n k))) (fn (x : X) => (calc (chi n x * h m x) * v x - (chi m x * h n x) * v x = (chi n x * h m x - chi m x * h n x) * v x by algebra)))
+      (square_integrable_difference em complete w cc un uc pr (p n m) (p m n)))
+    show HoldsAlmost K X L I (fn (x : X) => chi n x * h m x = chi m x * h n x) by (null_subset z (fn (x : X) (o : Not (chi n x * h m x = chi m x * h n x)) (e : chi n x * h m x - chi m x * h n x = 0) => o (group_sub_zero e)))
+  qed ;
+Schema glued_exists : (Exists (f : NumFun K X) * (Forall (x : X) (p : (Forall (n m : Nat) -> chi n x * h m x = chi m x * h n x)) (n : Nat) -> chi n x * f x = h n x)) :=
+  (choice_on_set em uc 0
+    (x. p. exists_elim (m. q. one_related X Scalar (x. y. (Forall (n : Nat) -> chi n x * y = h n x)) x (inv (chi m x) * h m x)
+        (fn (n : Nat) => cut_of_glued q (undo_cut q) (p m n))
+        (z. k. fmul_cancel q (eq_trans (k m) (eq_sym (undo_cut q))))) (some_cut_not_zero em complete w cc cn un uc pr cut x))) ;
+Section (f : NumFun K X) (g : (Forall (x : X) (p : (Forall (n m : Nat) -> (rmul (ring K) (chi n x) (h m x)) = (rmul (ring K) (chi m x) (h n x)))) (n : Nat) -> (rmul (ring K) (chi n x) (f x)) = h n x)) ;
+Schema glued_almost : HoldsAlmost K X L I (fn (x : X) => (Forall (n : Nat) -> chi n x * f x = h n x)) :=
+  (null_subset (almost_each em K complete X L I w cc (fn (n : Nat) (x : X) => (Forall (m : Nat) -> chi n x * h m x = chi m x * h n x)) (fn (n : Nat) => almost_each em K complete X L I w cc (fn (m : Nat) (x : X) => chi n x * h m x = chi m x * h n x) (fn (m : Nat) => densities_overlap em complete w cc cn un uc pr cut C0 l b d))) (fn (x : X) (o : Not (Forall (n : Nat) -> chi n x * f x = h n x)) (p : (Forall (n m : Nat) -> chi n x * h m x = chi m x * h n x)) => o (g x p))) ;
+Schema glued_measurable : IsMeasurable K X L I f :=
+  (measurable_limit em complete w cc un uc (fn (n : Nat) => fst (fst (d n))) (glued_almost em complete w cc cn un uc pr cut C0 l b d g)
+    (fn (x : X) (t : Not (Not (Forall (n : Nat) -> chi n x * f x = h n x))) => cut_tends ((fst (snd cut)) x) (by_contradiction em (n. t n)))) ;
+Schema glued_bounded : HoldsAlmost K X L I (fn (x : X) => |f x| <= C) :=
+  (almost_two em complete w cc (glued_almost em complete w cc cn un uc pr cut C0 l b d g)
+    (almost_each em K complete X L I w cc (fn (n : Nat) (x : X) => |h n x| <= C * chi n x) (fn (n : Nat) => densities_bounded em complete w cc cn un uc pr cut C0 l b d))
+    (fn (x : X) (p : (Forall (n : Nat) -> chi n x * f x = h n x)) (q : (Forall (n : Nat) -> |h n x| <= C * chi n x)) => exists_elim (n. o. bound_of_glued ((snd (fst cut)) n x) o (p n) (q n)) (some_cut_not_zero em complete w cc cn un uc pr cut x))) ;
+Schema glued_represents (u : NumFun K X) (k : L u) : IntegralIs K X L I (fn (x : X) => f x * u x) (M u) :=
+  (exists_elim (n. e. transport (z. IntegralIs K X L I (fn (x : X) => f x * u x) z) (functional_same em K complete X L I w cc cn un uc pr M C C0 l b (fn (x : X) => chi n x * u x) (pr (chi n) ((fst (fst cut)) n) u k) u e)
+      (integral_is_same_outside em complete w (glued_almost em complete w cc cn un uc pr cut C0 l b d g) ((snd (d n)) u k)
+        (fn (x : X) (t : Not (Not (Forall (n : Nat) -> chi n x * f x = h n x))) => glued_product ((by_contradiction em (Forall (n : Nat) -> chi n x * f x = h n x) (m. t m)) n) (e x)))) ((snd (snd cut)) u k)) ;
+End ;
+End ;
+# See the head of the file.
+Schema bounded_density_exists : (Exists (f : NumFun K X) * Both (Both (IsMeasurable K X L I f) (Forall (x : X) -> |f x| <= C)) (Forall (u : NumFun K X) (k : L u) -> IntegralIs K X L I (fn (x : X) => f x * u x) (M u))) :=
+  (exists_elim (h. d. exists_elim (f. g. exists_intro (fn (x : X) => clip K C (f x)) (clipped_density em complete w cc cn un uc pr C0 (glued_measurable em complete w cc cn un uc pr cut C0 l b d g) (glued_bounded em complete w cc cn un uc pr cut C0 l b d g) (fn (u : NumFun K X) (k : L u) => glued_represents em complete w cc cn un uc pr cut C0 l b d g k)))
+    (glued_exists em complete w cc cn un uc pr cut C0 l b d)) (local_densities_exist em complete w cc cn un uc pr cut C0 l b)) ;
+End ;
+End ;
+End ;

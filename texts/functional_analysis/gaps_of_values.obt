@@ -1,0 +1,80 @@
+# texts/functional_analysis/gaps_of_values.obt
+# Differences of values of the derivatives of a composite. Let q be a map into a space Y of functions of an index i, with bounded differences of each order, and c a smooth curve. Let a number
+# g(j) and two indices a(j), b(j) be given for each j. If the numbers g(j) (q(v)(a(j)) - q(v)(b(j))) have bounded differences of each order as functions of v in a smaller space V, with
+# constants that do not depend on j, and if c and all its derivatives are in V, then g(j) (f(a(j)) - f(b(j))) is bounded for each derivative f of q(c(p)). For the Hoelder bound of the
+# derivatives of the kernel along the orbits, in chapter 6 of the author's thesis on Schroedinger operators (#19): there j is a pair of points, and g(j) one over a power of their distance.
+#
+#   HasGaps y y0            y0(j) = g(j) (y(a(j)) - y(b(j))) for all j
+#   gaps_linear, gaps_closed   it is a closed linear relation between Y and the space Y0 of bounded functions of j
+#   bounded_closed          the set of the bounded functions is closed under uniform limits
+#   gaps_of_composite       the statement above
+use "related_composites.obt" ;
+use "differences_at_once.obt" ;
+
+Section (K : OrderedField) (Jx : (LargeType 0)) ;
+open normed_signs K ;
+# The function f of j is bounded.
+# Example: f(j) = 1/(1 + j^2) on the line. Counterexample: f(j) = j on the line.
+abbrevFm HasFiniteBound (f : (Pi (j : Jx) -> Scalar)) := (Exists (C : Scalar) * Both (0 <= C) (Forall (j : Jx) -> |f j| <= C)) ;
+Schema bounded_closed : IsUniformlyClosed K Jx (fn (f : (Pi (j : Jx) -> Scalar)) => HasFiniteBound K Jx f) :=
+  (fn (f : (Pi (j : Jx) -> Scalar)) (h : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (g : (Pi (j : Jx) -> Scalar)) * Both (HasFiniteBound K Jx g) (Forall (j : Jx) -> |f j - g j| <= e)))) =>
+    (exists_elim (g. i. (exists_elim (C. k. (exists_intro (1 + C) (both (fadd_nonneg (fst (fzero_lt_one K)) (fst k)) (fn (j : Jx) => (fle_trans (fle_of_eq (eq_map (z. |z|) (calc f j = (f j - g j) + g j by algebra))) (fle_trans fabs_triangle (fle_add_both ((snd i) j) ((snd k) j)))))))) (fst i))) (h 1 fzero_lt_one))) ;
+End ;
+
+Section (K : OrderedField) (Ix Jx : (LargeType 0)) (L : (Pi (f : (Pi (ix : Ix) -> (rel (ring K)))) -> prop)) (Y : NormedSpace K) (at1 : (Pi (s : (el (vecs Y))) (ix : Ix) -> (rel (ring K)))) (bY : IsFunctionSpaceOf K Ix L Y at1)
+  (Y0 : NormedSpace K) (at0 : (Pi (s : (el (vecs Y0))) (j : Jx) -> (rel (ring K)))) (bY0 : IsFunctionSpaceOf K Jx (fn (f : (Pi (j : Jx) -> (rel (ring K)))) => HasFiniteBound K Jx f) Y0 at0) (g9 : (Pi (j : Jx) -> (rel (ring K)))) (a9 b9 : (Pi (j : Jx) -> Ix)) ;
+open normed_signs K ;
+let gapAt y j := (g9 j * ((at1 y) (a9 j) - (at1 y) (b9 j))) ;
+# y0(j) = g(j) (y(a(j)) - y(b(j))) for all j.
+# Example: y(i) = i^2 on [0, 1], j = (r, s) with r ≠ s, g(j) = 1/(r - s), a(j) = r, b(j) = s and y0(j) = r + s. Counterexample: the same with y0(j) = 0.
+abbrevFm HasGaps (y : Vec Y) (y0 : Vec Y0) := (Forall (j : Jx) -> (at0 y0) j = g9 j * ((at1 y) (a9 j) - (at1 y) (b9 j))) ;
+Schema gaps_sum (y z : Vec Y) (y0 z0 : Vec Y0) (h : HasGaps K Ix Jx L Y at1 bY Y0 at0 bY0 g9 a9 b9 y y0) (k : HasGaps K Ix Jx L Y at1 bY Y0 at0 bY0 g9 a9 b9 z z0) : HasGaps K Ix Jx L Y at1 bY Y0 at0 bY0 g9 a9 b9 (y +_Y z) (y0 +_Y0 z0) :=
+  (fn (j : Jx) => (eq_trans ((fst (fst bY0)) y0 z0 j) (eq_trans (eq_map2 (u. v. u + v) (h j) (k j)) (eq_trans (calc gapAt y j + gapAt z j = g9 j * (((at1 y) (a9 j) + (at1 z) (a9 j)) - ((at1 y) (b9 j) + (at1 z) (b9 j))) by algebra)
+    (eq_map2 (u. v. g9 j * (u - v)) (eq_sym ((fst (fst bY)) y z (a9 j))) (eq_sym ((fst (fst bY)) y z (b9 j)))))))) ;
+Schema gaps_multiple (c : Scalar) (y : Vec Y) (y0 : Vec Y0) (h : HasGaps K Ix Jx L Y at1 bY Y0 at0 bY0 g9 a9 b9 y y0) : HasGaps K Ix Jx L Y at1 bY Y0 at0 bY0 g9 a9 b9 (c \Scaling_Y y) (c \Scaling_Y0 y0) :=
+  (fn (j : Jx) => (eq_trans ((snd (fst bY0)) c y0 j) (eq_trans (eq_map (u. c * u) (h j)) (eq_trans (calc c * gapAt y j = g9 j * (c * (at1 y) (a9 j) - c * (at1 y) (b9 j)) by algebra)
+    (eq_map2 (u. v. g9 j * (u - v)) (eq_sym ((snd (fst bY)) c y (a9 j))) (eq_sym ((snd (fst bY)) c y (b9 j)))))))) ;
+Schema gaps_linear : IsLinearPairing K Y Y0 (fn (y : Vec Y) (y0 : Vec Y0) => HasGaps K Ix Jx L Y at1 bY Y0 at0 bY0 g9 a9 b9 y y0) :=
+  (both (fn (y z : Vec Y) (y0 z0 : Vec Y0) (h : HasGaps K Ix Jx L Y at1 bY Y0 at0 bY0 g9 a9 b9 y y0) (k : HasGaps K Ix Jx L Y at1 bY Y0 at0 bY0 g9 a9 b9 z z0) => (gaps_sum h k))
+    (fn (c : Scalar) (y : Vec Y) (y0 : Vec Y0) (h : HasGaps K Ix Jx L Y at1 bY Y0 at0 bY0 g9 a9 b9 y y0) => (gaps_multiple h))) ;
+End ;
+
+Section (K : OrderedField) (Ix : (LargeType 0)) (L : (Pi (f : (Pi (ix : Ix) -> (rel (ring K)))) -> prop)) (Y : NormedSpace K) (at1 : (Pi (s : (el (vecs Y))) (ix : Ix) -> (rel (ring K)))) (bY : IsFunctionSpaceOf K Ix L Y at1) ;
+open normed_signs K ;
+Schema limit_of_value_at (u : NormSequence K Y) (y : Vec Y) (l : HasLimit K Y u y) (ix : Ix) : HasLimit K (fieldNormed K) (fn (n : Nat) => (at1 (u n)) ix) ((at1 y) ix) :=
+  (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (N. h. (exists_intro N (fn (k : Nat) => (function_values_near bY (h k) ix)))) (l e e0))) ;
+End ;
+
+Section (K : OrderedField) (Ix Jx : (LargeType 0)) (L : (Pi (f : (Pi (ix : Ix) -> (rel (ring K)))) -> prop)) (Y : NormedSpace K) (at1 : (Pi (s : (el (vecs Y))) (ix : Ix) -> (rel (ring K)))) (bY : IsFunctionSpaceOf K Ix L Y at1)
+  (Y0 : NormedSpace K) (at0 : (Pi (s : (el (vecs Y0))) (j : Jx) -> (rel (ring K)))) (bY0 : IsFunctionSpaceOf K Jx (fn (f : (Pi (j : Jx) -> (rel (ring K)))) => HasFiniteBound K Jx f) Y0 at0) (g9 : (Pi (j : Jx) -> (rel (ring K)))) (a9 b9 : (Pi (j : Jx) -> Ix)) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let gapAt y j := (g9 j * ((at1 y) (a9 j) - (at1 y) (b9 j))) ;
+let Gaps := (fn (y : Vec Y) (y0 : Vec Y0) => HasGaps K Ix Jx L Y at1 bY Y0 at0 bY0 g9 a9 b9 y y0) ;
+Schema limit_of_equal_numbers (u v : (Pi (n : Nat) -> Scalar)) (x : Scalar) (l : HasLimit K Line u x) (e : (Forall (n : Nat) -> u n = v n)) : HasLimit K Line v x :=
+  (fn (r : Scalar) (r0 : 0 < r) => (exists_elim (N. h. (exists_intro N (fn (k : Nat) => (transport (z. |z - x| <= r) (e (nadd N k)) (h k))))) (l r r0))) ;
+Schema gaps_closed : IsClosedRelation K Y Y0 Gaps :=
+  (fn (u : NormSequence K Y) (u0 : NormSequence K Y0) (y : Vec Y) (y0 : Vec Y0) (l : HasLimit K Y u y) (l0 : HasLimit K Y0 u0 y0) (h : (Forall (k : Nat) -> Gaps (u k) (u0 k))) (j : Jx) =>
+    (limit_is_unique (limit_of_equal_numbers K Ix Jx L Y at1 bY Y0 at0 bY0 g9 a9 b9 (fn (n : Nat) => (at0 (u0 n)) j) (fn (n : Nat) => gapAt (u n) j) ((at0 y0) j) (limit_of_value_at bY0 l0) (fn (n : Nat) => (h n j)))
+      (limit_of_scaled (g9 j) (limit_of_gap (limit_of_value_at bY l (a9 j)) (limit_of_value_at bY l (b9 j)))))) ;
+Section (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : (Forall (A B : Large) -> UniqueChoice A B)) (closed : IsUniformlyClosed K Ix L) (E V : NormedSpace K) (i9 : (Pi (v : (el (vecs V))) -> (el (vecs E)))) (ai : (Forall (v w : (el (vecs V))) -> (Id (el (vecs E)) (i9 (gadd (vecs V) v w)) (gadd (vecs E) (i9 v) (i9 w))))) (mi : (Forall (c : (rel (ring K))) (v : (el (vecs V))) -> (Id (el (vecs E)) (i9 (scaled V c v)) (scaled E c (i9 v)))))
+  (q : (Pi (v : (el (vecs E))) -> (el (vecs Y)))) (ds : IsDifferenceSmooth K E Y q)
+  (fl : (Forall (R : (rel (ring K))) (R0 : (fle K (rzero (ring K)) R)) (n : Nat) -> (Exists (C : (rel (ring K))) * Both (fle K (rzero (ring K)) C) (Forall (j : Jx) -> HasFlatDifferences K V (fieldNormed K) R n C (fn (v : (el (vecs V))) => (rmul (ring K) (g9 j) (rsub (ring K) ((at1 (q (i9 v))) (a9 j)) ((at1 (q (i9 v))) (b9 j))))))))) ;
+let IsImage := (fn (v : Vec E) (v0 : Vec V) => v =_E i9 v0) ;
+let gapOf j v := (g9 j * ((at1 (q (i9 v))) (a9 j) - (at1 (q (i9 v))) (b9 j))) ;
+Schema included_linear : IsLinearPairing K E V IsImage :=
+  (both (fn (v w : Vec E) (v0 w0 : Vec V) (h : v =_E i9 v0) (k : w =_E i9 w0) => (eq_trans (eq_map2 (x. y. x +_E y) h k) (eq_sym (ai v0 w0)))) (fn (c : Scalar) (v : Vec E) (v0 : Vec V) (h : v =_E i9 v0) => (eq_trans (eq_map (x. c \Scaling_E x) h) (eq_sym (mi c v0))))) ;
+Schema gaps_bounded (v : Vec V) : HasFiniteBound K Jx (fn (j : Jx) => gapOf j v) :=
+  (exists_elim (C. i. (exists_intro C (both (fst i) (fn (j : Jx) => ((snd i) j v (fle_refl (|v|_V))))))) (fl (|v|_V) (norm_nonneg v) zero)) ;
+Schema gap_map_exists : (Exists (q0 : (Pi (v : Vec V) -> Vec Y0)) * (Forall (v : Vec V) (j : Jx) -> (at0 (q0 v)) j = gapOf j v)) :=
+  (family_as_map K Jx (fn (f : (Pi (j : Jx) -> Scalar)) => HasFiniteBound K Jx f) Y0 at0 bY0 V (fn (j : Jx) (v : Vec V) => gapOf j v) (uc (Vec V) (Vec Y0)) (fn (v : Vec V) => (gaps_bounded bY bY0 em complete uc closed ai mi ds fl))) ;
+Schema gap_map_smooth (q0 : (Pi (v : Vec V) -> Vec Y0)) (e : (Forall (v : Vec V) (j : Jx) -> (at0 (q0 v)) j = gapOf j v)) : IsDifferenceSmooth K V Y0 q0 :=
+  (fn (R : Scalar) (R0 : 0 <= R) (n : Nat) => (exists_elim (C. i. (exists_intro C (both (fst i) ((family_flat bY0 V R n) C (fst i) q0 (fn (j : Jx) (v : Vec V) => gapOf j v) e (snd i))))) (fl R R0 n))) ;
+Schema gap_map_related (q0 : (Pi (v : Vec V) -> Vec Y0)) (e : (Forall (v : Vec V) (j : Jx) -> (at0 (q0 v)) j = gapOf j v)) (v : Vec E) (v0 : Vec V) (h : v =_E i9 v0) : Gaps (q v) (q0 v0) :=
+  (fn (j : Jx) => (eq_trans (e v0 j) (eq_map (x. g9 j * ((at1 (q x)) (a9 j) - (at1 (q x)) (b9 j))) (eq_sym h)))) ;
+Schema gaps_of_composite (P : NormedSpace K) (n : Nat) (c : (Pi (p : Vec P) -> Vec E)) (hc : IsSmoothWithPartners K E V IsImage P n c) : IsSmoothWithPartners K Y Y0 Gaps P n (fn (p : Vec P) => q (c p)) :=
+  (exists_elim (q0. e. ((composite_partners em complete uc P (function_space_complete bY complete (uc Ix Scalar) closed) (function_space_complete bY0 complete (uc Jx Scalar) bounded_closed) gaps_linear (gaps_closed bY bY0 g9 a9 b9) n)
+      E V IsImage (included_linear bY bY0 em complete uc closed ai mi ds fl) q ds q0 (gap_map_smooth bY bY0 em complete uc closed ai mi ds fl e) (fn (v : Vec E) (v0 : Vec V) (h : v =_E i9 v0) => (gap_map_related em complete uc closed ai mi ds fl e h)) c hc))
+    (gap_map_exists bY bY0 em complete uc closed ai mi ds fl)) ;
+End ;
+End ;

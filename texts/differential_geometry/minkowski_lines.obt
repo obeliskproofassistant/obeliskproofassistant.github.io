@@ -39,17 +39,17 @@ Schema gap_is_zero (x y : Scalar) (e : x = y) : x + (-y) = 0 := (calc x + (-y) =
 Schema sum_is_zero (x y : Scalar) (e : x = -y) : x + y = 0 := (calc x + y = -y + y by e = 0 by (calc -y + y = 0 by algebra)) ;
 Schema circle_degenerate (x y : Scalar) (h : Or (x = y) (x = -y)) : CircleDegenerate K x y :=
   (fn (t s : Scalar) =>
-    (eq_trans Scalar (minkowskiForm K (t * (-(y))) (t * x) (s * (-(y))) (s * x)) ((x + (-y)) * (x + y) * (t * s)) 0 (circle_form K x y t s)
-      (or_elim (x = y) (x = -y) ((x + (-y)) * (x + y) * (t * s) = 0)
-        (e. eq_trans Scalar ((x + (-y)) * (x + y) * (t * s)) (0 * (x + y) * (t * s)) 0
-          (eq_map Scalar Scalar (z. z * (x + y) * (t * s)) (x + (-y)) 0 (gap_is_zero K x y e)) (zero_left_factor K (x + y) (t * s)))
-        (e. eq_trans Scalar ((x + (-y)) * (x + y) * (t * s)) ((x + (-y)) * 0 * (t * s)) 0
-          (eq_map Scalar Scalar (z. (x + (-y)) * z * (t * s)) (x + y) 0 (sum_is_zero K x y e)) (zero_right_factor K (x + (-y)) (t * s)))
+    (eq_trans circle_form
+      (or_elim
+        (e. eq_trans
+          (eq_map (z. z * (x + y) * (t * s)) (gap_is_zero e)) zero_left_factor)
+        (e. eq_trans
+          (eq_map Scalar Scalar (z. (x + (-y)) * z * (t * s)) (x + y) 0 (sum_is_zero e)) (zero_right_factor (x + (-y)) (t * s)))
         h))) ;
 Schema degenerate_product (x y : Scalar) (h : CircleDegenerate K x y) : (x + (-y)) * (x + y) = 0 :=
   (calc (x + (-y)) * (x + y)
     = (x + (-y)) * (x + y) * (1 * 1)  by (calc (x + (-y)) * (x + y) = (x + (-y)) * (x + y) * (1 * 1) by algebra)
-    = minkowskiForm K (1 * (-(y))) (1 * x) (1 * (-(y))) (1 * x)  by sym circle_form K x y 1 1
+    = minkowskiForm K (1 * (-(y))) (1 * x) (1 * (-(y))) (1 * x)  by sym circle_form
     = 0  by (h 1) 1) ;
 Schema equal_from_gap (x y : Scalar) (e : x + (-y) = 0) : x = y :=
   (calc x = x + (-y) + y by (calc x = x + (-y) + y by algebra) = 0 + y by e = y by (calc 0 + y = y by algebra)) ;
@@ -62,9 +62,9 @@ Section (em : ExcludedMiddle) (K : OrderedField) ;
 open normed_signs K ;
 
 Schema circle_degenerate_only (x y : Scalar) (h : CircleDegenerate K x y) : Or (x = y) (x = -y) :=
-  (or_elim (x + (-y) = 0) (x + (-y) ≠ 0) (Or (x = y) (x = -y))
-    (e. or_left (x = y) (x = -y) (equal_from_gap K x y e))
-    (n. or_right (x = y) (x = -y) (opposite_from_sum K x y (other_factor_zero K (x + (-y)) (x + y) n (degenerate_product K x y h))))
+  (or_elim
+    (e. or_left (equal_from_gap e))
+    (n. or_right (opposite_from_sum (fmul_zero n (degenerate_product h))))
     (em (x + (-y) = 0))) ;
 
 End ;

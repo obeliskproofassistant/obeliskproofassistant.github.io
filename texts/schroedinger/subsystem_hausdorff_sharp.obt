@@ -1,0 +1,172 @@
+# texts/schroedinger/subsystem_hausdorff_sharp.obt
+# The closed unions of the spectra of S_z(t) = e^(-t(-L + V_z)), V_z(u) = v(T(u, z)), over two invariant sets of points X and Y, with the constant of the thesis.
+# Here v has the Lipschitz constant L1, |v| <= M, and dist(T(u, y), T(u, x)) <= C1 (1 + |u|) dist(y, x) for the Euclidean length |u|.
+# If each point of X has a point of Y at a distance of at most R^2, then each number of the closed union for X has distance at most A R from the union for Y, and the same with X and Y exchanged. A is any number with
+#   A >= e^(Mt)   and   A >= B + t e^(Mt) L1 C1 (2 + ro pi/4 + ro sqrt(t/2)),   ro = sqrt(r),
+# and B is the number of the averaged cut-offs (semigroup_at_width.obt). So this is Theorem dynamic_subsystem_spectra in chapter 5 of the author's thesis on Schroedinger operators (#19), with R^2 = d_H(X, Y).
+# subsystem_hausdorff.obt has the same statement with a larger A and the norm of K^r in place of the Euclidean length.
+#
+#   positive_spectrum          the spectrum of a positive operator is >= 0
+#   semigroup_values_near      so the spectrum of S_z(t) is in [0, e^(Mt)], and two values differ by at most e^(Mt)
+#   sharp_at_any_width         sharp_subsystem_spectra (subsystem_spectra_sharp.obt) for each b > 0: for b >= 1 the bound of the spectra is enough
+#   sharp_union_within         the first statement
+#   subsystems_hausdorff_sharp both directions
+use "subsystem_spectra_sharp.obt" ;
+use "subsystem_hausdorff.obt" ;
+use "../functional_analysis/operator_sign.obt" ;
+use "../functional_analysis/bounded_sum.obt" ;
+
+Section (E : InnerProductSpace) (n : (Map (vectors E) (Rx E))) (nq : NormOf E n) (T : Operator E) (p : IsPositive E T) ;
+open normed_signs (RealField E) ;
+let N := (normedFrom E n nq) ;
+Schema positive_operator_graph : PositiveGraph E (GraphOf E T) :=
+  (both (operator_symmetric (fst p)) (fn (x z : Vector E) (g : (Id (Vector E) (T x) z)) => (exists_elim (a. o. (exists_intro a (both (fst o) (eq_trans (snd o) (eq_map (y. (form_of E) x y) g))))) ((snd p) x)))) ;
+Schema positive_far_square (c : Scalar) (c0 : 0 < c) (x : Vector E) : (c * c) * nsq E x <= nsq E ((-c) \Scaling_N x -_N T x) :=
+  ((snd (positive_shift_large E (GraphOf E T) (positive_operator_graph nq p) c c0)) x ((-c) \Scaling_N x -_N T x) (calc T x = (-c) \Scaling_N x -_N ((-c) \Scaling_N x -_N T x) by algebra)) ;
+Schema positive_far (c : Scalar) (c0 : 0 < c) (x : Vector E) : c * |x|_N <= |(-c) \Scaling_N x -_N T x|_N :=
+  (fle_of_square_le (snd (nq ((-c) \Scaling_N x -_N T x))) (fle_trans (fle_of_eq (eq_trans (calc (c * n x) * (c * n x) = (c * c) * (n x * n x) by algebra) (eq_map (z. (c * c) * z) (fst (nq x)))))
+    (fle_trans (positive_far_square nq p c0 x) (fle_of_eq (eq_sym (fst (nq ((-c) \Scaling_N x -_N T x)))))))) ;
+Schema positive_spectrum_step (c : Scalar) (c0 : 0 < c) (x : Vector E) (x0 : 0 < |x|_N) (a : |(-c) \Scaling_N x -_N T x|_N <= (half * c) * |x|_N) : False :=
+  ((snd (fle_lt_trans (multiple_cancels N x0 (fle_trans (fle_of_eq (calc |x|_N * c = c * |x|_N by algebra)) (fle_trans (positive_far nq p c0 x) (fle_trans a (fle_of_eq (calc (half * c) * |x|_N = |x|_N * (half * c) by algebra))))))
+    (fhalf_less c0))) refl) ;
+Schema positive_spectrum (l : Scalar) (near : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (x : Vector E) * Both (0 < |x|_N) (|l \Scaling_N x -_N T x|_N <= e * |x|_N)))) : 0 <= l :=
+  (or_elim (k. k) (k. (false_elim (exists_elim (x. o. (positive_spectrum_step p (transport (z. 0 < z) (calc 0 - l = -l by algebra) (fsub_pos k)) (fst o)
+      (transport (z. |z \Scaling_N x -_N T x|_N <= (half * (-l)) * |x|_N) (calc l = -(-l) by algebra) (snd o)))) (near (half * (-l)) (fhalf_of_pos (transport (z. 0 < z) (calc 0 - l = -l by algebra) (fsub_pos k)))))))
+    (fle_or_lt 0 l)) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema gap_of_nonneg (x y g : Scalar) (x0 : 0 <= x) (y0 : 0 <= y) (l : x <= g) (k : y <= g) : |x - y| <= g :=
+  (fabs_le (fle_trans (fle_trans (fle_add_nonneg y0) (fle_of_eq (calc (x - y) + y = x by algebra))) l) (fle_trans (fle_of_eq (calc -(x - y) = y - x by algebra)) (fle_trans (fle_trans (fle_add_nonneg x0) (fle_of_eq (calc (y - x) + x = y by algebra))) k))) ;
+Schema width_lipschitz (L1 C1 s1 u R b : Scalar) (L0 : 0 <= L1) (C0 : 0 <= C1) (u0 : 0 <= u) (e : s1 <= R * R) (R0 : 0 <= R) (l : R <= b) : L1 * ((C1 * u) * s1) <= ((L1 * C1) * (b * b)) * u :=
+  (fle_trans (fle_of_eq (calc L1 * ((C1 * u) * s1) = ((L1 * C1) * u) * s1 by algebra)) (fle_trans (fmul_le (fmul_nonneg (fmul_nonneg L0 C0) u0) (fle_trans e (fsquare_le R0 l))) (fle_of_eq (calc ((L1 * C1) * u) * (b * b) = ((L1 * C1) * (b * b)) * u by algebra)))) ;
+Schema sharp_closed_gap (l l1 l2 A R w e : Scalar) (g : |l - l1| <= half * e) (o : |l1 - l2| <= A * (R + w) + half * (half * e)) (c : A * w <= half * (half * e)) : |l - l2| <= A * R + e :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (calc l - l2 = (l - l1) + (l1 - l2) by algebra))) (fle_trans (norm_triangle K (fieldNormed K) (l - l1) (l1 - l2)) (fle_trans (fle_add_both g (fle_trans o (fle_add_both (fle_trans (fle_of_eq (calc A * (R + w) = A * R + A * w by algebra)) (fle_add_both fle_refl c)) fle_refl)))
+    (fle_of_eq (eq_trans (calc half * e + ((A * R + half * (half * e)) + half * (half * e)) = A * R + (half * e + (half * (half * e) + half * (half * e))) by algebra) (eq_map (z. A * R + z) (eq_trans (eq_map (z. half * e + z) (fhalf_sum K (half * e))) (fhalf_sum e)))))))) ;
+End ;
+
+Section (Om : (LargeType 0)) (K : OrderedField) (Val : (Pi (y : Om) (l : (rel (ring K))) -> prop)) (Y1 : (Pi (y : Om) -> prop)) (A R1 : (rel (ring K))) (A0 : (fle K (rzero (ring K)) A)) (R0 : (fle K (rzero (ring K)) R1)) ;
+open normed_signs K ;
+let small9 e := (smallEnough K A * (half * (half * e))) ;
+Schema union_by_sharp_width (l1 : Scalar) (widths : (Forall (b : Scalar) (b0 : 0 < b) (w9 : R1 <= b) (e : Scalar) (e0 : 0 < e) -> (Exists (y : Om) * Both (Y1 y) (Exists (l2 : Scalar) * Both (Val y l2) (|l1 - l2| <= A * b + e))))) (l e : Scalar) (e0 : 0 < e) (g : |l - l1| <= half * e) :
+    (Exists (l2 : Scalar) * Both (Exists (y : Om) * Both (Y1 y) (Val y l2)) (|l - l2| <= A * R1 + e)) :=
+  ((fn (k9 : Both (0 < small9 e) (A * small9 e <= half * (half * e))) => (exists_elim (y. o. (exists_elim (l2. c. (exists_intro l2
+        (both (exists_intro y (both (fst o) (fst c))) (sharp_closed_gap g (snd c) (snd k9))))) (snd o)))
+      (widths (R1 + small9 e) (fadd_pos_right R0 (fst k9)) (fle_add_nonneg (fst (fst k9))) (half * (half * e)) (fhalf_of_pos (fhalf_of_pos e0)))))
+    (small_multiple A0 (fhalf_of_pos (fhalf_of_pos e0)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
+  (r : Nat) (J : (Pi (f : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (v : GivesLineValues (cf_reals Z) J) (complete : (SupremumLaw (cf_reals Z)))
+  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice (el (vecs (normedPower (cf_reals Z) r))) (rel (ring (cf_reals Z)))))
+  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r))))) (v : (el G)) -> prop))
+  (s : (IsL2Space Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
+  (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
+  (d : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (i : IsDecay (cf_reals Z) (rone (ring (cf_reals Z))) d)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z))))))
+  (cl : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) (ux : UniqueChoice (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (uq : UniqueChoice (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (rel (ring (cf_reals Z))))
+  (up : UniqueChoice (rel (ring (cf_reals Z))) (PairOf (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) (fieldNormed (cf_reals Z))))
+  (V : (Pi (c : (el (vecs (normedPower (cf_reals Z) r)))) -> (Map G G))) (jV : (AreTranslations Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G R V))
+  (D : (Pi (j : Nat) -> (Pi (y : (rel (ring (cf_reals Z)))) -> (Map G G)))) (h : (IsHeatOf Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R q n nq d J (fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) D))
+  (cns : (Forall (n : Nat) -> (CountableChoice (Pi (i : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) n)))))))) (uxs : (Forall (n : Nat) -> (UniqueChoice (el (vecs (normedPower (cf_reals Z) n))) (rel (ring (cf_reals Z))))))
+  (Om : (LargeType 0)) (act : (Pi (u : (el (vecs (normedPower (cf_reals Z) r)))) (z : Om) -> Om)) (v1 : (Pi (z : Om) -> (rel (ring (cf_reals Z)))))
+  (M : (rel (ring (cf_reals Z)))) (bv : (Forall (z : Om) -> (fle (cf_reals Z) (fabs (cf_reals Z) (v1 z)) M))) (M0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) M)) (dm : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (im : (IsDecay (cf_reals Z) M dm))
+  (mz : (Forall (z : Om) -> (IsMeasurable (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) (fn (u : (el (vecs (normedPower (cf_reals Z) r)))) => (v1 ((act u) z))))))
+  (Wz : (Pi (z : Om) -> (Map G G))) (jz : (Forall (z : Om) -> (MapsVectors (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r)))) (IsL2 Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart) G R (mulReal Z (el (vecs (normedPower (cf_reals Z) r))) (fn (u : (el (vecs (normedPower (cf_reals Z) r)))) => (v1 ((act u) z)))) (Wz z))))
+  (cq : CountableChoice (Path (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq))) (ut : (UniqueChoice (Sigma (y : (rel (ring (cf_reals Z)))) * (el G)) (el G))) (uv : (UniqueChoice (el G) (el G)))
+  (Sz : (Pi (z : Om) (t : (rel (ring (cf_reals Z)))) -> (Map G G))) (gz : (Forall (z : Om) -> (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq (familyProduct (mkInnerProductSpace Z G m B Q q) n nq D r)) (Wz z)) dm (Sz z))))
+  (ur : (UniqueChoice (rel (ring (cf_reals Z))) (el G))) ;
+let K := (cf_reals Z) ;
+let F := (normedPower (cf_reals Z) r) ;
+let Whole := (powerIntegral (cf_reals Z) J r) ;
+let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) ;
+let Space := (mkInnerProductSpace Z G m B Q q) ;
+let H := (powerHilbert Z rpart ipart join r J G m B Q R q n nq) ;
+let val x y := (powerValue Z rpart ipart join r J G m B Q R q n nq x y) ;
+let ig := (real_part_form Space rpart ipart join p n nq) ;
+let simple := (power_simple_integral em Z complete rpart ipart join p J v r) ;
+let moves := (power_translated em (cf_reals Z) complete J v r) ;
+let laws := (power_l2_laws em Z complete rpart ipart join p J v r cp un uc) ;
+let ax j := (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j)) ;
+let P := (familyProduct Space n nq D r) ;
+Section (a : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (ja : (Forall (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) -> (IntegralIs (cf_reals Z) (rel (ring (cf_reals Z))) (fn (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) => (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) J (bell (cf_reals Z) d (heatRate (cf_reals Z) t)) (a t))))
+  (rho : (Pi (t : (rel (ring (cf_reals Z)))) -> (el G))) (rows : (Forall (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) -> (IsHeatRow Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R q n nq V ((familyProduct (mkInnerProductSpace Z G m B Q q) n nq D r) t) (powerWeight (cf_reals Z) (gaussWeight (cf_reals Z) d (a t) (heatRate (cf_reals Z) t)) r) (rho t))))
+  (kz : (Pi (z : Om) (t : (rel (ring (cf_reals Z)))) (x : (el (vecs (normedPower (cf_reals Z) r)))) -> (el G))) (fz : (Forall (z : Om) -> ((IsRowFamily (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) (normedPower (cf_reals Z) r) M dm (Sz z) V rho (kz z)))))
+  (pz : (Forall (z : Om) -> (IsPerturbedKernel Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R q n nq V rho dm (Sz z) (kz z))))
+  (ck : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (XYPairs (el (vecs (normedPower (cf_reals Z) r))) (el (vecs (normedPower (cf_reals Z) r)))))))) (ukk : (UniqueChoice (XYPairs (el (vecs (normedPower (cf_reals Z) r))) (el (vecs (normedPower (cf_reals Z) r)))) (rel (ring (cf_reals Z))))) (uf : (UniqueChoice (XYPairs (rel (ring (cf_reals Z))) (el (vecs (normedPower (cf_reals Z) r)))) (rel (ring (cf_reals Z)))))
+  (cn : (CountableChoice Nat)) (cv : (CountableChoice (el G))) (uvc : UniqueChoice (el G) (rel (cf_ring Z))) ;
+open normed_signs K ;
+let X := (el (vecs F)) ;
+let Never := (fn (x : X) => False) ;
+let never := (null_empty K X Bump Whole simple) ;
+let potz z := (fn (u : X) => (v1 ((act u) z))) ;
+let InSpace := (IsL2 Z X Bump Whole rpart ipart) ;
+let gauss t := (powerWeight K (gaussWeight K d (a t) (heatRate K t)) r) ;
+let N := (normedFrom Space n nq) ;
+let one1 := (fzero_lt_one K) ;
+let orders := (fn (f : (NumFun K (XYPairs (el (vecs (normedPower (cf_reals Z) r))) (el (vecs (normedPower (cf_reals Z) r)))))) (o : (rel (ring (cf_reals Z)))) (j : (IntegralIs K (XYPairs (el (vecs (normedPower (cf_reals Z) r))) (el (vecs (normedPower (cf_reals Z) r)))) (fn (f : (NumFun K (XYPairs (el (vecs (normedPower (cf_reals Z) r))) (el (vecs (normedPower (cf_reals Z) r)))))) => (IsBump K (normedProduct K F F) f)) (fn (f : (NumFun K (XYPairs (el (vecs (normedPower (cf_reals Z) r))) (el (vecs (normedPower (cf_reals Z) r)))))) => (iterated K (el (vecs (normedPower (cf_reals Z) r))) (el (vecs (normedPower (cf_reals Z) r))) Whole Whole f)) f o)) => (snd (fubini_powers em K complete J v r r up uf f o j))) ;
+let CutBy r1 Wc := (MapsVectors (ComplexFun Z X) InSpace G R (mulReal Z X (fn (x : X) => plateau K F r1 x)) Wc) ;
+Section (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) ;
+let grow := (inv (dm t)) ;
+let Value y l2 := (InSpectrumOf Space ((Sz y) t) (creal Space l2)) ;
+Schema orbit_halves (y : Om) (f : (el G)) : (Id (el G) (((Sz y) (half * t)) (((Sz y) (half * t)) f)) (((Sz y) t) f)) :=
+  (eq_trans (eq_sym ((snd (growing_is_semigroup (gz y))) (half * t) (half * t) (fst (fhalf_of_pos t0)) (fst (fhalf_of_pos t0)) f)) (eq_map (c. ((Sz y) c) f) (fhalf_sum t))) ;
+Schema semigroup_positive (y : Om) : IsPositive Space (fn (f : (el G)) => ((Sz y) (half * t)) (((Sz y) (half * t)) f)) :=
+  (square_positive Space ((Sz y) (half * t)) (orbit_symmetric em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc (fhalf_of_pos t0) y)) ;
+Schema semigroup_value_nonneg (y : Om) (l1 : Scalar) (sp : Value y l1) : 0 <= l1 :=
+  (positive_spectrum Space n nq (fn (f : (el G)) => ((Sz y) (half * t)) (((Sz y) (half * t)) f)) (semigroup_positive em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0) l1 (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (x. o. (exists_intro x (both (fst o)
+    (transport (w. |l1 \Scaling_N x -_N w|_N <= e * |x|_N) (eq_sym (orbit_halves em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0 y x)) (snd o))))) (point_vectors em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0 sp e0)))) ;
+Schema some_spectral_value (z y : Om) (l1 : Scalar) (sp : Value z l1) : (Exists (l2 : Scalar) * Value y l2) :=
+  (exists_elim (x. o. (exists_elim (m1. k. (or_elim (a. (exists_intro m1 a)) (a. (exists_intro (-(m1)) a)) (snd k)))
+      (norm_exists_in_spectrum em Space uv hE ((Sz y) t) (orbit_linear em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0) (grow * grow) (orbit_square_bound em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0) (orbit_symmetric em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0) x (fn (e : (Id (el G) x (gzero G))) => ((snd (fst o)) (eq_sym (eq_trans (eq_map (f1. n f1) e) (norm_zero N))))))))
+    (point_vectors em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0 sp (fzero_lt_one K))) ;
+Schema semigroup_values_near (z y : Om) (l1 l2 : Scalar) (sp : Value z l1) (k : Value y l2) : |l1 - l2| <= grow :=
+  (gap_of_nonneg (semigroup_value_nonneg em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0 sp) (semigroup_value_nonneg em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0 k) (fle_trans fle_abs (point_below_growth em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0 sp)) (fle_trans fle_abs (point_below_growth em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0 k))) ;
+Section (G9 : (rel (ring (cf_reals Z)))) (chi : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) (shape : (IsCutShape (cf_reals Z) (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) (squaredLength (cf_reals Z) r) (rone (ring (cf_reals Z))) G9 chi))
+  (B1 : (rel (ring (cf_reals Z)))) (B0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) B1)) (root : (Id (rel (ring (cf_reals Z))) (rmul (ring (cf_reals Z)) (rmul (ring (cf_reals Z)) (finv (cf_reals Z) (dm t)) (finv (cf_reals Z) (dm t))) (rmul (ring (cf_reals Z)) G9 (rmul (ring (cf_reals Z)) (fnat (cf_reals Z) r) (radd (ring (cf_reals Z)) t t)))) (rmul (ring (cf_reals Z)) B1 B1)))
+  (L : NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r)))) (eL : IsEuclideanLength (cf_reals Z) r L) (ro : (rel (ring (cf_reals Z)))) (ro0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) ro)) (rr : (Id (rel (ring (cf_reals Z))) (rmul (ring (cf_reals Z)) ro ro) (fnat (cf_reals Z) r)))
+  (Co Si : (Pi (x : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (h8 : (rel (ring (cf_reals Z)))) (ip : IsPiFor (cf_reals Z) Co Si h8) (c8 : (rel (ring (cf_reals Z)))) (r0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) c8)) (rt : (Id (rel (ring (cf_reals Z))) (rmul (ring (cf_reals Z)) c8 c8) (rmul (ring (cf_reals Z)) (fhalf (cf_reals Z)) t)))
+  (law : (Forall (u c : (el (vecs (normedPower (cf_reals Z) r)))) (z : Om) -> (Id (rel (ring (cf_reals Z))) (v1 ((act u) ((act c) z))) (v1 ((act (gadd (vecs (normedPower (cf_reals Z) r)) u c)) z)))))
+  (dist : (Pi (z w : Om) -> (rel (ring (cf_reals Z))))) (L1 C1 : (rel (ring (cf_reals Z)))) (L0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) L1)) (C0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) C1))
+  (lv : (Forall (z w : Om) -> (fle (cf_reals Z) (fabs (cf_reals Z) (rsub (ring (cf_reals Z)) (v1 z) (v1 w))) (rmul (ring (cf_reals Z)) L1 ((dist z) w)))))
+  (la : (Forall (u : (el (vecs (normedPower (cf_reals Z) r)))) (z w : Om) -> (fle (cf_reals Z) ((dist ((act u) z)) ((act u) w)) (rmul (ring (cf_reals Z)) (rmul (ring (cf_reals Z)) C1 (radd (ring (cf_reals Z)) (rone (ring (cf_reals Z))) (L u))) ((dist z) w))))) ;
+let turn := (ro * (half * (c8 * h8))) ;
+let more := (turn + ro * c8) ;
+let sharpSize := (B1 + (t * grow) * (L1 * C1) * (1 + 1 + more)) ;
+let CloseTo b c z y := (Forall (u : X) -> |v1 ((act u) y) - v1 ((act u) ((act c) z))| <= ((L1 * C1) * (b * b)) * (1 + L u)) ;
+Schema sharp_close (s1 R1 b : Scalar) (e : s1 <= R1 * R1) (r9 : 0 <= R1) (l : R1 <= b) (z y : Om) (c : X) (o : (dist y) ((act c) z) <= s1) : CloseTo b c z y :=
+  (fn (u : X) => ((fn (w0 : 0 <= 1 + L u) => (fle_trans (lv ((act u) y) ((act u) ((act c) z))) (fle_trans (fmul_le L0 (fle_trans (la u y ((act c) z)) (fmul_le (fmul_nonneg C0 w0) o))) (width_lipschitz L0 C0 w0 e r9 l))))
+    (fadd_nonneg (fst (fzero_lt_one K)) (fst (eL u))))) ;
+Section (A : (rel (ring (cf_reals Z)))) (ag : (fle (cf_reals Z) (finv (cf_reals Z) (dm t)) A)) (as : (fle (cf_reals Z) (radd (ring (cf_reals Z)) B1 (rmul (ring (cf_reals Z)) (rmul (ring (cf_reals Z)) (rmul (ring (cf_reals Z)) t (finv (cf_reals Z) (dm t))) (rmul (ring (cf_reals Z)) L1 C1)) (radd (ring (cf_reals Z)) (radd (ring (cf_reals Z)) (rone (ring (cf_reals Z))) (rone (ring (cf_reals Z)))) (radd (ring (cf_reals Z)) (rmul (ring (cf_reals Z)) ro (rmul (ring (cf_reals Z)) (fhalf (cf_reals Z)) (rmul (ring (cf_reals Z)) c8 h8))) (rmul (ring (cf_reals Z)) ro c8))))) A)) ;
+Section (Y1 X1 : (Pi (z : Om) -> prop)) (stay : IsInvariantUnder Om (el (vecs (normedPower (cf_reals Z) r))) act X1) (s1 R1 : (rel (ring (cf_reals Z)))) (r9 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) R1)) (e9 : (fle (cf_reals Z) s1 (rmul (ring (cf_reals Z)) R1 R1))) (close : IsCloseTo Om (cf_reals Z) dist Y1 X1 s1) ;
+let SharpReached b e l1 := (Exists (y : Om) * Both (Y1 y) (Exists (l2 : Scalar) * Both (Value y l2) (|l1 - l2| <= A * b + e))) ;
+let UnionOf X2 := (fn (l2 : Scalar) => (Exists (y : Om) * Both (X2 y) (Value y l2))) ;
+Schema sharp_size_nonneg : 0 <= A := (fle_trans (growth_nonneg_at im t0) ag) ;
+Schema sharp_place_near (b : Scalar) (w9 : R1 <= b) (z : Om) (i1 : X1 z) (c : X) : (Exists (y : Om) * Both (Y1 y) (CloseTo b c z y)) :=
+  (exists_elim (y. o. (exists_intro y (both (fst o) (sharp_close em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0 shape B0 root eL ro0 rr ip r0 rt law L0 C0 lv la e9 r9 w9 (snd o))))) (close ((act c) z) (stay z i1 c))) ;
+Schema sharp_small_width (b : Scalar) (b0 : 0 < b) (w9 : R1 <= b) (z : Om) (i1 : X1 z) (l1 : Scalar) (sp : Value z l1) (e : Scalar) (e0 : 0 < e) (b1 : b <= 1) : SharpReached b e l1 :=
+  (exists_elim (y. o. (exists_elim (l2. k. (exists_intro y (both (fst o) (exists_intro l2 (both (fst k) (fle_trans (snd k) (fle_add_both (fmul_le_right (fst b0) as) fle_refl))))))) (snd o)))
+    (sharp_subsystem_spectra em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0 sp b0 shape B0 root b1 eL ro0 rr ip r0 rt (fmul_nonneg L0 C0) law (fn (c : X) => sharp_place_near em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0 shape B0 root eL ro0 rr ip r0 rt law L0 C0 lv la ag as stay r9 e9 close w9 i1 c) e0)) ;
+Schema sharp_large_width (b : Scalar) (b0 : 0 < b) (z : Om) (i1 : X1 z) (l1 : Scalar) (sp : Value z l1) (e : Scalar) (e0 : 0 < e) (b1 : 1 <= b) : SharpReached b e l1 :=
+  (exists_elim (y. o. (exists_elim (l2. k. (exists_intro y (both (fst o) (exists_intro l2 (both k (fle_trans (semigroup_values_near em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0 sp k) (fle_trans ag (fle_trans (fle_of_eq (calc A = A * 1 by algebra)) (fle_trans (fmul_le (sharp_size_nonneg em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0 shape B0 root eL ro0 rr ip r0 rt law L0 C0 lv la ag as stay r9 e9 close) b1) (fle_add_nonneg (fst e0)))))))))))
+    (some_spectral_value em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0 y sp))) (close z i1)) ;
+Schema sharp_at_any_width (b : Scalar) (b0 : 0 < b) (w9 : R1 <= b) (z : Om) (i1 : X1 z) (l1 : Scalar) (sp : Value z l1) (e : Scalar) (e0 : 0 < e) : SharpReached b e l1 :=
+  (or_elim (b1. (sharp_small_width em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0 shape B0 root eL ro0 rr ip r0 rt law L0 C0 lv la ag as stay r9 e9 close b0 w9 i1 sp e0 b1)) (b1. (sharp_large_width em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0 shape B0 root eL ro0 rr ip r0 rt law L0 C0 lv la ag as stay r9 e9 close b0 i1 sp e0 b1)) (fle_total b 1)) ;
+Schema sharp_union_reached (l e : Scalar) (e0 : 0 < e) (z : Om) (i1 : X1 z) (l1 : Scalar) (sp : Value z l1) (g : |l - l1| <= half * e) : (Exists (l2 : Scalar) * Both ((UnionOf Y1) l2) (|l - l2| <= A * R1 + e)) :=
+  (union_by_sharp_width Om K (fn (y : Om) (l2 : Scalar) => Value y l2) Y1 A R1 (sharp_size_nonneg em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0 shape B0 root eL ro0 rr ip r0 rt law L0 C0 lv la ag as stay r9 e9 close) r9 l1 (fn (b : Scalar) (b0 : 0 < b) (w9 : R1 <= b) (e : Scalar) (e0 : 0 < e) => (sharp_at_any_width em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0 shape B0 root eL ro0 rr ip r0 rt law L0 C0 lv la ag as stay r9 e9 close b0 w9 i1 sp e0)) l e e0 g) ;
+Schema sharp_union_within (l : Scalar) (o : InClosureOf K (UnionOf X1) l) (e : Scalar) (e0 : 0 < e) : (Exists (l2 : Scalar) * Both ((UnionOf Y1) l2) (|l - l2| <= A * R1 + e)) :=
+  (exists_elim (l1. k. (exists_elim (z. i1. (sharp_union_reached em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0 shape B0 root eL ro0 rr ip r0 rt law L0 C0 lv la ag as stay r9 e9 close e0 (fst i1) (snd i1) (snd k))) (fst k))) (o (half * e) (fhalf_of_pos e0))) ;
+End ;
+Section (X1 Y1 : (Pi (z : Om) -> prop)) (stayX : IsInvariantUnder Om (el (vecs (normedPower (cf_reals Z) r))) act X1) (stayY : IsInvariantUnder Om (el (vecs (normedPower (cf_reals Z) r))) act Y1) (s1 R1 : (rel (ring (cf_reals Z)))) (r9 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) R1)) (e9 : (fle (cf_reals Z) s1 (rmul (ring (cf_reals Z)) R1 R1))) (closeY : IsCloseTo Om (cf_reals Z) dist Y1 X1 s1) (closeX : IsCloseTo Om (cf_reals Z) dist X1 Y1 s1) ;
+let UnionOf X2 := (fn (l2 : Scalar) => (Exists (y : Om) * Both (X2 y) (Value y l2))) ;
+let IsSharplyWithin A1 B1 := (Forall (l : Scalar) (o : InClosureOf K (UnionOf A1) l) (e : Scalar) (e0 : 0 < e) -> (Exists (l2 : Scalar) * Both ((UnionOf B1) l2) (|l - l2| <= A * R1 + e))) ;
+Schema subsystems_hausdorff_sharp : Both (IsSharplyWithin X1 Y1) (IsSharplyWithin Y1 X1) :=
+  (both (fn (l : Scalar) (o : InClosureOf K (UnionOf X1) l) (e : Scalar) (e0 : 0 < e) => (sharp_union_within em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0 shape B0 root eL ro0 rr ip r0 rt law L0 C0 lv la ag as stayX r9 e9 closeY o e0))
+    (fn (l : Scalar) (o : InClosureOf K (UnionOf Y1) l) (e : Scalar) (e0 : 0 < e) => (sharp_union_within em p v complete cp un uc s hE i cc cl ux uq up jV h cns uxs bv M0 im mz jz cq ut uv gz ur ja rows fz pz ck ukk uf cn cv uvc t0 shape B0 root eL ro0 rr ip r0 rt law L0 C0 lv la ag as stayY r9 e9 closeX o e0))) ;
+End ;
+End ;
+End ;
+End ;
+End ;
+End ;

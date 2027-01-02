@@ -1,0 +1,113 @@
+# texts/integration/separate_orders.obt
+# The order of integration for two finite measures and a bounded function k(x, y) that is continuous in x for each y, and in y for each x.
+#
+# How to read the names (K is an ordered field, E and F are normed spaces, M a finite measure on E, N a finite measure on F):
+#   IsBoundedKernel k B    k is continuous in each variable, and |k(x, y)| <= B
+# Main statements:
+#   column_averages_continuous if g(y) is the integral of k(., y) for M, then g is continuous, and |g| <= B M(1)
+#   orders_for_measures    if also h(x) is the integral of k(x, .) for N, then the integral of g for N is the integral of h for M
+#
+# Idea: M is a limit of finite sums of point measures (point_sums.obt), and for a point measure the statement is clear. The limit passes under the integral for N
+# by dominated convergence.
+# [WHY] Nothing is said about k as a function on the pairs. Such a k need not be continuous in (x, y), and the theorem of Fubini (fubini.obt) would need that it
+# is measurable there.
+# Example: k(x, y) = x y / (x^2 + y^2) with k(0, 0) = 0 on R x R, with B = 1/2. It is not continuous at (0, 0), because k(t, t) = 1/2 for t != 0.
+use "point_sums.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (cv : CountableChoice (el (vecs E))) ;
+open normed_signs K ;
+# ---- continuity by sequences ----
+Schema stubborn_point (f : NumFun K (Vec E)) (a : Vec E) (e d : Scalar) (d0 : 0 < d) (n : Not (Exists (d : Scalar) * Both (0 < d) (NormWithin K E (fieldNormed K) f a e d)))
+  : (Exists (y : Vec E) * Both (|y -_E a|_E <= d) (e <= |f y - f a|)) :=
+  (by_contradiction em (m. n (exists_intro d (both d0 (fn (y : Vec E) (l : |y -_E a|_E < d) =>
+    or_elim (h. false_elim (m (exists_intro y (both (fst l) h)))) (h. h) (fle_or_lt e (|f y - f a|))))))) ;
+Schema continuous_from_sequences (f : NumFun K (Vec E))
+  (h : (Forall (u : (Pi (n : Nat) -> Vec E)) (a : Vec E) (l : HasLimit K E u a) -> TendsTo K (fn (n : Nat) => f (u n)) (f a))) : IsContinuousMap K E (fieldNormed K) f :=
+  (fn (a : Vec E) (e : Scalar) (e0 : 0 < e) => by_contradiction em
+    (n. exists_elim (u. q. exists_elim (N. s. flt_not_le (fhalf_less e0) (fle_trans (snd (q (nadd N zero))) (s zero)))
+        (h u a (fn (r : Scalar) (r0 : 0 < r) => eventually_map (n. freciprocal K n <= r) (n. |u n -_E a|_E <= r) (n. l. fle_trans (fst (q n)) l) (freciprocals_vanish em complete r0))
+          (half * e) (fhalf_of_pos e0)))
+      (cv (fn (n : Nat) (y : Vec E) => Both (|y -_E a|_E <= freciprocal K n) (e <= |f y - f a|)) (fn (m : Nat) => stubborn_point em complete cv (freciprocal_pos K m) n)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema values_along_sequence (f : NumFun K (Vec E)) (c : IsContinuousMap K E (fieldNormed K) f) (u : (Pi (n : Nat) -> Vec E)) (a : Vec E) (l : HasLimit K E u a) : TendsTo K (fn (n : Nat) => f (u n)) (f a) :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_elim (d. h. eventually_map
+    (n. r. fst ((snd h) (u n) (fle_lt_trans r (fhalf_less (fst h))))) (l (half * d) (fhalf_of_pos (fst h)))) (c a e e0)) ;
+End ;
+
+Section (K : OrderedField) (E F : NormedSpace K) (k : (Pi (x : el (vecs E)) (y : el (vecs F)) -> rel (ring K))) (B : (rel (ring K))) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: k(x, y) = cos(x y) on R x R and B = 1.
+# Counterexample: k(x, y) = 1 for x <= y and k(x, y) = 0 for the other pairs: it is not continuous in x.
+abbrevFm IsBoundedKernel := (Both (Both (Forall (x : Vec E) -> IsContinuousMap K F (fieldNormed K) (fn (y : Vec F) => (k x) y)) (Forall (y : Vec F) -> IsContinuousMap K E (fieldNormed K) (fn (x : Vec E) => (k x) y)))
+  (Forall (x : Vec E) (y : Vec F) -> |(k x) y| <= B)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E F : NormedSpace K) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E))))
+  (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K)))
+  (k : (Pi (x : el (vecs E)) (y : el (vecs F)) -> rel (ring K))) (B : (rel (ring K))) (q : IsBoundedKernel K E F k B)
+  (M : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K))) (w : IsFiniteMeasure K E M)
+  (g : NumFun K (el (vecs F))) (i : (Forall (y : el (vecs F)) -> IntegralIs K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => IsBump K E f) M (fn (x : el (vecs E)) => (k x) y) (g y))) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+Schema column_averages_continuous (cv : CountableChoice (el (vecs F))) : IsContinuousMap K F (fieldNormed K) g :=
+  (continuous_from_sequences em complete cv (fn (u : (Pi (n : Nat) -> Vec F)) (a : Vec F) (l : HasLimit K F u a) =>
+    exists_elim (T. t. exists_elim (G. h. transport (z. TendsTo K (fn (n : Nat) => g (u n)) z) (integral_determined em complete (fst w) (fst h) (i a)) (snd h))
+      (dominated_convergence em K complete (Vec E) Bump M (fst w) cc un uc (fn (n : Nat) (x : Vec E) => (k x) (u n)) (fn (n : Nat) => g (u n)) (fn (n : Nat) => i (u n))
+        (fn (x : Vec E) => False) (null_empty (fst w)) (fn (x : Vec E) => B * 1) (B * T) (integral_is_multiple em complete (fst w) B t)
+        (fn (x : Vec E) (n : Not False) (m : Nat) => transport (z. |(k x) (u m)| <= z) (calc B = B * 1 by algebra) ((snd q) x (u m)))
+        (fn (x : Vec E) => (k x) a) (fn (x : Vec E) (n : Not False) => values_along_sequence em K complete F (fn (y : Vec F) => (k x) y) ((fst (fst q)) x) u a l))) (snd w))) ;
+Schema column_averages_bounded (T : Scalar) (t : IntegralIs K (Vec E) Bump M (fn (x : Vec E) => 1) T) (y : Vec F) : |g y| <= B * T :=
+  (exists_elim (H. h. fle_trans (snd h) (integral_is_monotone em complete (fst w) (fst h) (integral_is_multiple em complete (fst w) B t) (fn (x : Vec E) => transport (z. |(k x) y| <= z) (calc B = B * 1 by algebra) ((snd q) x y))))
+    (integral_is_abs em complete (fst w) (i y))) ;
+End ;
+
+# ---- the order of integration ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E F : NormedSpace K)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K))) (cn : CountableChoice Nat) (cv : CountableChoice (el (vecs E)))
+  (cc' : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs F)))) (uc' : UniqueChoice (el (vecs F)) (rel (ring K)))
+  (k : (Pi (x : el (vecs E)) (y : el (vecs F)) -> rel (ring K))) (B : (rel (ring K))) (q : IsBoundedKernel K E F k B)
+  (M : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K))) (w : IsFiniteMeasure K E M)
+  (g : NumFun K (el (vecs F))) (i : (Forall (y : el (vecs F)) -> IntegralIs K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => IsBump K E f) M (fn (x : el (vecs E)) => (k x) y) (g y)))
+  (N : (Pi (f : NumFun K (el (vecs F))) -> rel (ring K))) (w' : IsFiniteMeasure K F N)
+  (h : NumFun K (el (vecs E))) (i' : (Forall (x : el (vecs E)) -> IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) N (fn (y : el (vecs F)) => (k x) y) (h x))) ;
+open normed_signs K ;
+let BumpE := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let BumpF := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
+Schema turned_kernel : IsBoundedKernel K F E (fn (y : Vec F) (x : Vec E) => (k x) y) B :=
+  (both (both (snd (fst q)) (fst (fst q))) (fn (y : Vec F) (x : Vec E) => (snd q) x y)) ;
+Schema weighted_columns (v : (Pi (j : Nat) -> Scalar)) (b : (Pi (j : Nat) -> Vec E)) (n : Nat) : IntegralIs K (Vec F) BumpF N (fn (y : Vec F) => psum K (fn (j : Nat) => (k (b j)) y * v j) n) (psum K (fn (j : Nat) => h (b j) * v j) n) :=
+  (nat_rec (n. IntegralIs K (Vec F) BumpF N (fn (y : Vec F) => psum K (fn (j : Nat) => (k (b j)) y * v j) n) (psum K (fn (j : Nat) => h (b j) * v j) n)) (integral_of_zero_function em complete (fst w'))
+    (n. a. integral_is_sum em complete (fst w') a (integral_is_same em K complete (Vec F) BumpF N (fst w') (fn (y : Vec F) => v n * (k (b n)) y) (h (b n) * v n) (transport (z. IntegralIs K (Vec F) BumpF N (fn (y : Vec F) => v n * (k (b n)) y) z) (calc v n * h (b n) = h (b n) * v n by algebra) (integral_is_multiple em complete (fst w') (v n) (i' (b n)))) (fn (y : Vec F) => (k (b n)) y * v n)
+      (fn (y : Vec F) => (calc v n * (k (b n)) y = (k (b n)) y * v n by algebra)))) n) ;
+Schema weighted_columns_bound (v : (Pi (j : Nat) -> Scalar)) (v0 : (Forall (j : Nat) -> 0 <= v j)) (b : (Pi (j : Nat) -> Vec E)) (n : Nat) (y : Vec F) : |psum K (fn (j : Nat) => (k (b j)) y * v j) n| <= B * psum K v n :=
+  (nat_rec (n. |psum K (fn (j : Nat) => (k (b j)) y * v j) n| <= B * psum K v n) (fle_of_eq (calc |0| = 0 by fabs_zero = B * 0 by algebra))
+    (n. a. (calc |psum K (fn (j : Nat) => (k (b j)) y * v j) n + (k (b n)) y * v n| <= |psum K (fn (j : Nat) => (k (b j)) y * v j) n| + |(k (b n)) y * v n| by fabs_triangle
+      <= B * psum K v n + v n * B by fle_add_both a (calc |(k (b n)) y * v n| = |v n * (k (b n)) y| by algebra = |v n| * |(k (b n)) y| by fabs_mul = v n * |(k (b n)) y| by fabs_of_nonneg (v0 n) <= v n * B by fmul_le (v0 n) ((snd q) (b n) y))
+      = B * (psum K v n + v n) by algebra)) n) ;
+Schema row_averages_test : IsBoundedContinuousMap K E h :=
+  (both (column_averages_continuous em complete cc' un uc' (turned_kernel em complete cc un uc cn cv cc' uc' q w i w' i') w' i' cv)
+    (exists_elim (T. t. exists_intro (B * T) (fn (x : Vec E) => column_averages_bounded em complete cc' un uc' (turned_kernel em complete cc un uc cn cv cc' uc' q w i w' i') w' i' t)) (snd w'))) ;
+Schema column_test (y : Vec F) : IsBoundedContinuousMap K E (fn (x : Vec E) => (k x) y) := (both ((snd (fst q)) y) (exists_intro B (fn (x : Vec E) => (snd q) x y))) ;
+Schema sums_under_integral (G : (Pi (n : Nat) -> NumFun K (Vec F))) (J : (Pi (n : Nat) -> Scalar)) (j : (Forall (n : Nat) -> IntegralIs K (Vec F) BumpF N (G n) (J n))) (D : Scalar)
+  (l : (Forall (n : Nat) (y : Vec F) -> |(G n) y| <= D)) (c : (Forall (y : Vec F) -> TendsTo K (fn (n : Nat) => (G n) y) (g y))) (P : Scalar) (p : IntegralIs K (Vec F) BumpF N g P) : TendsTo K J P :=
+  (exists_elim (T. t. exists_elim (A. a. transport (z. TendsTo K J z) (integral_determined em complete (fst w') (fst a) p) (snd a))
+    (dominated_convergence em K complete (Vec F) BumpF N (fst w') cc' un uc' G J j (fn (y : Vec F) => False) (null_empty (fst w')) (fn (y : Vec F) => D * 1) (D * T) (integral_is_multiple em complete (fst w') D t)
+      (fn (y : Vec F) (o : Not False) (n : Nat) => transport (z. |(G n) y| <= z) (calc D = D * 1 by algebra) (l n y)) g (fn (y : Vec F) (o : Not False) => c y))) (snd w')) ;
+Section (b : (Pi (j : Nat) -> el (vecs E))) (v : (Pi (n j : Nat) -> rel (ring K))) (m : (Pi (n : Nat) -> Nat)) (l : IsPointLimit K E b M v m) (P Q : (rel (ring K))) ;
+Schema sums_tend_last (r : IntegralIs K (Vec E) BumpE M h Q) : TendsTo K (fn (n : Nat) => psum K (fn (j : Nat) => h (b j) * (v n) j) (m n)) Q :=
+  ((snd l) h (row_averages_test em complete cc un uc cn cv cc' uc' q w i w' i') Q r) ;
+Schema sums_tend_first (C : Scalar) (c : (Forall (n : Nat) -> psum K (v n) (m n) <= C)) (p : IntegralIs K (Vec F) BumpF N g P) : TendsTo K (fn (n : Nat) => psum K (fn (j : Nat) => h (b j) * (v n) j) (m n)) P :=
+  (sums_under_integral em K complete E F cc un uc cn cv cc' uc' k B q M w g i N w' h i'
+    (fn (n : Nat) (y : Vec F) => psum K (fn (j : Nat) => (k (b j)) y * (v n) j) (m n)) (fn (n : Nat) => psum K (fn (j : Nat) => h (b j) * (v n) j) (m n)) (fn (n : Nat) => weighted_columns em complete cc un uc cn cv cc' uc' q w i w' i' (v n) b (m n)) (B * C)
+    (fn (n : Nat) (y : Vec F) => fle_trans (weighted_columns_bound em complete cc un uc cn cv cc' uc' q w i w' i' ((fst (fst l)) n) b (m n) y) (fmul_le (fle_trans fabs_nonneg ((snd q) 0_E 0_F)) (c n)))
+    (fn (y : Vec F) => (snd l) (fn (x : Vec E) => (k x) y) (column_test em complete cc un uc cn cv cc' uc' q w i w' i' y) (g y) (i y)) P p) ;
+Schema orders_with_limit (p : IntegralIs K (Vec F) BumpF N g P) (r : IntegralIs K (Vec E) BumpE M h Q) : P = Q :=
+  (exists_elim (C. c. tends_unique (sums_tend_first em complete cc un uc cn cv cc' uc' q w i w' i' l Q c p) (sums_tend_last em complete cc un uc cn cv cc' uc' q w i w' i' l P r)) (snd (fst l))) ;
+End ;
+Schema orders_for_measures (b : (Pi (j : Nat) -> Vec E)) (d : IsDenseSequence K E b) (P Q : Scalar) (p : IntegralIs K (Vec F) BumpF N g P) (r : IntegralIs K (Vec E) BumpE M h Q) : P = Q :=
+  (exists_elim (v. a. exists_elim (m. l. orders_with_limit em complete cc un uc cn cv cc' uc' q w i w' i' l p r) a) (point_sums_exist em complete cc un uc cn w d)) ;
+End ;

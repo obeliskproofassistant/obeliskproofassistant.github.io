@@ -1,0 +1,180 @@
+# texts/functional_analysis/partial_measures.obt
+# Measures and locally integrable functions on K^d as distributions.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Example 3.41 (iii), (v), in several variables. For one variable: measure_distributions.obt.
+#
+# How to read the names (V, m, ev, p, J, S as in partial_distributions.obt, for the points of K^d):
+#   I                        a measure on a normed space E that is finite on bounded sets, given by its integral on the bumps (IsBump, texts/integration/bump.obt)
+#   HasIntegralOn E I f z    z is the integral of f for this measure, in the sense of Lebesgue
+#   IsLocallyIntegrableOn g  g times a plateau of any width is integrable. For the measure alone take g = 1
+#   IsIntegratedOn val g L   L x is the integral of g (val x) for each x in V; val x is the function of the element x
+#   HasBoundedPlaces S       each set S j is bounded
+# Proved:
+# - space_integrated_exists: there is such an L; space_integrated_linear: it is linear;
+# - partial_local_is_distribution: L is a distribution, if g is locally integrable (3.41 iii); partial_measure_is_distribution: the same for the measure (3.41 v).
+use "partial_distributions.obt" ;
+use "partial_continuity.obt" ;
+use "../integration/continuous_measurable.obt" ;
+use "../integration/integral_unique.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K))) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Vec E) -> Scalar) ;
+# Example: E = K^2, I the usual integral, f t = tent(t1) tent(t2) and z = 1.
+# Counterexample: the same with z = 2.
+abbrevFm HasIntegralOn (f : RealMap) (z : Scalar) := (IntegralIs K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I f z) ;
+# Example: for the usual integral on K^2 each continuous function, and 1/|t|.
+# Counterexample: 1/|t|^2 for the usual integral on K^2.
+abbrevFm IsLocallyIntegrableOn (g : RealMap) := (Forall (r : Scalar) (r0 : 0 <= r) ->
+  (Exists (z : Scalar) * HasIntegralOn K E I (fn (t : Vec E) => g t * plateau K E r t) z)) ;
+End ;
+Section (K : OrderedField) (E : NormedSpace K) (J : (LargeType 0)) (S : (Pi (j : J) -> Sets (el (vecs E)))) ;
+open normed_signs K ;
+# Example: S j = the ball with the radius j around 0.
+# Counterexample: S j = E for all j, if E = K^2.
+abbrevFm HasBoundedPlaces := (Forall (j : J) -> (Exists (r : Scalar) * Both (0 <= r) (Forall (t : Vec E) (o : (S j) t) -> |t|_E <= r))) ;
+End ;
+Section (K : OrderedField) (E : NormedSpace K) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V))
+  (val : (Pi (x : el V) -> NumFun K (el (vecs E)))) ;
+open normed_signs K ;
+open groups_signs ;
+# The functions of sums and multiples of elements are the sums and multiples of their functions.
+# Example: V a space of functions and val x = x.
+# Counterexample: val x = |x|.
+abbrevFm IsLinearValue := (Both (Forall (x y : el V) (t : Vec E) -> (val (x +_V y)) t = (val x) t + (val y) t)
+  (Forall (c : Scalar) (x : el V) (t : Vec E) -> (val (m c x)) t = c * (val x) t)) ;
+End ;
+Section (K : OrderedField) (d : Nat) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V))
+  (ev : (Pi (x : el V) -> WordValues K (Coordinates K d) Nat)) ;
+open normed_signs K ;
+open groups_signs ;
+Schema reading_is_linear (lin : IsLinearReading K (Coordinates K d) Nat V m ev) : IsLinearValue K (normedPower K d) V m (fn (x : el V) => (ev x) (nil Nat)) :=
+  (both
+    (fn (x y : el V) (t : Vec (normedPower K d)) => ((((fst lin) x) y) (nil Nat)) t)
+    (fn (c : Scalar) (x : el V) (t : Vec (normedPower K d)) => ((((snd lin) c) x) (nil Nat)) t)) ;
+End ;
+
+# ---- products with a bounded continuous function ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K)))
+  (w : BumpIntegral K E I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K)))
+  (uc : UniqueChoice (el (vecs E)) (rel (ring K))) ;
+open normed_signs K ;
+let RealMap := (Pi (t : Vec E) -> Scalar) ;
+let Bumps := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let Has f z := (HasIntegralOn K E I f z) ;
+Schema space_integral_value_unique (f : RealMap) (y z : Scalar) (h : Has f y) (k : Has f z) : y = z :=
+  (fle_antisym (integral_is_monotone em complete w h k (fn (x : Vec E) => fle_refl)) (integral_is_monotone em complete w k h (fn (x : Vec E) => fle_refl))) ;
+Schema space_bounded_factor_exists (v f : RealMap) (M : Scalar) (c : IsContinuousMap K E (fieldNormed K) v) (b : (Forall (t : Vec E) -> |v t| <= M))
+  (h : (Exists (z : Scalar) * Has f z)) : (Exists (z : Scalar) * Has (fn (t : Vec E) => v t * f t) z) :=
+  (multiplied_integrable em K complete (Vec E) Bumps I w cc un uc bump_products v (continuous_measurable em complete b w cc un uc c) (fn (x : Vec E) => False)
+  (null_empty w) M (fn (x : Vec E) (t : Not False) => b x) f h) ;
+Schema space_bounded_factor_size (v f : RealMap) (M : Scalar) (b : (Forall (t : Vec E) -> |v t| <= M)) (N z : Scalar) (n : Has (fn (t : Vec E) => |f t|) N)
+  (h : Has (fn (t : Vec E) => v t * f t) z) : |z| <= M * N := (exists_elim
+  (H. k. fle_trans (snd k) (integral_is_monotone em complete w (fst k) (integral_is_multiple em complete w M n) (fn (t : Vec E) => multiple_abs_below (b t))))
+  (integral_is_abs em complete w h)) ;
+End ;
+
+# ---- the functional x -> the integral of g x ----
+Section (K : OrderedField) (E : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K))) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (val : (Pi (x : el V) -> NumFun K (el (vecs E)))) ;
+open normed_signs K ;
+# Example: for the usual integral, g = 1 and L x the integral of x over R.
+# Counterexample: L x = x(0), for each g and the usual integral.
+abbrevFm IsIntegratedOn (g : (Pi (t : Vec E) -> Scalar)) (L : SizeOn K V m) :=
+  (Forall (x : el V) -> HasIntegralOn K E I (fn (t : Vec E) => g t * (val x) t) (L x)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K)))
+  (w : BumpIntegral K E I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K)))
+  (uc : UniqueChoice (el (vecs E)) (rel (ring K))) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x))
+  (val : (Pi (x : el V) -> NumFun K (el (vecs E)))) ;
+open normed_signs K ;
+open groups_signs ;
+let RealMap := (Pi (t : Vec E) -> Scalar) ;
+let Bumps := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let Has f z := (HasIntegralOn K E I f z) ;
+Section (g : (Pi (t : el (vecs E)) -> rel (ring K))) ;
+let prod x := (fn (t : Vec E) => g t * (val x) t) ;
+# See the head of the file.
+Schema space_integrated_exists (uv : UniqueChoice (el V) Scalar) (h : (Forall (x : el V) -> (Exists (z : Scalar) * Has (prod x) z))) :
+  (Exists (L : SizeOn K V m) * IsIntegratedOn K E I V m val g L) := ((uv (fn (x : el V) (z : Scalar) => Has (prod x) z))
+  (fn (x : el V) => exists_elim (z. i. exists_intro z (both i (fn (y : Scalar)
+  (k : Has (prod x) y) => space_integral_value_unique em complete w cc un uc k i))) (h x))) ;
+Schema space_integrated_linear (lin : IsLinearValue K E V m val) (L : SizeOn K V m) (h : IsIntegratedOn K E I V m val g L) : IsLinearFunctional K V
+  (c. x. m c x) L := (both (fn (x y : el V) => space_integral_value_unique em complete w cc un uc (h (x +_V y))
+  (integral_is_same em complete w (integral_is_sum em complete w (h x) (h y))
+  (fn (t : Vec E) => (calc g t * (val x) t + g t * (val y) t = g t * ((val x) t + (val y) t) by algebra = g t * (val (x +_V y)) t by sym
+  (((fst lin) x) y) t)))) (fn (c : Scalar) (x : el V) => space_integral_value_unique em complete w cc un uc (h (m c x))
+  (integral_is_same em complete w (integral_is_multiple em complete w c (h x))
+  (fn (t : Vec E) => (calc c * (g t * (val x) t) = g t * (c * (val x) t) by algebra = g t * (val (m c x)) t by sym (((snd lin) c) x) t))))) ;
+End ;
+
+End ;
+
+# ---- distributions ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : Nat) (I : (Pi (f : NumFun K (el (vecs (normedPower K d)))) -> rel (ring K)))
+  (w : BumpIntegral K (normedPower K d) I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs (normedPower K d)))))
+  (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs (normedPower K d))) (rel (ring K))) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K (Coordinates K d) Nat))
+  (p : (Pi (n : Nat) -> SizeOn K V m)) (lin : IsLinearReading K (Coordinates K d) Nat V m ev)
+  (sz : IsWordSize K (Coordinates K d) Nat V m ev (flatWeight K (Coordinates K d)) p) (J : (LargeType 0)) (S : (Pi (j : J) -> Sets (Coordinates K d)))
+  (ts : IsTestSpaceOn K (Coordinates K d) Nat (coordinateMove K d) V m ev J S) (bd : HasBoundedPlaces K (normedPower K d) J S) ;
+open normed_signs K ;
+open groups_signs ;
+let E := (normedPower K d) ;
+let Moves := (coordinateMove K d) ;
+let start := (gzero (vecs (normedPower K d))) ;
+let RealMap := (Pi (t : Vec E) -> Scalar) ;
+let Bumps := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let Has f z := (HasIntegralOn K E I f z) ;
+let val := (fn (x : el V) => (ev x) (nil Nat)) ;
+let flat r := (fn (t : Vec E) => plateau K E r t) ;
+Schema partial_test_value_continuous (x : el V) : IsContinuousMap K E (fieldNormed K) (val x) :=
+  (chain_continuous em K complete d (ev x) (fst ((snd (fst ts)) x)) (nil Nat) ((p (succ zero)) x)
+  (fn (i : Nat) (t : Vec E) => word_value_below_size Moves start vl lin sz (fn (n : Nat) (t : Vec E) => fle_refl) x (cons Nat i (nil Nat)) t)) ;
+Schema partial_test_value_bound (x : el V) (t : Vec E) : |(val x) t| <= (p zero) x :=
+  (word_value_below_size Moves start vl lin sz (fn (n : Nat) (t : Vec E) => fle_refl) x (nil Nat) t) ;
+Section (g : (Pi (t : el (vecs (normedPower K d))) -> rel (ring K))) (j : J) (r : rel (ring K)) (r0 : fle K (rzero (ring K)) r)
+  (ab : (Forall (t : (Coordinates K d)) (o : (S j) t) -> fle K (norm (normedPower K d) t) r)) ;
+Schema partial_flat_on_part (x : el V) (z : ((testPartOn K (Coordinates K d) Nat V m ev J S) j) x) (t : Vec E) : (val x) t * (g t * (flat r) t) = g t *
+  (val x) t := (or_elim (o. (calc (val x) t * (g t * (flat r) t) = (val x) t * (g t * 1) by plateau_one ((ab t) o) = g t * (val x) t by algebra))
+  (o. (calc (val x) t * (g t * (flat r) t) = 0 * (g t * (flat r) t) by ((z (nil Nat)) t) o = g t * 0 by algebra = g t * (val x) t by sym ((z (nil Nat)) t) o))
+  (em ((S j) t))) ;
+Schema partial_integral_from_part (x : el V) (z : ((testPartOn K (Coordinates K d) Nat V m ev J S) j) x)
+  (h : (Exists (y : Scalar) * Has (fn (t : Vec E) => g t * (flat r) t) y)) : (Exists (y : Scalar) * Has (fn (t : Vec E) => g t * (val x) t) y) :=
+  (exists_elim (y. i. exists_intro y (integral_is_same em complete w i (fn
+  (t : Vec E) => partial_flat_on_part em complete w cc un uc vl lin sz ts bd r0 ab z)))
+  (space_bounded_factor_exists em complete w cc un uc (partial_test_value_continuous em complete w cc un uc vl lin sz ts bd)
+  (fn (t : Vec E) => partial_test_value_bound em complete w cc un uc vl lin sz ts bd x t) h)) ;
+Schema partial_part_bound (L : SizeOn K V m) (gv : IsIntegratedOn K E I V m val g L) (N : Scalar) (n : Has (fn (t : Vec E) => |g t * (flat r) t|) N) (x : el V)
+  (z : ((testPartOn K (Coordinates K d) Nat V m ev J S) j) x) : |L x| <= N * (p zero) x :=
+  (calc |L x| <= (p zero) x * N by space_bounded_factor_size em K complete E I w cc un uc (val x) (fn (t : Vec E) => g t * (flat r) t) ((p zero) x)
+  (fn (t : Vec E) => partial_test_value_bound em complete w cc un uc vl lin sz ts bd) N (L x) n
+  (integral_is_same em complete w (gv x) (fn (t : Vec E) => eq_sym (partial_flat_on_part em complete w cc un uc vl lin sz ts bd r0 ab z))) = N *
+  (p zero) x by algebra) ;
+Schema partial_part_order (L : SizeOn K V m) (gv : IsIntegratedOn K E I V m val g L) (h : (Exists (y : Scalar) * Has (fn (t : Vec E) => g t * (flat r) t) y)) :
+  (Exists (n : Nat) * (Exists (C : Scalar) * IsBelowOrderOn K (Coordinates K d) Nat Moves start V m vl ev p lin sz J S j L n C)) :=
+  (exists_elim (y. i. exists_elim (N. n. exists_intro zero (exists_intro N
+  (both (integral_is_nonneg em complete w n (fn (t : Vec E) => fabs_nonneg))
+  (fn (x : el V) (z : ((testPartOn K (Coordinates K d) Nat V m ev J S) j) x) => partial_part_bound em complete w cc un uc vl lin sz ts bd r0 ab gv n z))))
+  (integral_has_abs em complete w i)) h) ;
+End ;
+Section (g : (Pi (t : el (vecs (normedPower K d))) -> rel (ring K))) (lg : IsLocallyIntegrableOn K E I g) ;
+Schema partial_local_integrals (x : el V) : (Exists (y : Scalar) * Has (fn (t : Vec E) => g t * (val x) t) y) :=
+  (exists_elim (j. z. exists_elim (r. i. partial_integral_from_part em complete w cc un uc vl lin sz ts bd (fst i) (snd i) z (lg r (fst i))) (bd j))
+  (snd ((snd (fst ts)) x))) ;
+# See the head of the file.
+Schema partial_local_is_distribution (L : SizeOn K V m) (gv : IsIntegratedOn K E I V m val g L) : IsDistributionOn K
+  (Coordinates K d) Nat Moves start V m vl ev p lin sz J S L := (partial_distribution_from_order
+  (space_integrated_linear em complete w cc un uc vl (reading_is_linear lin) gv)
+  (fn (j : J) => exists_elim (r. i. partial_part_order em complete w cc un uc vl lin sz ts bd (fst i) (snd i) gv (lg r (fst i))) (bd j))) ;
+End ;
+Schema partial_measure_is_local : IsLocallyIntegrableOn K E I (fn (t : Vec E) => 1) :=
+  (fn (r : Scalar) (r0 : 0 <= r) => exists_intro (I (flat r)) (integral_is_same em complete w
+  (integral_is_simple em K complete (Vec E) Bumps I w (flat r) (plateau_is_bump E r0))
+  (fn (t : Vec E) => (calc plateau K E r t = 1 * plateau K E r t by algebra)))) ;
+# See the head of the file.
+Schema partial_measure_is_distribution (L : SizeOn K V m) (gv : IsIntegratedOn K E I V m val (fn (t : Vec E) => 1) L) : IsDistributionOn K
+  (Coordinates K d) Nat Moves start V m vl ev p lin sz J S L := (partial_local_is_distribution em complete w cc un uc vl lin sz ts bd
+  (partial_measure_is_local em complete w cc un uc vl lin sz ts bd) gv) ;
+End ;
+

@@ -1,0 +1,268 @@
+# texts/functional_analysis/start_end_operators.obt
+# An operator J and its companion S that behave like the integration from 0 and the integration from 1.
+#
+# How to read the names:
+#   IsTurnedPair J S        <J x, y> + <x, S y> = 0 for all x and y, so -S is the adjoint of J
+#   HasLayers S u           there are vectors q = S y + d u with |q| and the number d as small as one likes, and <u, y> = d - 1
+#   IsOnlyZeroBeside S u    only 0 is orthogonal to u and to all S y
+# In L^2([0, 1]): (J f)(t) = the integral of f over [0, t], (S f)(t) = minus that over [t, 1], u = 1. A layer is a function q with q(0) = 1 and a small integral of q^2; y is q'.
+# Proved:
+# - turned_on_dense: for bounded linear operators the equation of a turned pair is needed on a dense set only;
+# - integration_from_layers: J with u has the laws IsIntegration of interval_derivative.obt, if J x = S x + <u, x> u on a dense set, |u| = 1 and the other two laws hold;
+# - inverses_from_bounds: lower bounds of all 1 - c J and 1 - c S on a dense set give the inverses of all 1 - c J.
+use "interval_derivative.obt" ;
+use "bounded_extension.obt" ;
+use "adjoint_operator.obt" ;
+use "operator_functions.obt" ;
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+Schema other_from_sum (a b : F) (h : a + b = 0) : b = -a := (calc b = a + b + (-a) by algebra = 0 + (-a) by h = -a by algebra) ;
+Schema difference_of_opposites (a b c d e : F) (h : a + b = 0) (k : c + d = 0) (l : a = c + e) : d - b = e :=
+  (calc d - b = (-c) - (-a) by eq_map2 (z. w. z - w) (other_from_sum k) (other_from_sum h) = a - c by algebra = c + e - c by l = e by algebra) ;
+Schema two_minus_signs (c w : F) : (-c) * (-w) = c * w := (calc (-c) * (-w) = c * w by algebra) ;
+Schema product_from_parts (a b b' p q : F) (h : a + b = 0) (k : b' - b = q * p) : a + b' = p * q :=
+  (calc a + b' = a + b + (b' - b) by algebra = 0 + (b' - b) by h = 0 + q * p by k = p * q by algebra) ;
+Schema layer_number (a b c d w x : F) (h : a + b = 0) (k : a = c * (d - 1)) (e : x = b + d * w) : c = x + d * (c + (-1) * w) :=
+  (calc c = -a + d * w + a + c + (-1) * (d * w) by algebra = b + d * w + a + c + (-1) * (d * w) by sym other_from_sum h = x + a + c + (-1) *
+    (d * w) by sym e = x + c * (d - 1) + c + (-1) * (d * w) by k = x + d * (c + (-1) * w) by algebra) ;
+End ;
+Section (K : OrderedField) ;
+open field_signs K ;
+Schema two_shares_of_square (e q N : F) : e * e * q + e * e * q + (e * e * N + e * e * N) = e * e * (q + q + (N + N)) :=
+  (calc e * e * q + e * e * q + (e * e * N + e * e * N) = e * e * (q + q + (N + N)) by algebra) ;
+Schema shift_share (x c b : F) : x + x + (c * (b * x) + c * (b * x)) = (1 + 1 + (c * b + c * b)) * x :=
+  (calc x + x + (c * (b * x) + c * (b * x)) = (1 + 1 + (c * b + c * b)) * x by algebra) ;
+End ;
+
+Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+open inner_signs E ;
+let CR := (cf_ring (field_of E)) ;
+let Set := (Subset (vectors E)) ;
+Schema conj_of_nothing : conj 0_C =_C 0_C := (group_hom_zero C (z. w. cbar_add z w)) ;
+Schema turned_total (a b c d : Vec) (h : inner a b +_C inner c d =_C 0_C) : inner b a +_C inner d c =_C 0_C :=
+  (calc inner b a +_C inner d c =_C conj (inner a b) +_C inner d c by ip_hermitian =_C conj (inner a b) +_C conj (inner c d) by ip_hermitian =_C conj
+    (inner a b +_C inner c d) by sym cbar_add =_C conj 0_C by h =_C 0_C by conj_of_nothing em) ;
+Schema turned_equal (x v w : Vec) (h : inner x v =_C inner x w) : inner v x =_C inner w x :=
+  (eq_trans ip_hermitian (eq_trans (eq_map (z. conj z) h) (eq_sym (ip_hermitian w x)))) ;
+Schema zero_from_square (x : Vec) (h : sqnorm x =_R 0_R) : x = 0 := (ip_definite
+  (eq_trans (eq_sym square_real) (eq_trans (eq_map (r. complex r) h) (creal_zero E)))) ;
+Section (u : Vec) (uu : inner u u =_C complex 1_R) (one : complex 1_R =_C rone (cf_ring (field_of E))) ;
+Schema on_unit_right (b : Complex) : inner u (b \Scaling u) =_C b := (eq_trans ip_scale_right
+  (eq_trans (eq_map (r. b *_C r) (eq_trans uu one)) (ring_one_right CR b))) ;
+Schema on_unit_left (b : Complex) : inner (b \Scaling u) u =_C conj b := (eq_trans ip_hermitian (eq_map (r. conj r) (on_unit_right em uu one b))) ;
+Schema conj_undone (b : Complex) : conj (conj b) =_C b := (eq_trans (eq_map (r. conj r) (eq_sym (on_unit_left em uu one b)))
+  (eq_trans (eq_sym ip_hermitian) (on_unit_right em uu one b))) ;
+Schema modulus_of_conjugate (c : Complex) : sqabs (conj c) =_R sqabs c :=
+  (creal_injective (calc complex (sqabs (conj c)) =_C conj (conj c) *_C conj c by modulus_product =_C c *_C conj c by conj_undone em uu one =_C conj c *_C c by rmul_comm CR c (conj c)
+  =_C complex (sqabs c) by sym modulus_product)) ;
+Schema length_of_unit : sqnorm u =_R 1_R := (creal_injective (eq_trans square_real uu)) ;
+Schema length_on_unit (c : Complex) : sqnorm (c \Scaling u) =_R sqabs c :=
+  (eq_trans square_scale (eq_trans (eq_map (r. sqabs c *_R r) (length_of_unit em uu one)) (ring_one_right (ring Reals) (sqabs c)))) ;
+Schema modulus_of_times (a b : Complex) : sqabs (a *_C b) =_R sqabs a *_R sqabs b :=
+  (calc sqabs (a *_C b) =_R sqnorm ((a *_C b) \Scaling u) by sym length_on_unit em uu one =_R sqnorm
+    (a \Scaling (b \Scaling u)) by sym scale_product in Vec =_R sqabs a *_R sqnorm
+    (b \Scaling u) by square_scale =_R sqabs a *_R sqabs b by length_on_unit em uu one) ;
+End ;
+# See the head of the file.
+# Example: J = 0 and S = 0. For J = 1 it is S = -1.
+# Counterexample: J = 1 and S = 1 on R.
+abbrevFm IsTurnedPair (J S : Operator E) := (Forall (x y : Vec) -> inner (J x) y +_C inner x (S y) =_C 0_C) ;
+Schema shift_operator_linear (S : Operator E) (l : IsLinearOperator E S) (c : Complex) : IsLinearOperator E (fn (y : Vec) => y - c \Scaling S y) :=
+  (pair (fn (x y : Vec) => (calc x + y - c \Scaling S (x + y) = x + y - c \Scaling (S x + S y) by (fst l) x y = x + y -
+    (c \Scaling S x + c \Scaling S y) by scale_sum_of_vectors = x - c \Scaling S x + (y - c \Scaling S y) by algebra))
+    (fn (a : Complex) (x : Vec) => (calc a \Scaling x - c \Scaling S (a \Scaling x) = a \Scaling x - c \Scaling (a \Scaling S x) by
+      (snd l) a x = a \Scaling x - a \Scaling (c \Scaling S x) by scales_exchanged
+      = a \Scaling (x - c \Scaling S x) by sym scale_minus))) ;
+Schema shift_operator_bounded (S : Operator E) (b : Real) (k : OperatorBoundedBy E S b) (c : Complex) : OperatorBoundedBy E
+  (fn (y : Vec) => y - c \Scaling S y) (1_R +_R 1_R +_R (sqabs c *_R b +_R sqabs c *_R b)) :=
+  proof
+    have cb : 0_R <=_R sqabs c *_R b by fmul_nonneg Reals (sqabs c) b (modulus_nonneg c) (fst k)
+    have o : 0_R <=_R 1_R by fst (fzero_lt_one Reals)
+    show OperatorBoundedBy E (fn (y : Vec) => y - c \Scaling S y) (1_R +_R 1_R +_R (sqabs c *_R b +_R sqabs c *_R b)) by both
+      (fadd_nonneg (fadd_nonneg Reals 1_R 1_R o o) (fadd_nonneg Reals (sqabs c *_R b) (sqabs c *_R b) cb cb))
+      (fn (y : Vec) => proof
+        let p := (sqnorm (- (c \Scaling S y)))
+        have e : p =_R sqabs c *_R sqnorm (S y) by eq_trans square_neg (square_scale c (S y))
+        have m : p <=_R sqabs c *_R (b *_R sqnorm y) by fle_eq (eq_sym e) refl
+          (fmul_le Reals (sqnorm (S y)) (b *_R sqnorm y) (sqabs c) (modulus_nonneg c) ((snd k) y))
+        show sqnorm (y - c \Scaling S y) <=_R (1_R +_R 1_R +_R (sqabs c *_R b +_R sqabs c *_R b)) *_R sqnorm y by fle_trans
+          (square_of_sum_le y (- (c \Scaling S y))) (fle_eq refl (shift_share Reals (sqnorm y) (sqabs c) b)
+          (fle_add_both (fle_refl Reals (sqnorm y +_R sqnorm y)) (fle_add_both m m)))
+      qed)
+  qed ;
+Schema two_shares_small (e : Real) (x y : Complex) (q N : Real) (b1 : sqabs x <=_R e *_R e *_R q) (b2 : sqabs y <=_R e *_R e *_R N) : sqabs
+  (x +_C y) <=_R e *_R e *_R (q +_R q +_R (N +_R N)) :=
+  (fle_eq refl (two_shares_of_square Reals e q N)
+    (fle_trans (modulus_of_sum_le x y) (fle_add_both
+      (fle_add_both b1 b1) (fle_add_both b2 b2)))) ;
+Section (D : Set) (d : IsDense E D) ;
+Schema equal_from_dense_set (x y : Vec) (h : (Forall (v : Vec) (m : D v) -> inner x v =_C inner y v)) : x = y :=
+  (group_sub_zero (dense_perp_zero E D d (x - y) (fn (v : Vec) (m : D v) => eq_trans (minus_left x y v)
+    (products_no_difference CR (inner x v) (inner y v) (h v m))))) ;
+Schema sum_zero_by_dense (x y : Vec) (h : (Forall (v : Vec) (m : D v) -> inner x v +_C inner y v =_C 0_C)) : x + y = 0 :=
+  (dense_perp_zero d (fn (v : Vec) (m : D v) => eq_trans (ip_add_left x y v) (h v m))) ;
+Section (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (J S : Operator E) (l : IsLinearOperator E J) (l' : IsLinearOperator E S) (b b' : Real)
+  (k : OperatorBoundedBy E J b) (k' : OperatorBoundedBy E S b')
+  (o : (Forall (x y : Vec) (m : D x) (n : D y) -> inner (J x) y +_C inner x (S y) =_C 0_C)) ;
+Section (T T' : Operator E) (a : IsAdjoint E J T) (a' : IsAdjoint E S T') ;
+Schema adjoint_opposite (y : Vec) (n : D y) : T y + S y = 0 :=
+  (sum_zero_by_dense em d (fn (x : Vec) (m : D x) => turned_total em (eq_trans (eq_map (z. z +_C inner x (S y)) (adjoint_moves_back E T J a x y))
+    (o x y m n)))) ;
+Schema adjoints_opposite (x : Vec) : J x + T' x = 0 :=
+  (sum_zero_by_dense em d (fn (y : Vec) (n : D y) => (calc inner (J x) y +_C inner (T' x) y =_C inner x (T y) +_C inner
+    (T' x) y by sym adjoint_moves_back a =_C inner x (T y) +_C inner x (S y) by a' x y
+    =_C inner x (T y + S y) by sym ip_add_right =_C inner x 0 by adjoint_opposite em d uc h l l' k k' o a a' n in Vec =_C 0_C by right_nothing))) ;
+End ;
+# See the head of the file.
+Schema turned_on_dense : IsTurnedPair em E J S :=
+  (fn (x y : Vec) => exists_elim (T. a. exists_elim (T'. a'. (calc inner (J x) y +_C inner x (S y) =_C inner (J x) y +_C inner (T' x) y by sym
+    (fst a') x y =_C inner (J x + T' x) y by sym ip_add_left
+    =_C inner 0 y by adjoints_opposite em d uc h l l' k k' o (fst a) (fst a') in Vec =_C 0_C by left_product_nothing)) (adjoint_exists em uc h l' k'))
+      (adjoint_exists em uc h l k)) ;
+End ;
+End ;
+let LowerOn S D := (Forall (c : Complex) -> (Exists (m : Real) * Both (pos E m)
+  (Forall (x : Vec) (n : D x) -> m *_R sqnorm x <=_R sqnorm (x - c \Scaling S x)))) ;
+Schema lower_everywhere (S : Operator E) (l : IsLinearOperator E S) (b : Real) (k : OperatorBoundedBy E S b) (D : Set) (d : IsDense E D) (a : LowerOn S D)
+  (c : Complex) : (Exists (m : Real) * HasLowerBound E (fn (y : Vec) => y - c \Scaling S y) m) :=
+  (exists_elim (m. n. exists_intro (fhalf Reals *_R (fhalf Reals *_R m)) (both (fhalf_of_pos (fhalf_of_pos (fst n)))
+    (fn (x : Vec) => bounds_extend (shift_operator_linear em l) (shift_operator_bounded em k c) d (fst n) (snd n)))) (a c)) ;
+Section (J S : Operator E) (t : IsTurnedPair em E J S) ;
+Schema turned_pair_back (x y : Vec) : inner (S x) y +_C inner x (J y) =_C 0_C := (eq_trans gcomm (turned_total em (t y x))) ;
+Schema value_from_pair (x y : Vec) : inner x (S y) =_C -_C (inner (J x) y) := (other_from_sum CR (inner (J x) y) (inner x (S y)) (t x y)) ;
+Section (u : Vec) (D : Set) (d : IsDense E D) (g : (Forall (x : Vec) (m : D x) -> J x = S x + inner u x \Scaling u)) ;
+Schema tested_start (x y : Vec) (m : D x) : inner x (J y) =_C inner x (S y + inner u y \Scaling u) :=
+  proof
+    have e : inner (J x) y =_C inner (S x) y +_C inner x u *_C inner u y by
+      (calc inner (J x) y =_C inner (S x + inner u x \Scaling u) y by g x m in Vec =_C inner (S x) y +_C inner (inner u x \Scaling u) y by ip_add_left
+      =_C inner (S x) y +_C conj (inner u x) *_C inner u y by ip_scale_left =_C inner (S x) y +_C inner x u *_C inner u y by sym ip_hermitian)
+    have f : inner x (J y) -_C inner x (S y) =_C inner x u *_C inner u y by difference_of_opposites CR (inner (J x) y) (inner x (S y)) (inner (S x) y)
+      (inner x (J y)) (inner x u *_C inner u y) (t x y) (turned_pair_back t x y) e
+    show inner x (J y) =_C inner x (S y + inner u y \Scaling u) by (calc inner x (J y) =_C inner x (S y) +_C
+      (inner x (J y) -_C inner x (S y)) by algebra =_C inner x (S y) +_C inner x u *_C inner u y by f =_C inner x
+      (S y) +_C inner u y *_C inner x u by rmul_comm CR (inner x u) (inner u y)
+      =_C inner x (S y) +_C inner x (inner u y \Scaling u) by sym ip_scale_right =_C inner x (S y + inner u y \Scaling u) by sym ip_add_right)
+  qed ;
+Schema start_from_end (y : Vec) : J y = S y + inner u y \Scaling u :=
+  (equal_from_dense_set em d (fn (x : Vec) (m : D x) => turned_equal em (tested_start t d g m))) ;
+Schema parts_from_pair (x y : Vec) : inner (J x) y +_C inner x (J y) =_C inner x u *_C inner u y :=
+  (calc inner (J x) y +_C inner x (J y) =_C inner (J x) y +_C inner x (S y + inner u y \Scaling u) by start_from_end t d g in Vec =_C inner (J x) y +_C
+    (inner x (S y) +_C inner x (inner u y \Scaling u)) by ip_add_right
+    =_C inner (J x) y +_C inner x (S y) +_C inner x (inner u y \Scaling u) by algebra =_C 0_C +_C inner x
+      (inner u y \Scaling u) by t x y =_C 0_C +_C inner u y *_C inner x u by ip_scale_right =_C 0_C +_C inner x u *_C inner u y by rmul_comm CR (inner u y)
+      (inner x u)
+    =_C inner x u *_C inner u y by algebra) ;
+Section (uu : inner u u =_C complex 1_R) (one : complex 1_R =_C rone (cf_ring (field_of E))) ;
+Schema orthogonal_rest (v : Vec) : inner u (v - inner u v \Scaling u) =_C 0_C :=
+  (eq_trans (minus_right v (inner u v \Scaling u) u) (products_no_difference CR (inner u v) (inner u (inner u v \Scaling u))
+    (eq_sym (eq_trans (ip_scale_right (inner u v) u u) (eq_trans (eq_map (r. inner u v *_C r) (eq_trans uu one)) ring_one_right))))) ;
+Schema multiple_from_test (r : Vec) (o : (Forall (v : Vec) (z : inner u v =_C 0_C) -> inner r v =_C 0_C)) : r = inner u r \Scaling u :=
+  proof
+    let q := (r - inner u r \Scaling u)
+    have z : inner u q =_C 0_C by orthogonal_rest t d g uu one
+    have n : inner q q =_C 0_C by (calc inner q q =_C inner r q -_C inner (inner u r \Scaling u) q by minus_left r (inner u r \Scaling u) q =_C 0_C -_C inner
+      (inner u r \Scaling u) q by o q z =_C 0_C -_C conj (inner u r) *_C inner u q by ip_scale_left
+      =_C 0_C -_C conj (inner u r) *_C 0_C by z =_C 0_C -_C 0_C by ring_mul_zero CR (conj (inner u r)) =_C 0_C by algebra)
+    show r = inner u r \Scaling u by group_sub_zero (ip_definite n)
+  qed ;
+# See the head of the file.
+# Example: S = 0 has none for u with |u| = 1: q = d u and d = 1.
+abbrevFm HasLayers := (Forall (e : Real) (e0 : pos E e) -> (Exists (q y : Vec) (a : Real) * Both
+  (Both (q = S y + complex a \Scaling u) (inner u y =_C complex a -_C complex 1_R)) (Both (sqnorm q <=_R e *_R e) (a *_R a <=_R e *_R e)))) ;
+# See the head of the file.
+# Example: S = 1. Counterexample: S = 0 on C^2.
+abbrevFm IsOnlyZeroBeside := (Forall (w : Vec) (z : inner w u =_C 0_C) (n : (Forall (y : Vec) -> inner w (S y) =_C 0_C)) -> w = 0) ;
+Section (la : HasLayers em E J S t u D d g uu one) (oz : IsOnlyZeroBeside em E J S t u D d g uu one) ;
+Section (w : Vec) (p : (Forall (v : Vec) (z : inner u v =_C 0_C) -> inner w (J v) =_C 0_C)) ;
+Schema end_value_is_multiple : S w = inner u (S w) \Scaling u :=
+  (multiple_from_test t d g uu one (fn (v : Vec) (z : inner u v =_C 0_C) =>
+    (calc inner (S w) v =_C inner (S w) v +_C 0_C by algebra =_C inner (S w) v +_C inner w (J v) by sym p v z =_C 0_C by turned_pair_back t))) ;
+let c := (inner u (S w) +_C inner u w) ;
+Schema start_value_is_multiple : J w = c \Scaling u :=
+  (calc J w = S w + inner u w \Scaling u by start_from_end t d g = inner u
+    (S w) \Scaling u + inner u w \Scaling u by end_value_is_multiple la oz p = c \Scaling u by sym scale_sum_of_scalars) ;
+let N := (sqabs (conj c +_C (-_C (rone CR)) *_C inner w u)) ;
+Section (e : Real) (q y : Vec) (a : Real) (v : Both (Both (q = S y + complex a \Scaling u) (inner u y =_C complex a -_C complex 1_R))
+  (Both (sqnorm q <=_R e *_R e) (a *_R a <=_R e *_R e))) ;
+let r := (conj c +_C (-_C (rone CR)) *_C inner w u) ;
+Schema product_in_layer : inner (J w) y =_C conj c *_C (complex a -_C rone CR) :=
+  (calc inner (J w) y =_C inner (c \Scaling u) y by start_value_is_multiple la oz p in Vec =_C conj c *_C inner u y by ip_scale_left
+      =_C conj c *_C (complex a -_C complex 1_R) by snd (fst v) =_C conj c *_C (complex a -_C rone CR) by one) ;
+Schema product_with_layer : inner w q =_C inner w (S y) +_C complex a *_C inner w u :=
+  (calc inner w q =_C inner w (S y + complex a \Scaling u) by fst (fst v) in Vec =_C inner w (S y) +_C inner w (complex a \Scaling u) by ip_add_right
+      =_C inner w (S y) +_C complex a *_C inner w u by ip_scale_right) ;
+Schema multiple_in_layer : conj c =_C inner w q +_C complex a *_C r :=
+  (layer_number CR (inner (J w) y) (inner w (S y)) (conj c) (complex a) (inner w u) (inner w q) (t w y) (product_in_layer la oz p v)
+    (product_with_layer la oz p v)) ;
+Schema first_share : sqabs (inner w q) <=_R e *_R e *_R sqnorm w :=
+  (fle_eq refl rmul_comm
+      (fle_trans (cauchy_schwarz w q) (fmul_le Reals (sqnorm q) (e *_R e) (sqnorm w) (square_nonneg w) (fst (snd v))))) ;
+Schema other_share (z : Complex) : sqabs (complex a *_C z) <=_R e *_R e *_R sqabs z :=
+  (fle_eq (eq_sym (eq_trans (modulus_of_times em uu one (complex a) z) (eq_map (s. s *_R sqabs z) (modulus_of_real a)))) refl
+      (fmul_le_right Reals (a *_R a) (e *_R e) (sqabs z) (modulus_nonneg z) (snd (snd v)))) ;
+Schema multiple_small_by_layer : sqabs (conj c) <=_R e *_R e *_R (sqnorm w +_R sqnorm w +_R (N +_R N)) :=
+  (transport (z. sqabs z <=_R e *_R e *_R (sqnorm w +_R sqnorm w +_R (N +_R N))) (eq_sym (multiple_in_layer la oz p v))
+    (two_shares_small em (first_share la oz p v) (other_share la oz p v))) ;
+End ;
+Schema multiple_small (e : Real) (e0 : pos E e) : sqabs (conj c) <=_R e *_R e *_R (sqnorm w +_R sqnorm w +_R (N +_R N)) :=
+  (exists_elim (q. e1. exists_elim (y. e2. exists_elim (a. v. multiple_small_by_layer la oz p v) e2) e1) (la e e0)) ;
+Schema start_value_zero : J w = 0 :=
+  proof
+    have n : 0_R <=_R sqnorm w +_R sqnorm w +_R (N +_R N) by fadd_nonneg (fadd_nonneg Reals (sqnorm w) (sqnorm w) (square_nonneg w) (square_nonneg w))
+      (fadd_nonneg Reals N N (modulus_nonneg (conj c +_C (-_C (rone CR)) *_C inner w u)) (modulus_nonneg (conj c +_C (-_C (rone CR)) *_C inner w u)))
+    have z : sqabs (conj c) =_R 0_R by zero_of_small_squares Reals (sqabs (conj c)) (sqnorm w +_R sqnorm w +_R (N +_R N)) (modulus_nonneg (conj c)) n
+      (fn (e : Real) (e0 : pos E e) => multiple_small la oz p e0)
+    have z' : sqnorm (J w) =_R 0_R by eq_trans (eq_map (r. sqnorm r) (start_value_is_multiple la oz p))
+      (eq_trans (length_on_unit em uu one) (eq_trans (eq_sym (modulus_of_conjugate em uu one c)) z))
+    show J w = 0 by zero_from_square em z'
+  qed ;
+Schema orthogonal_to_ends_zero : w = 0 :=
+  proof
+    have z : J w = 0 by start_value_zero la oz p
+    have n : sqabs (inner u w) =_R 0_R by creal_injective (calc complex (sqabs (inner u w)) =_C conj
+      (inner u w) *_C inner u w by modulus_product =_C inner w u *_C inner u w by sym ip_hermitian =_C inner (J w) w +_C inner w
+      (J w) by sym parts_from_pair t d g
+      =_C inner 0 w +_C inner w (J w) by z in Vec =_C inner 0 w +_C inner w 0 by z in Vec =_C 0_C +_C inner w 0 by left_product_nothing =_C 0_C +_C 0_C by right_nothing =_C 0_C by algebra =_C complex 0_R by sym creal_zero)
+    show w = 0 by oz w (turned_orthogonal (product_zero n)) (fn (y : Vec) =>
+      (calc inner w (S y) =_C -_C (inner (J w) y) by value_from_pair t =_C -_C (inner 0 y) by z in Vec =_C -_C 0_C by left_product_nothing =_C 0_C by algebra))
+  qed ;
+End ;
+let Zero := (fn (x y : Vec) => Both (inner u y =_C 0_C) (x = J y)) ;
+Schema ends_zero_dense (h : HilbertSpace E) (l : IsLinearOperator E J) : IsDense E (endsZero E J u) :=
+  (domain_dense_from_perp em h
+    (both (both right_nothing (eq_sym (linear_at_nothing l))) (both
+      (fn (x x' y y' : Vec) (a : Zero x y) (b : Zero x' y') => both (eq_trans (minus_right y y' u)
+        (products_no_difference CR (inner u y) (inner u y') (eq_trans (fst a) (eq_sym (fst b)))))
+        (eq_trans (eq_map2 (r. s. r - s) (snd a) (snd b)) (eq_sym (group_hom_sub (r. s. (fst l) r s) y y'))))
+      (fn (c : Complex) (x y : Vec) (a : Zero x y) => both (eq_trans ip_scale_right (eq_trans (eq_map (r. c *_C r) (fst a)) (ring_mul_zero CR c)))
+        (eq_trans (eq_map (r. c \Scaling r) (snd a)) (eq_sym ((snd l) c y))))))
+    (fn (w : Vec) (a : (PerpOf E (DomainOf E Zero)) w) => orthogonal_to_ends_zero em E J S t u D d g uu one la oz w
+      (fn (v : Vec) (z : inner u v =_C 0_C) => a (J v) (exists_intro v (both z refl))))) ;
+# See the head of the file.
+Schema integration_from_layers (h : HilbertSpace E) (l : IsLinearOperator E J) : IsIntegration E J u :=
+  (both (both l (fn (x y : Vec) => parts_from_pair t d g)) (both uu (ends_zero_dense la oz h l))) ;
+End ;
+End ;
+End ;
+Section (u : Vec) (uu : inner u u =_C complex 1_R) (one : complex 1_R =_C rone (cf_ring (field_of E))) ;
+Schema no_perp_from_bound (c : Complex) (m : Real) (k : HasLowerBound E (fn (y : Vec) => y - (-_C (conj c)) \Scaling S y) m) : RangeHasNoPerp E
+  (fn (y : Vec) => y - c \Scaling J y) :=
+  (fn (w : Vec) (o : (Forall (y : Vec) -> inner w (y - c \Scaling J y) =_C 0_C)) => lower_bound_kernel k (zero_from_products (fn (y : Vec) =>
+    (calc inner (w - (-_C (conj c)) \Scaling S w) y =_C inner w y -_C inner ((-_C (conj c)) \Scaling S w) y by minus_left w
+      ((-_C (conj c)) \Scaling S w) y =_C inner w y -_C conj (-_C (conj c)) *_C inner (S w) y by ip_scale_left
+      =_C inner w y -_C conj (-_C (conj c)) *_C (-_C (inner w (J y))) by other_from_sum CR (inner w (J y)) (inner (S w) y)
+        (eq_trans gcomm (turned_pair_back t w y))
+      =_C inner w y -_C (-_C (conj (conj c))) *_C (-_C (inner w (J y))) by conj_neg =_C inner w y -_C (-_C c) *_C
+        (-_C (inner w (J y))) by conj_undone em uu one =_C inner w y -_C c *_C inner w (J y) by two_minus_signs CR c (inner w (J y))
+      =_C inner w y -_C inner w (c \Scaling J y) by sym ip_scale_right =_C inner w (y - c \Scaling J y) by sym minus_right =_C 0_C by o y)))) ;
+# See the head of the file.
+Schema inverses_from_bounds (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (l : IsLinearOperator E J) (l' : IsLinearOperator E S) (b b' : Real)
+  (k : OperatorBoundedBy E J b) (k' : OperatorBoundedBy E S b') (D : Set) (d : IsDense E D) (a : LowerOn J D) (a' : LowerOn S D) (c : Complex) :
+  HasBoundedInverse E (fn (y : Vec) => y - c \Scaling J y) :=
+  (exists_elim (m. n. exists_elim (m'. n'. exists_intro (finv Reals m) (lower_bound_inverse em uc h (shift_operator_linear em l)
+    (shift_operator_bounded em k c) n
+    (no_perp_from_bound t uu one n'))) (lower_everywhere em l' k' d a' (-_C (conj c)))) (lower_everywhere em l k d a c)) ;
+End ;
+End ;
+End ;

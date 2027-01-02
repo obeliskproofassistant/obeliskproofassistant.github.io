@@ -21,17 +21,11 @@ Schema velocity_smooth (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec 
     (X V : Path K E) (a b : Scalar) (h : IsGeodesic K E W A X V a b) (T : Sets Scalar)
     (o : IsNormOpen K (fieldNormed K) T) (i : TimesBetween K T a b) : IsSmooth K (fieldNormed K) E T V :=
   (fn (k : Nat) =>
-    (class_second K (fieldNormed K) E E T k (pathPair K E X V)
-      ((curve_smooth K (normedProduct K E E)
-         (snd (snd (finite_like_product K E E hE hE)))
-         (cylinder K E E W)
-         (sprayField K E A)
-         (spray_field_smooth K E W A s)
-         (pathPair K E X V)
-         a
-         b
-         (geodesic_is_curve K E W A X V a b h)
-         T
+    (class_second
+      ((curve_smooth
+         (snd (snd (finite_like_product hE hE)))
+         (spray_field_smooth s)
+         (geodesic_is_curve h)
          o
          i)
         k))) ;
@@ -43,29 +37,17 @@ Schema geodesic_smooth_in (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (V
         (IsSmooth K (fieldNormed K) E (interval K a b) c)
         (IsSmooth K (fieldNormed K) E (interval K a b) c'))
       (Forall (u : Scalar) (i : (interval K a b) u) -> W (c u))))
- by (both (IsNormOpen K E W) (IsNormOpen K (fieldNormed K) (interval K a b)) o (interval_is_open K a b))
+ by (both o interval_is_open)
  and (both
-        (IsSmooth K (fieldNormed K) E (interval K a b) c)
-        (IsSmooth K (fieldNormed K) E (interval K a b) c')
-        (geodesic_smooth K E hE W (acceleration K E G)
-          (acceleration_smooth K E (snd (snd hE)) W o G h)
-          c
-          c'
-          a
-          b
+        (geodesic_smooth hE
+          (acceleration_smooth (snd (snd hE)) o h)
           g0
-          (interval K a b)
-          (interval_is_open K a b)
+          interval_is_open
           (fn (u : Scalar) (i : (interval K a b) u) => i))
-        (velocity_smooth K E hE W (acceleration K E G)
-          (acceleration_smooth K E (snd (snd hE)) W o G h)
-          c
-          c'
-          a
-          b
+        (velocity_smooth hE
+          (acceleration_smooth (snd (snd hE)) o h)
           g0
-          (interval K a b)
-          (interval_is_open K a b)
+          interval_is_open
           (fn (u : Scalar) (i : (interval K a b) u) => i)))
  and (fn (u : Scalar) (i : (interval K a b) u) => fst (((g0 u) (fst i)) (snd i))) qed ;
 
@@ -73,12 +55,12 @@ Schema geodesic_smooth_in (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (V
 
 Schema unit_times_inside (a b : Scalar) (a0 : a < 0) (b1 : 1 < b) : TimesInside K (interval K a b) 0 1 :=
   (fn (u : Scalar) (i : 0 <= u) (j : u <= 1) =>
-    both (a < u) (u < b) (flt_le_trans K a 0 u a0 i) (fle_lt_trans K u 1 b j b1)) ;
+    both (flt_le_trans a0 i) (fle_lt_trans j b1)) ;
 Schema geodesic_parallel_within (E : NormedSpace K) (W : Sets (Vec E)) (G : ConnectionMap K E) (c c' : Path K E)
     (a b : Scalar) (g0 : IsGeodesic K E W (acceleration K E G) c c' a b) (a0 : a < 0) (b1 : 1 < b)
     : ParallelWithin K E G c c' c' 0 1 :=
   (fn (u : Scalar) (i : 0 <= u) (j : u <= 1) =>
-    snd (snd (((g0 u) (flt_le_trans K a 0 u a0 i)) (fle_lt_trans K u 1 b j b1)))) ;
+    snd (snd (((g0 u) (flt_le_trans a0 i)) (fle_lt_trans j b1)))) ;
 
 End ;
 
@@ -100,17 +82,12 @@ open normed_signs K ;
 Schema gauss_slope (J P : Path K E) (y : IsJacobiField K E G GG c c' J P 0 1) (z0 : J 0 =_E 0_E)
     : u \Scaling_E L (P 0) =_E J u :=
   ((fn (q : Both ((ExpSet K E W (acceleration K E G) (c 0)) (c' 0)) (FollowsExponential K E xp (c 0) (c' 0) c c')) =>
-      exponential_slope_jacobi em K E complete hE B uc W o G h GG d tf xp ie sx (c 0) (c' 0) (fst q) c c' (snd q) J P
-        y z0 u (fst u0) u1 L dL)
-    (geodesic_follows em K E complete hE W o (acceleration K E G)
-      (acceleration_smooth K E (snd (snd hE)) W o G h)
-      (acceleration_spray K E W G h)
-      xp
+      exponential_slope_jacobi em complete hE B uc o h d tf ie sx (fst q) (snd q)
+        y z0 (fst u0) u1 dL)
+    (geodesic_follows em complete hE o
+      (acceleration_smooth (snd (snd hE)) o h)
+      (acceleration_spray h)
       ie
-      c
-      c'
-      a
-      b
       g0
       a0
       b1)) ;
@@ -124,7 +101,7 @@ open normed_signs K ;
 
 Schema product_numbers (u x z : Scalar) (z0 : x = 0) : x + (u - 0) * z = u * z :=
   calc x + (u - 0) * z
-    = 0 + (u - 0) * z  by eq_map Scalar Scalar (x. x + (u - 0) * z) x 0 z0 at x + (u - 0) * z
+    = 0 + (u - 0) * z  by eq_map (x. x + (u - 0) * z) z0 at x + (u - 0) * z
     = u * z  by algebra ;
 
 End ;
@@ -149,63 +126,47 @@ Schema ray_field_product (J P : Path K E) (y : IsJacobiField K E G GG c c' J P 0
     : ((g (c u)) (J u)) (c' u) = u * ((g (c 0)) (P 0)) (c' 0) :=
   calc ((g (c u)) (J u)) (c' u)
     = (fn (t : Scalar) => ((g (c t)) (J t)) (c' t)) 0 + (u - 0) * (fn (t : Scalar) => ((g (c t)) (P t)) (c' t)) 0
-        by (jacobi_part_line em K E hE complete W (interval K a b) c c'
-          (geodesic_smooth_in K E hE W o G h c c' a b g0)
-          G
-          GG
-          h
-          d
-          tf
-          0
-          1
-          (unit_times_inside K a b a0 b1)
+        by (jacobi_part_line em hE complete
+          (curve_in_chart (geodesic_smooth_in hE o h g0) h d tf)
+          (unit_times_inside a0 b1)
           (fn (u : Scalar) (i : (interval K a b) u) => fst (snd (((g0 u) (fst i)) (snd i))))
-          (geodesic_parallel_within K E W G c c' a b g0 a0 b1)
-          g
+          (geodesic_parallel_within g0 a0 b1)
           lc
-          J
-          P
           y
-          0
-          (fle_refl K 0)
+          fle_refl
           (fst (fzero_lt_one K))
-          u
           (fst u0)
           u1)
     = u * ((g (c 0)) (P 0)) (c' 0)
-        by (product_numbers K u (((g (c 0)) (J 0)) (c' 0)) (((g (c 0)) (P 0)) (c' 0))
+        by (product_numbers
           (calc ((g (c 0)) (J 0)) (c' 0)
-            = ((g (c 0)) 0_E) (c' 0)  by eq_map (Vec E) Scalar (z. ((g (c 0)) z) (c' 0)) (J 0) 0_E z0
+            = ((g (c 0)) 0_E) (c' 0)  by eq_map (z. ((g (c 0)) z) (c' 0)) z0
             = 0
-                by (linear_zero K E (fieldNormed K)
-                  (fn (z : Vec E) => ((g (c 0)) z) (c' 0))
-                  (metric_linear_left K E W g (fst lc) (c 0)
-                    (fst (((g0 0) a0) (fle_lt_trans K 0 1 b (fst (fzero_lt_one K)) b1)))
+                by (linear_zero
+                  (metric_linear_left (fst lc)
+                    (fst (((g0 0) a0) (fle_lt_trans (fst (fzero_lt_one K)) b1)))
                     (c' 0))))) ;
 Schema gauss_product_with (J P : Path K E) (y : IsJacobiField K E G GG c c' J P 0 1) (z0 : J 0 =_E 0_E)
     (g : (Pi (x v w : Vec E) -> Scalar)) (lc : LeviCivitaIn K E W g G)
     : ((g (c u)) (L (P 0))) (c' u) = ((g (c 0)) (P 0)) (c' 0) :=
-  (fmul_cancel K u (((g (c u)) (L (P 0))) (c' u)) (((g (c 0)) (P 0)) (c' 0)) (fpos_ne_zero K u u0)
+  (fmul_cancel (fpos_ne_zero u0)
     (calc u * ((g (c u)) (L (P 0))) (c' u)
       = (fn (v : Vec E) => ((g (c u)) v) (c' u)) (u \Scaling_E L (P 0))
           by sym (((snd
-              (metric_linear_left K E W g (fst lc) (c u)
-                (fst (((g0 u) (flt_le_trans K a 0 u a0 (fst u0))) (fle_lt_trans K u 1 b u1 b1)))
+              (metric_linear_left (fst lc)
+                (fst (((g0 u) (flt_le_trans a0 (fst u0))) (fle_lt_trans u1 b1)))
                 (c' u)))
              u)
             (L (P 0)))
       = ((g (c u)) (J u)) (c' u)
-          by (eq_map (Vec E) Scalar (z. ((g (c u)) z) (c' u)) (u \Scaling_E L (P 0)) (J u)
-            (gauss_slope em K E complete hE B uc W o G h GG d tf c c' a b g0 a0 b1 xp ie sx u u0 u1 L dL J P
+          by (eq_map (z. ((g (c u)) z) (c' u))
+            (gauss_slope em complete hE B uc o h d tf g0 a0 b1 ie sx u0 u1 dL
               y
               z0))
       = u * ((g (c 0)) (P 0)) (c' 0)
-          by (ray_field_product em K E complete hE B uc W o G h GG d tf c c' a b g0 a0 b1 xp ie sx u u0 u1 L dL
-            J
-            P
+          by (ray_field_product em complete hE B uc o h d tf g0 a0 b1 ie sx u0 u1 dL
             y
             z0
-            g
             lc))) ;
 Schema gauss_product (g : (Pi (x v w : Vec E) -> Scalar)) (lc : LeviCivitaIn K E W g G) (w : Vec E)
     : ((g (c u)) (L w)) (c' u) = ((g (c 0)) w) (c' 0) :=
@@ -213,35 +174,23 @@ Schema gauss_product (g : (Pi (x v w : Vec E) -> Scalar)) (lc : LeviCivitaIn K E
     (J. h1. (exists_elim
         (P. q. (calc ((g (c u)) (L w)) (c' u)
             = ((g (c u)) (L (P 0))) (c' u)
-                by (eq_map (Vec E) Scalar (z. ((g (c u)) (L z)) (c' u)) w (P 0)
-                  (eq_sym (Vec E) (P 0) w (snd (fst q))))
+                by (eq_map (z. ((g (c u)) (L z)) (c' u))
+                  (eq_sym (snd (fst q))))
             = ((g (c 0)) (P 0)) (c' 0)
-                by (gauss_product_with em K E complete hE B uc W o G h GG d tf c c' a b g0 a0 b1 xp ie sx u u0
+                by (gauss_product_with em complete hE B uc o h d tf g0 a0 b1 ie sx u0
                   u1
-                  L
                   dL
-                  J
-                  P
                   (snd q)
                   (fst (fst q))
-                  g
                   lc)
-            = ((g (c 0)) w) (c' 0)          by eq_map (Vec E) Scalar (z. ((g (c 0)) z) (c' 0)) (P 0) w (snd (fst q))))
+            = ((g (c 0)) w) (c' 0)          by eq_map (z. ((g (c 0)) z) (c' 0)) (snd (fst q))))
         h1))
-    (jacobi_exists em K E hE complete W (interval K a b) c c'
-      (geodesic_smooth_in K E hE W o G h c c' a b g0)
-      G
-      GG
-      h
-      d
-      tf
+    (jacobi_exists em hE complete
+      (curve_in_chart (geodesic_smooth_in hE o h g0) h d tf)
       B
       ((uc (fieldNormed K)) (normedProduct K (normedProduct K E E) (fieldNormed K)))
-      0
-      1
-      (unit_times_inside K a b a0 b1)
-      0
-      (fle_refl K 0)
+      (unit_times_inside a0 b1)
+      fle_refl
       (fst (fzero_lt_one K))
       0_E
       w)) ;
@@ -249,41 +198,32 @@ Schema gauss_orthogonal (g : (Pi (x v w : Vec E) -> Scalar)) (lc : LeviCivitaIn 
     (z : ((g (c 0)) w) (c' 0) = 0) : ((g (c u)) (L w)) (c' u) = 0 :=
   calc ((g (c u)) (L w)) (c' u)
     = ((g (c 0)) w) (c' 0)
-        by gauss_product em K E complete hE B uc W o G h GG d tf c c' a b g0 a0 b1 xp ie sx u u0 u1 L dL g lc w
+        by gauss_product em complete hE B uc o h d tf g0 a0 b1 ie sx u0 u1 dL lc
     = 0                     by z ;
 
 # ---- (i) ----
 
 Schema gauss_along : L (c' 0) =_E c' u :=
-  (scaled_apart K E u u0 (L (c' 0)) (c' u)
+  (scaled_apart u0
     (calc u \Scaling_E L (c' 0)
       =_E u \Scaling_E L (1 \Scaling_E c' 0)
-          by (eq_map (Vec E) (Vec E) (z. u \Scaling_E L z) (c' 0) (1 \Scaling_E c' 0)
-            (eq_sym (Vec E) (1 \Scaling_E c' 0) (c' 0) (one_scaled K E (c' 0)))) at u \Scaling_E L (c' 0)
+          by (eq_map (z. u \Scaling_E L z)
+            (eq_sym (one_scaled (c' 0)))) at u \Scaling_E L (c' 0)
       =_E (fn (t : Scalar) => (0 + t * 1) \Scaling_E c' t) u
-          by (gauss_slope em K E complete hE B uc W o G h GG d tf c c' a b g0 a0 b1 xp ie sx u u0 u1 L dL
-            (fn (t : Scalar) => (0 + t * 1) \Scaling_E c' t)
-            (fn (t : Scalar) => 1 \Scaling_E c' t)
-            (jacobi_tangential K E hE complete W (interval K a b) c c'
-              (geodesic_smooth_in K E hE W o G h c c' a b g0)
-              G
-              GG
-              h
-              d
-              tf
+          by (gauss_slope em complete hE B uc o h d tf g0 a0 b1 ie sx u0 u1 dL
+            (jacobi_tangential hE complete
+              (curve_in_chart (geodesic_smooth_in hE o h g0) h d tf)
+              (unit_times_inside a0 b1)
               0
               1
-              (unit_times_inside K a b a0 b1)
-              0
-              1
-              (geodesic_parallel_within K E W G c c' a b g0 a0 b1))
+              (geodesic_parallel_within g0 a0 b1))
             (calc (fn (t : Scalar) => (0 + t * 1) \Scaling_E c' t) 0
               =_E 0 \Scaling_E c' 0
-                  by (eq_map Scalar (Vec E) (z. z \Scaling_E c' 0) (0 + 0 * 1) 0
+                  by (eq_map (z. z \Scaling_E c' 0)
                     (calc 0 + 0 * 1 = 0 by algebra))
-              =_E 0_E                by zero_scaled K E (c' 0)))
+              =_E 0_E                by zero_scaled))
       =_E u \Scaling_E c' u
-          by (eq_map Scalar (Vec E) (z. z \Scaling_E c' u) (0 + u * 1) u
+          by (eq_map (z. z \Scaling_E c' u)
             (calc 0 + u * 1 = u by algebra)))) ;
 
 End ;

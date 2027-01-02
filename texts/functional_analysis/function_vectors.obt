@@ -1,0 +1,411 @@
+# texts/functional_analysis/function_vectors.obt
+# Real functions as vectors V f of an inner product space, and the operator i d/dt that a relation "f' is the derivative of f" gives there.
+# For the examples of E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020) on L^2 of the line and of the half line: 2.6, 2.7 and 2.25.
+#
+# How to read the names (IsSimpleIntegral, SimpleProducts: ../integration/base.obt, ../integration/measurable_products.obt; AdjointGraph, closureGraph: unbounded_selfadjoint.obt, essential_selfadjoint.obt):
+#   IsFunctionModel V      V is linear on the class L of functions, <V f, V g> is the integral of f g, and the vectors V f + i V g are dense
+#   functionVector f g        the vector V f + i V g
+#   IsSlopeRelation D      D f f' is a relation in L that respects sums and multiples, and the integral of f g' + f' g is 0
+#   derivativeGraph D           the pairs (V f + i V g, i (V f' + i V g')) with D f f' and D g g': the operator i d/dt
+#   HasCloseSlopes D D'    for each pair (f, f') of D' there are pairs (p, p') of D, near it in the mean square
+# Proved:
+# - slope_graph_symmetric, slope_graph_subspace: derivativeGraph D is linear and symmetric;
+# - slope_graph_closure: if D has close slopes for D', then derivativeGraph D' is in the closure of derivativeGraph D;
+# - defect_on_functions: a vector w with T* w = conj s w for s = i r, r real, fulfils <w, V (f' - r f)> = 0 for all D f f'.
+use "essential_selfadjoint.obt" ;
+use "circle_space.obt" ;
+use "domain_limit.obt" ;
+use "../integration/measurable_products.obt" ;
+
+Section (R : CommutativeRing) ;
+open ring_signs R ;
+Schema product_from_turned (i a b : F) : i * a = i * (a + b) + (-i) * b := (calc i * a = i * (a + b) + (-i) * b by algebra) ;
+End ;
+
+Section (E : InnerProductSpace) ;
+open inner_signs E ;
+Schema opposite_by_minus_one (x : Vec) : complex (-_R 1_R) \Scaling x = - x :=
+  (calc complex (-_R 1_R) \Scaling x = - (complex 1_R \Scaling x) by scale_real_neg = - x by scale_one) ;
+Schema two_scales_swapped (a b : Complex) (x : Vec) : a \Scaling (b \Scaling x) = b \Scaling (a \Scaling x) :=
+  (calc a \Scaling (b \Scaling x) = (a *_C b) \Scaling x by scale_product = (b *_C a) \Scaling x by rmul_comm
+    (cf_ring (field_of E)) a b in Complex = b \Scaling (a \Scaling x) by sym scale_product) ;
+# G is contained in H, and H in the closure of G.
+Schema closure_not_smaller (G H : Relation E) (to : (Forall (x z : Vec) (b : G x z) -> H x z)) (x z : Vec) (a : (closureGraph E G) x z) :
+  (closureGraph E H) x z :=
+  (closure_inside closure_is_closed (fn (x z : Vec) (b : G x z) => graph_in_closure (to x z b)) a) ;
+Schema closure_not_larger (G H : Relation E) (back : (Forall (x z : Vec) (b : H x z) -> (closureGraph E G) x z)) (x z : Vec) (a : (closureGraph E H) x z) :
+  (closureGraph E G) x z :=
+  (closure_inside closure_is_closed back a) ;
+# x' and y' are the values of -T and T^* at x and y: the pairs (x, x') and (y, y') fulfil integration by parts without boundary values.
+# Example: x = V f, x' = V f', y = V g, y' = V g' for functions that are 0 far away.
+# Counterexample: x = x' = y = y' ≠ 0.
+abbrevFm IsTurned (x x' y y' : Vec) := (inner x y' +_C inner x' y =_C 0_C) ;
+Schema turned_pair_sum (x x' u u' y y' : Vec) (h : IsTurned E x x' y y') (k : IsTurned E u u' y y') : IsTurned E (x + u) (x' + u') y y' :=
+  (calc inner (x + u) y' +_C inner (x' + u') y =_C inner x y' +_C inner u y' +_C inner (x' + u') y by ip_add_left
+    =_C inner x y' +_C inner u y' +_C (inner x' y +_C inner u' y) by ip_add_left
+    =_C inner x y' +_C inner x' y +_C (inner u y' +_C inner u' y) by algebra
+    =_C 0_C +_C (inner u y' +_C inner u' y) by h =_C 0_C +_C 0_C by k =_C 0_C by algebra) ;
+Schema turned_pair_multiple (c : Complex) (x x' y y' : Vec) (h : IsTurned E x x' y y') : IsTurned E (c \Scaling x) (c \Scaling x') y y' :=
+  (calc inner (c \Scaling x) y' +_C inner (c \Scaling x') y =_C conj c *_C inner x y' +_C inner (c \Scaling x') y by ip_scale_left
+    =_C conj c *_C inner x y' +_C conj c *_C inner x' y by ip_scale_left
+    =_C conj c *_C (inner x y' +_C inner x' y) by sym product_over_sum (cf_ring (field_of E)) (conj c) (inner x y') (inner x' y)
+    =_C conj c *_C 0_C by h =_C 0_C by ring_mul_zero (cf_ring (field_of E)) (conj c)) ;
+Schema turned_flipped (x x' y y' : Vec) (h : IsTurned E x x' y y') : IsTurned E y y' x x' :=
+  (calc inner y x' +_C inner y' x =_C conj (inner x' y) +_C inner y' x by ip_hermitian
+    =_C conj (inner x' y) +_C conj (inner x y') by ip_hermitian
+    =_C conj (inner x y') +_C conj (inner x' y) by algebra
+    =_C conj (inner x y' +_C inner x' y) by sym cbar_add
+    =_C conj 0_C by h =_C 0_C by group_hom_zero C (z. w. cbar_add z w)) ;
+Schema turned_combined (c : Complex) (x x' u u' y y' v v' : Vec) (a : IsTurned E x x' y y') (b : IsTurned E x x' v v') (a' : IsTurned E u u' y y')
+  (b' : IsTurned E u u' v v') : IsTurned E (x + c \Scaling u) (x' + c \Scaling u') (y + c \Scaling v) (y' + c \Scaling v') :=
+  proof
+    let left y y' a a' := (turned_pair_sum a (turned_pair_multiple a'))
+    let X := (x + c \Scaling u)
+    let X' := (x' + c \Scaling u')
+    have p : IsTurned E y y' X X' by turned_flipped (left y y' a a')
+    have q : IsTurned E v v' X X' by turned_flipped (left v v' b b')
+    show IsTurned E X X' (y + c \Scaling v) (y' + c \Scaling v') by turned_flipped
+      (turned_pair_sum p (turned_pair_multiple q))
+  qed ;
+Schema turned_symmetric (i : Complex) (u : IsImaginaryNumber E i) (x x' y y' : Vec) (h : IsTurned E x x' y y') : inner x (i \Scaling y') =_C inner
+  (i \Scaling x') y :=
+  (calc inner x (i \Scaling y') =_C i *_C inner x y' by ip_scale_right
+    =_C i *_C (inner x y' +_C inner x' y) +_C (-_C i) *_C inner x' y by product_from_turned (cf_ring (field_of E)) i (inner x y') (inner x' y)
+    =_C i *_C 0_C +_C (-_C i) *_C inner x' y by h
+    =_C 0_C +_C (-_C i) *_C inner x' y by ring_mul_zero (cf_ring (field_of E)) i
+    =_C (-_C i) *_C inner x' y by algebra
+    =_C conj i *_C inner x' y by sym fst u in Complex =_C inner (i \Scaling x') y by sym ip_scale_left) ;
+End ;
+
+Section (E : InnerProductSpace) (i : (el (additive (cf_ring (field_of E))))) (im : IsImaginaryNumber E i) ;
+open inner_signs E ;
+Schema product_without_unit (w q : Vec) (h : inner w (i \Scaling q) =_C 0_C) : inner w q =_C 0_C :=
+  proof
+    have e : conj i \Scaling (i \Scaling q) = q by (calc conj i \Scaling (i \Scaling q) = (conj i *_C i) \Scaling q by scale_product
+      = complex 1_R \Scaling q by snd im in Complex = q by scale_one)
+    show inner w q =_C 0_C by (calc inner w q =_C inner w (conj i \Scaling (i \Scaling q)) by sym e in Vec
+      =_C conj i *_C inner w (i \Scaling q) by ip_scale_right =_C conj i *_C 0_C by h =_C 0_C by ring_mul_zero (cf_ring (field_of E)) (conj i))
+  qed ;
+Schema product_of_defect (w x y : Vec) (r : Real) (h : inner w (i \Scaling y) =_C inner (conj (i *_C complex r) \Scaling w) x) : inner w
+  (y + complex (-_R r) \Scaling x) =_C 0_C :=
+  proof
+    let s := (i *_C complex r)
+    have e1 : inner w (i \Scaling y) =_C inner w (s \Scaling x) by eq_trans h conj_scale_moves
+    have e2 : i \Scaling (y - complex r \Scaling x) = i \Scaling y - s \Scaling x by eq_trans
+      (scale_difference_of_vectors i y (complex r \Scaling x)) (eq_map (z. i \Scaling y - z) (scale_product i (complex r) x))
+    let P := (inner w (i \Scaling y))
+    let Q := (inner w (s \Scaling x))
+    have e3 : inner w (i \Scaling (y - complex r \Scaling x)) =_C 0_C by eq_trans
+      (eq_map (z. inner w z) e2)
+      (eq_trans (inner_sub_right w (i \Scaling y) (s \Scaling x))
+        (eq_trans (eq_map (z. z -_C Q) e1) group_neg_right))
+    show inner w (y + complex (-_R r) \Scaling x) =_C 0_C by eq_trans
+      (eq_map (z. inner w (y + z)) (scale_real_neg r x)) (product_without_unit im e3)
+  qed ;
+End ;
+
+Section (E : InnerProductSpace) (X : (LargeType 0)) (L : (Pi (f : (Pi (t : X) -> (el (Rx E)))) -> prop))
+  (I : (Pi (f : (Pi (t : X) -> (el (Rx E)))) -> (el (Rx E))))
+  (i : (el (additive (cf_ring (field_of E))))) (im : IsImaginaryNumber E i) ;
+open inner_signs E ;
+let RealFun := (Pi (t : X) -> Real) ;
+let mm := (-_R 1_R) ;
+# Example: E = L^2 of the line, L the continuous functions with compact support, and V f the class of f.
+# Counterexample: the same E and L, and V f = 0.
+abbrevFm IsFunctionModel (V : (Pi (f : RealFun) -> Vec)) := (Both
+  (Both (Forall (f g : RealFun) (h : L f) (k : L g) -> V (fn (t : X) => f t +_R g t) = V f + V g)
+    (Forall (a : Real) (f : RealFun) (h : L f) -> V (fn (t : X) => a *_R f t) = complex a \Scaling V f))
+  (Both (Forall (f g : RealFun) (h : L f) (k : L g) -> inner (V f) (V g) =_C complex (I (fn (t : X) => f t *_R g t)))
+    (Forall (x : Vec) (e : Real) (e0 : pos E e) -> (Exists (f g : RealFun) * Both (Both (L f) (L g)) (dsq E (V f + i \Scaling V g) x <=_R e))))) ;
+# Example: L as above, and D f f' says that f and f' are in L and f' is the derivative of f.
+# Counterexample: D f f' says f' = f; then the integral of f g' + f' g is not 0 for f = g ≠ 0.
+abbrevFm IsSlopeRelation (D : (Pi (f f' : RealFun) -> prop)) := (Both
+  (Both (Forall (f f' : RealFun) (d : D f f') -> Both (L f) (L f')) (D (fn (t : X) => 0_R) (fn (t : X) => 0_R)))
+  (Both (Both (Forall (f f' g g' : RealFun) (d : D f f') (b : D g g') -> D (fn (t : X) => f t +_R g t) (fn (t : X) => f' t +_R g' t))
+      (Forall (a : Real) (f f' : RealFun) (d : D f f') -> D (fn (t : X) => a *_R f t) (fn (t : X) => a *_R f' t)))
+    (Forall (f f' g g' : RealFun) (d : D f f') (b : D g g') -> I (fn (t : X) => f t *_R g' t) +_R I (fn (t : X) => f' t *_R g t) =_R 0_R))) ;
+Schema slope_relation_from_laws (D : (Pi (f f' : RealFun) -> prop)) (a : (Forall (f f' : RealFun) (d : D f f') -> Both (L f) (L f')))
+  (z : D (fn (t : X) => 0_R) (fn (t : X) => 0_R))
+  (s : (Forall (f f' g g' : RealFun) (d : D f f') (b : D g g') -> D (fn (t : X) => f t +_R g t) (fn (t : X) => f' t +_R g' t)))
+  (m : (Forall (a : Real) (f f' : RealFun) (d : D f f') -> D (fn (t : X) => a *_R f t) (fn (t : X) => a *_R f' t)))
+  (p : (Forall (f f' g g' : RealFun) (d : D f f') (b : D g g') -> I (fn (t : X) => f t *_R g' t) +_R I (fn (t : X) => f' t *_R g t) =_R 0_R))
+    : IsSlopeRelation E X L I i im D :=
+  (both (both a z) (both (both s m) p)) ;
+let Gap p f := (fn (t : X) => (p t +_R mm *_R f t) *_R (p t +_R mm *_R f t)) ;
+# Example: D the pairs of smooth functions and D' those of continuous functions with a continuous derivative, all with compact support.
+# Counterexample: D has only the pair (0, 0), and D' has a pair with f ≠ 0.
+abbrevFm HasCloseSlopes (D D' : (Pi (f f' : RealFun) -> prop)) := (Forall (f f' : RealFun) (d : D' f f') (e : Real) (e0 : pos E e) ->
+  (Exists (p p' : RealFun) * Both (D p p') (Both (I (Gap p f) <=_R e) (I (Gap p' f') <=_R e)))) ;
+Section (cl : IsSimpleIntegral Reals X L I) (pr : SimpleProducts Reals X L) (V : (Pi (f : (Pi (t : X) -> (el (Rx E)))) -> (el (vectors E))))
+  (v : IsFunctionModel E X L I i im V) ;
+let none := (fn (t : X) => 0_R) ;
+let Sq f := (fn (t : X) => f t *_R f t) ;
+let addL := (fst (snd (fst cl))) ;
+let mulL := (snd (snd (fst cl))) ;
+Schema model_product (f g : RealFun) (h : L f) (k : L g) : inner (V f) (V g) =_C complex (I (fn (t : X) => f t *_R g t)) := (fst (snd v)) f g h k ;
+Schema model_square (f : RealFun) (h : L f) : sqnorm (V f) =_R I (Sq f) :=
+  (creal_injective (eq_trans square_real
+    ((fst (snd v)) f f h h))) ;
+Schema model_nothing : V none = 0 :=
+  proof
+    have e : I (Sq none) =_R 0_R by (calc I (Sq none) =_R 0_R *_R I none by snd (mulL 0_R none (fst (fst (fst cl)))) =_R 0_R by ring_zero_mul (ring Reals)
+      (I none))
+    show V none = 0 by ip_definite (calc inner (V none) (V none) =_C complex (I (Sq none)) by (fst (snd v)) none none (fst (fst (fst cl))) (fst (fst (fst cl)))
+      =_C complex 0_R by e in Real =_C 0_C by creal_zero)
+  qed ;
+Schema model_combined (f g : RealFun) (h : L f) (k : L g) (a : Real) : V (fn (t : X) => f t +_R a *_R g t) = V f + complex a \Scaling V g :=
+  (eq_trans
+    ((fst (fst v)) f (fn (t : X) => a *_R g t) h (fst (mulL a g k))) (eq_map (z. V f + z) ((snd (fst v)) a g k))) ;
+Schema model_distance (f g : RealFun) (h : L f) (k : L g) : dsq E (V f) (V g) =_R I (Gap f g) :=
+  proof
+    let q := (fn (t : X) => f t +_R mm *_R g t)
+    have lq : L q by fst (addL f (fn (t : X) => mm *_R g t) h (fst (mulL mm g k)))
+    have e : V f - V g = V q by (calc V f - V g = V f + complex mm \Scaling V g by sym opposite_by_minus_one = V q by sym model_combined cl pr v h k)
+    show dsq E (V f) (V g) =_R I (Gap f g) by eq_trans
+      (eq_map (z. sqnorm z) e) (model_square cl pr v lq)
+  qed ;
+# Example: functionVector f 0 = V f.
+abbrevTerm functionVector (f g : RealFun) : Vec := V f + i \Scaling V g ;
+let pv f g := (functionVector E X L I i im cl pr V v f g) ;
+Schema function_vector_sum (f g p q : RealFun) (hf : L f) (hg : L g) (hp : L p) (hq : L q) : pv f g + pv p q = pv (fn (t : X) => f t +_R p t)
+  (fn (t : X) => g t +_R q t) :=
+  (calc V f + i \Scaling V g + (V p + i \Scaling V q) = V f + V p + (i \Scaling V g + i \Scaling V q) by algebra
+    = V f + V p + i \Scaling (V g + V q) by sym scale_sum_of_vectors
+    = V (fn (t : X) => f t +_R p t) + i \Scaling (V g + V q) by sym (fst (fst v)) f p hf hp
+    = V (fn (t : X) => f t +_R p t) + i \Scaling V (fn (t : X) => g t +_R q t) by sym (fst (fst v)) g q hg hq) ;
+Schema function_vector_multiple (a : Real) (f g : RealFun) (hf : L f) (hg : L g) : complex a \Scaling pv f g = pv (fn (t : X) => a *_R f t)
+  (fn (t : X) => a *_R g t) :=
+  (calc complex a \Scaling (V f + i \Scaling V g) = complex a \Scaling V f + complex a \Scaling (i \Scaling V g) by scale_sum_of_vectors
+    = complex a \Scaling V f + i \Scaling (complex a \Scaling V g) by two_scales_swapped
+    = V (fn (t : X) => a *_R f t) + i \Scaling (complex a \Scaling V g) by sym (snd (fst v)) a f hf
+    = V (fn (t : X) => a *_R f t) + i \Scaling V (fn (t : X) => a *_R g t) by sym (snd (fst v)) a g hg) ;
+Schema function_vector_turned (f g : RealFun) (hf : L f) (hg : L g) : i \Scaling pv f g = pv (fn (t : X) => mm *_R g t) f :=
+  (calc i \Scaling (V f + i \Scaling V g) = i \Scaling V f + i \Scaling (i \Scaling V g) by scale_sum_of_vectors
+    = i \Scaling V f + complex mm \Scaling V g by imaginary_twice im
+    = complex mm \Scaling V g + i \Scaling V f by algebra
+    = V (fn (t : X) => mm *_R g t) + i \Scaling V f by sym (snd (fst v)) mm g hg) ;
+Schema function_vector_near (f g p q : RealFun) (hf : L f) (hg : L g) (hp : L p) (hq : L q) (e : Real) (h : I (Gap p f) <=_R quarterReal E e)
+  (k : I (Gap q g) <=_R quarterReal E e) : dsq E (pv p q) (pv f g) <=_R e :=
+  (both_parts_near im
+    (fle_eq (eq_sym (model_distance cl pr v hp hf)) refl h)
+    (fle_eq (eq_sym (model_distance cl pr v hq hg)) refl k)) ;
+Section (D : (Pi (f f' : (Pi (t : X) -> (el (Rx E)))) -> prop)) (d : IsSlopeRelation E X L I i im D) ;
+let In f f' g := ((fst (fst d)) f f' g) ;
+let mulD := (snd (fst (snd d))) ;
+let sumD := (fst (fst (snd d))) ;
+# x = V f + i V g and y = V f' + i V g'
+# Example: x = V (t - t^2) and y = V (1 - 2 t), for D the pairs f, f' on [0, 1] with f(0) = f(1) = 0.
+# Counterexample: x = V t and y = V 1 for the same D.
+abbrevFm FromSlopes (x y : Vec) := (Exists (f g f' g' : RealFun) * Both (Both (D f f') (D g g')) (Both (x = pv f g) (y = pv f' g'))) ;
+let P x y := (FromSlopes E X L I i im cl pr V v D d x y) ;
+Schema from_slopes (f g f' g' : RealFun) (a : D f f') (b : D g g') : P (pv f g) (pv f' g') :=
+  (exists_intro f (exists_intro g (exists_intro f' (exists_intro g' (both (both a b) (both refl refl)))))) ;
+Schema slopes_same (x y x' y' : Vec) (a : x' = x) (b : y' = y) (h : P x' y') : P x y :=
+  (transport (r. P x r) b (transport (r. P r y') a h)) ;
+Schema slopes_sum (x y x' y' : Vec) (h : P x y) (k : P x' y') : P (x + x') (y + y') :=
+  proof
+    obtain (f : RealFun) where h1 by h
+    obtain (g : RealFun) where h2 by h1
+    obtain (f' : RealFun) where h3 by h2
+    obtain (g' : RealFun) where p by h3
+    obtain (u : RealFun) where k1 by k
+    obtain (w : RealFun) where k2 by k1
+    obtain (u' : RealFun) where k3 by k2
+    obtain (w' : RealFun) where q by k3
+    have lf : Both (L f) (L f') by In f f' (fst (fst p))
+    have lg : Both (L g) (L g') by In g g' (snd (fst p))
+    have lu : Both (L u) (L u') by In u u' (fst (fst q))
+    have lw : Both (L w) (L w') by In w w' (snd (fst q))
+    have a : x + x' = pv f g + pv u w by eq_map2 (r. s. r + s) (fst (snd p)) (fst (snd q))
+    have b : y + y' = pv f' g' + pv u' w' by eq_map2 (r. s. r + s) (snd (snd p)) (snd (snd q))
+    let S f g := (fn (t : X) => f t +_R g t)
+    have r : P (pv (S f u) (S g w)) (pv (S f' u') (S g' w')) by from_slopes
+      (sumD f f' u u' (fst (fst p)) (fst (fst q))) (sumD g g' w w' (snd (fst p)) (snd (fst q)))
+    show P (x + x') (y + y') by slopes_same
+      (eq_sym (eq_trans a (function_vector_sum (fst lf) (fst lg) (fst lu) (fst lw))))
+      (eq_sym (eq_trans b (function_vector_sum (snd lf) (snd lg) (snd lu) (snd lw)))) r
+  qed ;
+Schema slopes_real_multiple (a : Real) (x y : Vec) (h : P x y) : P (complex a \Scaling x) (complex a \Scaling y) :=
+  proof
+    obtain (f : RealFun) where h1 by h
+    obtain (g : RealFun) where h2 by h1
+    obtain (f' : RealFun) where h3 by h2
+    obtain (g' : RealFun) where p by h3
+    have lf : Both (L f) (L f') by In f f' (fst (fst p))
+    have lg : Both (L g) (L g') by In g g' (snd (fst p))
+    let M f := (fn (t : X) => a *_R f t)
+    have r : P (pv (M f) (M g)) (pv (M f') (M g')) by from_slopes (mulD a f f' (fst (fst p))) (mulD a g g' (snd (fst p)))
+    let same x f g e lf lg := (eq_sym (eq_trans
+      (eq_map (r. complex a \Scaling r) e) (function_vector_multiple lf lg)))
+    show P (complex a \Scaling x) (complex a \Scaling y) by slopes_same
+      (same x f g (fst (snd p)) (fst lf) (fst lg)) (same y f' g' (snd (snd p)) (snd lf) (snd lg)) r
+  qed ;
+Schema slopes_turned (x y : Vec) (h : P x y) : P (i \Scaling x) (i \Scaling y) :=
+  proof
+    obtain (f : RealFun) where h1 by h
+    obtain (g : RealFun) where h2 by h1
+    obtain (f' : RealFun) where h3 by h2
+    obtain (g' : RealFun) where p by h3
+    have lf : Both (L f) (L f') by In f f' (fst (fst p))
+    have lg : Both (L g) (L g') by In g g' (snd (fst p))
+    let N f := (fn (t : X) => mm *_R f t)
+    have r : P (pv (N g) f) (pv (N g') f') by from_slopes (mulD mm g g' (snd (fst p))) (fst (fst p))
+    let same x f g e lf lg := (eq_sym (eq_trans
+      (eq_map (r. i \Scaling r) e) (function_vector_turned lf lg)))
+    show P (i \Scaling x) (i \Scaling y) by slopes_same
+      (same x f g (fst (snd p)) (fst lf) (fst lg)) (same y f' g' (snd (snd p)) (snd lf) (snd lg)) r
+  qed ;
+Schema slopes_multiple (a b : Real) (x y : Vec) (h : P x y) : P ((complex a +_C complex b *_C i) \Scaling x) ((complex a +_C complex b *_C i) \Scaling y) :=
+  proof
+    let whole x := (complex a \Scaling x + complex b \Scaling (i \Scaling x))
+    let e x := (calc whole x = complex a \Scaling x + (complex b *_C i) \Scaling x by scale_product
+      = (complex a +_C complex b *_C i) \Scaling x by sym scale_sum_of_scalars)
+    show P ((complex a +_C complex b *_C i) \Scaling x) ((complex a +_C complex b *_C i) \Scaling y) by
+      slopes_same (e x) (e y)
+      (slopes_sum
+        (slopes_real_multiple h)
+        (slopes_real_multiple (slopes_turned h)))
+  qed ;
+Schema curves_turned (f f' g g' : RealFun) (a : D f f') (b : D g g') : IsTurned E (V f) (V f') (V g) (V g') :=
+  (calc inner (V f) (V g') +_C inner (V f') (V g) =_C complex (I (fn (t : X) => f t *_R g' t)) +_C inner (V f') (V g) by
+      model_product cl pr v (fst (In f f' a)) (snd (In g g' b))
+    =_C complex (I (fn (t : X) => f t *_R g' t)) +_C complex (I (fn (t : X) => f' t *_R g t)) by
+      model_product cl pr v (snd (In f f' a)) (fst (In g g' b))
+    =_C complex (I (fn (t : X) => f t *_R g' t) +_R I (fn (t : X) => f' t *_R g t)) by sym creal_add
+    =_C complex 0_R by (snd (snd d)) f f' g g' a b in Real =_C 0_C by creal_zero) ;
+Schema slopes_are_turned (x x' y y' : Vec) (h : P x x') (k : P y y') : IsTurned E x x' y y' :=
+  proof
+    obtain (f : RealFun) where h1 by h
+    obtain (g : RealFun) where h2 by h1
+    obtain (f' : RealFun) where h3 by h2
+    obtain (g' : RealFun) where p by h3
+    obtain (u : RealFun) where k1 by k
+    obtain (w : RealFun) where k2 by k1
+    obtain (u' : RealFun) where k3 by k2
+    obtain (w' : RealFun) where q by k3
+    let T a a' b b' h k := (curves_turned cl pr v d h k)
+    have r : IsTurned E (pv f g) (pv f' g') (pv u w) (pv u' w') by turned_combined
+      (T f f' u u' (fst (fst p)) (fst (fst q))) (T f f' w w' (fst (fst p)) (snd (fst q)))
+      (T g g' u u' (snd (fst p)) (fst (fst q))) (T g g' w w' (snd (fst p)) (snd (fst q)))
+    show IsTurned E x x' y y' by (calc inner x y' +_C inner x' y =_C inner (pv f g) y' +_C inner x' y by fst (snd p) in Vec
+      =_C inner (pv f g) (pv u' w') +_C inner x' y by snd (snd q) in Vec
+      =_C inner (pv f g) (pv u' w') +_C inner (pv f' g') y by snd (snd p) in Vec
+      =_C inner (pv f g) (pv u' w') +_C inner (pv f' g') (pv u w) by fst (snd q) in Vec =_C 0_C by r)
+  qed ;
+# See the head of the file.
+# Example: x = V f and z = i V f'.
+# Counterexample: the same x and z = V f', if f' ≠ 0.
+abbrevTerm derivativeGraph : Relation E := (fn (x z : Vec) => (Exists (y : Vec) * Both (P x y) (z = i \Scaling y))) ;
+let G := (derivativeGraph E X L I i im cl pr V v D d) ;
+Schema in_slope_graph (x y : Vec) (h : P x y) : G x (i \Scaling y) := (exists_intro y (both h refl)) ;
+Schema slope_graph_symmetric : SymmetricGraph E G :=
+  proof
+    take x z g x2 z2 g2
+    obtain (y : Vec) where h by g
+    obtain (y2 : Vec) where k by g2
+    show inner x z2 =_C inner z x2 by (calc inner x z2 =_C inner x (i \Scaling y2) by snd k in Vec
+      =_C inner (i \Scaling y) x2 by turned_symmetric im (slopes_are_turned (fst h) (fst k))
+      =_C inner z x2 by sym snd h in Vec)
+  qed ;
+Schema function_vector_nothing : pv none none = 0 :=
+  (calc V none + i \Scaling V none = 0 + i \Scaling V none by model_nothing cl pr v
+    = 0 + i \Scaling 0 by model_nothing cl pr v = 0 + 0 by multiple_of_nothing = 0 by algebra) ;
+Schema nothing_in_slope_graph : G 0 0 :=
+  (transport (r. G r 0) (function_vector_nothing cl pr v d)
+    (transport (r. G (pv none none) r)
+      (eq_trans (eq_map (r. i \Scaling r) (function_vector_nothing cl pr v d)) (multiple_of_nothing E i))
+      (in_slope_graph (from_slopes (snd (fst d)) (snd (fst d)))))) ;
+Schema slope_graph_multiples (sp : (Forall (c : Complex) -> (Exists (a b : Real) * c =_C complex a +_C complex b *_C i))) : GraphKeepsMultiples E G :=
+  proof
+    take c x z g
+    obtain (y : Vec) where h by g
+    obtain (a : Real) where e1 by sp c
+    obtain (b : Real) where e by e1
+    have m : P (c \Scaling x) (c \Scaling y) by transport (r. P (r \Scaling x) (r \Scaling y)) (eq_sym e)
+      (slopes_multiple (fst h))
+    show G (c \Scaling x) (c \Scaling z) by exists_intro (c \Scaling y) (both m
+      (calc c \Scaling z = c \Scaling (i \Scaling y) by snd h = i \Scaling (c \Scaling y) by two_scales_swapped))
+  qed ;
+Schema slopes_difference (x y x' y' : Vec) (h : P x y) (k : P x' y') : P (x - x') (y - y') :=
+  proof
+    have q : P (complex mm \Scaling x') (complex mm \Scaling y') by slopes_real_multiple k
+    have q' : P (- x') (- y') by slopes_same opposite_by_minus_one opposite_by_minus_one q
+    show P (x - x') (y - y') by slopes_sum h q'
+  qed ;
+Schema imaginary_difference (y y' z z' : Vec) (a : z = i \Scaling y) (b : z' = i \Scaling y') : z - z' = i \Scaling (y - y') :=
+  (calc z - z' = i \Scaling y - z' by a = i \Scaling y - i \Scaling y' by b = i \Scaling (y - y') by sym scale_difference_of_vectors i y y') ;
+Schema slope_graph_differences : KeepsDifferences E G :=
+  proof
+    take x x' z z' g g'
+    obtain (y : Vec) where h by g
+    obtain (y' : Vec) where k by g'
+    show G (x - x') (z - z') by exists_intro (y - y') (both (slopes_difference (fst h) (fst k))
+      (imaginary_difference cl pr v d (snd h) (snd k)))
+  qed ;
+Schema slope_graph_subspace (sp : (Forall (c : Complex) -> (Exists (a b : Real) * c =_C complex a +_C complex b *_C i))) : IsGraphSubspace E G :=
+  (both nothing_in_slope_graph
+    (both slope_graph_differences (slope_graph_multiples sp))) ;
+Schema function_in_slope_graph (f f' : RealFun) (a : D f f') : G (V f) (i \Scaling V f') :=
+  proof
+    let alone f := (calc V f + i \Scaling V none = V f + i \Scaling 0 by model_nothing cl pr v = V f + 0 by multiple_of_nothing = V f by algebra)
+    show G (V f) (i \Scaling V f') by exists_intro (V f') (both (slopes_same (alone f) (alone f')
+      (from_slopes cl pr v d a (snd (fst d)))) refl)
+  qed ;
+Section (w : Vec) (r : Real) (a : (AdjointGraph E (derivativeGraph E X L I i im cl pr V v D d)) w (conj (i *_C complex r) \Scaling w)) ;
+Schema defect_on_functions (f f' : RealFun) (b : D f f') : inner w (V (fn (t : X) => f' t +_R (-_R r) *_R f t)) =_C 0_C :=
+  (eq_trans
+    (eq_map (z. inner w z)
+      (model_combined cl pr v (snd (In f f' b)) (fst (In f f' b)) (-_R r)))
+    (product_of_defect im (a (V f) (i \Scaling V f') (function_in_slope_graph b)))) ;
+End ;
+Schema slope_graph_wider (D' : (Pi (f f' : RealFun) -> prop)) (d' : IsSlopeRelation E X L I i im D') (to : (Forall (f f' : RealFun) (a : D f f') -> D' f f'))
+  (x z : Vec) (h : G x z) :
+  (derivativeGraph E X L I i im cl pr V v D' d') x z :=
+  (exists_elim (y. p. exists_elim (f. q. exists_elim (g. q. exists_elim
+    (f'. q. exists_elim (g'. q. exists_intro y (both (exists_intro f (exists_intro g (exists_intro f' (exists_intro g' (both
+    (both (to f f' (fst (fst q))) (to g g' (snd (fst q)))) (snd q)))))) (snd p))) q) q) q) (fst p)) h) ;
+Section (D' : (Pi (f f' : (Pi (t : X) -> (el (Rx E)))) -> prop)) (d' : IsSlopeRelation E X L I i im D') (c : HasCloseSlopes E X L I i im D D') ;
+let G' := (derivativeGraph E X L I i im cl pr V v D' d') ;
+Schema close_functions_near (f g f' g' u u' w w' : RealFun) (a : D' f f') (b : D' g g') (h : D u u') (k : D w w') (e : Real)
+  (h1 : Both (I (Gap u f) <=_R quarterReal E e) (I (Gap u' f') <=_R quarterReal E e))
+    (k1 : Both (I (Gap w g) <=_R quarterReal E e) (I (Gap w' g') <=_R quarterReal E e)) :
+  PairNear E G (pv f g) (i \Scaling pv f' g') e :=
+  proof
+    have lf : Both (L f) (L f') by (fst (fst d')) f f' a
+    have lg : Both (L g) (L g') by (fst (fst d')) g g' b
+    have lu : Both (L u) (L u') by In u u' h
+    have lw : Both (L w) (L w') by In w w' k
+    have n : dsq E (pv u w) (pv f g) <=_R e by function_vector_near (fst lf) (fst lg) (fst lu) (fst lw) (fst h1) (fst k1)
+    have m : dsq E (pv u' w') (pv f' g') <=_R e by function_vector_near (snd lf) (snd lg) (snd lu) (snd lw) (snd h1) (snd k1)
+    show PairNear E G (pv f g) (i \Scaling pv f' g') e by exists_intro (pv u w) (exists_intro (i \Scaling pv u' w') (both
+      (in_slope_graph (from_slopes h k))
+      (both n (imaginary_distance im m))))
+  qed ;
+Schema functions_in_closure (f g f' g' : RealFun) (a : D' f f') (b : D' g g') : (closureGraph E G) (pv f g) (i \Scaling pv f' g') :=
+  proof
+    take e e0
+    have q0 : pos E (quarterReal E e) by fquarter_pos e0
+    obtain (u : RealFun) where h1 by c f f' a (quarterReal E e) q0
+    obtain (u' : RealFun) where h by h1
+    obtain (w : RealFun) where k1 by c g g' b (quarterReal E e) q0
+    obtain (w' : RealFun) where k by k1
+    show PairNear E G (pv f g) (i \Scaling pv f' g') e by close_functions_near d' c a b (fst h) (fst k) (snd h) (snd k)
+  qed ;
+Schema slope_graph_closure (x z : Vec) (h : G' x z) : (closureGraph E G) x z :=
+  proof
+    obtain (y : Vec) where h0 by h
+    obtain (f : RealFun) where h1 by fst h0
+    obtain (g : RealFun) where h2 by h1
+    obtain (f' : RealFun) where h3 by h2
+    obtain (g' : RealFun) where p by h3
+    have q : (closureGraph E G) (pv f g) (i \Scaling pv f' g') by functions_in_closure d' c (fst (fst p)) (snd (fst p))
+    have e : i \Scaling pv f' g' = z by eq_sym (eq_trans (snd h0) (eq_map (r. i \Scaling r) (snd (snd p))))
+    show (closureGraph E G) x z by transport (r. (closureGraph E G) r z) (eq_sym (fst (snd p)))
+      (transport (r. (closureGraph E G) (pv f g) r) e q)
+  qed ;
+Schema close_slopes_adjoint (w w1 : Vec) (a : (AdjointGraph E G) w w1) : (AdjointGraph E G') w w1 :=
+  (fn (x z : Vec) (b : G' x z) => (closure_same_adjoint a) x z (slope_graph_closure c b)) ;
+End ;
+End ;
+End ;
+End ;

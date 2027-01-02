@@ -33,40 +33,35 @@ abbrevFm IsTurnPair (kap : Scalar) (Cs Sn : Path K (fieldNormed K)) (a b : Scala
 Schema turn_square_slope (kap : Scalar) (Cs Sn : Path K (fieldNormed K)) (t : Scalar) (dc : HasSlopeAt K (fieldNormed K) Cs t ((-kap) * Sn t))
   (ds : HasSlopeAt K (fieldNormed K) Sn t (Cs t))
     : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => Cs t * Cs t + kap * (Sn t * Sn t)) t 0 :=
-  (slope_value K (fieldNormed K) (fn (t : Scalar) => Cs t * Cs t + kap * (Sn t * Sn t)) t
-    ((-kap) * Sn t * Cs t + Cs t * ((-kap) * Sn t) + (0 * (Sn t * Sn t) + kap * (Cs t * Sn t + Sn t * Cs t))) 0
-    (slope_plus K (fieldNormed K) (finite_like_field K) (fn (t : Scalar) => Cs t * Cs t) (fn (t : Scalar) => kap * (Sn t * Sn t)) t
-      ((-kap) * Sn t * Cs t + Cs t * ((-kap) * Sn t)) (0 * (Sn t * Sn t) + kap * (Cs t * Sn t + Sn t * Cs t))
-      (slope_product K Cs Cs t ((-kap) * Sn t) ((-kap) * Sn t) dc dc)
-      (slope_product K (fn (t : Scalar) => kap) (fn (t : Scalar) => Sn t * Sn t) t 0 (Cs t * Sn t + Sn t * Cs t) (constant_slope K (fieldNormed K) kap t)
-        (slope_product K Sn Sn t (Cs t) (Cs t) ds ds)))
+  (slope_value
+    (slope_plus finite_like_field
+      (slope_product dc dc)
+      (slope_product (constant_slope K (fieldNormed K) kap t)
+        (slope_product ds ds)))
     (calc (-kap) * Sn t * Cs t + Cs t * ((-kap) * Sn t) + (0 * (Sn t * Sn t) + kap * (Cs t * Sn t + Sn t * Cs t)) = 0 by algebra)) ;
 # ---- the circle ----
 Schema circle_is_turn (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (a b : Scalar) : IsTurnPair K 1 Co Si a b :=
-  (both (TurnSlopes K 1 Co Si a b) (Both (Co 0 = 1) (Si 0 = 0))
+  (both
     (fn (t : Scalar) (i : (interval K a b) t) =>
-      (both (HasSlopeAt K (fieldNormed K) Co t ((-1) * Si t)) (HasSlopeAt K (fieldNormed K) Si t (Co t))
-        (slope_value K (fieldNormed K) Co t (-Si t) ((-1) * Si t) (cosine_slope K Co Si cs t) (calc -Si t = (-1) * Si t by algebra)) (sine_slope K Co Si cs t)))
-    (both (Co 0 = 1) (Si 0 = 0) (cosine_of_zero K Co Si cs) (sine_of_zero K Co Si cs))) ;
+      (both
+        (slope_value (cosine_slope cs t) (calc -Si t = (-1) * Si t by algebra)) (sine_slope cs)))
+    (both (cosine_of_zero cs) (sine_of_zero cs))) ;
 Schema cosine_of_half_turn (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (h : Scalar) (q : Co h = 0) : Co (h + h) = -1 :=
-  (eq_trans Scalar (Co (h + h)) (Co h * Co h - Si h * Si h) (-1) (cosine_sum K Co Si cs h h)
+  (eq_trans (cosine_sum cs)
     (eq_trans Scalar (Co h * Co h - Si h * Si h) (Co h * Co h + Co h * Co h - (Si h * Si h + Co h * Co h)) (-1)
       (calc Co h * Co h - Si h * Si h = Co h * Co h + Co h * Co h - (Si h * Si h + Co h * Co h) by algebra)
-      (eq_trans Scalar (Co h * Co h + Co h * Co h - (Si h * Si h + Co h * Co h)) (0 * 0 + 0 * 0 - 1) (-1)
-        (eq_map2 Scalar Scalar Scalar (y. z. y * y + y * y - z) (Co h) 0 (Si h * Si h + Co h * Co h) 1 q (unit_circle K Co Si cs h))
+      (eq_trans
+        (eq_map2 (y. z. y * y + y * y - z) q (unit_circle cs h))
           (calc 0 * 0 + 0 * 0 - 1 = -1 by algebra)))) ;
 Schema below_one (p : Scalar) (l : p * p <= 1) : p <= 1 :=
-  (fle_trans K p (|p|) 1 (fle_abs K p) (fabs_le_of_square K p 1 (fst (fzero_lt_one K))
-    (fle_eq K (p * p) (p * p) 1 (1 * 1) (refl (p * p)) (calc 1 = 1 * 1 by algebra) l))) ;
-Schema difference_nonneg (u p : Scalar) (l : p <= u) : 0 <= u - p := (fsub_nonneg K p u l) ;
-Schema difference_nonpos (u p : Scalar) (l : u <= p) : u - p <= 0 := (fle_eq K (u + (-p)) (u - p) (p + (-p)) 0 (refl (u - p)) (calc p + (-p) = 0 by algebra)
-  (fle_add K u p (-p) l)) ;
-Schema equal_if_difference_zero (u p : Scalar) (e : u - p = 0) : u = p :=
-  (eq_trans Scalar u (u - p + p) p (calc u = u - p + p by algebra) (eq_trans Scalar (u - p + p) (0 + p) p (eq_map Scalar Scalar (z. z + p) (u - p) 0 e)
-  (calc 0 + p = p by algebra))) ;
+  (fle_trans fle_abs (fabs_le_of_square (fst (fzero_lt_one K))
+    (fle_eq K (p * p) (p * p) 1 (1 * 1) refl (calc 1 = 1 * 1 by algebra) l))) ;
+Schema difference_nonneg (u p : Scalar) (l : p <= u) : 0 <= u - p := (fsub_nonneg l) ;
+Schema difference_nonpos (u p : Scalar) (l : u <= p) : u - p <= 0 := (fle_eq refl (calc p + (-p) = 0 by algebra)
+  (fle_add (-p) l)) ;
 Schema shifted_slope (f : Path K (fieldNormed K)) (p t m : Scalar) (h : HasSlopeAt K (fieldNormed K) f t m) : HasSlopeAt K (fieldNormed K)
   (fn (t : Scalar) => f t - p) t (m - 0) :=
-  (slope_minus K (fieldNormed K) (finite_like_field K) f (fn (t : Scalar) => p) t m 0 h (constant_slope K (fieldNormed K) p t)) ;
+  (slope_minus finite_like_field h (constant_slope K (fieldNormed K) p t)) ;
 
 # ---- the turn as a linear equation in the plane ----
 
@@ -78,29 +73,21 @@ abbrevTerm turnedPair (kap : Scalar) : Fun K (normedProduct K (fieldNormed K) (f
   (firstMap K (fieldNormed K) (fieldNormed K)) ;
 Schema turned_linear (kap : Scalar) : IsLinear K (normedProduct K (fieldNormed K) (fieldNormed K)) (normedProduct K (fieldNormed K) (fieldNormed K))
   (turnedPair K kap) :=
-  (pair_linear K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K) (fieldNormed K)
-    (fn (p : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => (multiplyBy K (fieldNormed K) (-kap)) ((secondMap K (fieldNormed K) (fieldNormed K)) p))
-    (firstMap K (fieldNormed K) (fieldNormed K))
-    (linear_compose K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K) (fieldNormed K) (multiplyBy K (fieldNormed K) (-kap))
-      (secondMap K (fieldNormed K) (fieldNormed K)) (homothety_linear K (fieldNormed K) (-kap)) (second_linear K (fieldNormed K) (fieldNormed K)))
-      (first_linear K (fieldNormed K) (fieldNormed K))) ;
+  (pair_linear
+    (linear_compose homothety_linear second_linear)
+      first_linear) ;
 Schema turned_smooth (kap : Scalar) (T : Sets Scalar) : SmoothFamily K (normedProduct K (fieldNormed K) (fieldNormed K)) T
   (fn (t : Scalar) => turnedPair K kap) :=
-  (both (AllLinear K (fieldNormed K) (normedProduct K (fieldNormed K) (fieldNormed K)) (normedProduct K (fieldNormed K) (fieldNormed K)) T
-    (fn (t : Scalar) => turnedPair K kap)) (Forall (v : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) ->
-    (IsSmooth K (fieldNormed K) (normedProduct K (fieldNormed K) (fieldNormed K)) T
-    (along K (fieldNormed K) (normedProduct K (fieldNormed K) (fieldNormed K)) (normedProduct K (fieldNormed K) (fieldNormed K))
-    (fn (t : Scalar) => turnedPair K kap) v)))
-    (fn (t : Vec (fieldNormed K)) (i : T t) => turned_linear K kap)
+  (both
+    (fn (t : Vec (fieldNormed K)) (i : T t) => turned_linear)
     (fn (p : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => (smooth_constant K (fieldNormed K) (normedProduct K (fieldNormed K) (fieldNormed K)) T
       ((turnedPair K kap) p)))) ;
 Schema turned_slopes (kap : Scalar) (V : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (t : Scalar)
   (h : HasSlopeAt K (normedProduct K (fieldNormed K) (fieldNormed K)) V t ((turnedPair K kap) (V t)))
     : Both (HasSlopeAt K (fieldNormed K) (firstTrack K (fieldNormed K) V) t ((-kap) * (secondTrack K (fieldNormed K) V) t))
       (HasSlopeAt K (fieldNormed K) (secondTrack K (fieldNormed K) V) t ((firstTrack K (fieldNormed K) V) t)) :=
-  (both (HasSlopeAt K (fieldNormed K) (firstTrack K (fieldNormed K) V) t ((-kap) * (secondTrack K (fieldNormed K) V) t))
-    (HasSlopeAt K (fieldNormed K) (secondTrack K (fieldNormed K) V) t ((firstTrack K (fieldNormed K) V) t))
-    (first_slope K (fieldNormed K) V t ((-kap) * snd (V t)) (fst (V t)) h) (second_slope K (fieldNormed K) V t ((-kap) * snd (V t)) (fst (V t)) h)) ;
+  (both
+    (first_slope h) (second_slope h)) ;
 
 End ;
 
@@ -109,119 +96,117 @@ open normed_signs K ;
 
 Schema turn_law (kap : Scalar) (Cs Sn : Path K (fieldNormed K)) (a b : Scalar) (z : (interval K a b) 0) (h : IsTurnPair K kap Cs Sn a b) (t : Scalar)
   (i : (interval K a b) t) : Cs t * Cs t + kap * (Sn t * Sn t) = 1 :=
-  (eq_trans Scalar (Cs t * Cs t + kap * (Sn t * Sn t)) (Cs 0 * Cs 0 + kap * (Sn 0 * Sn 0)) 1
-    (constant_inside em K complete (fn (t : Scalar) => Cs t * Cs t + kap * (Sn t * Sn t)) a b
-      (fn (t : Scalar) (i : (interval K a b) t) => (turn_square_slope K kap Cs Sn t (fst (((fst h) t) i)) (snd (((fst h) t) i)))) t 0 i z)
-    (eq_trans Scalar (Cs 0 * Cs 0 + kap * (Sn 0 * Sn 0)) (1 * 1 + kap * (0 * 0)) 1
-      (eq_map2 Scalar Scalar Scalar (y. z. y * y + kap * (z * z)) (Cs 0) 1 (Sn 0) 0 (fst (snd h)) (snd (snd h))) (calc 1 * 1 + kap * (0 * 0) = 1 by algebra))) ;
+  (eq_trans
+    (constant_inside em complete
+      (fn (t : Scalar) (i : (interval K a b) t) => (turn_square_slope (fst (((fst h) t) i)) (snd (((fst h) t) i)))) i z)
+    (eq_trans
+      (eq_map2 (y. z. y * y + kap * (z * z)) (fst (snd h)) (snd (snd h))) (calc 1 * 1 + kap * (0 * 0) = 1 by algebra))) ;
 Schema continuous_minus (f m : Path K (fieldNormed K)) (p T : Scalar) (d :
   (Forall (s : Scalar) (i : 0 <= s) (j : s <= T) -> HasSlopeAt K (fieldNormed K) f s (m s))) (s : Scalar) (i : 0 <= s) (j : s <= T)
     : NormContinuousAt K (fieldNormed K) (fieldNormed K) (fn (t : Scalar) => f t - p) s :=
-  (slope_continuous K (fieldNormed K) (fn (t : Scalar) => f t - p) s (m s - 0) (shifted_slope K f p s (m s) (((d s) i) j))) ;
+  (slope_continuous (shifted_slope p (((d s) i) j))) ;
 # a differentiable function on [0, T] takes the values between f(0) and f(T); f(0) >= p >= f(T)
 Schema falls_through (f m : Path K (fieldNormed K)) (p T : Scalar) (T0 : 0 <= T)
   (d : (Forall (s : Scalar) (i : 0 <= s) (j : s <= T) -> HasSlopeAt K (fieldNormed K) f s (m s))) (u : p <= f 0) (v : f T <= p)
     : (Exists (t : Scalar) * Both (Both (0 <= t) (t <= T)) (f t = p)) :=
-  (exists_elim (t. h. (exists_intro (t. Both (Both (0 <= t) (t <= T)) (f t = p)) t
-    (both (Both (0 <= t) (t <= T)) (f t = p) (fst h) (equal_if_difference_zero K (f t) p (snd h)))))
-    (intermediate_zero em K complete (fn (t : Scalar) => f t - p) T T0 (fn (s : Scalar) (i : 0 <= s) (j : s <= T) =>
-      (continuous_minus em K complete f m p T d s i j))
-      (difference_nonneg K (f 0) p u) (difference_nonpos K (f T) p v))) ;
+  (exists_elim (t. h. (exists_intro t
+    (both (fst h) (equal_without_difference (snd h)))))
+    (intermediate_zero em complete T0 (fn (s : Scalar) (i : 0 <= s) (j : s <= T) =>
+      (continuous_minus em complete p d i j))
+      (difference_nonneg u) (difference_nonpos v))) ;
 Schema cosine_takes_until (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (h : Scalar) (q : IsQuarterTurn K Co h) (p : Scalar)
   (l : p * p <= 1) : (Exists (t : Scalar) * Both (Both (0 <= t) (t <= h + h)) (Co t = p)) :=
-  (falls_through em K complete Co (fn (t : Scalar) => -Si t) p (h + h) (fle_trans K 0 h (h + h) (fst (fst q)) (fle_add_nonneg K h h (fst (fst q))))
-    (fn (s : Scalar) (i : 0 <= s) (j : s <= h + h) => (cosine_slope K Co Si cs s))
-    (fle_eq K p p 1 (Co 0) (refl p) (eq_sym Scalar (Co 0) 1 (cosine_of_zero K Co Si cs)) (below_one K p l))
-    (fle_eq K (-1) (Co (h + h)) (-(-p)) p (eq_sym Scalar (Co (h + h)) (-1) (cosine_of_half_turn K Co Si cs h (fst (snd q)))) (calc -(-p) = p by algebra)
-      (fle_neg K (-p) 1 (below_one K (-p) (fle_eq K (p * p) ((-p) * (-p)) 1 1 (calc p * p = (-p) * (-p) by algebra) (refl 1) l))))) ;
+  (falls_through em K complete Co (fn (t : Scalar) => -Si t) p (h + h) (fle_trans (fst (fst q)) (fle_add_nonneg (fst (fst q))))
+    (fn (s : Scalar) (i : 0 <= s) (j : s <= h + h) => (cosine_slope cs))
+    (fle_eq refl (eq_sym (cosine_of_zero cs)) (below_one l))
+    (fle_eq (eq_sym (cosine_of_half_turn cs (fst (snd q)))) (calc -(-p) = p by algebra)
+      (fle_neg (below_one (fle_eq K (p * p) ((-p) * (-p)) 1 1 (calc p * p = (-p) * (-p) by algebra) refl l))))) ;
 Schema cosine_takes (Co Si : (Pi (x : Scalar) -> Scalar)) (cs : IsCosineSine K Co Si) (p : Scalar) (l : p * p <= 1) :
   (Exists (t : Scalar) * Both (0 <= t) (Co t = p)) :=
-  (exists_elim (h. q. (exists_elim (t. r. (exists_intro (t. Both (0 <= t) (Co t = p)) t (both (0 <= t) (Co t = p) (fst (fst r)) (snd r))))
-      (cosine_takes_until em K complete Co Si cs h q p l)))
-    (quarter_turn_exists em K complete Co Si cs)) ;
+  (exists_elim (h. q. (exists_elim (t. r. (exists_intro t (both (fst (fst r)) (snd r))))
+      (cosine_takes_until em complete cs q l)))
+    (quarter_turn_exists em complete cs)) ;
 
 # ---- the hyperbola ----
 Schema turn_exists (uc : AllUniqueChoice K) (kap : Scalar) (a b : Scalar) (z : (interval K a b) 0) :
   (Exists (Cs Sn : Path K (fieldNormed K)) * IsTurnPair K kap Cs Sn a b) :=
   (exists_elim (V. h.
-      (exists_intro (Cs. (Exists (Sn : Path K (fieldNormed K)) * IsTurnPair K kap Cs Sn a b)) (firstTrack K (fieldNormed K) V)
-        (exists_intro (Sn. IsTurnPair K kap (firstTrack K (fieldNormed K) V) Sn a b) (secondTrack K (fieldNormed K) V)
-          (both (TurnSlopes K kap (firstTrack K (fieldNormed K) V) (secondTrack K (fieldNormed K) V) a b)
-            (Both ((firstTrack K (fieldNormed K) V) 0 = 1) ((secondTrack K (fieldNormed K) V) 0 = 0))
-            (fn (t : Scalar) (i : (interval K a b) t) => (turned_slopes K kap V t (((fst h) t) i)))
-            (both ((firstTrack K (fieldNormed K) V) 0 = 1) ((secondTrack K (fieldNormed K) V) 0 = 0)
-              (eq_map (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) Scalar (z. fst z) (V 0) (vpair K (fieldNormed K) (fieldNormed K) 1 0) (snd h))
-                (eq_map (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) Scalar (z. snd z) (V 0) (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+      (exists_intro (firstTrack K (fieldNormed K) V)
+        (exists_intro (secondTrack K (fieldNormed K) V)
+          (both
+            (fn (t : Scalar) (i : (interval K a b) t) => (turned_slopes (((fst h) t) i)))
+            (both
+              (eq_map (z. fst z) (snd h))
+                (eq_map (z. snd z)
                 (snd h)))))))
-    (follower_exists em K (normedProduct K (fieldNormed K) (fieldNormed K)) complete
-      (finite_like_product K (fieldNormed K) (fieldNormed K) (finite_like_field K) (finite_like_field K))
-      (product_banach K (fieldNormed K) (fieldNormed K) (field_banach K complete) (field_banach K complete))
-        ((uc (fieldNormed K)) (normedProduct K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
-      (allPoints K (fieldNormed K)) (whole_space_is_open K (fieldNormed K)) (fn (t : Scalar) => turnedPair K kap)
-        (turned_smooth K kap (allPoints K (fieldNormed K))) a 0 b (fst z) (snd z)
-      (fn (u : Scalar) (i : a <= u) (j : u <= b) => (refl u)) (vpair K (fieldNormed K) (fieldNormed K) 1 0))) ;
+    (follower_exists em complete
+      (finite_like_product finite_like_field finite_like_field)
+      (product_banach (field_banach complete) (field_banach complete))
+        ((uc (fieldNormed K)) (normedProduct K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) all_points_open
+        (turned_smooth kap (allPoints K (fieldNormed K))) (fst z) (snd z)
+      (fn (u : Scalar) (i : a <= u) (j : u <= b) => refl) (vpair K (fieldNormed K) (fieldNormed K) 1 0))) ;
 Schema hyperbola_exists (uc : AllUniqueChoice K) (a b : Scalar) (z : (interval K a b) 0) :
-  (Exists (Cs Sn : Path K (fieldNormed K)) * IsTurnPair K (-1) Cs Sn a b) := (turn_exists em K complete uc (-1) a b z) ;
+  (Exists (Cs Sn : Path K (fieldNormed K)) * IsTurnPair K (-1) Cs Sn a b) := (turn_exists em complete uc z) ;
 Schema inside_until (a b : Scalar) (z : (interval K a b) 0) (T : Scalar) (Tb : T < b) (s : Scalar) (i : 0 <= s) (j : s <= T) : (interval K a b) s :=
-  (both (a < s) (s < b) (flt_le_trans K a 0 s (fst z) i) (fle_lt_trans K s T b j Tb)) ;
+  (both (flt_le_trans (fst z) i) (fle_lt_trans j Tb)) ;
 Schema one_and_square (c s : Scalar) (e : c * c + (-1) * (s * s) = 1) : c * c = 1 + s * s :=
-  (eq_trans Scalar (c * c) (c * c + (-1) * (s * s) + s * s) (1 + s * s) (calc c * c = c * c + (-1) * (s * s) + s * s by algebra)
-    (eq_map Scalar Scalar (z. z + s * s) (c * c + (-1) * (s * s)) 1 e)) ;
+  (eq_trans (calc c * c = c * c + (-1) * (s * s) + s * s by algebra)
+    (eq_map (z. z + s * s) e)) ;
 Schema one_below_square (c s : Scalar) (e : c * c + (-1) * (s * s) = 1) : 1 <= c * c :=
-  (fle_eq K 1 1 (1 + s * s) (c * c) (refl 1) (eq_sym Scalar (c * c) (1 + s * s) (one_and_square em K complete c s e))
-    (fle_add_nonneg K 1 (s * s) (fsquare_nonneg K s))) ;
+  (fle_eq refl (eq_sym (one_and_square em complete e))
+    (fle_add_nonneg 1 (fsquare_nonneg s))) ;
 Schema square_below_square (c s : Scalar) (e : c * c + (-1) * (s * s) = 1) : s * s <= c * c :=
-  (fle_eq K (0 + s * s) (s * s) (1 + s * s) (c * c) (calc 0 + s * s = s * s by algebra)
-    (eq_sym Scalar (c * c) (1 + s * s) (one_and_square em K complete c s e)) (fle_add K 0 1 (s * s) (fst (fzero_lt_one K)))) ;
+  (fle_eq (calc 0 + s * s = s * s by algebra)
+    (eq_sym (one_and_square em complete e)) (fle_add (s * s) (fst (fzero_lt_one K)))) ;
 Schema square_never_zero (c : Scalar) (l : 1 <= c * c) : c ≠ 0 :=
-  (fn (e : c = 0) => (flt_not_le K 0 1 (fzero_lt_one K) (fle_eq K 1 1 (c * c) 0 (refl 1)
-    (eq_trans Scalar (c * c) (0 * 0) 0 (eq_map Scalar Scalar (z. z * z) c 0 e) (calc 0 * 0 = 0 by algebra)) l))) ;
+  (fn (e : c = 0) => (flt_not_le fzero_lt_one (fle_eq K 1 1 (c * c) 0 refl
+    (eq_trans (eq_map (z. z * z) e) (calc 0 * 0 = 0 by algebra)) l))) ;
 Schema hyperbola_above_one (Cs Sn : Path K (fieldNormed K)) (a b : Scalar) (z : (interval K a b) 0) (h : IsTurnPair K (-1) Cs Sn a b) (T : Scalar)
   (T0 : 0 <= T) (Tb : T < b) : 1 <= Cs T :=
-  (fle_of_square_le K 1 (Cs T)
-    (fst (positive_if_never_zero em K complete Cs T T0
-        (fn (s : Scalar) (i : 0 <= s) (j : s <= T) => (slope_continuous K (fieldNormed K) Cs s ((-(-1)) * Sn s)
-          (fst (((fst h) s) (inside_until em K complete a b z T Tb s i j)))))
-        (fn (s : Scalar) (i : 0 <= s) (j : s <= T) => (square_never_zero em K complete (Cs s)
-          (one_below_square em K complete (Cs s) (Sn s) (turn_law em K complete (-1) Cs Sn a b z h s (inside_until em K complete a b z T Tb s i j)))))
-        (transport Scalar (z. 0 < z) 1 (Cs 0) (eq_sym Scalar (Cs 0) 1 (fst (snd h))) (fzero_lt_one K))))
-    (fle_eq K 1 (1 * 1) (Cs T * Cs T) (Cs T * Cs T) (calc 1 = 1 * 1 by algebra) (refl (Cs T * Cs T))
-      (one_below_square em K complete (Cs T) (Sn T) (turn_law em K complete (-1) Cs Sn a b z h T
-        (inside_until em K complete a b z T Tb T T0 (fle_refl K T)))))) ;
+  (fle_of_square_le
+    (fst (positive_if_never_zero em complete T0
+        (fn (s : Scalar) (i : 0 <= s) (j : s <= T) => (slope_continuous
+          (fst (((fst h) s) (inside_until em complete z Tb i j)))))
+        (fn (s : Scalar) (i : 0 <= s) (j : s <= T) => (square_never_zero em complete
+          (one_below_square em complete (turn_law em complete z h (inside_until em complete z Tb i j)))))
+        (transport (z. 0 < z) (eq_sym (fst (snd h))) fzero_lt_one)))
+    (fle_eq (calc 1 = 1 * 1 by algebra) refl
+      (one_below_square em complete (turn_law em complete z h
+        (inside_until em complete z Tb T0 fle_refl))))) ;
 Schema hyperbola_sine_large (Cs Sn : Path K (fieldNormed K)) (a b : Scalar) (z : (interval K a b) 0) (h : IsTurnPair K (-1) Cs Sn a b) (T : Scalar)
   (T0 : 0 <= T) (Tb : T < b) : T <= Sn T :=
-  (fle_eq K (T - 0) T (Sn T - Sn 0) (Sn T) (calc T - 0 = T by algebra) (eq_trans Scalar (Sn T - Sn 0) (Sn T - 0) (Sn T)
-    (eq_map Scalar Scalar (z. Sn T - z) (Sn 0) 0 (snd (snd h))) (calc Sn T - 0 = Sn T by algebra))
+  (fle_eq (calc T - 0 = T by algebra) (eq_trans
+    (eq_map (z. Sn T - z) (snd (snd h))) (calc Sn T - 0 = Sn T by algebra))
     (grows_less em K complete (fn (t : Scalar) => t) Sn 0 T T0 (fn (t : Scalar) => 1) Cs
       (fn (s : Scalar) (i : 0 <= s) (j : s <= T) =>
-        (both (Both (HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => t) s 1) (HasSlopeAt K (fieldNormed K) Sn s (Cs s))) (1 <= Cs s)
-          (both (HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => t) s 1) (HasSlopeAt K (fieldNormed K) Sn s (Cs s)) (own_slope K s)
-            (snd (((fst h) s) (inside_until em K complete a b z T Tb s i j))))
-          (hyperbola_above_one em K complete Cs Sn a b z h s i (fle_lt_trans K s T b j Tb)))))) ;
+        (both
+          (both own_slope
+            (snd (((fst h) s) (inside_until em complete z Tb i j))))
+          (hyperbola_above_one em complete z h i (fle_lt_trans j Tb)))))) ;
 Schema hyperbola_large (Cs Sn : Path K (fieldNormed K)) (a b : Scalar) (z : (interval K a b) 0) (h : IsTurnPair K (-1) Cs Sn a b) (T : Scalar) (T0 : 0 <= T)
   (Tb : T < b) : T <= Cs T :=
-  (fle_of_square_le K T (Cs T) (fle_trans K 0 1 (Cs T) (fst (fzero_lt_one K)) (hyperbola_above_one em K complete Cs Sn a b z h T T0 Tb))
-    (fle_trans K (T * T) (Sn T * Sn T) (Cs T * Cs T) (fsquare_le K T (Sn T) T0 (hyperbola_sine_large em K complete Cs Sn a b z h T T0 Tb))
-      (square_below_square em K complete (Cs T) (Sn T) (turn_law em K complete (-1) Cs Sn a b z h T
-        (inside_until em K complete a b z T Tb T T0 (fle_refl K T)))))) ;
+  (fle_of_square_le (fle_trans (fst (fzero_lt_one K)) (hyperbola_above_one em complete z h T0 Tb))
+    (fle_trans (fsquare_le T0 (hyperbola_sine_large em complete z h T0 Tb))
+      (square_below_square em complete (turn_law em complete z h
+        (inside_until em complete z Tb T0 fle_refl))))) ;
 Schema less_from_nothing (x y : Scalar) (l : x <= y) : 0 - y <= 0 - x :=
-  (fle_eq K (-y) (0 - y) (-x) (0 - x) (calc -y = 0 - y by algebra) (calc -x = 0 - x by algebra) (fle_neg K x y l)) ;
+  (fle_eq (calc -y = 0 - y by algebra) (calc -x = 0 - x by algebra) (fle_neg l)) ;
 Schema rises_through (f m : Path K (fieldNormed K)) (p T : Scalar) (T0 : 0 <= T)
   (d : (Forall (s : Scalar) (i : 0 <= s) (j : s <= T) -> HasSlopeAt K (fieldNormed K) f s (m s))) (u : f 0 <= p) (v : p <= f T)
     : (Exists (t : Scalar) * Both (Both (0 <= t) (t <= T)) (f t = p)) :=
-  (exists_elim (t. h. (exists_intro (t. Both (Both (0 <= t) (t <= T)) (f t = p)) t (both (Both (0 <= t) (t <= T)) (f t = p) (fst h)
-          (eq_trans Scalar (f t) (0 - (0 - f t)) p (calc f t = 0 - (0 - f t) by algebra)
-            (eq_trans Scalar (0 - (0 - f t)) (0 - (0 - p)) p (eq_map Scalar Scalar (z. 0 - z) (0 - f t) (0 - p) (snd h)) (calc 0 - (0 - p) = p by algebra))))))
+  (exists_elim (t. h. (exists_intro t (both (fst h)
+          (eq_trans (calc f t = 0 - (0 - f t) by algebra)
+            (eq_trans (eq_map (z. 0 - z) (snd h)) (calc 0 - (0 - p) = p by algebra))))))
     (falls_through em K complete (fn (t : Scalar) => 0 - f t) (fn (t : Scalar) => 0 - m t) (0 - p) T T0
-      (fn (s : Scalar) (i : 0 <= s) (j : s <= T) => (slope_minus K (fieldNormed K) (finite_like_field K) (fn (t : Scalar) => 0) f s 0 (m s)
+      (fn (s : Scalar) (i : 0 <= s) (j : s <= T) => (slope_minus finite_like_field
         (constant_slope K (fieldNormed K) 0 s) (((d s) i) j)))
-      (less_from_nothing em K complete (f 0) p u) (less_from_nothing em K complete p (f T) v))) ;
+      (less_from_nothing em complete u) (less_from_nothing em complete v))) ;
 Schema hyperbola_takes (Cs Sn : Path K (fieldNormed K)) (a b : Scalar) (z : (interval K a b) 0) (h : IsTurnPair K (-1) Cs Sn a b) (p : Scalar) (p1 : 1 <= p)
   (pb : p < b)
     : (Exists (t : Scalar) * Both (Both (0 <= t) (t <= p)) (Cs t = p)) :=
-  (rises_through em K complete Cs (fn (t : Scalar) => (-(-1)) * Sn t) p p (fle_trans K 0 1 p (fst (fzero_lt_one K)) p1)
-    (fn (s : Scalar) (i : 0 <= s) (j : s <= p) => (fst (((fst h) s) (inside_until em K complete a b z p pb s i j))))
-    (fle_eq K 1 (Cs 0) p p (eq_sym Scalar (Cs 0) 1 (fst (snd h))) (refl p) p1)
-    (hyperbola_large em K complete Cs Sn a b z h p (fle_trans K 0 1 p (fst (fzero_lt_one K)) p1) pb)) ;
+  (rises_through em K complete Cs (fn (t : Scalar) => (-(-1)) * Sn t) p p (fle_trans (fst (fzero_lt_one K)) p1)
+    (fn (s : Scalar) (i : 0 <= s) (j : s <= p) => (fst (((fst h) s) (inside_until em complete z pb i j))))
+    (fle_eq (eq_sym (fst (snd h))) refl p1)
+    (hyperbola_large em complete z h (fle_trans (fst (fzero_lt_one K)) p1) pb)) ;
 
 End ;

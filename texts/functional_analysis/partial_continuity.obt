@@ -1,0 +1,137 @@
+# texts/functional_analysis/partial_continuity.obt
+# A function on K^d whose partial derivatives are bounded by C satisfies |f x - f y| <= C |x - y|. So the smooth functions of partial_function_space.obt are continuous.
+#
+# How to read the names (coordinateMove K d i s t is the point t + s e_i of K^d; the norm of K^d is the sum of the |x_i|):
+#   HasAxisSlopes E u f C    |f (t + s u_i) - f t| <= |s| C for all i, t and s
+#   IsAxisLipschitz E u      if HasAxisSlopes E u f C, then |f x - f y| <= C |x - y| for all x and y
+# Proved:
+# - axis_slopes_continuous: f is continuous, if IsAxisLipschitz E u and HasAxisSlopes E u f C;
+# - axis_lipschitz: this holds for K^d and its unit vectors;
+# - chain_slopes: if g is a chain of partial derivatives and |g (cons Nat i a)| <= C for all i, then HasAxisSlopes K^d (axes K d) (g a) C;
+# - chain_continuous: then g a is a continuous map.
+use "partial_function_space.obt" ;
+use "../analysis/from_partials.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) (u : Family K E) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+# Example: E = K^2 with its two unit vectors u 0 and u 1, f t = t1 + t2 and C = 1.
+# Counterexample: f t = t1 t2, for each C.
+abbrevFm HasAxisSlopes (f : Fun K E Line) (C : Scalar) := (Forall (i : Nat) (t : Vec E) (s : Scalar) -> |f ((lineThrough K E t (u i)) s) - f t| <= |s| * C) ;
+# If the slopes of f in the directions u i are below C, then |f x - f y| <= C |x - y|.
+# Example: E = K^2 with its two unit vectors.
+# Counterexample: E = K^2 with u i = 0 for all i.
+abbrevFm IsAxisLipschitz := (Forall (f : Fun K E Line) (C : Scalar) (C0 : 0 <= C) (h : HasAxisSlopes K E u f C)
+  (x y : Vec E) -> |f x - f y| <= C * |x -_E y|_E) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let Both2 := (normedProduct K E Line) ;
+let duo x a := (vpair K E Line x a) ;
+Schema duo_line_distance (s t : Scalar) : norm Line (nsub K Line s t) = |s - t| := refl ;
+Schema duo_distance (p q : Vec Both2) : |p -_Both2 q|_Both2 = |fst p -_E fst q|_E + |snd p - snd q| :=
+  (calc |p -_Both2 q|_Both2 = |fst p -_E fst q|_E + norm Line (nsub K Line (snd p) (snd q)) by product_distance
+    = |fst p -_E fst q|_E + |snd p - snd q| by duo_line_distance E) ;
+Schema duo_of_parts (p : Vec Both2) : duo (fst p) (snd p) =_Both2 p := (sum_pair_eq refl refl) ;
+Schema duo_early_axis (u : Family K E) (i : Nat) (s : Scalar) (x : Vec E) (a : Scalar) :
+  Id (Vec Both2) ((lineThrough K Both2 (duo x a) ((nextFamily K E u) (succ i))) s) (duo ((lineThrough K E x (u i)) s) a) := (first_axis_point x a (u i) s) ;
+Schema duo_last_axis (u : Family K E) (x : Vec E) (a b : Scalar) :
+  Id (Vec Both2) ((lineThrough K Both2 (duo x b) ((nextFamily K E u) zero)) (a - b)) (duo x a) := (last_axis_point x b a) ;
+Schema two_slopes_sum (p q r C u v : Scalar) (h : |p - q| <= C * u) (h' : |q - r| <= v * C) : |p - r| <= C * (u + v) :=
+  (calc |p - r| <= |p - q| + |q - r| by distance_between <= C * u + v * C by fle_add_both h h'
+    = C * (u + v) by algebra) ;
+Schema duo_slopes_sum (f : Fun K Both2 Line) (C : Scalar) (h1 : (Forall (a : Scalar) (x y : Vec E) -> |f (duo x a) - f (duo y a)| <= C * |x -_E y|_E))
+  (h2 : (Forall (y : Vec E) (a b : Scalar) -> |f (duo y a) - f (duo y b)| <= |a - b| * C)) (x y : Vec E) (a b : Scalar) :
+  |f (duo x a) - f (duo y b)| <= C * (|x -_E y|_E + |a - b|) :=
+  (two_slopes_sum E (((h1 a) x) y) (((h2 y) a) b)) ;
+Schema larger_same (q C u v : Scalar) (e : u = v) (h : q <= C * v) : q <= C * u :=
+  (fle_eq refl (eq_map (z. C * z) (eq_sym e)) h) ;
+Schema duo_slopes (f : Fun K Both2 Line) (C : Scalar) (h1 : (Forall (a : Scalar) (x y : Vec E) -> |f (duo x a) - f (duo y a)| <= C * |x -_E y|_E))
+  (h2 : (Forall (y : Vec E) (a b : Scalar) -> |f (duo y a) - f (duo y b)| <= |a - b| * C)) (p q : Vec Both2) :
+  |f (duo (fst p) (snd p)) - f (duo (fst q) (snd q))| <= C * |p -_Both2 q|_Both2 :=
+  (larger_same E duo_distance
+    (duo_slopes_sum h1 h2 (fst p) (fst q) (snd p) (snd q))) ;
+Schema duo_estimate (f : Fun K Both2 Line) (C : Scalar) (p q : Vec Both2) (h : |f (duo (fst p) (snd p)) - f (duo (fst q) (snd q))| <= C * |p -_Both2 q|_Both2) :
+  |f p - f q| <= C * |p -_Both2 q|_Both2 :=
+  (transport (u. |f u - f q| <= C * |p -_Both2 q|_Both2) (duo_of_parts p)
+    (transport (v. |f (duo (fst p) (snd p)) - f v| <= C * |p -_Both2 q|_Both2) (duo_of_parts q) h)) ;
+Section (u : Family K E) ;
+let next := (nextFamily K E u) ;
+Schema estimate_moved (f : Fun K Both2 Line) (B : Scalar) (y z z' : Vec Both2) (e : z =_Both2 z') (h : |f z - f y| <= B) : |f z' - f y| <= B :=
+  (transport (u. |f u - f y| <= B) e h) ;
+Schema early_axis_slope (f : Fun K Both2 Line) (C : Scalar) (h : HasAxisSlopes K Both2 next f C) (a : Scalar) (i : Nat) (t : Vec E) (s : Scalar) :
+  |f (duo ((lineThrough K E t (u i)) s) a) - f (duo t a)| <= |s| * C :=
+  (estimate_moved u
+    duo_early_axis (((h (succ i)) (duo t a)) s)) ;
+Schema last_axis_slope (f : Fun K Both2 Line) (C : Scalar) (h : HasAxisSlopes K Both2 next f C) (y : Vec E) (a b : Scalar) : |f (duo y a) - f
+  (duo y b)| <= |a - b| * C :=
+  (estimate_moved u duo_last_axis (((h zero) (duo y b)) (a - b))) ;
+Schema level_slopes (f : Fun K Both2 Line) (C : Scalar) (h : HasAxisSlopes K Both2 next f C) (a : Scalar) : HasAxisSlopes K E u (withSecond K E Line f a) C :=
+  (fn (i : Nat) (t : Vec E) (s : Scalar) => early_axis_slope h) ;
+Schema level_lipschitz (r : IsAxisLipschitz K E u) (f : Fun K Both2 Line) (C : Scalar) (C0 : 0 <= C) (h : HasAxisSlopes K Both2 next f C) (a : Scalar)
+  (x y : Vec E) :
+  |f (duo x a) - f (duo y a)| <= C * |x -_E y|_E :=
+  ((((((r (withSecond K E Line f a)) C) C0) (level_slopes h)) x) y) ;
+Schema axis_lipschitz_next (r : IsAxisLipschitz K E u) : IsAxisLipschitz K Both2 next :=
+  (fn (f : Fun K Both2 Line) (C : Scalar) (C0 : 0 <= C) (h : HasAxisSlopes K Both2 next f C) (p q : Vec Both2) =>
+    duo_estimate (duo_slopes
+      (fn (a : Scalar) (x y : Vec E) => level_lipschitz r C0 h)
+      (fn (y : Vec E) (a b : Scalar) => last_axis_slope h))) ;
+End ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let Zero := (normedPower K zero) ;
+Schema axis_lipschitz_start : IsAxisLipschitz K Zero (axes K zero) :=
+  (fn (f : Fun K Zero Line) (C : Scalar) (C0 : 0 <= C) (h : HasAxisSlopes K Zero (axes K zero) f C) (x y : Vec Zero) =>
+    (calc |f x - f y| = |f y - f y| by eq_map (z. |f z - f y|) (one_point_eq x y) at |f x - f y| = |0| by algebra = 0 by fabs_zero
+      <= C * |x -_Zero y|_Zero by fmul_nonneg C0 norm_nonneg)) ;
+# See the head of the file.
+Schema axis_lipschitz (d : Nat) : IsAxisLipschitz K (normedPower K d) (axes K d) :=
+  (nat_rec (n. IsAxisLipschitz K (normedPower K n) (axes K n)) axis_lipschitz_start (n. r. axis_lipschitz_next r) d) ;
+Schema move_by_zero (d i : Nat) (t : Vec (normedPower K d)) : Id (Coordinates K d) ((((coordinateMove K d) i) 0) t) t :=
+  line_start ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (u : Family K E) ;
+open normed_signs K ;
+Schema axis_slopes_continuous (r : IsAxisLipschitz K E u) (f : Fun K E (fieldNormed K)) (C : Scalar) (C0 : 0 <= C) (h : HasAxisSlopes K E u f C) :
+  IsContinuousMap K E (fieldNormed K) f :=
+  (fn (x : Vec E) (e : Scalar) (e0 : 0 < e) => exists_elim (q. j. norm_within_intro (fst j) (fn (y : Vec E) (l : |y -_E x|_E < q) => fle_lt_trans
+      (calc |f y - f x| <= C * |y -_E x|_E by ((((r f) C) C0) h) y x <= C * q by fmul_le C0 (fst l) <= half * e by snd j)
+      (flt_eq refl fhalf_sum (fabove (half * e) (fhalf_of_pos e0)))))
+    (short_enough C0 (fhalf_of_pos e0))) ;
+End ;
+
+# ---- chains of partial derivatives ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : Nat) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let E := (normedPower K d) ;
+let mv i s t := ((((coordinateMove K d) i) s) t) ;
+Schema path_slope (u F : (Pi (s : Scalar) -> Scalar)) (h : (Forall (a b : Scalar) -> IsCurvePrimitive K Line u F a b)) (C : Scalar)
+  (b : (Forall (r : Scalar) -> |u r| <= C)) (s : Scalar) : |F s - F 0| <= |s| * C :=
+  (or_elim
+    (l. (calc |F s - F 0| <= (s - 0) * C by flat_bound em K Line complete u F C 0 s l ((h 0) s) (fn (r : Scalar) (a : 0 <= r) (c : r <= s) => b r)
+      = s * C by algebra = |s| * C by sym fabs_of_nonneg l at s))
+    (l. (calc |F s - F 0| = |F 0 - F s| by distance_flipped at |F s - F 0|
+      <= (0 - s) * C by flat_bound em K Line complete u F C s 0 l ((h s) 0) (fn (r : Scalar) (a : s <= r) (c : r <= 0) => b r)
+      = (-s) * C by algebra = |s| * C by sym fabs_of_nonpos l at (-s)))
+    (fle_total 0 s)) ;
+Section (g : WordValues K (Coordinates K d) Nat) (c : IsPartialChain K (Coordinates K d) Nat (coordinateMove K d) g) (a : (List Nat)) (C : rel (ring K))
+  (b : (Forall (i : Nat) (t : (Coordinates K d)) -> fle K (fabs K ((g (cons Nat i a)) t)) C)) ;
+Schema chain_slopes : HasAxisSlopes K E (axes K d) (g a) C :=
+  (fn (i : Nat) (t : Vec E) (s : Scalar) => transport (z. |(g a) (mv i s t) - (g a) z| <= |s| * C) (move_by_zero i t)
+    (path_slope em K complete d (fn (s : Scalar) => (g (cons Nat i a)) (mv i s t)) (fn (s : Scalar) => (g a) (mv i s t)) (((c a) i) t) C
+      (fn (r : Scalar) => (b i) (mv i r t)) s)) ;
+Schema chain_bound_nonneg : 0 <= C := (fle_trans fabs_nonneg ((b zero) 0_E)) ;
+Schema chain_lipschitz (x y : Vec E) : |(g a) x - (g a) y| <= C * |x -_E y|_E :=
+  ((((((axis_lipschitz K d) (g a)) C) (chain_bound_nonneg em complete c b)) (chain_slopes em complete c b)) x) y ;
+Schema chain_continuous : IsContinuousMap K E Line (g a) :=
+  (axis_slopes_continuous (axis_lipschitz K d) (chain_bound_nonneg em complete c b) (chain_slopes em complete c b)) ;
+End ;
+End ;

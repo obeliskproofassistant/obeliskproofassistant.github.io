@@ -1,0 +1,55 @@
+# texts/integration/translated_mean.obt
+# A function with an integral moves little in the mean, if it is shifted little: for each e > 0 there is a d > 0 such that the integral of |f(x) - f(x + c)| is at most e for
+# all c with |c| < d. For bumps in the mean of the squares: bump_shift.obt. For the heat flow of bounded functions (#19, chapter 3 of the thesis).
+#
+# Letters: J is an integral of bumps on the normed space E that does not change under translations (moves).
+# Proved:
+# - translated_mean_near: the statement above.
+#
+# Proof: f is near to a bump r in the mean (simple_mean_dense.obt), so f(x + c) is as near to r(x + c), and |r(x) - r(x + c)| <= N |c| g(x) with a bump g.
+use "bump_shift.obt" ;
+use "simple_mean_dense.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema three_gaps_added (a b r s u v w : Scalar) (h1 : |a - r| <= u) (h2 : |b - s| <= v) (h3 : |r - s| <= w) : |a - b| <= u + v + w :=
+  (fle_trans (fle_eq (eq_map (z. |z|) (calc a - r + (r - s) + (-(b - s)) = a - b by algebra)) refl (fabs_triangle (a - r + (r - s)) (-(b - s))))
+    (fle_trans (fle_add_both (fle_trans (fabs_triangle (a - r) (r - s)) (fle_add_both h1 h3)) (fle_eq (eq_sym (fabs_neg (b - s))) (refl v) h2)) (fle_of_eq (calc u + w + v = u + v + w by algebra)))) ;
+Schema quarters_give_whole (e a t h : Scalar) (l : a <= half * (half * e)) (k : t * h <= half * (half * e)) (p : 0 <= half * (half * e)) : a + a + t * h <= e :=
+  (fle_trans (fle_add_both (fle_add_both l l) (fle_trans k (fle_eq K (half * (half * e) + 0) (half * (half * e)) (half * (half * e) + half * (half * e)) (half * (half * e) + half * (half * e)) (calc half * (half * e) + 0 = half * (half * e) by algebra) refl (fle_add_both (fle_refl (half * (half * e))) p))))
+    (fle_of_eq (eq_trans (eq_map2 (x. y. x + y) (fhalf_sum K (half * e)) (fhalf_sum K (half * e))) fhalf_sum))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E J)
+  (moves : (Forall (f : NumFun K (el (vecs E))) (R : (rel (ring K))) (j : (IntegralIs K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J f R)) (c : (el (vecs E))) -> (IntegralIs K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J (fn (x : (el (vecs E))) => f (gadd (vecs E) x c)) R))) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let Has := (fn (f : NumFun K (Vec E)) (R : Scalar) => IntegralIs K (Vec E) Bump J f R) ;
+Schema shifted_gap_below (f r g : NumFun K (Vec E)) (a t G : Scalar) (c : Vec E) (ja : Has (fn (x : Vec E) => |f x - r x|) a) (jg : Has g G) (l : (Forall (x : Vec E) -> |r x - r (x +_E c)| <= t * g x))
+    (H : Scalar) (jH : Has (fn (x : Vec E) => |f x - f (x +_E c)|) H) : H <= a + a + t * G :=
+  (integral_is_monotone em complete S jH
+    (integral_is_sum em complete S
+      (integral_is_sum em complete S ja (moves (fn (x : Vec E) => |f x - r x|) a ja c)) (integral_is_multiple em complete S t jg))
+    (fn (x : Vec E) => (three_gaps_added (fle_refl (|f x - r x|)) (fle_refl (|f (x +_E c) - r (x +_E c)|)) (l x)))) ;
+# For |c| < d the mean of |f - f(. + c)| is at most e.
+# Example: f = 1 on [0, 1] and 0 elsewhere, e = 2 d. Counterexample: the same f, e = 1 and d = 2.
+abbrevFm MovesLittleInMean (f : NumFun K (Vec E)) (e d : Scalar) := (Both (0 < d) (Forall (c : Vec E) (l : |c|_E < d) (H : Scalar) (jH : Has (fn (x : Vec E) => |f x - f (x +_E c)|) H) -> H <= e)) ;
+Schema moves_little_from (f r g : NumFun K (Vec E)) (e : Scalar) (e0 : 0 < e) (a G N : Scalar) (ja : Has (fn (x : Vec E) => |f x - r x|) a) (la : a <= half * (half * e)) (jg : Has g G)
+    (l : (Forall (c : Vec E) (h : |c|_E <= 1) (x : Vec E) -> |r x - r (x +_E c)| <= N * |c|_E * g x)) (NG : 0 <= N * G) (d : Scalar) (i : SmallFactor K (N * G) (half * (half * e)) d) : MovesLittleInMean em K complete E J S moves f e d :=
+  (both (fst i) (fn (c : Vec E) (k : |c|_E < d) (H : Scalar) (jH : Has (fn (x : Vec E) => |f x - f (x +_E c)|) H) =>
+    (fle_trans (shifted_gap_below em complete S moves ja jg (l c (fle_trans (fst k) (fst (snd i)))) jH)
+      (quarters_give_whole la (fle_trans (fle_eq (calc |c|_E * (N * G) = N * |c|_E * G by algebra) refl (fmul_le_right NG (fst k))) (snd (snd i))) (fst (fhalf_of_pos (fhalf_of_pos e0))))))) ;
+Schema bump_step (r g : NumFun K (Vec E)) (N R : Scalar) (h : Both (Both (0 <= N) (0 <= R)) (Both (BumpSlope K E r N) (VanishesFrom K E r R))) (hg : (Forall (x : Vec E) -> Both (Both (0 <= g x) (g x <= 1)) (Forall (h : |x|_E <= R + 1) -> g x = 1)))
+    (c : Vec E) (l : |c|_E <= 1) (x : Vec E) : |r x - r (x +_E c)| <= N * |c|_E * g x :=
+  (shift_below (fst (fst h)) (fst (snd h)) (snd (snd h)) (fn (x : Vec E) => fst (fst (hg x))) (fn (x : Vec E) => snd (hg x)) l) ;
+Schema moves_little_by_bump (f r : NumFun K (Vec E)) (e : Scalar) (e0 : 0 < e) (a : Scalar) (ja : Has (fn (x : Vec E) => |f x - r x|) a) (la : a <= half * (half * e)) (g : NumFun K (Vec E)) (N R : Scalar) (h : Both (Both (0 <= N) (0 <= R)) (Both (BumpSlope K E r N) (VanishesFrom K E r R)))
+    (bg : IsBump K E g) (hg : (Forall (x : Vec E) -> Both (Both (0 <= g x) (g x <= 1)) (Forall (h : |x|_E <= R + 1) -> g x = 1))) (NG : 0 <= N * J g) : (Exists (d : Scalar) * MovesLittleInMean em K complete E J S moves f e d) :=
+  (exists_elim (d. i. (exists_intro d (moves_little_from e0 ja la (integral_is_simple em complete S bg) (fn (c : Vec E) (l : |c|_E <= 1) (x : Vec E) => bump_step em complete S moves h hg l x) NG i)))
+    (small_factor K (N * J g) (half * (half * e)) NG (fhalf_of_pos (fhalf_of_pos e0)))) ;
+Schema bump_moves_little (f r : NumFun K (Vec E)) (e : Scalar) (e0 : 0 < e) (a : Scalar) (ja : Has (fn (x : Vec E) => |f x - r x|) a) (la : a <= half * (half * e)) (b : IsBump K E r) : (Exists (d : Scalar) * MovesLittleInMean em K complete E J S moves f e d) :=
+  (exists_elim (N. o. (exists_elim (R. h. (exists_elim (g. k. (moves_little_by_bump e0 ja la h (fst k) (snd k) (fmul_nonneg (fst (fst h)) (simple_nonneg S (fst k) (fn (x : Vec E) => fst (fst ((snd k) x)))))))
+    (bump_plateau E (R + 1)))) o)) b) ;
+Schema translated_mean_near (f : NumFun K (Vec E)) (A : Scalar) (j : Has f A) (e : Scalar) (e0 : 0 < e) : (Exists (d : Scalar) * MovesLittleInMean em K complete E J S moves f e d) :=
+  (exists_elim (r. h. (exists_elim (a. k. (bump_moves_little e0 (fst k) (snd k) (fst h))) (snd h)))
+    (simple_mean_near em complete S j (fhalf_of_pos (fhalf_of_pos e0)))) ;
+End ;

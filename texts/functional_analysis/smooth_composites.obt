@@ -1,0 +1,145 @@
+# texts/functional_analysis/smooth_composites.obt
+# A map q with bounded differences of each order (flat_differences.obt) after a map c with derivatives up to order n has derivatives up to order n. So q has derivatives of each order along
+# each smooth curve, without a word about derivatives of q as multilinear maps. For the derivatives of each order of the kernel along the orbits, in chapter 6 of the author's thesis
+# on Schroedinger operators (#19).
+#
+#   HasDirectionSlopes c a c'   c' is the derivative of c in the direction a, at each point
+#   IsSmoothUpTo n c            c has continuous directional derivatives up to order n, mixed ones included
+#   smooth_paired_maps          (c, c') is smooth up to order n if c and c' are
+#   composite_slopes            the derivative of q(c(p)) in the direction a is L(c(p), c'(p)), with the slope L of q (flat_slopes.obt)
+#   composite_smooth            q(c(p)) is smooth up to order n
+#
+# [WHY] The derivative of q(c(p)) has again the form Q(C(p)): Q = L on E x E is a map like q, and C = (c, c') has one derivative less. So the induction on n runs over all spaces E at once.
+use "flat_slopes.obt" ;
+use "real_estimates.obt" ;
+use "../integration/slope_of_power_series.obt" ;
+
+Section (K : OrderedField) (P E : NormedSpace K) ;
+open normed_signs K ;
+# The map c from P to E is continuous at each point.
+# Example: c(p) = |p| on the line.
+# Counterexample: c(p) = 1 for p > 0 and 0 otherwise, on the line: it jumps at 0.
+abbrevFm IsContinuousInNorm (c : (Pi (p : Vec P) -> Vec E)) := (Forall (p : Vec P) (e : Scalar) (e0 : 0 < e) -> (Exists (r : Scalar) * Both (0 < r) (Forall (h : Vec P) (l : |h|_P <= r) -> |c (p +_P h) -_E c p|_E <= e))) ;
+# The map c' is the derivative of c in the direction a at each point: c(p + s a) = c(p) + s c'(p) + o(s).
+# Example: on the line c(p) = p^2, a = 1 and c'(p) = 2 p.
+# Counterexample: c(p) = |p| on the line has no c' for a = 1: at 0 the quotients are 1 and -1.
+abbrevFm HasDirectionSlopes (c : (Pi (p : Vec P) -> Vec E)) (a : Vec P) (c' : (Pi (p : Vec P) -> Vec E)) :=
+  (Forall (p : Vec P) (e : Scalar) (e0 : 0 < e) -> (Exists (r : Scalar) * Both (0 < r) (Forall (s : Scalar) (l : |s| <= r) -> |(c (p +_P s \Scaling_P a) -_E c p) -_E s \Scaling_E c' p|_E <= |s| * e))) ;
+# The map c is continuous and has, if n > 0, in each direction a derivative that is smooth up to order n - 1.
+# Example: c(p) = p^3 on the line, for each n.
+# Counterexample: c(p) = p |p| on the line for n = 2: its derivative 2 |p| has no derivative at 0.
+abbrevFm IsSmoothUpTo (n : Nat) (c : (Pi (p : Vec P) -> Vec E)) := ((nat_rec (k. (Pi (c : (Pi (p : Vec P) -> Vec E)) -> prop)) (fn (c : (Pi (p : Vec P) -> Vec E)) => IsContinuousInNorm K P E c)
+  (k. S. (fn (c : (Pi (p : Vec P) -> Vec E)) => Both (IsContinuousInNorm K P E c) (Forall (a : Vec P) -> (Exists (c' : (Pi (p : Vec P) -> Vec E)) * Both (HasDirectionSlopes K P E c a c') (S c'))))) n) c) ;
+Schema smooth_is_continuous (n : Nat) : (Forall (c : (Pi (p : Vec P) -> Vec E)) (s : IsSmoothUpTo K P E n c) -> IsContinuousInNorm K P E c) :=
+  (nat_rec (n. (Forall (c : (Pi (p : Vec P) -> Vec E)) (s : IsSmoothUpTo K P E n c) -> IsContinuousInNorm K P E c)) (fn (c : (Pi (p : Vec P) -> Vec E)) (s : IsContinuousInNorm K P E c) => s)
+    (n. h. (fn (c : (Pi (p : Vec P) -> Vec E)) (s : IsSmoothUpTo K P E (succ n) c) => (fst s))) n) ;
+Schema smooth_lower (n : Nat) : (Forall (c : (Pi (p : Vec P) -> Vec E)) (s : IsSmoothUpTo K P E (succ n) c) -> IsSmoothUpTo K P E n c) :=
+  (nat_rec (n. (Forall (c : (Pi (p : Vec P) -> Vec E)) (s : IsSmoothUpTo K P E (succ n) c) -> IsSmoothUpTo K P E n c)) (fn (c : (Pi (p : Vec P) -> Vec E)) (s : IsSmoothUpTo K P E (succ zero) c) => (fst s))
+    (n. h. (fn (c : (Pi (p : Vec P) -> Vec E)) (s : IsSmoothUpTo K P E (succ (succ n)) c) => (both (fst s) (fn (a : Vec P) => (exists_elim (c'. t. (exists_intro c' (both (fst t) (h c' (snd t))))) ((snd s) a)))))) n) ;
+End ;
+
+Section (K : OrderedField) (P E F : NormedSpace K) ;
+open normed_signs K ;
+let EF := (normedProduct K E F) ;
+let both_ c d := (fn (p : Vec P) => (sumPair (vecs E) (vecs F) (c p) (d p))) ;
+let two a x := (sumPair (vecs E) (vecs F) a x) ;
+Schema pair_gap_size (a b : Vec E) (x y : Vec F) (e : Scalar) (l : |a -_E b|_E + |x -_F y|_F <= e) : |two a x -_EF two b y|_EF <= e := l ;
+Schema pair_gap_is_pair (a b : Vec E) (x y : Vec F) : two a x -_EF two b y =_EF two (a -_E b) (x -_F y) := refl ;
+Schema pair_times (g : Vec E) (h : Vec F) (s : Scalar) : s \Scaling_EF two g h =_EF two (s \Scaling_E g) (s \Scaling_F h) := refl ;
+Schema pair_error_size (a b g : Vec E) (x y h : Vec F) (s e : Scalar) (l : |(a -_E b) -_E s \Scaling_E g|_E + |(x -_F y) -_F s \Scaling_F h|_F <= e) : |(two a x -_EF two b y) -_EF s \Scaling_EF two g h|_EF <= e :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|_EF) (eq_trans (eq_map (z. z -_EF s \Scaling_EF two g h) (pair_gap_is_pair P a b x y)) (eq_map (z. two (a -_E b) (x -_F y) -_EF z) (pair_times P g h s)))))
+    (pair_gap_size P l)) ;
+Schema paired_maps_continuous (c : (Pi (p : Vec P) -> Vec E)) (d : (Pi (p : Vec P) -> Vec F)) (hc : IsContinuousInNorm K P E c) (hd : IsContinuousInNorm K P F d) : IsContinuousInNorm K P EF (both_ c d) :=
+  (fn (p : Vec P) (e : Scalar) (e0 : 0 < e) => (exists_elim (r. i. (exists_elim (s. j. (exists_elim (q. m. (exists_intro q
+      (both (fst m) (fn (h : Vec P) (l : |h|_P <= q) => (pair_gap_size P (fle_trans (fle_add_both ((snd i) h (fle_trans l (fst (snd m)))) ((snd j) h (fle_trans l (snd (snd m))))) (fle_of_eq (fhalf_sum e))))))))
+      (common_radius (fst i) (fst j)))) ((hd p (half * e)) (fhalf_of_pos e0)))) ((hc p (half * e)) (fhalf_of_pos e0)))) ;
+Schema pair_slopes_join (c c' : (Pi (p : Vec P) -> Vec E)) (d d' : (Pi (p : Vec P) -> Vec F)) (a : Vec P) (hc : HasDirectionSlopes K P E c a c') (hd : HasDirectionSlopes K P F d a d') : HasDirectionSlopes K P EF (both_ c d) a (both_ c' d') :=
+  (fn (p : Vec P) (e : Scalar) (e0 : 0 < e) => (exists_elim (r. i. (exists_elim (s. j. (exists_elim (q. m. (exists_intro q
+      (both (fst m) (fn (s : Scalar) (l : |s| <= q) => (pair_error_size P (fle_trans (fle_add_both ((snd i) s (fle_trans l (fst (snd m)))) ((snd j) s (fle_trans l (snd (snd m))))) (fle_of_eq (eq_trans (calc |s| * (half * e) + |s| * (half * e) = |s| * (half * e + half * e) by algebra) (eq_map (z. |s| * z) (fhalf_sum e))))))))))
+      (common_radius (fst i) (fst j)))) ((hd p (half * e)) (fhalf_of_pos e0)))) ((hc p (half * e)) (fhalf_of_pos e0)))) ;
+Schema smooth_paired_maps (n : Nat) : (Forall (c : (Pi (p : Vec P) -> Vec E)) (d : (Pi (p : Vec P) -> Vec F)) (hc : IsSmoothUpTo K P E n c) (hd : IsSmoothUpTo K P F n d) -> IsSmoothUpTo K P EF n (both_ c d)) :=
+  (nat_rec (n. (Forall (c : (Pi (p : Vec P) -> Vec E)) (d : (Pi (p : Vec P) -> Vec F)) (hc : IsSmoothUpTo K P E n c) (hd : IsSmoothUpTo K P F n d) -> IsSmoothUpTo K P EF n (both_ c d)))
+    (fn (c : (Pi (p : Vec P) -> Vec E)) (d : (Pi (p : Vec P) -> Vec F)) (hc : IsSmoothUpTo K P E zero c) (hd : IsSmoothUpTo K P F zero d) => (paired_maps_continuous hc hd))
+    (n. h. (fn (c : (Pi (p : Vec P) -> Vec E)) (d : (Pi (p : Vec P) -> Vec F)) (hc : IsSmoothUpTo K P E (succ n) c) (hd : IsSmoothUpTo K P F (succ n) d) => (both (paired_maps_continuous (fst hc) (fst hd))
+      (fn (a : Vec P) => (exists_elim (c'. i. (exists_elim (d'. j. (exists_intro (both_ c' d')
+        (both (pair_slopes_join (fst i) (fst j)) (h c' d' (snd i) (snd j))))) ((snd hd) a))) ((snd hc) a)))))) n) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema square_part_small (C s B u r e : Scalar) (C0 : 0 <= C) (s0 : 0 <= s) (B0 : 0 <= B) (u0 : 0 <= u) (l : u <= s * B) (m : s <= r) (k : r * (C * (B * B) + C * (B * B)) <= e) : C * (u * u) + C * (u * u) <= s * e :=
+  ((fn (w : C * (u * u) <= C * ((s * B) * (s * B))) => (fle_trans (fle_add_both w w) (fle_trans (fle_of_eq (calc C * ((s * B) * (s * B)) + C * ((s * B) * (s * B)) = s * (s * (C * (B * B) + C * (B * B))) by algebra))
+      (fmul_le s0 (fle_trans (fmul_le_right (fadd_nonneg (fmul_nonneg C0 (fmul_nonneg B0 B0)) (fmul_nonneg C0 (fmul_nonneg B0 B0))) m) k)))))
+    (fmul_le C0 (fle_trans (fmul_le u0 l) (fmul_le_right (fmul_nonneg s0 B0) l)))) ;
+Schema linear_part_small (C s g d e : Scalar) (C0 : 0 <= C) (s0 : 0 <= s) (l : g <= s * d) (k : d * C <= e) : C * g <= s * e :=
+  (fle_trans (fmul_le C0 l) (fle_trans (fle_of_eq (calc C * (s * d) = s * (d * C) by algebra)) (fmul_le s0 k))) ;
+Schema halves_of_error_joined (a b s e : Scalar) (l : a <= s * (half * e)) (m : b <= s * (half * e)) : a + b <= s * e :=
+  (fle_trans (fle_add_both l m) (fle_of_eq (eq_trans (calc s * (half * e) + s * (half * e) = s * (half * e + half * e) by algebra) (eq_map (z. s * z) (fhalf_sum e))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E Y : NormedSpace K) (q : (Pi (v : (el (vecs E))) -> (el (vecs Y)))) (ds : IsDifferenceSmooth K E Y q) (L : (Pi (z : (PairOf K E E)) -> (el (vecs Y)))) (hL : HasDyadicSlopes K E Y q L) ;
+open normed_signs K ;
+Schema slope_after_step (v u w : Vec E) (s : Scalar) : L (pair (x. Vec E) v u) =_Y L (pair (x. Vec E) v (u -_E s \Scaling_E w)) +_Y s \Scaling_Y L (pair (x. Vec E) v w) :=
+  (eq_trans (eq_map (z. L (pair v z)) (calc u =_E (u -_E s \Scaling_E w) +_E s \Scaling_E w by algebra)) (eq_trans (dyadic_slope_sum em complete ds hL v (u -_E s \Scaling_E w) (s \Scaling_E w)) (eq_map (z. L (pair v (u -_E s \Scaling_E w)) +_Y z) (dyadic_slope_multiple em complete ds hL v w s)))) ;
+Schema remainder_regrouped (a b c d : Vec Y) (e : b =_Y c +_Y d) : (a -_Y b) +_Y c =_Y a -_Y d := (eq_trans (eq_map (z. (a -_Y z) +_Y c) e) (calc (a -_Y (c +_Y d)) +_Y c =_Y a -_Y d by algebra)) ;
+Schema composite_error (v u w : Vec E) (s A B : Scalar) (l : |(q (v +_E u) -_Y q v) -_Y L (pair (x. Vec E) v u)|_Y <= A) (m : |L (pair (x. Vec E) v (u -_E s \Scaling_E w))|_Y <= B) : |(q (v +_E u) -_Y q v) -_Y s \Scaling_Y L (pair (x. Vec E) v w)|_Y <= A + B :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|_Y) (eq_sym (remainder_regrouped em complete ds hL (q (v +_E u) -_Y q v) (slope_after_step em complete ds hL v u w s)))))
+    (fle_trans (norm_triangle ((q (v +_E u) -_Y q v) -_Y L (pair v u)) (L (pair v (u -_E s \Scaling_E w)))) (fle_add_both l m))) ;
+Schema step_within_room (u w : Vec E) (s e : Scalar) (e1 : e <= 1) (l : |u -_E s \Scaling_E w|_E <= |s| * e) : |u|_E <= |s| * (|w|_E + 1) :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|_E) (calc u =_E s \Scaling_E w +_E (u -_E s \Scaling_E w) by algebra))) (fle_trans (norm_triangle (s \Scaling_E w) (u -_E s \Scaling_E w))
+    (fle_trans (fle_add_both (fle_of_eq (norm_scaled s w)) (fle_trans l (fmul_le (fabs_nonneg s) e1))) (fle_of_eq (calc |s| * |w|_E + |s| * 1 = |s| * (|w|_E + 1) by algebra))))) ;
+Section (v w : (el (vecs E))) (R C C' : (rel (ring K))) (C0 : (fle K (rzero (ring K)) C)) (C0' : (fle K (rzero (ring K)) C')) (lv : (fle K (norm E v) R)) (lw : (fle K (radd (ring K) (norm E w) (rone (ring K))) R)) ;
+let B := (|w|_E + 1) ;
+Schema room_nonneg : 0 <= B := (fadd_nonneg (norm_nonneg w) (fst (fzero_lt_one K))) ;
+Schema composite_step (h1 : (Forall (v u : Vec E) (lv : |v|_E <= R) (lu : |u|_E <= R) -> |(q (v +_E u) -_Y q v) -_Y L (pair (x. Vec E) v u)|_Y <= C * (|u|_E * |u|_E) + C * (|u|_E * |u|_E)))
+    (h2 : (Forall (v u : Vec E) (lv : |v|_E <= R) (lu : |u|_E <= R) -> |L (pair (x. Vec E) v u)|_Y <= C' * |u|_E))
+    (e d r : Scalar) (d1 : d <= 1) (dC : d * C' <= half * e) (r1 : r <= 1) (rC : r * (C * (B * B) + C * (B * B)) <= half * e) (s : Scalar) (ls : |s| <= r) (u : Vec E) (lu : |u -_E s \Scaling_E w|_E <= |s| * d) :
+    |(q (v +_E u) -_Y q v) -_Y s \Scaling_Y L (pair (x. Vec E) v w)|_Y <= |s| * e :=
+  (fle_trans (composite_error em complete ds hL
+      (h1 v u lv (fle_trans (step_within_room em complete ds hL d1 lu) (fle_trans (fmul_le_right (room_nonneg em complete ds hL C0 C0' lv lw) (fle_trans ls r1)) (fle_trans (fle_of_eq (calc 1 * B = B by algebra)) lw))))
+      (h2 v (u -_E s \Scaling_E w) lv (fle_trans lu (fle_trans (fmul_le (fabs_nonneg s) d1) (fle_trans (fle_of_eq (calc |s| * 1 = |s| by algebra)) (fle_trans (fle_trans ls r1) (fle_trans (below_second_summand E Y (norm_nonneg w)) lw)))))))
+    (halves_of_error_joined (square_part_small C0 (fabs_nonneg s) (room_nonneg em complete ds hL C0 C0' lv lw) (norm_nonneg u) (step_within_room em complete ds hL d1 lu) ls rC) (linear_part_small C0' (fabs_nonneg s) lu dC))) ;
+End ;
+Section (P : NormedSpace K) ;
+Schema smooth_map_steps (v : Vec E) (e : Scalar) (e0 : 0 < e) : (Exists (r : Scalar) * Both (0 < r) (Forall (u : Vec E) (l : |u|_E <= r) -> |q (v +_E u) -_Y q v|_Y <= e)) :=
+  (exists_elim (C. i. (exists_elim (r. j. (exists_intro r
+      (both (fst j) (fn (u : Vec E) (l : |u|_E <= r) => (fle_trans (((snd (snd i)) u (fle_trans l (fle_trans (fst (snd j)) (below_second_summand E Y (norm_nonneg v))))) v (fle_add_nonneg (|v|_E) (fst (fzero_lt_one K))))
+        (fle_trans (fmul_le (fst i) l) (fle_trans (fle_of_eq (calc C * r = r * C by algebra)) (snd (snd j))))))))) (small_factor K C e (fst i) e0)))
+    (((ds (|v|_E + 1)) (fadd_nonneg (norm_nonneg v) (fst (fzero_lt_one K)))) (succ zero))) ;
+Schema composite_continuous (c : (Pi (p : Vec P) -> Vec E)) (hc : IsContinuousInNorm K P E c) : IsContinuousInNorm K P Y (fn (p : Vec P) => q (c p)) :=
+  (fn (p : Vec P) (e : Scalar) (e0 : 0 < e) => (exists_elim (r. i. (exists_elim (t. j. (exists_intro t
+      (both (fst j) (fn (h : Vec P) (l : |h|_P <= t) => (fle_trans (fle_of_eq (eq_map (z. |q z -_Y q (c p)|_Y) (calc c (p +_P h) =_E c p +_E (c (p +_P h) -_E c p) by algebra))) ((snd i) (c (p +_P h) -_E c p) ((snd j) h l))))))) ((hc p r) (fst i))))
+    (smooth_map_steps em complete ds hL P (c p) e0))) ;
+let HasStepRoom v w e := (Exists (d : Scalar) * Both (0 < d) (Exists (r : Scalar) * Both (0 < r) (Forall (s : Scalar) (l : |s| <= r) (u : Vec E) (lu : |u -_E s \Scaling_E w|_E <= |s| * d) -> |(q (v +_E u) -_Y q v) -_Y s \Scaling_Y L (pair (x. Vec E) v w)|_Y <= |s| * e))) ;
+Schema composite_room_from (v w : Vec E) (e : Scalar) (e0 : 0 < e) (R C C' : Scalar) (C0 : 0 <= C) (C0' : 0 <= C') (lv : |v|_E <= R) (lw : |w|_E + 1 <= R)
+    (h1 : (Forall (v u : Vec E) (lv : |v|_E <= R) (lu : |u|_E <= R) -> |(q (v +_E u) -_Y q v) -_Y L (pair (x. Vec E) v u)|_Y <= C * (|u|_E * |u|_E) + C * (|u|_E * |u|_E)))
+    (h2 : (Forall (v u : Vec E) (lv : |v|_E <= R) (lu : |u|_E <= R) -> |L (pair (x. Vec E) v u)|_Y <= C' * |u|_E)) : HasStepRoom v w e :=
+  (exists_elim (d. j. (exists_elim (r. k. (exists_intro d (both (fst j) (exists_intro r (both (fst k)
+      (fn (s : Scalar) (l : |s| <= r) (u : Vec E) (lu : |u -_E s \Scaling_E w|_E <= |s| * d) => (composite_step em complete ds hL C0 C0' lv lw h1 h2 (fst (snd j)) (snd (snd j)) (fst (snd k)) (snd (snd k)) l lu)))))))
+      (small_factor K (C * ((|w|_E + 1) * (|w|_E + 1)) + C * ((|w|_E + 1) * (|w|_E + 1))) (half * e) (fadd_nonneg (fmul_nonneg C0 (fmul_nonneg (fadd_nonneg (norm_nonneg w) (fst (fzero_lt_one K))) (fadd_nonneg (norm_nonneg w) (fst (fzero_lt_one K))))) (fmul_nonneg C0 (fmul_nonneg (fadd_nonneg (norm_nonneg w) (fst (fzero_lt_one K))) (fadd_nonneg (norm_nonneg w) (fst (fzero_lt_one K)))))) (fhalf_of_pos e0))))
+    (small_factor K C' (half * e) C0' (fhalf_of_pos e0))) ;
+Schema composite_room (v w : Vec E) (e : Scalar) (e0 : 0 < e) : HasStepRoom v w e :=
+  (exists_elim (C. i. (exists_elim (C'. i'. (composite_room_from em complete ds hL P e0 (fst i) (fst i') (fle_add_nonneg (|v|_E) (fadd_nonneg (norm_nonneg w) (fst (fzero_lt_one K)))) (below_second_summand E Y (norm_nonneg v)) (snd i) (snd i')))
+    (dyadic_slope_bounded em complete ds hL (fadd_nonneg (norm_nonneg v) (fadd_nonneg (norm_nonneg w) (fst (fzero_lt_one K))))))) (quadratic_remainder em complete ds hL (fadd_nonneg (norm_nonneg v) (fadd_nonneg (norm_nonneg w) (fst (fzero_lt_one K)))))) ;
+Schema composite_slopes (c c' : (Pi (p : Vec P) -> Vec E)) (a : Vec P) (hc : HasDirectionSlopes K P E c a c') : HasDirectionSlopes K P Y (fn (p : Vec P) => q (c p)) a (fn (p : Vec P) => L (sumPair (vecs E) (vecs E) (c p) (c' p))) :=
+  (fn (p : Vec P) (e : Scalar) (e0 : 0 < e) => (exists_elim (d. j. (exists_elim (r. k. (exists_elim (t. m. (exists_elim (b. n.
+      (exists_intro b
+        (both (fst n) (fn (s : Scalar) (l : |s| <= b) => (fle_trans (fle_of_eq (eq_map (z. |(q z -_Y q (c p)) -_Y s \Scaling_Y L (sumPair (vecs E) (vecs E) (c p) (c' p))|_Y) (calc c (p +_P s \Scaling_P a) =_E c p +_E (c (p +_P s \Scaling_P a) -_E c p) by algebra)))
+          (((snd k) s (fle_trans l (fst (snd n)))) (c (p +_P s \Scaling_P a) -_E c p) ((snd m) s (fle_trans l (snd (snd n))))))))))
+      (common_radius (fst k) (fst m)))) ((hc p d) (fst j)))) (snd j)))
+    (composite_room em complete ds hL P (c p) (c' p) e0))) ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (uc : (Forall (A B : (LargeType 0)) -> UniqueChoice A B)) (P Y : NormedSpace K) (B : IsBanach K Y) ;
+open normed_signs K ;
+let KeepsSmooth n := (Forall (E : NormedSpace K) (q : (Pi (v : Vec E) -> Vec Y)) (ds : IsDifferenceSmooth K E Y q) (c : (Pi (p : Vec P) -> Vec E)) (hc : IsSmoothUpTo K P E n c) -> IsSmoothUpTo K P Y n (fn (p : Vec P) => q (c p))) ;
+Schema composite_smooth_step (n : Nat) (h : KeepsSmooth n) (E : NormedSpace K) (q : (Pi (v : Vec E) -> Vec Y)) (ds : IsDifferenceSmooth K E Y q) (c : (Pi (p : Vec P) -> Vec E)) (hc : IsSmoothUpTo K P E (succ n) c) : IsSmoothUpTo K P Y (succ n) (fn (p : Vec P) => q (c p)) :=
+  (exists_elim (L. hL. (both (composite_continuous em complete ds hL (fst hc)) (fn (a : Vec P) => (exists_elim (c'. i. (exists_intro (fn (p : Vec P) => L (sumPair (vecs E) (vecs E) (c p) (c' p)))
+      (both (composite_slopes em complete ds hL (fst i)) (h (normedProduct K E E) L (dyadic_slope_smooth em complete ds hL) (fn (p : Vec P) => (sumPair (vecs E) (vecs E) (c p) (c' p))) ((smooth_paired_maps P E E n) c c' ((smooth_lower P E n) c hc) (snd i)))))) ((snd hc) a)))))
+    (dyadic_slopes_exist em complete ds B (uc (PairOf K E E) (Vec Y)))) ;
+Schema composite_smooth (n : Nat) : KeepsSmooth n :=
+  (nat_rec (n. KeepsSmooth n) (fn (E : NormedSpace K) (q : (Pi (v : Vec E) -> Vec Y)) (ds : IsDifferenceSmooth K E Y q) (c : (Pi (p : Vec P) -> Vec E)) (hc : IsSmoothUpTo K P E zero c) =>
+      (exists_elim (L. hL. (composite_continuous em complete ds hL hc)) (dyadic_slopes_exist em complete ds B (uc (PairOf K E E) (Vec Y)))))
+    (n. h. (fn (E : NormedSpace K) (q : (Pi (v : Vec E) -> Vec Y)) (ds : IsDifferenceSmooth K E Y q) (c : (Pi (p : Vec P) -> Vec E)) (hc : IsSmoothUpTo K P E (succ n) c) => (composite_smooth_step em complete uc B h ds hc))) n) ;
+End ;

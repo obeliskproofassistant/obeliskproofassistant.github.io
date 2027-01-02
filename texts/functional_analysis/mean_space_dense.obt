@@ -1,0 +1,121 @@
+# texts/functional_analysis/mean_space_dense.obt
+# The space L^1 of an integral of bumps on a normed space F with a dense sequence has a dense sequence.
+#
+#   part_sum_bump         u(b 0) piece_0 + ... + u(b (k - 1)) piece_(k - 1) is a bump, for the pieces of point_sums.obt around the points b(j)
+#   bump_near_parts       these sums come near to the bump u in the mean
+#   mean_space_separable  the theorem
+use "mean_space.obt" ;
+use "../analysis/listed_combinations.obt" ;
+use "../integration/point_sums.obt" ;
+use "../integration/simple_mean_dense.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema below_two (a c : Scalar) (a0 : 0 < a) (c0 : 0 < c) : (Exists (d : Scalar) * Both (0 < d) (Both (d <= a) (d <= c))) :=
+  (or_elim (h. exists_intro a (both a0 (both fle_refl h))) (h. exists_intro c (both c0 (both h fle_refl))) (fle_total a c)) ;
+Schema nothing_times_piece (c p v : Scalar) (h : c * p = 0) (z : v = 0) : |c * p - v * p| <= 0 * p :=
+  (fle_of_eq (transport (u. |c * p - u * p| = 0 * p) (eq_sym z) (transport (u. |u - 0 * p| = 0 * p) (eq_sym h) (eq_trans (eq_map (u. |u|) (calc 0 - 0 * p = 0 by algebra)) (eq_trans fabs_zero (calc 0 = 0 * p by algebra)))))) ;
+Schema remainder_factor_falls (r s : Scalar) (r0 : 0 <= r) (s0 : 0 <= s) : r * (1 - s) <= r := (calc r * (1 - s) <= r * (1 - s) + r * s by fle_add_nonneg (fmul_nonneg r0 s0) = r by algebra) ;
+Schema far_from_near (x y g R : Scalar) (h : R + 1 <= x) (k : y <= R) (t : x <= y + g) : 1 <= g := (calc 1 = (R + 1) + (-R) by algebra <= (y + g) + (-R) by fle_add_both (fle_trans h t) fle_refl <= (R + g) + (-R) by fle_add_both (fle_add_both k fle_refl) fle_refl = g by algebra) ;
+Schema gap_with_rest (u S r e P : Scalar) (h : |S + r * u - u| <= e * P) (r0 : 0 <= r) : |u - S| <= e * P + r * |u| :=
+  (calc |u - S| = | -(S + r * u - u) + r * u| by algebra <= | -(S + r * u - u)| + |r * u| by fabs_triangle <= e * P + r * |u| by fle_add_both (fle_trans (fle_of_eq fabs_neg) h) (fle_of_eq (eq_trans fabs_mul (eq_map (z. z * |u|) (fabs_of_nonneg r0))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> rel (ring K))) (w : BumpIntegral K F J) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
+Schema near_by_simple_bound (u : NumFun K (Vec F)) (bu : IsBump K F u) (v : NumFun K (Vec F)) (bv : IsBump K F v) (P : NumFun K (Vec F)) (bp : IsBump K F P) (Q : NumFun K (Vec F)) (bq : IsBump K F Q) (c : Scalar)
+    (h : (Forall (x : Vec F) -> |u x - v x| <= c * P x + Q x)) (e : Scalar) (l : c * J P + J Q <= e) : MeanNear K (Vec F) Bump J u v e :=
+  (exists_intro (J (fn (x : Vec F) => |u x - v x|)) (both (integral_is_simple em complete w (simple_abs w (fst (simple_difference K (Vec F) Bump J w u bu v bv))))
+    (fle_trans (integral_is_monotone em complete w (integral_is_simple em complete w (simple_abs w (fst (simple_difference K (Vec F) Bump J w u bu v bv))))
+      (integral_is_sum em complete w (integral_is_multiple em complete w c (integral_is_simple em K complete (Vec F) Bump J w P bp)) (integral_is_simple em K complete (Vec F) Bump J w Q bq)) h) l))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (b : (Pi (j : Nat) -> el (vecs F))) (J : (Pi (f : NumFun K (el (vecs F))) -> rel (ring K))) (w : BumpIntegral K F J) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
+let spots n := (fn (i : Nat) => spotsFor K F b n i) ;
+let piece n j x := ((pieceOf K F (fn (i : Nat) => spotsFor K F b n i) j) x) ;
+let rest n k x := (spotRest K F (fn (i : Nat) => spotsFor K F b n i) k x) ;
+Section (u : NumFun K (el (vecs F))) (N R : (rel (ring K))) (N0 : fle K (rzero (ring K)) N) (R0 : fle K (rzero (ring K)) R) (sl : BumpSlope K F u N) (va : VanishesFrom K F u R) ;
+Schema part_sum_bump (n k : Nat) : Bump (fn (x : Vec F) => psum K (fn (j : Nat) => u (b j) * piece n j x) k) :=
+  (fst (simple_psum K (Vec F) Bump J w (fn (j : Nat) (x : Vec F) => u (b j) * piece n j x) (fn (j : Nat) => fst (simple_multiple K (Vec F) Bump J w (u (b j)) (pieceOf K F (spots n) j) (part_is_bump (fn (j : Nat) (x : Vec F) => spots_between) (fn (j : Nat) => spots_are_bumps)))) k)) ;
+Schema part_term (n : Nat) (d : Scalar) (d0 : 0 <= d) (h : freciprocal K n <= half * d) (x : Vec F) (j : Nat) : |u (b j) * piece n j x - u x * piece n j x| <= N * d * piece n j x :=
+  (or_elim (l. term_of_nothing b (piece_far em complete h l))
+    (l. term_of_near b (piece_positive em complete) (fle_trans (sl (b j) x) (fmul_le N0 (fle_trans (fle_of_eq norm_sub_flip) (fst l))))) (fle_or_lt d (|x -_F b j|_F))) ;
+Schema part_gone (n : Nat) (h : freciprocal K n <= half * 1) (x : Vec F) (l : R + 1 <= |x|_F) (j : Nat) : u (b j) * piece n j x = 0 :=
+  (or_elim (k. eq_trans (eq_map (z. z * piece n j x) (va (b j) k)) (calc 0 * piece n j x = 0 by algebra))
+    (k. eq_trans (eq_map (z. u (b j) * z) (piece_far em complete h (far_from_near K (|x|_F) (|b j|_F) (|x -_F b j|_F) R l (fst k) (fle_trans (norm_from_difference (b j) x) (fle_add_both fle_refl (fle_of_eq norm_sub_flip)))))) (calc u (b j) * 0 = 0 by algebra)) (fle_or_lt R (|b j|_F))) ;
+Schema parts_near_bump (n k : Nat) (d : Scalar) (d0 : 0 <= d) (h : freciprocal K n <= half * d) (h1 : freciprocal K n <= half * 1) (x : Vec F) : |psum K (fn (j : Nat) => u (b j) * piece n j x) k + rest n k x * u x - u x| <= N * d * plateau K F (R + 1) x :=
+  (or_elim (l. fle_trans (parts_within K F (spots n) (fn (j : Nat) (x : Vec F) => spots_between) x (fn (j : Nat) => u (b j)) (u x) (N * d) (fmul_nonneg N0 d0) (fn (j : Nat) => part_term em complete w N0 R0 sl va d0 h) k)
+      (fle_of_eq (transport (z. N * d = N * d * z) (eq_sym (plateau_one l)) (calc N * d = N * d * 1 by algebra))))
+    (l. fle_trans (parts_within K F (spots n) (fn (j : Nat) (x : Vec F) => spots_between) x (fn (j : Nat) => u (b j)) (u x) 0 fle_refl (fn (j : Nat) => nothing_times_piece (part_gone em complete w N0 R0 sl va h1 (fst l)) (va x (fle_trans (fle_add_nonneg (fst (fzero_lt_one K))) (fst l)))) k)
+      (fmul_nonneg (fmul_nonneg N0 d0) plateau_nonneg)) (fle_or_lt (|x|_F) (R + 1))) ;
+Schema rest_product_bump (n k : Nat) : Bump (fn (x : Vec F) => rest n k x * |u x|) :=
+  ((rest_times_bump K F (spots n) (fn (j : Nat) (x : Vec F) => spots_between) (fn (j : Nat) => spots_are_bumps) k) (fn (x : Vec F) => |u x|) (simple_abs K (Vec F) Bump J w u (exists_intro N (exists_intro R (both (both N0 R0) (both sl va)))))) ;
+Schema rest_products_fall (dense : IsDenseSequence K F b) (n : Nat) : FallsToZero K (Vec F) (fn (k : Nat) (x : Vec F) => rest n k x * |u x|) :=
+  (both (fn (k : Nat) (x : Vec F) => both (fmul_nonneg (remainder_nonneg (fn (j : Nat) (x : Vec F) => spots_between)) fabs_nonneg)
+      (fmul_le_right fabs_nonneg (remainder_factor_falls (remainder_nonneg K F (spots n) (fn (j : Nat) (x : Vec F) => spots_between) k x) (fst (spots_between b n k x)))))
+    (fn (x : Vec F) (e : Scalar) (e0 : 0 < e) => exists_elim (j. o. exists_intro (succ j) (fle_trans (fle_of_eq (transport (z. z * |u x| = 0) (eq_sym (rest_falls K F (spots n) (fn (j : Nat) (x : Vec F) => spots_between) (succ j) zero x
+      (calc rest n j x * (1 - (spotsFor K F b n j) x) = rest n j x * (1 - 1) by o = 0 by algebra))) (calc 0 * |u x| = 0 by algebra))) (fst e0))) (spots_reach dense n x))) ;
+Schema bump_near_parts (dense : IsDenseSequence K F b) (e : Scalar) (e0 : 0 < e) : (Exists (n k : Nat) * MeanNear K (Vec F) Bump J u (fn (x : Vec F) => psum K (fn (j : Nat) => u (b j) * piece n j x) k) e) :=
+  proof
+    let P := J (fn (x : Vec F) => plateau K F (R + 1) x)
+    have bp : Bump (fn (x : Vec F) => plateau K F (R + 1) x) by (plateau_is_bump (fadd_nonneg R0 (fst (fzero_lt_one K))))
+    have P0 : 0 <= P by (simple_nonneg w bp (fn (x : Vec F) => plateau_nonneg))
+    have q : Both (0 < half * e * inv (N * P + 1)) (half * e * inv (N * P + 1) * (N * P) <= half * e) by (share_of_size (fn (n : Nat) => 0) b (fmul_nonneg N0 P0) (fhalf_of_pos e0))
+    obtain (d : Scalar) where dd : Both (0 < d) (Both (d <= half * e * inv (N * P + 1)) (d <= 1)) by (below_two (fst q) (fzero_lt_one K))
+    obtain (n : Nat) where hn : (Forall (k : Nat) -> freciprocal K (nadd n k) <= half * d) by (freciprocals_vanish em K complete (half * d) (fhalf_of_pos (fst dd)))
+    obtain (k : Nat) where hk : J (fn (x : Vec F) => rest n k x * |u x|) <= half * e by ((snd (snd (snd w))) (fn (k : Nat) (x : Vec F) => rest n k x * |u x|) (fn (k : Nat) => rest_product_bump em complete w N0 R0 sl va) (rest_products_fall em complete w N0 R0 sl va dense) (half * e) (fhalf_of_pos e0))
+    show (Exists (n k : Nat) * MeanNear K (Vec F) Bump J u (fn (x : Vec F) => psum K (fn (j : Nat) => u (b j) * piece n j x) k) e)
+      by (exists_intro n (exists_intro k (near_by_simple_bound em complete w (exists_intro N (exists_intro R (both (both N0 R0) (both sl va)))) (part_sum_bump em complete b w N0 R0 sl va n k) bp (rest_product_bump em complete b w N0 R0 sl va n k)
+        (fn (x : Vec F) => gap_with_rest (parts_near_bump em complete w N0 R0 sl va (fst (fst dd)) (hn zero) (fle_trans (hn zero) (fmul_le (fst (fhalf_pos K)) (snd (snd dd)))))
+          (remainder_nonneg (fn (j : Nat) (x : Vec F) => spots_between)))
+        (calc N * d * P + J (fn (x : Vec F) => rest n k x * |u x|) <= half * e + half * e by fle_add_both (calc N * d * P = d * (N * P) by algebra <= half * e * inv (N * P + 1) * (N * P) by fmul_le_right (fmul_nonneg N0 P0) (fst (snd dd)) <= half * e by snd q) hk = e by fhalf_sum e))))
+  qed ;
+End ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (b : (Pi (j : Nat) -> el (vecs F))) (J : (Pi (f : NumFun K (el (vecs F))) -> rel (ring K))) (w : BumpIntegral K F J)
+  (M : NormedSpace K) (R : (Pi (f : NumFun K (el (vecs F))) (x : el (vecs M)) -> prop)) (m : IsMeanSpace K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J M R) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
+let listed q := (pieceOf K F (fn (i : Nat) => spotsFor K F b (fst (walk q)) i) (snd (walk q))) ;
+Schema mean_vector_of_same (f : NumFun K (Vec F)) (x : Vec M) (h : R f x) (g : NumFun K (Vec F)) (i : IsBump K F g) (e : (Forall (z : Vec F) -> f z = g z)) : R g x :=
+  (exists_elim (y. k. transport (u. R g u) (eq_sym (mean_vectors_same em complete w m h k (null_subset (null_empty w) (fn (z : Vec F) (n : Not (f z = g z)) => n (e z))))) k)
+    ((fst (fst m)) g (exists_intro (J g) (integral_is_simple em complete w i)))) ;
+Schema mean_zero_vector : R (fn (z : Vec F) => 0) 0_M :=
+  (exists_elim (x. h. mean_vector_of_same em complete b w m (transport (u. R (fn (z : Vec F) => 0 * 0) u) (zero_scaled x) ((snd (fst (snd m))) 0 (fn (z : Vec F) => 0) x h)) (simple_zero w) (fn (z : Vec F) => (calc 0 * 0 = 0 by algebra)))
+    ((fst (fst m)) (fn (z : Vec F) => 0) (exists_intro (J (fn (z : Vec F) => 0)) (integral_is_simple em complete w (simple_zero w))))) ;
+Schema listed_piece_bump (q : Nat) : Bump (listed q) := (part_is_bump (fn (j : Nat) (x : Vec F) => spots_between) (fn (j : Nat) => spots_are_bumps)) ;
+Schema piece_vectors_exist (cv : CountableChoice (Vec M)) : (Exists (p : (Pi (q : Nat) -> Vec M)) * (Forall (q : Nat) -> R (listed q) (p q))) :=
+  (cv (fn (q : Nat) (x : Vec M) => R (listed q) x) (fn (q : Nat) => (fst (fst m)) (listed q) (exists_intro (J (listed q)) (integral_is_simple em complete w (listed_piece_bump em complete w m))))) ;
+Section (p : (Pi (q : Nat) -> el (vecs M))) (h : (Forall (q : Nat) -> R (pieceOf K F (fn (i : Nat) => spotsFor K F b (fst (walk q)) i) (snd (walk q))) (p q))) (r : (Pi (n : Nat) -> rel (ring K))) (rd : IsDenseSequence K (fieldNormed K) r) ;
+Schema piece_vector_at (n j : Nat) : (Exists (q : Nat) * R (pieceOf K F (fn (i : Nat) => spotsFor K F b n i) j) (p q)) :=
+  (exists_elim (q. e. exists_intro q (transport (a. R (pieceOf K F (fn (i : Nat) => spotsFor K F b a i) j) (p q)) (fst e) (transport (a. R (pieceOf K F (fn (i : Nat) => spotsFor K F b (fst (walk q)) i) a) (p q)) (snd e) (h q)))) (walk_reaches_pair K n j)) ;
+Schema part_sum_vector (c : (Pi (j : Nat) -> Scalar)) (n k : Nat) : (Exists (x : Vec M) * Both (R (fn (z : Vec F) => psum K (fn (j : Nat) => c j * (pieceOf K F (fn (i : Nat) => spotsFor K F b n i) j) z) k) x) (IsNearCombinations K M r p x)) :=
+  (nat_rec (k. (Exists (x : Vec M) * Both (R (fn (z : Vec F) => psum K (fn (j : Nat) => c j * (pieceOf K F (fn (i : Nat) => spotsFor K F b n i) j) z) k) x) (IsNearCombinations K M r p x)))
+    (exists_intro 0_M (both (mean_zero_vector em complete b w m) near_combinations_zero))
+    (k. i. exists_elim (x. o. exists_elim (q. l. exists_intro (x +_M c k \Scaling_M (p q)) (both ((fst (fst (snd m))) (fn (z : Vec F) => psum K (fn (j : Nat) => c j * (pieceOf K F (fn (i : Nat) => spotsFor K F b n i) j) z) k) (fn (z : Vec F) => c k * (pieceOf K F (fn (i : Nat) => spotsFor K F b n i) k) z) x (c k \Scaling_M (p q)) (fst o)
+          ((snd (fst (snd m))) (c k) (pieceOf K F (fn (i : Nat) => spotsFor K F b n i) k) (p q) l))
+        (near_combinations_plus rd (snd o)))) (piece_vector_at em complete w m h rd n k)) i) k) ;
+Schema near_from_mean (f g : NumFun K (Vec F)) (x y : Vec M) (hf : R f x) (hg : R g y) (e : Scalar) (n : MeanNear K (Vec F) Bump J f g e) : |x -_M y|_M <= e :=
+  (exists_elim (d. o. fle_trans (fle_of_eq (integral_determined em complete w (mean_space_difference em complete w m hf hg) (fst o))) (snd o)) n) ;
+Schema bump_vector_near (dense : IsDenseSequence K F b) (u : NumFun K (Vec F)) (bu : IsBump K F u) (x : Vec M) (hu : R u x) (e : Scalar) (e0 : 0 < e) : (Exists (y : Vec M) * Both (IsNearCombinations K M r p y) (|x -_M y|_M <= e)) :=
+  (exists_elim (N. a. exists_elim (Q. o. exists_elim (n. s. exists_elim (k. t. exists_elim (y. v. exists_intro y (both (snd v) (near_from_mean em complete w m h rd hu (fst v) t)))
+      (part_sum_vector em complete w m h rd (fn (j : Nat) => u (b j)) n k)) s) (bump_near_parts em complete w (fst (fst o)) (snd (fst o)) (fst (snd o)) (snd (snd o)) dense e0)) a) bu) ;
+Schema mean_vector_near (dense : IsDenseSequence K F b) (x : Vec M) (e : Scalar) (e0 : 0 < e) : (Exists (y : Vec M) * Both (IsNearCombinations K M r p y) (|x -_M y|_M <= e)) :=
+  proof
+    obtain (f : NumFun K (Vec F)) where hf : R f x by ((snd (fst m)) x)
+    obtain (A : Scalar) where a : IntegralIs K (Vec F) Bump J f A by (fst ((snd (snd m)) f x hf))
+    obtain (u : NumFun K (Vec F)) where n : Both (IsBump K F u) (MeanNear K (Vec F) Bump J f u (half * e)) by (simple_mean_near em complete w a (fhalf_of_pos e0))
+    obtain (y : Vec M) where hy : R u y by ((fst (fst m)) u (exists_intro (J u) (integral_is_simple em complete w (fst n))))
+    obtain (z : Vec M) where o : Both (IsNearCombinations K M r p z) (|y -_M z|_M <= half * e) by (bump_vector_near em complete w m h rd dense (fst n) hy (fhalf_of_pos e0))
+    show (Exists (y : Vec M) * Both (IsNearCombinations K M r p y) (|x -_M y|_M <= e)) by (exists_intro z (both (fst o) (fle_trans norm_by_steps (fle_trans (fle_add_both (near_from_mean em complete w m h rd hf hy (snd n)) (snd o)) (fle_of_eq (fhalf_sum e))))))
+  qed ;
+End ;
+Schema mean_space_separable (dense : IsDenseSequence K F b) (cv : CountableChoice (Vec M)) : (Exists (a : (Pi (n : Nat) -> Vec M)) * IsDenseSequence K M a) :=
+  (exists_elim (p. h. exists_intro (fn (n : Nat) => listedVector K M (fn (n : Nat) => listedNumber K n) p n) (combinations_dense
+      (fn (x : Vec M) (e : Scalar) (e0 : 0 < e) => mean_vector_near em complete w m h (listed_dense em complete) dense e0)))
+    (piece_vectors_exist em complete b w m cv)) ;
+End ;

@@ -1,0 +1,116 @@
+# texts/schroedinger/joint_products.obt
+# Functions of two points that are continuous in both together (IsJointlyContinuous, law_of_kernels.obt), made from continuous maps of one point.
+#
+#   two_rows_jointly          <a(x), k(y)> for continuous a and k with values in a space with an inner product
+#   times_second_jointly      e(y) b(x, y) for a continuous e and a jointly continuous b
+#   difference_jointly        f(y - x) for a continuous f
+#   moved_row_continuous      x -> V(-x) f for an action V that moves each f little
+#   product_row_continuous    x -> A (P A)^n a(x), for continuous a, A and P
+# Used for the kernels of the products of Lie and Trotter (lie_trotter_continuous.obt).
+use "real_kernel.obt" ;
+use "perturbed_order.obt" ;
+use "commuting_semigroups.obt" ;
+use "product_rows.obt" ;
+use "exponential_rates.obt" ;
+
+Section (K : OrderedField) (E H H' : NormedSpace K) (a : (Pi (x : (el (vecs E))) -> (el (vecs H)))) (k : (Pi (x : (el (vecs E))) -> (el (vecs H')))) (ca : IsContinuousMap K E H a) (ck : IsContinuousMap K E H' k) ;
+open normed_signs K ;
+Schema rows_near_both (u1 z1 : Vec E) (n : Scalar) (n0 : 0 < n) : (Exists (c : Scalar) * Both (0 < c) (Forall (u z : Vec E) (h : |u -_E u1|_E < c) (j : |z -_E z1|_E < c) -> Both (IsNear K H n (a u) (a u1)) (IsNear K H' n (k z) (k z1)))) :=
+  (exists_elim (c1. h1. exists_elim (c2. h2. or_elim
+      (l. exists_intro c1 (both (fst h1) (fn (u z : Vec E) (h : |u -_E u1|_E < c1) (j : |z -_E z1|_E < c1) => both (fst ((snd h1) u h)) (fst ((snd h2) z (flt_le_trans j l))))))
+      (l. exists_intro c2 (both (fst h2) (fn (u z : Vec E) (h : |u -_E u1|_E < c2) (j : |z -_E z1|_E < c2) => both (fst ((snd h1) u (flt_le_trans h l))) (fst ((snd h2) z j)))))
+      (fle_total c1 c2)) (ck z1 n n0)) (ca u1 n n0)) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema two_sizes_and_one (x y : Scalar) : 0 <= |x| + |y| + 1 := (fadd_nonneg (fadd_nonneg fabs_nonneg fabs_nonneg) (fst (fzero_lt_one K))) ;
+Schema product_gap_three (a b a1 b1 : Scalar) : a * b - a1 * b1 = (a - a1) * (b - b1) + ((a - a1) * b1 + a1 * (b - b1)) := (calc a * b - a1 * b1 = (a - a1) * (b - b1) + ((a - a1) * b1 + a1 * (b - b1)) by algebra) ;
+Schema size_of_number_product (a b m n : Scalar) (h : |a| <= m) (k : |b| <= n) : |a * b| <= m * n :=
+  (calc |a * b| = |a| * |b| by fabs_mul <= |a| * n by fmul_le fabs_nonneg k <= m * n by fmul_le_right (fle_trans fabs_nonneg k) h) ;
+Schema products_near (a b a1 b1 n : Scalar) (n1 : n <= 1) (h : |a - a1| <= n) (k : |b - b1| <= n) : |a * b - a1 * b1| <= n * (|a1| + |b1| + 1) :=
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (product_gap_three a b a1 b1))) (fle_trans (fabs_triangle ((a - a1) * (b - b1)) ((a - a1) * b1 + a1 * (b - b1))) (fle_trans (fle_add_both (fle_trans (size_of_number_product h k) (fmul_le (fle_trans fabs_nonneg h) n1))
+      (fle_trans fabs_triangle (fle_add_both (size_of_number_product h (fle_refl (|b1|))) (size_of_number_product (fle_refl (|a1|)) k)))) (fle_of_eq (calc n * 1 + (n * |b1| + |a1| * n) = n * (|a1| + |b1| + 1) by algebra))))) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema two_rows_jointly (H : NormedSpace K) (g(x : (el (vecs H)))(y : (el (vecs H))) : (rel (ring K))) (ig : InnerProductOfNorm K H (x. y. g x y)) (a k : (Pi (x : (el (vecs E))) -> (el (vecs H)))) (ca : IsContinuousMap K E H a) (ck : IsContinuousMap K E H k)
+  : IsJointlyContinuous K E (fn (x y : Vec E) => g (a x) (k y)) :=
+  (fn (u1 z1 : Vec E) (e : Scalar) (e0 : 0 < e) => exists_elim (n. hn. exists_elim (c. hc. exists_intro c (both (fst hc) (fn (u z : Vec E) (h : |u -_E u1|_E < c) (j : |z -_E z1|_E < c) =>
+        fle_trans (form_values_close_by ig (fst (snd hn)) (fst ((snd hc) u z h j)) (snd ((snd hc) u z h j))) (snd (snd hn)))))
+      (rows_near_both ca ck u1 z1 (fst hn)))
+    (small_factor K (|a u1|_H + |k z1|_H + 1) e (fadd_nonneg (fadd_nonneg norm_nonneg norm_nonneg) (fst (fzero_lt_one K))) e0)) ;
+# ---- products of numbers ----
+Schema times_second_jointly (b : (Pi (x y : Vec E) -> Scalar)) (e : (Pi (y : Vec E) -> Scalar)) (cb : IsJointlyContinuous K E b) (ce : IsContinuousMap K E (fieldNormed K) e) : IsJointlyContinuous K E (fn (x y : Vec E) => e y * b x y) :=
+  (fn (u1 z1 : Vec E) (q : Scalar) (q0 : 0 < q) => exists_elim (n. hn. exists_elim (c1. h1. exists_elim (c2. h2. or_elim
+      (l. exists_intro c1 (both (fst h1) (fn (u z : Vec E) (h : |u -_E u1|_E < c1) (j : |z -_E z1|_E < c1) => fle_trans (products_near (fst (snd hn)) (fst ((snd h2) z (flt_le_trans j l))) ((snd h1) u z h j)) (snd (snd hn)))))
+      (l. exists_intro c2 (both (fst h2) (fn (u z : Vec E) (h : |u -_E u1|_E < c2) (j : |z -_E z1|_E < c2) => fle_trans (products_near (fst (snd hn)) (fst ((snd h2) z j)) ((snd h1) u z (flt_le_trans h l) (flt_le_trans j l))) (snd (snd hn)))))
+      (fle_total c1 c2)) (ce z1 n (fst hn))) (cb u1 z1 n (fst hn)))
+    (small_factor K (|e z1| + |b u1 z1| + 1) q (two_sizes_and_one (e z1) (b u1 z1)) q0)) ;
+Schema jointly_same (b b' : (Pi (x y : Vec E) -> Scalar)) (e : (Forall (x y : Vec E) -> b' x y = b x y)) (j : IsJointlyContinuous K E b) : IsJointlyContinuous K E b' :=
+  (fn (u1 z1 : Vec E) (q : Scalar) (q0 : 0 < q) => exists_elim (c. hc. exists_intro c (both (fst hc) (fn (u z : Vec E) (h : |u -_E u1|_E < c) (i : |z -_E z1|_E < c) =>
+    fle_trans (fle_of_eq (eq_map2 (r. s. |r - s|) (e u z) (e u1 z1))) ((snd hc) u z h i)))) (j u1 z1 q q0)) ;
+Schema halves_apart (x y x1 y1 : Vec E) (c : Scalar) (h : |x -_E x1|_E < half * c) (k : |y -_E y1|_E < half * c) : |(y -_E x) -_E (y1 -_E x1)|_E < c :=
+  (flt_le_trans (fle_lt_trans (fle_trans (fle_of_eq (eq_map (z. |z|_E) (calc (y -_E x) -_E (y1 -_E x1) =_E (y -_E y1) +_E (-_E (x -_E x1)) by algebra))) (fle_trans norm_triangle (fle_add_both (fle_refl (|y -_E y1|_E)) (fle_of_eq (norm_neg (x -_E x1))))))
+    (flt_add_both k h)) (fle_of_eq (fhalf_sum c))) ;
+Schema difference_jointly (f : (Pi (x : Vec E) -> Scalar)) (cf : IsContinuousMap K E (fieldNormed K) f) : IsJointlyContinuous K E (fn (x y : Vec E) => f (y -_E x)) :=
+  (fn (u1 z1 : Vec E) (q : Scalar) (q0 : 0 < q) => exists_elim (c. hc. exists_intro (half * c) (both (fhalf_of_pos (fst hc)) (fn (u z : Vec E) (h : |u -_E u1|_E < half * c) (j : |z -_E z1|_E < half * c) =>
+    fst ((snd hc) (z -_E u) (halves_apart h j))))) (cf (z1 -_E u1) q q0)) ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema exponential_continuous_map (X : (Pi (t : Scalar) -> Scalar)) (ex : IsRealExponential K X) : IsContinuousMap K (fieldNormed K) (fieldNormed K) X :=
+  (fn (s : Scalar) => continuous_if_less (fn (x y : Scalar) => fle_of_eq (eq_trans (eq_map (z. |z|) (calc X x - X y = -((0 - X x) - (0 - X y)) by algebra)) (fabs_neg ((0 - X x) - (0 - X y)))))
+    (exponential_gap_continuous (fst (fst ex)) (snd (fst ex)) (fst (snd ex)) 0 s)) ;
+Schema multiple_continuous_map (h : Scalar) : IsContinuousMap K (fieldNormed K) (fieldNormed K) (fn (t : Scalar) => -(h * t)) :=
+  (linear_continuous (both (fn (x y : Scalar) => (calc -(h * (x + y)) = (-(h * x)) + (-(h * y)) by algebra)) (fn (c x : Scalar) => (calc -(h * (c * x)) = c * (-(h * x)) by algebra)))
+    (exists_intro (|h| + 1) (both (fadd_pos_right fabs_nonneg fzero_lt_one) (fn (t : Scalar) => fle_trans (fle_of_eq (eq_trans (fabs_neg (h * t)) (fabs_mul h t))) (fmul_le_right (fabs_nonneg t) (fle_add_nonneg (|h|) (fst (fzero_lt_one K)))))))) ;
+End ;
+
+# ---- rows ----
+Section (K : OrderedField) (F E : NormedSpace K) ;
+open normed_signs K ;
+Schema moved_row_continuous (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (act : IsAction K E (x. y. g x y) F V) (near : MovesRowsLittle K E F V) (linV : MovesDifferences K E F V) (f : Vec E) : IsContinuousMap K F E (fn (x : Vec F) => (V (-_F x)) f) :=
+  proof
+    have inner : (Forall (x y : Vec F) -> (V (-_F x)) ((V (-_F (y -_F x))) f) =_E (V (-_F y)) f) by (fn (x y : Vec F) => eq_trans (eq_sym ((snd (fst act)) (-_F x) (-_F (y -_F x)) f)) (eq_map (z. (V z) f) (calc (-_F x) +_F (-_F (y -_F x)) =_F -_F y by algebra)))
+    have same : (Forall (x y : Vec F) -> (V (-_F y)) f -_E (V (-_F x)) f =_E (V (-_F x)) ((V (-_F (y -_F x))) f -_E f)) by (fn (x y : Vec F) => eq_trans (eq_map (z. z -_E (V (-_F x)) f) (eq_sym (inner x y))) (eq_sym (linV (-_F x) ((V (-_F (y -_F x))) f) f)))
+    have less : (Forall (x y : Vec F) -> |(V (-_F y)) f -_E (V (-_F x)) f|_E <= |(V (-_F (y -_F x))) f -_E f|_E) by (fn (x y : Vec F) => fle_trans (fle_of_eq (eq_map (z. |z|_E) (same x y))) ((snd (fst (snd act))) (-_F x) ((V (-_F (y -_F x))) f -_E f)))
+    show IsContinuousMap K F E (fn (x : Vec F) => (V (-_F x)) f) by (fn (x : Vec F) (e : Scalar) (e0 : 0 < e) => exists_elim (r. h. norm_within_intro (fst h) (fn (y : Vec F) (l : |y -_F x|_F < r) =>
+      fle_lt_trans (less x y) ((snd h) (-_F (y -_F x)) (fle_lt_trans (fle_of_eq norm_neg) l)))) (near f e e0))
+  qed ;
+Schema product_row_continuous (A P : Fun K E E) (cA : IsContinuousMap K E E A) (cP : IsContinuousMap K E E P) (a : (Pi (x : (el (vecs F))) -> (el (vecs E)))) (ca : IsContinuousMap K F E a) (n : Nat) : IsContinuousMap K F E (fn (x : Vec F) => productRow K E A P (a x) n) :=
+  (nat_rec (n. IsContinuousMap K F E (fn (x : Vec F) => productRow K E A P (a x) n)) (fn (x : Vec F) => continuous_after (cA (a x)) (ca x))
+    (n. i. (fn (x : Vec F) => continuous_after K F E E A (fn (x : Vec F) => P (productRow K E A P (a x) n)) x (cA (P (productRow K E A P (a x) n)))
+      (continuous_after K F E E P (fn (x : Vec F) => productRow K E A P (a x) n) x (cP (productRow K E A P (a x) n)) (i x)))) n) ;
+Schema bounded_operator_continuous (A : Fun K E E) (l : IsLinear K E E A) (c : Scalar) (c0 : 0 < c) (b : BoundedBy K E E A c) : IsContinuousMap K E E A := (linear_continuous l (exists_intro c (both c0 b))) ;
+# y -> X(-(h v(y))) is continuous if v is, for a real exponential X
+Schema three_maps_continuous (X w : (Pi (t : Scalar) -> Scalar)) (v : (Pi (y : Vec F) -> Scalar)) (cX : IsContinuousMap K (fieldNormed K) (fieldNormed K) X) (cw : IsContinuousMap K (fieldNormed K) (fieldNormed K) w) (cv : IsContinuousMap K F (fieldNormed K) v)
+  : IsContinuousMap K F (fieldNormed K) (fn (y : Vec F) => X (w (v y))) :=
+  (fn (y : Vec F) => continuous_after K F (fieldNormed K) (fieldNormed K) X (fn (y : Vec F) => w (v y)) y (cX (w (v y))) (continuous_after (cw (v y)) (cv y))) ;
+Schema potential_factor_continuous (X : (Pi (t : Scalar) -> Scalar)) (ex : IsRealExponential K X) (h : Scalar) (v : (Pi (y : Vec F) -> Scalar)) (cv : IsContinuousMap K F (fieldNormed K) v) : IsContinuousMap K F (fieldNormed K) (fn (y : Vec F) => X (-(h * v y))) :=
+  (three_maps_continuous E (exponential_continuous_map ex) (multiple_continuous_map h) cv) ;
+End ;
+
+# ---- the same with the premises in the form in which the files on semigroups have them ----
+Section (K : OrderedField) (F E : NormedSpace K) ;
+open normed_signs K ;
+Schema ordered_row_continuous (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (P S : TimeFamily K E) (V : (Pi (x : (el (vecs F))) -> Fun K E E))
+  (rho : (Pi (s : (rel (ring K))) -> (el (vecs E)))) (hr : HasOrderedRows K E (x. y. g x y) D M d P S F V rho) (s : Scalar) : IsContinuousMap K F E (fn (x : Vec F) => (V (-_F x)) (rho s)) :=
+  (moved_row_continuous (fst (fst (snd (snd (snd hr))))) (fst (snd (fst (snd (snd (snd hr)))))) (fst (snd (snd (fst (snd (snd (snd hr)))))))) ;
+Schema moved_times_factor_jointly (f e : (Pi (x : Vec F) -> Scalar)) (b : (Pi (x y : Vec F) -> Scalar)) (cf : IsContinuousMap K F (fieldNormed K) f) (ce : IsContinuousMap K F (fieldNormed K) e) (q : (Forall (x y : Vec F) -> b x y = e y * f (y -_F x))) : IsJointlyContinuous K F b :=
+  (jointly_same q (times_second_jointly (difference_jointly cf) ce)) ;
+Schema rows_times_factor_jointly (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (a k : (Pi (x : (el (vecs F))) -> (el (vecs E)))) (ca : IsContinuousMap K F E a) (ck : IsContinuousMap K F E k)
+  (e : (Pi (x : Vec F) -> Scalar)) (ce : IsContinuousMap K F (fieldNormed K) e) (b : (Pi (x y : Vec F) -> Scalar)) (q : (Forall (x y : Vec F) -> b x y = e y * g (a x) (k y))) : IsJointlyContinuous K F b :=
+  (jointly_same q (times_second_jointly (two_rows_jointly ig ca ck) ce)) ;
+End ;
+
+Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
+open inner_signs E ;
+let H := (normedFrom E n nq) ;
+Schema growing_operator_continuous (G : Relation E) (M : Real) (d : (Pi (t : Real) -> Real)) (i : IsDecay Reals M d) (T : (Pi (t : Real) -> Operator E)) (g : IsSymmetricGrowing E n nq G d T) (t : Real) (t0 : 0_R <=_R t) : IsContinuousMap Reals H H (T t) :=
+  (bounded_operator_continuous H ((fst (fst g)) t) (finv_pos (fst ((fst (snd i)) t t0))) ((fst (snd (snd (fst g)))) t t0)) ;
+Schema heat_like_operator_continuous (T : (Pi (t : Real) -> Operator E)) (g : IsHeatLike E n nq T) (t : Real) (t0 : 0_R <=_R t) : IsContinuousMap Reals H H (T t) :=
+  (bounded_operator_continuous H ((fst g) t) fzero_lt_one ((fst (snd (snd g))) t t0)) ;
+End ;

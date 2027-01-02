@@ -1,0 +1,81 @@
+# texts/functional_analysis/factored_pair_map.obt
+# A linear map of pairs that commutes with the multiplication by -i and multiplies the square of the length by b becomes an isometry with the factor k, if k k b = 1.
+#
+# How to read the names (pairs (x, y) of elements of a real vector space V stand for x + i y; IsPairIsometry, pairGap, pairTurned: sampled_isometry.obt):
+#   factoredPair k P      the map s -> k (P s)
+# Proved: factored_pair_isometry, and length_factor_exists: there is such a k > 0 for each b > 0.
+#
+# Example: P the Fourier transform on K^n without a factor; then b = (2 pi)^n and k = (2 pi)^(-n/2).
+use "sampled_isometry.obt" ;
+use "plancherel_on_space.obt" ;
+use "square_space.obt" ;
+
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) ;
+open normed_signs K ;
+let Couple := (Sigma (x : el V) * el V) ;
+# Example: k = 2 and P s = s: (x, y) goes to (2 x, 2 y).
+abbrevTerm factoredPair (k : Scalar) (P : (Pi (s : Couple) -> Couple)) : (Pi (s : Couple) -> Couple) := (fn (s : Couple) => (coupleMultiple K V m) k (P s)) ;
+End ;
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+open normed_signs K ;
+Schema factor_not_zero (r b : Scalar) (e : r * r * b = 1) (z : 0 = r) : False :=
+  ((snd (fzero_lt_one K)) (eq_trans (calc 0 = 0 * 0 * b by algebra) (eq_trans (eq_map (x. x * x * b) z) e))) ;
+Schema length_factor_exists (b : Scalar) (b0 : 0 < b) : (Exists (k : Scalar) * Both (0 < k) (k * k * b = 1)) :=
+  (exists_elim (r. i. (fn (e : r * r * b = 1) => exists_intro r (both (both (fst i) (fn (z : 0 = r) => factor_not_zero em complete e z)) e))
+      (eq_trans (eq_map (z. z * b) (snd i)) (finv_left (fpos_ne_zero b0))))
+    (root_exists_from complete (fst (finv_pos b0)))) ;
+End ;
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) ;
+open normed_signs K ;
+open groups_signs ;
+let Couple := (Sigma (x : el V) * el V) ;
+let G := (sumGroup V V) ;
+let mm := (coupleMultiple K V m) ;
+let J := (quarterTurn K V m) ;
+Schema multiple_of_opposite (b : Scalar) (x : el V) : m (-(b)) (-_V x) =_V m b x :=
+  (eq_trans (eq_map (z. m (-(b)) z) (eq_sym (minus_multiple vl x))) (eq_trans (eq_sym ((fst (snd vl)) (-(b)) (-1) x)) (eq_map (c. m c x) (calc (-(b)) * (-1) = b by algebra)))) ;
+Schema opposite_of_multiple (b : Scalar) (x : el V) : m b (-_V x) =_V -_V (m b x) :=
+  (eq_trans (eq_map (z. m b z) (eq_sym (minus_multiple vl x))) (eq_trans (eq_sym ((fst (snd vl)) b (-1) x)) (eq_trans (eq_map (c. m c x) (calc b * (-1) = (-1) * b by algebra))
+    (eq_trans ((fst (snd vl)) (-1) b x) (minus_multiple vl))))) ;
+Schema gap_as_sum (s s' : Couple) : Id Couple (pairGap K V m s s') (gadd G s (mm (-1) s')) := (sum_pair_eq V V (pairGap K V m s s') (gadd G s (mm (-1) s')) refl refl) ;
+Schema turned_as_sum (a b : Scalar) (s : Couple) : Id Couple (pairTurned K V m a b s) (gadd G (mm a s) (mm (-(b)) (J s))) :=
+  (sum_pair_eq V V (pairTurned K V m a b s) (gadd G (mm a s) (mm (-(b)) (J s))) refl (eq_map (z. m a (snd s) +_V z) (eq_sym (multiple_of_opposite vl b (fst s))))) ;
+Schema multiples_swap (a k : Scalar) (s : Couple) : Id Couple (mm k (mm a s)) (mm a (mm k s)) :=
+  (eq_trans (eq_sym ((fst (snd (couple_vector_laws vl))) k a s)) (eq_trans (eq_map (c. mm c s) (calc k * a = a * k by algebra)) ((fst (snd (couple_vector_laws vl))) a k s))) ;
+Schema quarter_turn_of_multiple (k : Scalar) (s : Couple) : Id Couple (mm k (J s)) (J (mm k s)) :=
+  (sum_pair_eq V V (mm k (J s)) (J (mm k s)) refl (opposite_of_multiple vl)) ;
+Section (Q : (Pi (s : (Sigma (x : el V) * el V)) -> (Sigma (x : el V) * el V))) (l : IsLinearOn K (sumGroup V V) (coupleMultiple K V m) Q)
+  (j : (Forall (s : (Sigma (x : el V) * el V)) -> Id (Sigma (x : el V) * el V) (Q ((quarterTurn K V m) s)) ((quarterTurn K V m) (Q s)))) ;
+Schema linear_keeps_gap (s s' : Couple) : Id Couple (Q (pairGap K V m s s')) (pairGap K V m (Q s) (Q s')) :=
+  (eq_trans (eq_map (z. Q z) (gap_as_sum vl s s')) (eq_trans ((fst l) s (mm (-1) s')) (eq_trans (eq_map (z. gadd G (Q s) z) ((snd l) (-1) s')) (eq_sym (gap_as_sum vl))))) ;
+Schema linear_keeps_turned (a b : Scalar) (s : Couple) : Id Couple (Q (pairTurned K V m a b s)) (pairTurned K V m a b (Q s)) :=
+  (eq_trans (eq_map (z. Q z) (turned_as_sum vl a b s)) (eq_trans ((fst l) (mm a s) (mm (-(b)) (J s)))
+    (eq_trans (eq_map2 (y. z. gadd G y z) ((snd l) a s) (eq_trans ((snd l) (-(b)) (J s)) (eq_map (z. mm (-(b)) z) (j s)))) (eq_sym (turned_as_sum vl))))) ;
+End ;
+Section (P : (Pi (s : (Sigma (x : el V) * el V)) -> (Sigma (x : el V) * el V))) (l : IsLinearOn K (sumGroup V V) (coupleMultiple K V m) P)
+  (j : (Forall (s : (Sigma (x : el V) * el V)) -> Id (Sigma (x : el V) * el V) (P ((quarterTurn K V m) s)) ((quarterTurn K V m) (P s)))) (k : rel (ring K)) ;
+Schema factored_pair_linear : IsLinearOn K G mm (factoredPair K V m k P) :=
+  (both (fn (s t : Couple) => eq_trans (eq_map (z. mm k z) ((fst l) s t)) ((fst (fst (couple_vector_laws vl))) k (P s) (P t)))
+    (fn (c : Scalar) (s : Couple) => eq_trans (eq_map (z. mm k z) ((snd l) c s)) (multiples_swap vl))) ;
+Schema factored_pair_turned (s : Couple) : Id Couple ((factoredPair K V m k P) (J s)) (J ((factoredPair K V m k P) s)) :=
+  (eq_trans (eq_map (z. mm k z) (j s)) (quarter_turn_of_multiple vl)) ;
+Schema factored_pair_onto (k0 : 0 < k) (o : (Forall (c : Couple) -> (Exists (s : Couple) * Id Couple (P s) c))) (c : Couple) : (Exists (s : Couple) * Id Couple ((factoredPair K V m k P) s) c) :=
+  (exists_elim (s. i. exists_intro s (eq_trans (eq_map (z. mm k z) i) (eq_trans (eq_sym ((fst (snd (couple_vector_laws vl))) k (inv k) c))
+    (eq_trans (eq_map (z. mm z c) (finv_right (fpos_ne_zero k0))) ((snd (snd (couple_vector_laws vl))) c))))) (o (mm (inv k) c))) ;
+Section (B : (Pi (x y : el V) -> rel (ring K))) (sb : IsSymmetricForm K V B m) ;
+Schema form_of_one_multiple (x : el V) : B (m k x) (m k x) = k * k * B x x :=
+  (eq_trans ((snd (snd sb)) k x (m k x)) (eq_trans (eq_map (z. k * z) (form_multiple_right sb k x x)) (calc k * (k * B x x) = k * k * B x x by algebra))) ;
+Schema factored_square (b : Scalar) (kb : k * k * b = 1) (sq : (Forall (s : Couple) -> pairSquare K V B (P s) = b * pairSquare K V B s)) (s : Couple) :
+  pairSquare K V B ((factoredPair K V m k P) s) = pairSquare K V B s :=
+  (eq_trans (eq_map2 (x. y. x + y) (form_of_one_multiple vl l j k sb (fst (P s))) (form_of_one_multiple vl l j k sb (snd (P s))))
+    (eq_trans (calc k * k * B (fst (P s)) (fst (P s)) + k * k * B (snd (P s)) (snd (P s)) = k * k * (B (fst (P s)) (fst (P s)) + B (snd (P s)) (snd (P s))) by algebra)
+      (eq_trans (eq_map (z. k * k * z) (sq s)) (eq_trans (calc k * k * (b * pairSquare K V B s) = k * k * b * pairSquare K V B s by algebra)
+        (eq_trans (eq_map (z. z * pairSquare K V B s) kb) (calc 1 * pairSquare K V B s = pairSquare K V B s by algebra)))))) ;
+# See the head of the file.
+Schema factored_pair_isometry (b : Scalar) (kb : k * k * b = 1) (sq : (Forall (s : Couple) -> pairSquare K V B (P s) = b * pairSquare K V B s)) : IsPairIsometry K V m B (factoredPair K V m k P) :=
+  (both (both (fn (s s' : Couple) => linear_keeps_gap vl (factored_pair_linear vl l j) (fn (s : Couple) => factored_pair_turned vl l j))
+      (fn (a b : Scalar) (s : Couple) => linear_keeps_turned vl (factored_pair_linear vl l j) (fn (s : Couple) => factored_pair_turned vl l j)))
+    (fn (s : Couple) => factored_square vl l j sb kb sq)) ;
+End ;
+End ;
+End ;

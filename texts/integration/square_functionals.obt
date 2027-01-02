@@ -1,0 +1,177 @@
+# texts/integration/square_functionals.obt
+# A linear functional G on the simple functions with (G u)^2 <= N * (the integral of u^2) is u -> the integral of f u, for a square-integrable f.
+# This is the lemma of Riesz for real L^2, said about functions and not about classes.
+#
+# How to read the names:
+#   IsLinearOnSimple G       G is additive and homogeneous on the simple functions
+#   IsMeanSquareBounded N    (G u)^2 <= N * (the integral of u^2)
+#   functionalEnergy u       the integral of u^2, minus 2 G u
+#   IsNearLeast e u          the energy of the simple function u is at most e above that of each simple function
+# Proved:
+# - gap_near_least: for such u and each simple v, ((the integral of u v) - G v)^2 <= e * (the integral of v^2);
+# - near_least_near: two such functions u and v are near, the integral of (u - v)^2 is at most 4 e;
+# - square_density_exists: the density f exists, as the limit in the mean square of functions with nearly least energy.
+#
+# Letters and premises as in l2_complete.obt; pr says that products of simple functions are simple.
+use "l2_complete.obt" ;
+use "../analysis/zero_by_estimates.obt" ;
+use "../analysis/mean_value.obt" ;
+use "../functional_analysis/hilbert_space.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+let four := (1 + 1 + (1 + 1)) ;
+Schema below_without (x y : Scalar) (h : 0 <= y) : x - y <= x := (calc x - y <= (x - y) + y by fle_add_nonneg h = x by algebra) ;
+Schema four_units_nonneg : 0 <= four := (fadd_nonneg (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K))) (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K)))) ;
+Schema cancel_positive_right (x y : Scalar) (x0 : 0 < x) (h : x * x <= y * x) : x <= y :=
+  proof
+    have one : x * inv x = 1 by (finv_right (fpos_ne_zero x0))
+    show x <= y by (calc x = x * 1 by algebra = x * (x * inv x) by eq_sym one = (x * x) * inv x by algebra <= (y * x) * inv x by fmul_le_right (fst (finv_pos x0)) h = y * (x * inv x) by algebra = y * 1 by one = y by algebra)
+  qed ;
+Schema square_from_gaps (D d f e : Scalar) (e0 : 0 <= e) (h : D = d - f) (p : d * d <= e * D) (q : f * f <= e * D) : D <= four * e :=
+  (or_elim (l. l) (l. false_elim (flt_not_le l (cancel_positive_right (fle_lt_trans (fmul_nonneg four_units_nonneg e0) l)
+    (calc D * D = (d - f) * (d - f) by eq_map (z. z * z) h = (d * d + d * d) + (f * f + f * f) - (d + f) * (d + f) by algebra <= (d * d + d * d) + (f * f + f * f) by below_without fsquare_nonneg
+      <= (e * D + e * D) + (e * D + e * D) by fle_add_both (fle_add_both p p) (fle_add_both q q) = four * e * D by algebra)))) (fle_or_lt D (four * e))) ;
+Schema energy_low (g N q : Scalar) (N0 : 0 <= N) (q0 : 0 <= q) (h : g * g <= N * q) : -N <= q - (g + g) :=
+  proof
+    have p : (g + g) * (g + g) <= (q + N) * (q + N) by (calc (g + g) * (g + g) = (g * g) * (1 + 1 + (1 + 1)) by algebra <= (N * q) * (1 + 1 + (1 + 1)) by fmul_le_right four_units_nonneg h = (q + N) * (q + N) - (q - N) * (q - N) by algebra
+      <= (q + N) * (q + N) by below_without fsquare_nonneg)
+    have r : g + g <= q + N by (fle_trans fle_abs (fabs_le_of_square (fadd_nonneg q0 N0) p))
+    show -N <= q - (g + g) by (calc -N = (g + g) + (-(g + g) - N) by algebra <= (q + N) + (-(g + g) - N) by fle_add_both r fle_refl = q - (g + g) by algebra)
+  qed ;
+Schema gap_at_step (d e q s : Scalar) (s0 : 0 < q + s) (e0 : -e <= ((-(d * inv (q + s))) + (-(d * inv (q + s)))) * d + (-(d * inv (q + s))) * (-(d * inv (q + s))) * q) (h : 0 <= s) : d * d <= e * (q + s) :=
+  proof
+    let i := inv (q + s)
+    let u := d * i
+    have one : i * (q + s) = 1 by (finv_left (fpos_ne_zero s0))
+    have p : ((-u) + (-u)) * d + (-u) * (-u) * q <= -(d * d * i) by (calc ((-u) + (-u)) * d + (-u) * (-u) * q <= ((-u) + (-u)) * d + (-u) * (-u) * (q + s) by fle_add_both fle_refl (fmul_le fsquare_nonneg (fle_add_nonneg h))
+      = ((-u) + (-u)) * d + u * d * (i * (q + s)) by algebra = ((-u) + (-u)) * d + u * d * 1 by one = -(d * d * i) by algebra)
+    have r : d * d * i <= e by (calc d * d * i = -(-(d * d * i)) by algebra <= -(-e) by fle_neg (fle_trans e0 p) = e by algebra)
+    show d * d <= e * (q + s) by (calc d * d = d * d * 1 by algebra = d * d * (i * (q + s)) by eq_sym one = d * d * i * (q + s) by algebra <= e * (q + s) by fmul_le_right (fst s0) r)
+  qed ;
+Schema step_square_expanded (u v t : Scalar) : (u * u + (t + t) * (u * v)) + t * t * (v * v) = (u + t * v) * (u + t * v) := (calc (u * u + (t + t) * (u * v)) + t * t * (v * v) = (u + t * v) * (u + t * v) by algebra) ;
+Schema energy_numbers (S H p q r g k t : Scalar) (h : S = p + (t + t) * q + t * t * r) (j : H = g + t * k) : S - (H + H) = (p - (g + g)) + ((t + t) * (q - k) + t * t * r) :=
+  (transport (z. z - (H + H) = (p - (g + g)) + ((t + t) * (q - k) + t * t * r)) (eq_sym h) (transport (z. (p + (t + t) * q + t * t * r) - (z + z) = (p - (g + g)) + ((t + t) * (q - k) + t * t * r)) (eq_sym j)
+    (calc (p + (t + t) * q + t * t * r) - ((g + t * k) + (g + t * k)) = (p - (g + g)) + ((t + t) * (q - k) + t * t * r) by algebra))) ;
+Schema step_not_lower (a c d e : Scalar) (h : a <= c + e) (k : c = a + d) : -e <= d := (calc -e = a - (a + e) by algebra <= (c + e) - (a + e) by fle_add_both h fle_refl = c - a by algebra = (a + d) - a by k = d by algebra) ;
+Schema below_negative (N x : Scalar) (h : -N <= x) : -x <= N := (calc -x <= -(-N) by fle_neg h = N by algebra) ;
+Schema least_by_supremum (x y t s e : Scalar) (h : t = -x) (k : s - e < t) (l : -y <= s) : x <= y + e :=
+  (calc x = -(-x) by algebra = -t by eq_sym h <= -(s - e) by fle_neg (fst k) = -s + e by algebra <= y + e by fle_add_both (calc -s <= -(-y) by fle_neg l = y by algebra) fle_refl) ;
+Schema pos_sum (q s : Scalar) (q0 : 0 <= q) (s0 : 0 < s) : 0 < q + s := (fpos_of_nonneg (fadd_nonneg q0 (fst s0)) (fn (e : q + s = 0) => flt_not_le s0 (calc s <= s + q by fle_add_nonneg q0 = q + s by algebra = 0 by e))) ;
+abbrevTerm fourthPart (e : Scalar) : Scalar := (half * (half * e)) ;
+Schema fourth_part_pos (e : Scalar) (e0 : 0 < e) : 0 < fourthPart K e := (fhalf_of_pos (fhalf_of_pos e0)) ;
+Schema four_fourth_parts (e : Scalar) : four * fourthPart K e = e := (calc four * (half * (half * e)) = (half * (half * e) + half * (half * e)) + (half * (half * e) + half * (half * e)) by algebra = half * e + half * e by fle_antisym (fle_add_both (fle_of_eq (fhalf_sum (half * e))) (fle_of_eq (fhalf_sum (half * e)))) (fle_add_both (fle_of_eq (eq_sym (fhalf_sum (half * e)))) (fle_of_eq (eq_sym (fhalf_sum (half * e))))) = e by fhalf_sum e) ;
+Schema root_bound_nonneg (q : Scalar) (q0 : 0 <= q) : 0 <= q + 1 := (fadd_nonneg q0 (fst (fzero_lt_one K))) ;
+Schema gap_root (d q e : Scalar) (e0 : 0 <= e) (q0 : 0 <= q) (h : d * d <= e * e * q) : |d| <= (q + 1) * e :=
+  (fabs_le_of_square (fmul_nonneg (root_bound_nonneg q0) e0) (calc d * d <= e * e * q by h <= e * e * ((q + 1) * (q + 1)) by fmul_le fsquare_nonneg (calc q <= q + (q * q + q + 1) by fle_add_nonneg (fadd_nonneg (fadd_nonneg fsquare_nonneg q0) (fst (fzero_lt_one K))) = (q + 1) * (q + 1) by algebra)
+    = ((q + 1) * e) * ((q + 1) * e) by algebra)) ;
+Schema two_gaps_small (J g u q e : Scalar) (e0 : 0 <= e) (q0 : 0 <= q) (h : (u - J) * (u - J) <= e * e * q) (k : (u - g) * (u - g) <= e * e * q) : |J - g| <= ((q + 1) + (q + 1)) * e :=
+  (calc |J - g| = |(u - g) + (-(u - J))| by algebra <= |u - g| + |(-(u - J))| by fabs_triangle <= (q + 1) * e + (q + 1) * e by fle_add_both (gap_root e0 q0 k) (fle_trans (fle_of_eq fabs_neg) (gap_root e0 q0 h)) = ((q + 1) + (q + 1)) * e by algebra) ;
+End ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (G : (Pi (f : NumFun K X) -> (rel (ring K)))) ;
+open normed_signs K ;
+# G is linear on the simple functions.
+# Example: G u = u(0). Counterexample: G u = I |u|.
+abbrevFm IsLinearOnSimple := (Both (Forall (u v : NumFun K X) (h : L u) (k : L v) -> G (fn (x : X) => u x + v x) = G u + G v) (Forall (c : Scalar) (u : NumFun K X) (h : L u) -> G (fn (x : X) => c * u x) = c * G u)) ;
+# (G u)^2 is at most N times the integral of u^2.
+# Example: X = R, G u = the integral of u over [0, 1], and N = 1. Counterexample: G u = u(0), for each N.
+abbrevFm IsMeanSquareBounded (N : Scalar) := (Forall (u : NumFun K X) (h : L u) -> G u * G u <= N * I (fn (x : X) => u x * u x)) ;
+# The integral of u^2 minus 2 G u.
+# Example: G u = the integral of f u: the integral of (u - f)^2 minus that of f^2.
+abbrevTerm functionalEnergy (u : NumFun K X) : Scalar := (I (fn (x : X) => u x * u x) - (G u + G u)) ;
+# u is simple, and no simple function has an energy that is lower by more than e.
+# Example: G u = the integral of f u with a simple f, u = f and e = 0. Counterexample: the same with u = 0, if f is not 0.
+abbrevFm IsNearLeast (e : Scalar) (u : NumFun K X) := (Both (L u) (Forall (v : NumFun K X) (h : L v) -> functionalEnergy K X L I G u <= functionalEnergy K X L I G v + e)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I) (pr : SimpleProducts K X L) ;
+open normed_signs K ;
+Schema simple_step (u v : NumFun K X) (h : L u) (k : L v) (t : Scalar) : L (fn (x : X) => u x + t * v x) := (fst (simple_sum w h (fst (simple_multiple w t k)))) ;
+Schema simple_step_value (u v : NumFun K X) (h : L u) (k : L v) (t : Scalar) : I (fn (x : X) => u x + t * v x) = I u + t * I v :=
+  (eq_trans (snd (simple_sum w h (fst (simple_multiple w t k)))) (eq_map (z. I u + z) (snd (simple_multiple w t k)))) ;
+Schema simple_step_square (u v : NumFun K X) (h : L u) (k : L v) (t : Scalar) : I (fn (x : X) => (u x + t * v x) * (u x + t * v x)) = I (fn (x : X) => u x * u x) + (t + t) * I (fn (x : X) => u x * v x) + t * t * I (fn (x : X) => v x * v x) :=
+  proof
+    have a : L (fn (x : X) => u x * u x + (t + t) * (u x * v x)) by (simple_step em complete w pr (pr u h u h) (pr u h v k) (t + t))
+    have b : L (fn (x : X) => (u x * u x + (t + t) * (u x * v x)) + t * t * (v x * v x)) by (simple_step em complete w pr a (pr v k v k) (t * t))
+    have c : I (fn (x : X) => (u x * u x + (t + t) * (u x * v x)) + t * t * (v x * v x)) = I (fn (x : X) => (u x + t * v x) * (u x + t * v x)) by (snd (simple_same K X L I w (fn (x : X) => (u x * u x + (t + t) * (u x * v x)) + t * t * (v x * v x)) b (fn (x : X) => (u x + t * v x) * (u x + t * v x)) (fn (x : X) => step_square_expanded)))
+    show I (fn (x : X) => (u x + t * v x) * (u x + t * v x)) = I (fn (x : X) => u x * u x) + (t + t) * I (fn (x : X) => u x * v x) + t * t * I (fn (x : X) => v x * v x)
+      by (eq_trans (eq_sym c) (eq_trans (simple_step_value em complete w pr a (pr v k v k) (t * t))
+        (eq_map (z. z + t * t * I (fn (x : X) => v x * v x)) (simple_step_value em complete w pr (pr u h u h) (pr u h v k) (t + t)))))
+  qed ;
+Schema simple_difference_square (u v : NumFun K X) (h : L u) (k : L v) : L (fn (x : X) => (u x - v x) * (u x - v x)) := (pr (fn (x : X) => u x - v x) (fst (simple_difference w h k)) (fn (x : X) => u x - v x) (fst (simple_difference w h k))) ;
+Schema simple_pairing_near (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (u : NumFun K X) (h : L u) (f v : NumFun K X) (k : L v) (J : Scalar) (j : IntegralIs K X L I (fn (x : X) => f x * v x) J) (e : Scalar) (n : SquareNear K X L I u f e) : (I (fn (x : X) => u x * v x) - J) * (I (fn (x : X) => u x * v x) - J) <= e * I (fn (x : X) => v x * v x) :=
+  proof
+    let q := I (fn (x : X) => v x * v x)
+    have p : IntegralIs K X L I (fn (x : X) => u x * v x - f x * v x) (I (fn (x : X) => u x * v x) - J) by (integral_is_difference em complete w (integral_is_simple em complete w (pr u h v k)) j)
+    have r : IntegralIs K X L I (fn (x : X) => (u x - f x) * v x) (I (fn (x : X) => u x * v x) - J) by (integral_is_same em complete w p (fn (x : X) => (calc u x * v x - f x * v x = (u x - f x) * v x by algebra)))
+    obtain (d : Scalar) where m : Both (IntegralIs K X L I (fn (x : X) => (u x - f x) * (u x - f x)) d) (d <= e) by n
+    show (I (fn (x : X) => u x * v x) - J) * (I (fn (x : X) => u x * v x) - J) <= e * q by (fle_trans (integral_cauchy_schwarz em K complete X L I w cc (fn (x : X) => u x - f x) v d (fst m) (I (fn (x : X) => u x * v x) - J) r q (integral_is_simple em complete w (pr v k v k)))
+      (fmul_le_right (simple_nonneg w (pr v k v k) (fn (x : X) => fsquare_nonneg)) (snd m)))
+  qed ;
+Section (G : (Pi (f : NumFun K X) -> (rel (ring K)))) (N : (rel (ring K))) (N0 : fle K (rzero (ring K)) N) (l : IsLinearOnSimple K X L I G) (b : IsMeanSquareBounded K X L I G N) ;
+Schema energy_of_step (u v : NumFun K X) (h : L u) (k : L v) (t : Scalar) : functionalEnergy K X L I G (fn (x : X) => u x + t * v x) = functionalEnergy K X L I G u + ((t + t) * (I (fn (x : X) => u x * v x) - G v) + t * t * I (fn (x : X) => v x * v x)) :=
+  proof
+    have p : G (fn (x : X) => u x + t * v x) = G u + t * G v by (eq_trans ((fst l) u (fn (x : X) => t * v x) h (fst (simple_multiple w t k))) (eq_map (z. G u + z) ((snd l) t v k)))
+    show functionalEnergy K X L I G (fn (x : X) => u x + t * v x) = functionalEnergy K X L I G u + ((t + t) * (I (fn (x : X) => u x * v x) - G v) + t * t * I (fn (x : X) => v x * v x))
+      by (energy_numbers (simple_step_square em complete w pr h k) p)
+  qed ;
+Schema simple_square_total_nonneg (u : NumFun K X) (h : L u) : 0 <= I (fn (x : X) => u x * u x) := (simple_nonneg w (pr u h u h) (fn (x : X) => fsquare_nonneg)) ;
+Schema functional_energy_bounded (u : NumFun K X) (h : L u) : -N <= functionalEnergy K X L I G u := (energy_low N0 (simple_square_total_nonneg em complete w pr N0 l b h) (b u h)) ;
+Schema near_least_exists (e : Scalar) (e0 : 0 < e) : (Exists (u : NumFun K X) * IsNearLeast K X L I G e u) :=
+  (exists_elim (s. h. exists_elim (t. k. exists_elim (u. j. exists_intro u (both (fst j) (fn (v : NumFun K X) (Lv : L v) =>
+        least_by_supremum (snd j) (snd k) ((fst h) (-(functionalEnergy K X L I G v)) (exists_intro v (both Lv refl)))))) (fst k)) (near_supremum em h e0))
+    (complete (fn (t : Scalar) => (Exists (u : NumFun K X) * Both (L u) (t = -(functionalEnergy K X L I G u)))) (exists_intro (-(functionalEnergy K X L I G (fn (x : X) => 0))) (exists_intro (fn (x : X) => 0) (both (simple_zero w) refl)))
+      (exists_intro N (fn (t : Scalar) (m : (Exists (u : NumFun K X) * Both (L u) (t = -(functionalEnergy K X L I G u)))) => exists_elim (u. j. transport (z. z <= N) (eq_sym (snd j)) (below_negative (functional_energy_bounded em complete w pr N0 l b (fst j)))) m)))) ;
+Schema gap_near_least (e : Scalar) (e0 : 0 <= e) (u : NumFun K X) (n : IsNearLeast K X L I G e u) (v : NumFun K X) (k : L v) : (I (fn (x : X) => u x * v x) - G v) * (I (fn (x : X) => u x * v x) - G v) <= e * I (fn (x : X) => v x * v x) :=
+  proof
+    let q := I (fn (x : X) => v x * v x)
+    let d := I (fn (x : X) => u x * v x) - G v
+    have q0 : 0 <= q by (simple_square_total_nonneg em complete w pr N0 l b k)
+    have m : (Forall (t : Scalar) -> -e <= (t + t) * d + t * t * q) by (fn (t : Scalar) => step_not_lower ((snd n) (fn (x : X) => u x + t * v x) (simple_step em complete w pr (fst n) k)) (energy_of_step em complete w pr N0 l b (fst n) k))
+    show d * d <= e * q by (below_by_small e0 (fn (s : Scalar) (s0 : 0 < s) => fle_trans (gap_at_step (pos_sum q0 s0) (m (-(d * inv (q + s)))) (fst s0)) (fle_of_eq (calc e * (q + s) = e * q + s * e by algebra))))
+  qed ;
+Schema near_least_near (e : Scalar) (e0 : 0 <= e) (u v : NumFun K X) (h : IsNearLeast K X L I G e u) (k : IsNearLeast K X L I G e v) : I (fn (x : X) => (u x - v x) * (u x - v x)) <= (1 + 1 + (1 + 1)) * e :=
+  proof
+    let y := (fn (x : X) => u x - v x)
+    have Ly : L y by (fst (simple_difference w (fst h) (fst k)))
+    have t : Both (L (fn (x : X) => u x * y x - v x * y x)) (I (fn (x : X) => u x * y x - v x * y x) = I (fn (x : X) => u x * y x) - I (fn (x : X) => v x * y x)) by (simple_difference w (pr u (fst h) y Ly) (pr v (fst k) y Ly))
+    have r : I (fn (x : X) => u x * y x - v x * y x) = I (fn (x : X) => y x * y x) by (snd (simple_same K X L I w (fn (x : X) => u x * y x - v x * y x) (fst t) (fn (x : X) => y x * y x) (fn (x : X) => (calc u x * y x - v x * y x = (u x - v x) * y x by algebra))))
+    show I (fn (x : X) => (u x - v x) * (u x - v x)) <= (1 + 1 + (1 + 1)) * e by (square_from_gaps e0
+      (eq_trans (eq_sym r) (eq_trans (snd t) (calc I (fn (x : X) => u x * y x) - I (fn (x : X) => v x * y x) = (I (fn (x : X) => u x * y x) - G y) - (I (fn (x : X) => v x * y x) - G y) by algebra)))
+      (gap_near_least em complete w pr N0 l b e0 h Ly) (gap_near_least em complete w pr N0 l b e0 k Ly))
+  qed ;
+Section (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (cn : CountableChoice Nat) (un : UniqueChoice Nat Scalar) (uc : UniqueChoice X Scalar) (cf : CountableChoice (NumFun K X)) ;
+Schema least_sequence_exists : (Exists (F : (Pi (n : Nat) -> NumFun K X)) * (Forall (n : Nat) -> IsNearLeast K X L I G (freciprocal K n) (F n))) :=
+  (cf (fn (n : Nat) (u : NumFun K X) => IsNearLeast K X L I G (freciprocal K n) u) (fn (n : Nat) => near_least_exists em complete w pr N0 l b (freciprocal_pos K n))) ;
+Schema near_least_larger (e d : Scalar) (h : e <= d) (u : NumFun K X) (n : IsNearLeast K X L I G e u) : IsNearLeast K X L I G d u := (both (fst n) (fn (v : NumFun K X) (k : L v) => fle_trans ((snd n) v k) (fle_add_both fle_refl h))) ;
+Section (F : (Pi (n : Nat) -> NumFun K X)) (h : (Forall (n : Nat) -> IsNearLeast K X L I G (freciprocal K n) (F n))) ;
+Schema later_near_least (e : Scalar) (e0 : 0 < e) : (Exists (M : Nat) * (Forall (k : Nat) -> IsNearLeast K X L I G e (F (nadd M k)))) :=
+  (exists_elim (M. j. exists_intro M (fn (k : Nat) => near_least_larger em complete w pr N0 l b cc cn un uc cf (j k) (h (nadd M k)))) (freciprocals_vanish em K complete e e0)) ;
+Schema least_sequence_cauchy : SquareCauchy K X L I F :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_elim (M. j. exists_intro M (fn (i k : Nat) =>
+    exists_intro (I (fn (x : X) => (F (nadd M i) x - F (nadd M k) x) * (F (nadd M i) x - F (nadd M k) x)))
+      (both (integral_is_simple em complete w (simple_difference_square em complete w pr (fst (h (nadd M i))) (fst (h (nadd M k)))))
+        (fle_trans (near_least_near em complete w pr N0 l b (fst (fourth_part_pos e0)) (j i) (j k)) (fle_of_eq four_fourth_parts)))))
+    (later_near_least em complete w pr N0 l b cc cn un uc cf h (fourth_part_pos e0))) ;
+Schema limit_represents (f : NumFun K X) (sf : IsSquareIntegrable K X L I f) (t : SquareTends K X L I F f) (v : NumFun K X) (k : L v) : IntegralIs K X L I (fn (x : X) => f x * v x) (G v) :=
+  proof
+    let q := I (fn (x : X) => v x * v x)
+    have sv : IsSquareIntegrable K X L I v by (simple_square_integrable em complete w pr k)
+    obtain (J : Scalar) where j : IntegralIs K X L I (fn (x : X) => f x * v x) J by (square_product_integrable em complete w cc un uc pr sf sv)
+    have z : J - G v = 0 by (small_is_zero em (fadd_nonneg (root_bound_nonneg (simple_square_total_nonneg em complete w pr N0 l b k)) (root_bound_nonneg (simple_square_total_nonneg em complete w pr N0 l b k))) (fn (e : Scalar) (e0 : 0 < e) =>
+      exists_elim (M. m. exists_elim (P. o.
+        two_gaps_small (fst e0) (simple_square_total_nonneg em complete w pr N0 l b k)
+          (simple_pairing_near em complete w pr cc (fst (m P)) k j (transport (n. SquareNear K X L I (F n) f (e * e)) (nadd_comm P M) (o M)))
+          (gap_near_least em complete w pr N0 l b fsquare_nonneg (m P) k))
+        (t (e * e) (fmul_pos e0 e0))) (later_near_least em complete w pr N0 l b cc cn un uc cf h (fmul_pos e0 e0))))
+    show IntegralIs K X L I (fn (x : X) => f x * v x) (G v) by (transport (z. IntegralIs K X L I (fn (x : X) => f x * v x) z) (calc J = (J - G v) + G v by algebra = 0 + G v by z = G v by algebra) j)
+  qed ;
+End ;
+Schema square_density_exists : (Exists (f : NumFun K X) * Both (IsSquareIntegrable K X L I f) (Forall (v : NumFun K X) (k : L v) -> IntegralIs K X L I (fn (x : X) => f x * v x) (G v))) :=
+  (exists_elim (F. h. exists_elim (f. t. exists_intro f (both (fst (fst t)) (fn (v : NumFun K X) (k : L v) => limit_represents em complete w pr N0 l b cc cn un uc cf h (fst (fst t)) (snd (fst t)) k)))
+      (square_mean_complete em complete w cc cn un uc (fn (n : Nat) => simple_square_integrable em complete w pr (fst (h n))) (least_sequence_cauchy em complete w pr N0 l b cc cn un uc cf h)))
+    (least_sequence_exists em complete w pr N0 l b cc cn un uc cf)) ;
+End ;
+End ;
+End ;

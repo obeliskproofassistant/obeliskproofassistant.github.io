@@ -1,0 +1,157 @@
+# texts/functional_analysis/flat_differences.obt
+# Maps q : E -> Y between normed spaces with bounded differences up to an order n: on the ball of radius R, |q(v)| <= C, |q(v + h) - q(v)| <= C |h|, |q(v + h + k) - q(v + h) - q(v + k)
+# + q(v)| <= C |h| |k|, and so on. For the derivatives of each order of the kernel along the orbits, in chapter 6 of the author's thesis on Schroedinger operators (#19).
+#
+#   HasFlatDifferences R n C q   the definition
+#   flat_same, flat_larger, flat_lower, flat_size, flat_sum, flat_scaled, flat_limit   the rules
+#   flat_through    x -> q(A x + a) for a linear A with |A x| <= |x|
+#   flat_quotient   x -> q(A x + e B x) - q(A x), with the factor e: it has one order less
+#
+# [WHY] No derivative occurs in the definition. So the slope of such a map, as a limit of quotients, is such a map again (flat_slopes.obt), and the derivatives of each order
+# follow by induction.
+use "../analysis/normed_product.obt" ;
+use "../analysis/normed_limits.obt" ;
+use "hille_yosida.obt" ;
+use "hilbert_space.obt" ;
+
+Section (K : OrderedField) (Y : NormedSpace K) ;
+open normed_signs K ;
+Schema gaps_summed (a b c d : Vec Y) : (a -_Y b) +_Y (c -_Y d) =_Y (a +_Y c) -_Y (b +_Y d) := (calc (a -_Y b) +_Y (c -_Y d) =_Y (a +_Y c) -_Y (b +_Y d) by algebra) ;
+Schema limit_size (u : NormSequence K Y) (a : Vec Y) (C : Scalar) (l : HasLimit K Y u a) (b : (Forall (k : Nat) -> |u k|_Y <= C)) : |a|_Y <= C :=
+  (transport (z. |z|_Y <= C) (calc a -_Y 0_Y =_Y a by algebra) (limit_stays_near K Y u a 0_Y C l (fn (k : Nat) => (transport (z. |z|_Y <= C) (calc u k =_Y u k -_Y 0_Y by algebra) (b k))))) ;
+Schema limit_of_gap (u v : NormSequence K Y) (a b : Vec Y) (l : HasLimit K Y u a) (m : HasLimit K Y v b) : HasLimit K Y (fn (k : Nat) => u k -_Y v k) (a -_Y b) :=
+  (transport (z. HasLimit K Y (fn (k : Nat) => u k -_Y v k) z) (eq_trans (eq_map (z. a +_Y z) (scaled_minus_one b)) (calc a +_Y (-_Y b) =_Y a -_Y b by algebra))
+    (fn (e : Scalar) (e0 : 0 < e) => (eventually_map (n. n9. (transport (z. IsNear K Y e z (a +_Y (-1) \Scaling_Y b)) (eq_trans (eq_map (z. u n +_Y z) (scaled_minus_one (v n))) (calc u n +_Y (-_Y v n) =_Y u n -_Y v n by algebra)) n9))
+      ((limit_of_sum l (limit_of_scaled (-1) m)) e e0)))) ;
+End ;
+
+Section (K : OrderedField) (E Y : NormedSpace K) (R : (rel (ring K))) ;
+open normed_signs K ;
+let MapHere := (Pi (v : Vec E) -> Vec Y) ;
+# See the head of the file.
+# Example: q(v) = v^2 on R with R = 1, C = 4 and each n. Counterexample: q(v) = |v| with n = 2, for each C and each R > 0.
+abbrevFm HasFlatDifferences (n : Nat) (C : Scalar) (q : MapHere) := ((nat_rec (k. (Pi (C : Scalar) (q : MapHere) -> prop)) (fn (C : Scalar) (q : MapHere) => (Forall (v : Vec E) (l : |v|_E <= R) -> |q v|_Y <= C))
+  (k. P. (fn (C : Scalar) (q : MapHere) => Both (Forall (v : Vec E) (l : |v|_E <= R) -> |q v|_Y <= C) (Forall (h : Vec E) (l : |h|_E <= R) -> (P (C * |h|_E)) (fn (v : Vec E) => q (v +_E h) -_Y q v)))) n) C) q ;
+Schema flat_same (n : Nat) : (Forall (C : Scalar) (q q' : MapHere) (e : (Forall (v : Vec E) -> q v =_Y q' v)) (f : HasFlatDifferences K E Y R n C q) -> HasFlatDifferences K E Y R n C q') :=
+  (nat_rec (n. (Forall (C : Scalar) (q q' : MapHere) (e : (Forall (v : Vec E) -> q v =_Y q' v)) (f : HasFlatDifferences K E Y R n C q) -> HasFlatDifferences K E Y R n C q'))
+    (fn (C : Scalar) (q q' : MapHere) (e : (Forall (v : Vec E) -> q v =_Y q' v)) (f : HasFlatDifferences K E Y R zero C q) (v : Vec E) (l : |v|_E <= R) => (transport (z. |z|_Y <= C) (e v) (f v l)))
+    (n. r. (fn (C : Scalar) (q q' : MapHere) (e : (Forall (v : Vec E) -> q v =_Y q' v)) (f : HasFlatDifferences K E Y R (succ n) C q) => (both (fn (v : Vec E) (l : |v|_E <= R) => (transport (z. |z|_Y <= C) (e v) ((fst f) v l)))
+      (fn (h : Vec E) (l : |h|_E <= R) => (r (C * |h|_E) (fn (v : Vec E) => q (v +_E h) -_Y q v) (fn (v : Vec E) => q' (v +_E h) -_Y q' v) (fn (v : Vec E) => (group_sub_eq (e (v +_E h)) (e v))) ((snd f) h l)))))) n) ;
+Schema flat_larger (n : Nat) : (Forall (C C' : Scalar) (q : MapHere) (l : C <= C') (f : HasFlatDifferences K E Y R n C q) -> HasFlatDifferences K E Y R n C' q) :=
+  (nat_rec (n. (Forall (C C' : Scalar) (q : MapHere) (l : C <= C') (f : HasFlatDifferences K E Y R n C q) -> HasFlatDifferences K E Y R n C' q))
+    (fn (C C' : Scalar) (q : MapHere) (l : C <= C') (f : HasFlatDifferences K E Y R zero C q) (v : Vec E) (m : |v|_E <= R) => (fle_trans (f v m) l))
+    (n. r. (fn (C C' : Scalar) (q : MapHere) (l : C <= C') (f : HasFlatDifferences K E Y R (succ n) C q) => (both (fn (v : Vec E) (m : |v|_E <= R) => (fle_trans ((fst f) v m) l))
+      (fn (h : Vec E) (m : |h|_E <= R) => (r (C * |h|_E) (C' * |h|_E) (fn (v : Vec E) => q (v +_E h) -_Y q v) (fmul_le_right (norm_nonneg h) l) ((snd f) h m)))))) n) ;
+Schema flat_size (n : Nat) : (Forall (C : Scalar) (q : MapHere) (f : HasFlatDifferences K E Y R n C q) (v : Vec E) (l : |v|_E <= R) -> |q v|_Y <= C) :=
+  (nat_rec (n. (Forall (C : Scalar) (q : MapHere) (f : HasFlatDifferences K E Y R n C q) (v : Vec E) (l : |v|_E <= R) -> |q v|_Y <= C))
+    (fn (C : Scalar) (q : MapHere) (f : HasFlatDifferences K E Y R zero C q) => f) (n. r. (fn (C : Scalar) (q : MapHere) (f : HasFlatDifferences K E Y R (succ n) C q) => (fst f))) n) ;
+Schema flat_lower (n : Nat) : (Forall (C : Scalar) (q : MapHere) (f : HasFlatDifferences K E Y R (succ n) C q) -> HasFlatDifferences K E Y R n C q) :=
+  (nat_rec (n. (Forall (C : Scalar) (q : MapHere) (f : HasFlatDifferences K E Y R (succ n) C q) -> HasFlatDifferences K E Y R n C q))
+    (fn (C : Scalar) (q : MapHere) (f : HasFlatDifferences K E Y R (succ zero) C q) => (fst f))
+    (n. r. (fn (C : Scalar) (q : MapHere) (f : HasFlatDifferences K E Y R (succ (succ n)) C q) => (both (fst f) (fn (h : Vec E) (m : |h|_E <= R) => (r (C * |h|_E) (fn (v : Vec E) => q (v +_E h) -_Y q v) ((snd f) h m)))))) n) ;
+Schema flat_sum (n : Nat) : (Forall (C C' : Scalar) (q q' : MapHere) (f : HasFlatDifferences K E Y R n C q) (f' : HasFlatDifferences K E Y R n C' q') -> HasFlatDifferences K E Y R n (C + C') (fn (v : Vec E) => q v +_Y q' v)) :=
+  (nat_rec (n. (Forall (C C' : Scalar) (q q' : MapHere) (f : HasFlatDifferences K E Y R n C q) (f' : HasFlatDifferences K E Y R n C' q') -> HasFlatDifferences K E Y R n (C + C') (fn (v : Vec E) => q v +_Y q' v)))
+    (fn (C C' : Scalar) (q q' : MapHere) (f : HasFlatDifferences K E Y R zero C q) (f' : HasFlatDifferences K E Y R zero C' q') (v : Vec E) (l : |v|_E <= R) => (fle_trans (norm_triangle (q v) (q' v)) (fle_add_both (f v l) (f' v l))))
+    (n. r. (fn (C C' : Scalar) (q q' : MapHere) (f : HasFlatDifferences K E Y R (succ n) C q) (f' : HasFlatDifferences K E Y R (succ n) C' q') => (both (fn (v : Vec E) (l : |v|_E <= R) => (fle_trans (norm_triangle (q v) (q' v)) (fle_add_both ((fst f) v l) ((fst f') v l))))
+      (fn (h : Vec E) (m : |h|_E <= R) => (transport (c. HasFlatDifferences K E Y R n c (fn (v : Vec E) => (q (v +_E h) +_Y q' (v +_E h)) -_Y (q v +_Y q' v))) (calc C * |h|_E + C' * |h|_E = (C + C') * |h|_E by algebra)
+        ((flat_same E Y R n) (C * |h|_E + C' * |h|_E) (fn (v : Vec E) => (q (v +_E h) -_Y q v) +_Y (q' (v +_E h) -_Y q' v)) (fn (v : Vec E) => (q (v +_E h) +_Y q' (v +_E h)) -_Y (q v +_Y q' v)) (fn (v : Vec E) => (gaps_summed (q (v +_E h)) (q v) (q' (v +_E h)) (q' v)))
+          (r (C * |h|_E) (C' * |h|_E) (fn (v : Vec E) => q (v +_E h) -_Y q v) (fn (v : Vec E) => q' (v +_E h) -_Y q' v) ((snd f) h m) ((snd f') h m)))))))) n) ;
+Schema flat_scaled (c : Scalar) (c0 : 0 <= c) (n : Nat) : (Forall (C : Scalar) (q : MapHere) (f : HasFlatDifferences K E Y R n C q) -> HasFlatDifferences K E Y R n (c * C) (fn (v : Vec E) => c \Scaling_Y q v)) :=
+  (nat_rec (n. (Forall (C : Scalar) (q : MapHere) (f : HasFlatDifferences K E Y R n C q) -> HasFlatDifferences K E Y R n (c * C) (fn (v : Vec E) => c \Scaling_Y q v)))
+    (fn (C : Scalar) (q : MapHere) (f : HasFlatDifferences K E Y R zero C q) (v : Vec E) (l : |v|_E <= R) => (multiple_below c0 (f v l)))
+    (n. r. (fn (C : Scalar) (q : MapHere) (f : HasFlatDifferences K E Y R (succ n) C q) => (both (fn (v : Vec E) (l : |v|_E <= R) => (multiple_below c0 ((fst f) v l)))
+      (fn (h : Vec E) (m : |h|_E <= R) => (transport (z. HasFlatDifferences K E Y R n z (fn (v : Vec E) => c \Scaling_Y q (v +_E h) -_Y c \Scaling_Y q v)) (calc c * (C * |h|_E) = c * C * |h|_E by algebra)
+        ((flat_same E Y R n) (c * (C * |h|_E)) (fn (v : Vec E) => c \Scaling_Y (q (v +_E h) -_Y q v)) (fn (v : Vec E) => c \Scaling_Y q (v +_E h) -_Y c \Scaling_Y q v) (fn (v : Vec E) => (scaled_sub c (q (v +_E h)) (q v)))
+          (r (C * |h|_E) (fn (v : Vec E) => q (v +_E h) -_Y q v) ((snd f) h m)))))))) n) ;
+Schema flat_limit (n : Nat) : (Forall (C : Scalar) (q : (Pi (k : Nat) -> MapHere)) (p : MapHere) (l : (Forall (v : Vec E) -> HasLimit K Y (fn (k : Nat) => (q k) v) (p v))) (f : (Forall (k : Nat) -> HasFlatDifferences K E Y R n C (q k))) -> HasFlatDifferences K E Y R n C p) :=
+  (nat_rec (n. (Forall (C : Scalar) (q : (Pi (k : Nat) -> MapHere)) (p : MapHere) (l : (Forall (v : Vec E) -> HasLimit K Y (fn (k : Nat) => (q k) v) (p v))) (f : (Forall (k : Nat) -> HasFlatDifferences K E Y R n C (q k))) -> HasFlatDifferences K E Y R n C p))
+    (fn (C : Scalar) (q : (Pi (k : Nat) -> MapHere)) (p : MapHere) (l : (Forall (v : Vec E) -> HasLimit K Y (fn (k : Nat) => (q k) v) (p v))) (f : (Forall (k : Nat) -> HasFlatDifferences K E Y R zero C (q k))) (v : Vec E) (m : |v|_E <= R) => (limit_size (l v) (fn (k : Nat) => (f k v m))))
+    (n. r. (fn (C : Scalar) (q : (Pi (k : Nat) -> MapHere)) (p : MapHere) (l : (Forall (v : Vec E) -> HasLimit K Y (fn (k : Nat) => (q k) v) (p v))) (f : (Forall (k : Nat) -> HasFlatDifferences K E Y R (succ n) C (q k))) => (both (fn (v : Vec E) (m : |v|_E <= R) => (limit_size (l v) (fn (k : Nat) => (fst (f k)) v m)))
+      (fn (h : Vec E) (m : |h|_E <= R) => (r (C * |h|_E) (fn (k : Nat) (v : Vec E) => (q k) (v +_E h) -_Y (q k) v) (fn (v : Vec E) => p (v +_E h) -_Y p v) (fn (v : Vec E) => (limit_of_gap (l (v +_E h)) (l v))) (fn (k : Nat) => (snd (f k)) h m)))))) n) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (R S : (rel (ring K))) (R0 : (fle K (rzero (ring K)) R)) (RS : (fle K (radd (ring K) R R) S)) ;
+open normed_signs K ;
+Schema radius_below : R <= S := (fle_trans (fle_add_nonneg R R0) RS) ;
+Schema shifted_in_ball (x a : Vec E) (l : |x|_E <= R) (m : |a|_E <= R) : |x +_E a|_E <= S := (fle_trans (norm_triangle x a) (fle_trans (fle_add_both l m) RS)) ;
+End ;
+
+Section (K : OrderedField) (X E Y : NormedSpace K) (R S : (rel (ring K))) (R0 : (fle K (rzero (ring K)) R)) (RS : (fle K (radd (ring K) R R) S)) ;
+open normed_signs K ;
+let MapHere := (Pi (v : Vec E) -> Vec Y) ;
+Section (A : Fun K X E) (lA : IsLinear K X E A) (bA : (Forall (x : Vec X) -> |A x|_E <= |x|_X)) (a : Vec E) (ma : |a|_E <= R) ;
+Schema gap_moved (q : MapHere) (x h : Vec X) : q ((A x +_E a) +_E A h) -_Y q (A x +_E a) =_Y q (A (x +_X h) +_E a) -_Y q (A x +_E a) :=
+  (eq_map (z. q z -_Y q (A x +_E a)) (eq_trans (calc (A x +_E a) +_E A h =_E (A x +_E A h) +_E a by algebra) (eq_map (z. z +_E a) (eq_sym ((fst lA) x h))))) ;
+Schema flat_through (n : Nat) : (Forall (C : Scalar) (C0 : 0 <= C) (q : MapHere) (f : HasFlatDifferences K E Y S n C q) -> HasFlatDifferences K X Y R n C (fn (x : Vec X) => q (A x +_E a))) :=
+  (nat_rec (n. (Forall (C : Scalar) (C0 : 0 <= C) (q : MapHere) (f : HasFlatDifferences K E Y S n C q) -> HasFlatDifferences K X Y R n C (fn (x : Vec X) => q (A x +_E a))))
+    (fn (C : Scalar) (C0 : 0 <= C) (q : MapHere) (f : HasFlatDifferences K E Y S zero C q) (x : Vec X) (l : |x|_X <= R) => (f (A x +_E a) (shifted_in_ball R0 RS (fle_trans (bA x) l) ma)))
+    (n. r. (fn (C : Scalar) (C0 : 0 <= C) (q : MapHere) (f : HasFlatDifferences K E Y S (succ n) C q) => (both (fn (x : Vec X) (l : |x|_X <= R) => ((fst f) (A x +_E a) (shifted_in_ball R0 RS (fle_trans (bA x) l) ma)))
+      (fn (h : Vec X) (l : |h|_X <= R) => ((flat_larger X Y R n) (C * |A h|_E) (C * |h|_X) (fn (x : Vec X) => q (A (x +_X h) +_E a) -_Y q (A x +_E a)) (fmul_le C0 (bA h))
+        ((flat_same X Y R n) (C * |A h|_E) (fn (x : Vec X) => q ((A x +_E a) +_E A h) -_Y q (A x +_E a)) (fn (x : Vec X) => q (A (x +_X h) +_E a) -_Y q (A x +_E a)) (fn (x : Vec X) => (gap_moved R0 RS lA bA ma q x h))
+          (r (C * |A h|_E) (fmul_nonneg C0 (norm_nonneg (A h))) (fn (v : Vec E) => q (v +_E A h) -_Y q v) ((snd f) (A h) (fle_trans (bA h) (fle_trans l (radius_below E R0 RS))))))))))) n) ;
+End ;
+End ;
+
+Section (K : OrderedField) (Y : NormedSpace K) ;
+open normed_signs K ;
+Schema quotient_steps (a b c d f : Vec Y) : ((a -_Y b) -_Y (c -_Y d)) +_Y (f -_Y a) =_Y (f -_Y c) -_Y (b -_Y d) := (calc ((a -_Y b) -_Y (c -_Y d)) +_Y (f -_Y a) =_Y (f -_Y c) -_Y (b -_Y d) by algebra) ;
+End ;
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema quotient_constant (e C R n a b h : Scalar) (e0 : 0 <= e) (C0 : 0 <= C) (r0 : 0 <= R + n) (l : a <= h) (m : b <= h) : e * (C * a) * (R + n) + C * (e * b) <= e * C * (R + (n + 1)) * h :=
+  (fle_trans (fle_of_eq (calc e * (C * a) * (R + n) + C * (e * b) = e * C * ((R + n) * a + b) by algebra))
+    (fle_trans (fmul_le (fmul_nonneg e0 C0) (fle_add_both (fmul_le r0 l) m)) (fle_of_eq (calc e * C * ((R + n) * h + h) = e * C * (R + (n + 1)) * h by algebra)))) ;
+Schema second_term_replaced (p C a b : Scalar) (e : a = b) : p + C * a <= p + C * b := (fle_of_eq (eq_map (z. p + C * z) e)) ;
+Schema quotient_size (e C R n b : Scalar) (e0 : 0 <= e) (C0 : 0 <= C) (n0 : 0 <= n) (l : b <= R) : C * (e * b) <= e * C * (R + n) :=
+  (fle_trans (fle_of_eq (calc C * (e * b) = e * C * b by algebra)) (fmul_le (fmul_nonneg e0 C0) (fle_trans l (fle_add_nonneg R n0)))) ;
+End ;
+
+Section (K : OrderedField) (X E Y : NormedSpace K) (R S : (rel (ring K))) (R0 : (fle K (rzero (ring K)) R)) (RS : (fle K (radd (ring K) R R) S)) (A B : Fun K X E) (lA : IsLinear K X E A) (lB : IsLinear K X E B) (bAB : (Forall (x : (el (vecs X))) -> (fle K (radd (ring K) (norm E (A x)) (norm E (B x))) (norm X x))))
+  (e : (rel (ring K))) (e0 : (fle K (rzero (ring K)) e)) (e1 : (fle K e (rone (ring K)))) ;
+open normed_signs K ;
+let MapHere := (Pi (v : Vec E) -> Vec Y) ;
+let P := (fn (x : Vec X) => A x +_E e \Scaling_E B x) ;
+let quotient_ q := (fn (x : Vec X) => q (A x +_E e \Scaling_E B x) -_Y q (A x)) ;
+Schema first_map_shorter (x : Vec X) : |A x|_E <= |x|_X := (fle_trans (fle_add_nonneg (|A x|_E) (norm_nonneg (B x))) (bAB x)) ;
+Schema second_map_shorter (x : Vec X) : |B x|_E <= |x|_X := (fle_trans (fle_of_eq (calc |B x|_E = 0 + |B x|_E by algebra)) (fle_trans (fle_add_both (norm_nonneg (A x)) (fle_refl (|B x|_E))) (bAB x))) ;
+Schema small_part_norm (x : Vec X) : |e \Scaling_E B x|_E = e * |B x|_E := (eq_trans (norm_scaled e (B x)) (eq_map (z. z * |B x|_E) (fabs_of_nonneg e0))) ;
+Schema small_part_below (x : Vec X) : |e \Scaling_E B x|_E <= |B x|_E :=
+  (fle_trans (fle_of_eq (small_part_norm Y R0 RS lA lB bAB e0 e1 x)) (fle_trans (fmul_le_right (norm_nonneg (B x)) e1) (fle_of_eq (calc 1 * |B x|_E = |B x|_E by algebra)))) ;
+Schema perturbed_map_linear : IsLinear K X E P :=
+  (both (fn (x y : Vec X) => (eq_trans (eq_trans (eq_map (z. z +_E e \Scaling_E B (x +_X y)) ((fst lA) x y)) (eq_map (z. (A x +_E A y) +_E z) (eq_trans (eq_map (z. e \Scaling_E z) ((fst lB) x y)) (scaled_add e (B x) (B y)))))
+      (calc (A x +_E A y) +_E (e \Scaling_E B x +_E e \Scaling_E B y) =_E (A x +_E e \Scaling_E B x) +_E (A y +_E e \Scaling_E B y) by algebra)))
+    (fn (c : Scalar) (x : Vec X) => (eq_trans (eq_trans (eq_map (z. z +_E e \Scaling_E B (c \Scaling_X x)) ((snd lA) c x)) (eq_map (z. c \Scaling_E A x +_E z) (eq_trans (eq_map (z. e \Scaling_E z) ((snd lB) c x))
+        (eq_trans (eq_sym (mul_scaled e c (B x))) (eq_trans (eq_map (z. z \Scaling_E B x) (calc e * c = c * e by algebra)) (mul_scaled c e (B x)))))))
+      (eq_sym (scaled_add c (A x) (e \Scaling_E B x)))))) ;
+Schema perturbed_map_below (x : Vec X) : |P x|_E <= |x|_X := (fle_trans (norm_triangle (A x) (e \Scaling_E B x)) (fle_trans (fle_add_both (fle_refl (|A x|_E)) (small_part_below Y R0 RS lA lB bAB e0 e1 x)) (bAB x))) ;
+Schema perturbed_map_moved (x h : Vec X) : (P x +_E A h) +_E e \Scaling_E B h =_E P (x +_X h) :=
+  (eq_trans (calc ((A x +_E e \Scaling_E B x) +_E A h) +_E e \Scaling_E B h =_E (A x +_E e \Scaling_E B x) +_E (A h +_E e \Scaling_E B h) by algebra) (eq_sym ((fst (perturbed_map_linear Y R0 RS lA lB bAB e0 e1)) x h))) ;
+Schema quotient_difference (q : MapHere) (x h : Vec X) : ((q (P x +_E A h) -_Y q (P x)) -_Y (q (A x +_E A h) -_Y q (A x))) +_Y (q ((P x +_E A h) +_E e \Scaling_E B h) -_Y q (P x +_E A h)) =_Y (quotient_ q) (x +_X h) -_Y (quotient_ q) x :=
+  (eq_trans (quotient_steps (q (P x +_E A h)) (q (P x)) (q (A x +_E A h)) (q (A x)) (q ((P x +_E A h) +_E e \Scaling_E B h)))
+    (eq_trans (eq_map (z. (q z -_Y q (A x +_E A h)) -_Y (q (P x) -_Y q (A x))) (perturbed_map_moved Y R0 RS lA lB bAB e0 e1 x h)) (eq_map (z. (q (P (x +_X h)) -_Y q z) -_Y (q (P x) -_Y q (A x))) (eq_sym ((fst lA) x h))))) ;
+Schema in_small_ball (x : Vec X) (l : |x|_X <= R) (v : Vec E) (m : |v|_E <= |x|_X) : |v|_E <= S := (fle_trans m (fle_trans l (radius_below E R0 RS))) ;
+Schema flat_quotient_size (n : Nat) (C : Scalar) (C0 : 0 <= C) (q : MapHere) (k : Nat) (f : HasFlatDifferences K E Y S (succ k) C q) (x : Vec X) (l : |x|_X <= R) : |(quotient_ q) x|_Y <= e * C * (R + fnat K n) :=
+  (fle_trans ((flat_size E Y S k) (C * |e \Scaling_E B x|_E) (fn (v : Vec E) => q (v +_E e \Scaling_E B x) -_Y q v)
+      ((snd f) (e \Scaling_E B x) (in_small_ball Y R0 RS lA lB bAB e0 e1 l (fle_trans (small_part_below Y R0 RS lA lB bAB e0 e1 x) (second_map_shorter Y R0 RS lA lB bAB e0 e1 x)))) (A x) (in_small_ball Y R0 RS lA lB bAB e0 e1 l (first_map_shorter Y R0 RS lA lB bAB e0 e1 x)))
+    (fle_trans (fmul_le C0 (fle_of_eq (small_part_norm Y R0 RS lA lB bAB e0 e1 x))) (quotient_size e0 C0 fnat_nonneg (fle_trans (second_map_shorter Y R0 RS lA lB bAB e0 e1 x) l)))) ;
+let IsQuotientBound n := (Forall (C : Scalar) (C0 : 0 <= C) (q : MapHere) (f : HasFlatDifferences K E Y S (succ n) C q) -> HasFlatDifferences K X Y R n (e * C * (R + fnat K n)) (quotient_ q)) ;
+let small h := (e \Scaling_E B h) ;
+Schema flat_step_constant (n : Nat) (C : Scalar) (C0 : 0 <= C) (h : Vec X) : e * (C * |A h|_E) * (R + fnat K n) + C * |small h|_E <= e * C * (R + fnat K (succ n)) * |h|_X :=
+  (fle_trans (second_term_replaced (e * (C * |A h|_E) * (R + fnat K n)) C (small_part_norm Y R0 RS lA lB bAB e0 e1 h)) (quotient_constant e0 C0 (fadd_nonneg R0 fnat_nonneg) (first_map_shorter Y R0 RS lA lB bAB e0 e1 h) (second_map_shorter Y R0 RS lA lB bAB e0 e1 h))) ;
+Schema flat_step_moved (n : Nat) (C : Scalar) (C0 : 0 <= C) (q : MapHere) (f : HasFlatDifferences K E Y S (succ (succ n)) C q) (h : Vec X) (l : |h|_X <= R) : HasFlatDifferences K X Y R n (C * |small h|_E) (fn (x : Vec X) => q ((P x +_E A h) +_E small h) -_Y q (P x +_E A h)) :=
+  ((flat_through Y R0 RS (perturbed_map_linear Y R0 RS lA lB bAB e0 e1) (fn (x : Vec X) => (perturbed_map_below Y R0 RS lA lB bAB e0 e1 x)) (fle_trans (first_map_shorter Y R0 RS lA lB bAB e0 e1 h) l) n) (C * |small h|_E) (fmul_nonneg C0 (norm_nonneg (small h))) (fn (v : Vec E) => q (v +_E small h) -_Y q v)
+    ((flat_lower E Y S n) (C * |small h|_E) (fn (v : Vec E) => q (v +_E small h) -_Y q v) ((snd f) (small h) (in_small_ball Y R0 RS lA lB bAB e0 e1 l (fle_trans (small_part_below Y R0 RS lA lB bAB e0 e1 h) (second_map_shorter Y R0 RS lA lB bAB e0 e1 h)))))) ;
+Schema flat_step_kept (n : Nat) (r : IsQuotientBound n) (C : Scalar) (C0 : 0 <= C) (q : MapHere) (f : HasFlatDifferences K E Y S (succ (succ n)) C q) (h : Vec X) (l : |h|_X <= R) : HasFlatDifferences K X Y R n (e * (C * |A h|_E) * (R + fnat K n)) (fn (x : Vec X) => (q (P x +_E A h) -_Y q (P x)) -_Y (q (A x +_E A h) -_Y q (A x))) :=
+  (r (C * |A h|_E) (fmul_nonneg C0 (norm_nonneg (A h))) (fn (v : Vec E) => q (v +_E A h) -_Y q v) ((snd f) (A h) (in_small_ball Y R0 RS lA lB bAB e0 e1 l (first_map_shorter Y R0 RS lA lB bAB e0 e1 h)))) ;
+Schema flat_quotient_step (n : Nat) (r : IsQuotientBound n) (C : Scalar) (C0 : 0 <= C) (q : MapHere) (f : HasFlatDifferences K E Y S (succ (succ n)) C q) (h : Vec X) (l : |h|_X <= R) : HasFlatDifferences K X Y R n (e * C * (R + fnat K (succ n)) * |h|_X) (fn (x : Vec X) => (quotient_ q) (x +_X h) -_Y (quotient_ q) x) :=
+  ((flat_larger X Y R n) (e * (C * |A h|_E) * (R + fnat K n) + C * |small h|_E) (e * C * (R + fnat K (succ n)) * |h|_X) (fn (x : Vec X) => (quotient_ q) (x +_X h) -_Y (quotient_ q) x) (flat_step_constant Y R0 RS lA lB bAB e0 e1 n C0 h)
+    ((flat_same X Y R n) (e * (C * |A h|_E) * (R + fnat K n) + C * |small h|_E)
+      (fn (x : Vec X) => ((q (P x +_E A h) -_Y q (P x)) -_Y (q (A x +_E A h) -_Y q (A x))) +_Y (q ((P x +_E A h) +_E small h) -_Y q (P x +_E A h))) (fn (x : Vec X) => (quotient_ q) (x +_X h) -_Y (quotient_ q) x) (fn (x : Vec X) => (quotient_difference R0 RS lA lB bAB e0 e1 q x h))
+      ((flat_sum X Y R n) (e * (C * |A h|_E) * (R + fnat K n)) (C * |small h|_E) (fn (x : Vec X) => (q (P x +_E A h) -_Y q (P x)) -_Y (q (A x +_E A h) -_Y q (A x))) (fn (x : Vec X) => q ((P x +_E A h) +_E small h) -_Y q (P x +_E A h))
+        (flat_step_kept R0 RS lA lB bAB e0 e1 r C0 f l) (flat_step_moved R0 RS lA lB bAB e0 e1 C0 f l)))) ;
+Schema flat_quotient (n : Nat) : (Forall (C : Scalar) (C0 : 0 <= C) (q : MapHere) (f : HasFlatDifferences K E Y S (succ n) C q) -> HasFlatDifferences K X Y R n (e * C * (R + fnat K n)) (quotient_ q)) :=
+  (nat_rec (n. (Forall (C : Scalar) (C0 : 0 <= C) (q : MapHere) (f : HasFlatDifferences K E Y S (succ n) C q) -> HasFlatDifferences K X Y R n (e * C * (R + fnat K n)) (quotient_ q)))
+    (fn (C : Scalar) (C0 : 0 <= C) (q : MapHere) (f : HasFlatDifferences K E Y S (succ zero) C q) (x : Vec X) (l : |x|_X <= R) => (flat_quotient_size R0 RS lA lB bAB e0 e1 zero C0 f l))
+    (n. r. (fn (C : Scalar) (C0 : 0 <= C) (q : MapHere) (f : HasFlatDifferences K E Y S (succ (succ n)) C q) => (both (fn (x : Vec X) (l : |x|_X <= R) => (flat_quotient_size R0 RS lA lB bAB e0 e1 (succ n) C0 f l))
+      (fn (h : Vec X) (l : |h|_X <= R) => (flat_quotient_step R0 RS lA lB bAB e0 e1 r C0 f l))))) n) ;
+End ;

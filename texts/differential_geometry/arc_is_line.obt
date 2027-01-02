@@ -12,64 +12,63 @@ open normed_signs K ;
 # The map x -> x / (1 + |x|).
 # Example: 1 goes to 1/2, and -3 to -3/4.
 abbrevTerm squeezed : (Pi (x : Scalar) -> Scalar) := (fn (x : Scalar) => x * inv (1 + (| x|))) ;
-Schema size_pos (x : Scalar) : 0 < (1 + (| x|)) := (flt_le_trans K 0 1 (1 + (| x|)) (fzero_lt_one K) (fle_add_nonneg K 1 (| x|) (fabs_nonneg K x))) ;
-Schema size_inverse (x : Scalar) : (1 + (| x|)) * inv (1 + (| x|)) = 1 := (finv_right K (1 + (| x|)) (fpos_ne_zero K (1 + (| x|)) (size_pos K x))) ;
-Schema size_above (x : Scalar) : x < (1 + (| x|)) := (fle_lt_trans K x (| x|) (1 + (| x|)) (fle_abs K x)
-  (flt_eq K (0 + (| x|)) (| x|) (1 + (| x|)) (1 + (| x|)) (calc 0 + (| x|) = (| x|) by algebra) (refl (1 + (| x|))) (flt_add K 0 1 (| x|) (fzero_lt_one K)))) ;
-Schema squeezed_below (x : Scalar) : ((squeezed K) x) < 1 := (fquot_lt_one K x (1 + (| x|)) (size_pos K x) (size_above K x)) ;
+Schema size_pos (x : Scalar) : 0 < (1 + (| x|)) := (flt_le_trans fzero_lt_one (fle_add_nonneg 1 (fabs_nonneg x))) ;
+Schema size_inverse (x : Scalar) : (1 + (| x|)) * inv (1 + (| x|)) = 1 := (finv_right (fpos_ne_zero size_pos)) ;
+Schema size_above (x : Scalar) : x < (1 + (| x|)) := (fle_lt_trans fle_abs
+  (flt_eq K (0 + (| x|)) (| x|) (1 + (| x|)) (1 + (| x|)) (calc 0 + (| x|) = (| x|) by algebra) refl (flt_add fzero_lt_one))) ;
+Schema squeezed_below (x : Scalar) : ((squeezed K) x) < 1 := (fquot_lt_one size_pos (size_above x)) ;
 Schema squeezed_negative (x : Scalar) : ((squeezed K) (-x)) = -((squeezed K) x) :=
-  (eq_trans Scalar ((-x) * inv (1 + (| (-x)|))) ((-x) * inv (1 + (| x|))) (-(x * inv (1 + (| x|))))
-    (eq_map Scalar Scalar (z. (-x) * inv (1 + z)) (| -x|) (| x|) (fabs_neg K x)) (calc (-x) * inv (1 + (| x|)) = -(x * inv (1 + (| x|))) by algebra)) ;
-Schema above_neg_one (z : Scalar) (h : -z < 1) : -1 < z := (flt_eq K (-1) (-1) (-(-z)) z (refl (-1)) (double_negative K z) (flt_neg K (-z) 1 h)) ;
-Schema one_above_neg (z : Scalar) (h : -1 < z) : -z < 1 := (flt_eq K (-z) (-z) (-(-1)) 1 (refl (-z)) (double_negative K 1) (flt_neg K (-1) z h)) ;
-Schema twice_nonneg (z : Scalar) (h : 0 <= z) : 0 <= z + z := (fle_trans K 0 z (z + z) h (fle_add_nonneg K z z h)) ;
-Schema squeezed_above (x : Scalar) : -1 < ((squeezed K) x) := (above_neg_one K ((squeezed K) x)
-  (transport Scalar (z. z < 1) ((squeezed K) (-x)) (-((squeezed K) x)) (squeezed_negative K x) (squeezed_below K (-x)))) ;
+  (eq_trans
+    (eq_map (z. (-x) * inv (1 + z)) (fabs_neg x)) (calc (-x) * inv (1 + (| x|)) = -(x * inv (1 + (| x|))) by algebra)) ;
+Schema above_neg_one (z : Scalar) (h : -z < 1) : -1 < z := (flt_eq refl double_negative (flt_neg h)) ;
+Schema one_above_neg (z : Scalar) (h : -1 < z) : -z < 1 := (flt_eq refl double_negative (flt_neg h)) ;
+Schema twice_nonneg (z : Scalar) (h : 0 <= z) : 0 <= z + z := (fle_trans h (fle_add_nonneg h)) ;
+Schema squeezed_above (x : Scalar) : -1 < ((squeezed K) x) := (above_neg_one
+  (transport (z. z < 1) (squeezed_negative x) squeezed_below)) ;
 Schema cross_nonneg (x y : Scalar) (h : x < y) : 0 <= y * (| x|) - x * (| y|) :=
-  (or_elim (0 <= x) (x < 0) (0 <= y * (| x|) - x * (| y|))
-    (k. (fle_of_eq K 0 (y * (| x|) - x * (| y|)) (calc 0 = y * x - x * y by algebra
-      = y * (| x|) - x * y by eq_sym Scalar (| x|) x (fabs_of_nonneg K x k)
-      = y * (| x|) - x * (| y|) by eq_sym Scalar (| y|) y (fabs_of_nonneg K y (fle_trans K 0 x y k (fst h))))))
-    (k. (or_elim (0 <= y) (y < 0) (0 <= y * (| x|) - x * (| y|))
-      (m. (transport Scalar (z. 0 <= z) (y * (-x) + y * (-x)) (y * (| x|) - x * (| y|)) (calc y * (-x) + y * (-x) = y * (-x) - x * y by algebra
-          = y * (| x|) - x * y by eq_sym Scalar (| x|) (-x) (fabs_of_nonpos K x (fst k))
-          = y * (| x|) - x * (| y|) by eq_sym Scalar (| y|) y (fabs_of_nonneg K y m))
-        (twice_nonneg K (y * (-x)) (fmul_nonneg K y (-x) m (fst (flt_eq K (-0) 0 (-x) (-x) (calc -0 = 0 by algebra) (refl (-x)) (flt_neg K x 0 k)))))))
-      (m. (fle_of_eq K 0 (y * (| x|) - x * (| y|)) (calc 0 = y * (-x) - x * (-y) by algebra
-        = y * (| x|) - x * (-y) by eq_sym Scalar (| x|) (-x) (fabs_of_nonpos K x (fst k))
-        = y * (| x|) - x * (| y|) by eq_sym Scalar (| y|) (-y) (fabs_of_nonpos K y (fst m)))))
-      (fle_or_lt K 0 y)))
-    (fle_or_lt K 0 x)) ;
+  (or_elim
+    (k. (fle_of_eq (calc 0 = y * x - x * y by algebra
+      = y * (| x|) - x * y by eq_sym (fabs_of_nonneg k)
+      = y * (| x|) - x * (| y|) by eq_sym (fabs_of_nonneg (fle_trans k (fst h))))))
+    (k. (or_elim
+      (m. (transport (z. 0 <= z) (calc y * (-x) + y * (-x) = y * (-x) - x * y by algebra
+          = y * (| x|) - x * y by eq_sym (fabs_of_nonpos (fst k))
+          = y * (| x|) - x * (| y|) by eq_sym (fabs_of_nonneg m))
+        (twice_nonneg (fmul_nonneg m (fst (flt_eq K (-0) 0 (-x) (-x) (calc -0 = 0 by algebra) refl (flt_neg k)))))))
+      (m. (fle_of_eq (calc 0 = y * (-x) - x * (-y) by algebra
+        = y * (| x|) - x * (-y) by eq_sym (fabs_of_nonpos (fst k))
+        = y * (| x|) - x * (| y|) by eq_sym (fabs_of_nonpos (fst m)))))
+      (fle_or_lt 0 y)))
+    (fle_or_lt 0 x)) ;
 Schema squeezed_difference (x y p q i j : Scalar) (a : p * i = 1) (b : q * j = 1) : (y * p - x * q) * (i * j) = y * j - x * i :=
   (calc (y * p - x * q) * (i * j) = y * j * (p * i) - x * i * (q * j) by algebra
     = y * j * 1 - x * i * (q * j) by a
     = y * j * 1 - x * i * 1 by b
     = y * j - x * i by algebra) ;
 Schema squeezed_increases (x y : Scalar) (h : x < y) : ((squeezed K) x) < ((squeezed K) y) :=
-  (flt_of_sub_pos K ((squeezed K) x) ((squeezed K) y) (transport Scalar (z. 0 < z)
-    ((y * (1 + (| x|)) - x * (1 + (| y|))) * (inv (1 + (| x|)) * inv (1 + (| y|)))) (((squeezed K) y) - ((squeezed K) x))
-    (squeezed_difference K x y (1 + (| x|)) (1 + (| y|)) (inv (1 + (| x|))) (inv (1 + (| y|))) (size_inverse K x) (size_inverse K y))
-    (fmul_pos K (y * (1 + (| x|)) - x * (1 + (| y|))) (inv (1 + (| x|)) * inv (1 + (| y|)))
-      (transport Scalar (z. 0 < z) (y * (| x|) - x * (| y|) + (y - x)) (y * (1 + (| x|)) - x * (1 + (| y|)))
+  (flt_of_sub_pos (transport (z. 0 < z)
+    (squeezed_difference x y (size_inverse x) (size_inverse y))
+    (fmul_pos
+      (transport (z. 0 < z)
         (calc y * (| x|) - x * (| y|) + (y - x) = y * (1 + (| x|)) - x * (1 + (| y|)) by algebra)
-        (fadd_pos_right K (y * (| x|) - x * (| y|)) (y - x) (cross_nonneg K x y h) (fsub_pos K x y h)))
-      (fmul_pos K (inv (1 + (| x|))) (inv (1 + (| y|))) (finv_pos K (1 + (| x|)) (size_pos K x)) (finv_pos K (1 + (| y|)) (size_pos K y)))))) ;
+        (fadd_pos_right (cross_nonneg h) (fsub_pos h)))
+      (fmul_pos (finv_pos size_pos) (finv_pos size_pos))))) ;
 Schema squeezed_from_size (y i s : Scalar) (s0 : 0 < s) (n : i ≠ 0) (e : s = i) : y * i * inv s = y :=
   (calc y * i * inv s = y * i * inv i by e
     = y * (i * inv i) by algebra
-    = y * 1 by finv_right K i n
+    = y * 1 by finv_right n
     = y by algebra) ;
 # y = squeezed(x) for x = y / (1 - (| y|))
 Schema unsqueezed (y d : Scalar) (e : d = 1 - (| y|)) (d0 : 0 < d) : ((squeezed K) (y * inv d)) = y :=
-  (squeezed_from_size K y (inv d) (1 + (| (y * inv d)|)) (size_pos K (y * inv d)) (fpos_ne_zero K (inv d) (finv_pos K d d0))
-    (calc (1 + (| (y * inv d)|)) = 1 + (| y|) * (| inv d|) by fabs_mul K y (inv d)
-      = 1 + (| y|) * inv d by fabs_of_nonneg K (inv d) (fst (finv_pos K d d0))
-      = d * inv d + (| y|) * inv d by eq_sym Scalar (d * inv d) 1 (finv_right K d (fpos_ne_zero K d d0))
+  (squeezed_from_size size_pos (fpos_ne_zero (finv_pos d0))
+    (calc (1 + (| (y * inv d)|)) = 1 + (| y|) * (| inv d|) by fabs_mul
+      = 1 + (| y|) * inv d by fabs_of_nonneg (fst (finv_pos d0))
+      = d * inv d + (| y|) * inv d by eq_sym (finv_right (fpos_ne_zero d0))
       = (1 - (| y|)) * inv d + (| y|) * inv d by e
       = inv d by algebra)) ;
 Schema squeezed_onto (y : Scalar) (h : -1 < y) (k : y < 1) : (Exists (x : Scalar) * ((squeezed K) x) = y) :=
-  (exists_intro (x. ((squeezed K) x) = y) (y * inv (1 - (| y|))) (unsqueezed K y (1 - (| y|)) (refl (1 - (| y|)))
-    (fsub_pos K (| y|) 1 (fabs_lt K y 1 k (one_above_neg K y h))))) ;
+  (exists_intro (y * inv (1 - (| y|))) (unsqueezed refl
+    (fsub_pos (fabs_lt k (one_above_neg h))))) ;
 
 # r is an increasing map from the line onto the interval from a to b.
 # Example: r(x) = x / (1 + (| x|)), a = -1 and b = 1.
@@ -77,47 +76,43 @@ Schema squeezed_onto (y : Scalar) (h : -1 < y) (k : y < 1) : (Exists (x : Scalar
 abbrevFm IsLineOnto (r : (Pi (x : Scalar) -> Scalar)) (a b : Scalar) := Both (Forall (x y : Scalar) (h : x < y) -> r x < r y)
   (Both (Forall (x : Scalar) -> Both (a < r x) (r x < b)) (Forall (y : Scalar) (h : a < y) (k : y < b) -> (Exists (x : Scalar) * r x = y))) ;
 Schema squeezed_is_onto : IsLineOnto K (squeezed K) (-1) 1 :=
-  (both (Forall (x y : Scalar) (h : x < y) -> ((squeezed K) x) < ((squeezed K) y))
-    (Both (Forall (x : Scalar) -> Both (-1 < ((squeezed K) x)) (((squeezed K) x) < 1))
-    (Forall (y : Scalar) (h : -1 < y) (k : y < 1) -> (Exists (x : Scalar) * ((squeezed K) x) = y)))
-    (fn (x y : Scalar) (h : x < y) => (squeezed_increases K x y h))
-    (both (Forall (x : Scalar) -> Both (-1 < ((squeezed K) x)) (((squeezed K) x) < 1))
-      (Forall (y : Scalar) (h : -1 < y) (k : y < 1) -> (Exists (x : Scalar) * ((squeezed K) x) = y))
-      (fn (x : Scalar) => (both (-1 < ((squeezed K) x)) (((squeezed K) x) < 1) (squeezed_above K x) (squeezed_below K x)))
-        (fn (y : Scalar) (h : -1 < y) (k : y < 1) => (squeezed_onto K y h k)))) ;
+  (both
+    (fn (x y : Scalar) (h : x < y) => (squeezed_increases h))
+    (both
+      (fn (x : Scalar) => (both squeezed_above squeezed_below))
+        (fn (y : Scalar) (h : -1 < y) (k : y < 1) => (squeezed_onto h k)))) ;
 Schema onto_changed (r : (Pi (x : Scalar) -> Scalar)) (a b a1 b1 : Scalar) (h : IsLineOnto K r a b) (u v : (Pi (x : Scalar) -> Scalar))
   (i : IsLineChange K u v) (e : u a = a1) (e1 : u b = b1)
   : IsLineOnto K (fn (x : Scalar) => u (r x)) a1 b1 :=
-  (both (Forall (x y : Scalar) (h : x < y) -> u (r x) < u (r y)) (Both (Forall (x : Scalar) -> Both (a1 < u (r x)) (u (r x) < b1))
-    (Forall (y : Scalar) (h : a1 < y) (k : y < b1) -> (Exists (x : Scalar) * u (r x) = y)))
+  (both
     (fn (x y : Scalar) (k : x < y) => (((fst (fst i)) (r x) (r y)) (((fst h) x y) k)))
-    (both (Forall (x : Scalar) -> Both (a1 < u (r x)) (u (r x) < b1)) (Forall (y : Scalar) (h : a1 < y) (k : y < b1) -> (Exists (x : Scalar) * u (r x) = y))
-      (fn (x : Scalar) => (both (a1 < u (r x)) (u (r x) < b1) (transport Scalar (z. z < u (r x)) (u a) a1 e (((fst (fst i)) a (r x)) (fst ((fst (snd h)) x))))
-        (transport Scalar (z. u (r x) < z) (u b) b1 e1 (((fst (fst i)) (r x) b) (snd ((fst (snd h)) x))))))
+    (both
+      (fn (x : Scalar) => (both (transport (z. z < u (r x)) e (((fst (fst i)) a (r x)) (fst ((fst (snd h)) x))))
+        (transport (z. u (r x) < z) e1 (((fst (fst i)) (r x) b) (snd ((fst (snd h)) x))))))
       (fn (y : Scalar) (k : a1 < y) (l : y < b1) => (exists_elim (x. m.
-        (exists_intro (x. u (r x) = y) x (eq_trans Scalar (u (r x)) (u (v y)) y (eq_map Scalar Scalar (z. u z) (r x) (v y) m) ((snd (snd i)) y))))
-        ((((snd (snd h)) (v y)) (change_left K u v i a y (transport Scalar (z. z < y) a1 (u a) (eq_sym Scalar (u a) a1 e) k)))
-          (change_right K u v i b y (transport Scalar (z. y < z) b1 (u b) (eq_sym Scalar (u b) b1 e1) l))))))) ;
+        (exists_intro x (eq_trans (eq_map (z. u z) m) ((snd (snd i)) y))))
+        ((((snd (snd h)) (v y)) (change_left i (transport (z. z < y) (eq_sym e) k)))
+          (change_right i (transport (z. y < z) (eq_sym e1) l))))))) ;
 Schema line_onto_exists (a b : Scalar) (ab : a < b) : (Exists (r : (Pi (x : Scalar) -> Scalar)) * IsLineOnto K r a b) :=
-  (exists_elim (u. i. (exists_elim (v. i. (exists_intro (r. IsLineOnto K r a b) (fn (x : Scalar) => u ((squeezed K) x))
-    (onto_changed K (squeezed K) (-1) 1 a b (squeezed_is_onto K) u v (fst i) (fst (snd i)) (snd (snd i))))) i))
-    (line_change_exists K (-1) 1 a b (fle_lt_trans K (-1) 0 1 (fst (flt_eq K (-1) (-1) (-0) 0 (refl (-1)) (calc -0 = 0 by algebra)
-      (flt_neg K 0 1 (fzero_lt_one K)))) (fzero_lt_one K)) ab)) ;
+  (exists_elim (u. i. (exists_elim (v. i. (exists_intro (fn (x : Scalar) => u ((squeezed K) x))
+    (onto_changed squeezed_is_onto (fst i) (fst (snd i)) (snd (snd i))))) i))
+    (line_change_exists (fle_lt_trans (fst (flt_eq K (-1) (-1) (-0) 0 refl (calc -0 = 0 by algebra)
+      (flt_neg fzero_lt_one))) (fzero_lt_one K)) ab)) ;
 # numbers strictly between a number and the larger, or the smaller, of two others
 Schema strictly_between (x b m : Scalar) (l : x < b) (k : x < m) : (Exists (d : Scalar) * Both (x < d) (Both (d < b) (d <= m))) :=
-  (exists_elim (w. i. (exists_intro (d. Both (x < d) (Both (d < b) (d <= m))) (fmid K x w)
-    (both (x < fmid K x w) (Both (fmid K x w < b) (fmid K x w <= m)) (fmid_above K x w (fst i))
-    (both (fmid K x w < b) (fmid K x w <= m) (flt_le_trans K (fmid K x w) w b (fmid_below K x w (fst i)) (fst (snd i)))
-      (fle_trans K (fmid K x w) w m (fst (fmid_below K x w (fst i))) (snd (snd i))))))) (smaller_above K b m x l k)) ;
+  (exists_elim (w. i. (exists_intro (fmid K x w)
+    (both (fmid_above (fst i))
+    (both (flt_le_trans (fmid_below (fst i)) (fst (snd i)))
+      (fle_trans (fst (fmid_below (fst i))) (snd (snd i))))))) (smaller_above l k)) ;
 Schema strictly_below (a l x : Scalar) (h : a < x) (k : l < x) : (Exists (d : Scalar) * Both (d < x) (Both (a < d) (l <= d))) :=
-  (exists_elim (w. i. (exists_intro (d. Both (d < x) (Both (a < d) (l <= d))) (fmid K w x)
-    (both (fmid K w x < x) (Both (a < fmid K w x) (l <= fmid K w x)) (fmid_below K w x (fst i))
-    (both (a < fmid K w x) (l <= fmid K w x) (fle_lt_trans K a w (fmid K w x) (fst (snd i)) (fmid_above K w x (fst i)))
-      (fle_trans K l w (fmid K w x) (snd (snd i)) (fst (fmid_above K w x (fst i)))))))) (larger_below K a l x h k)) ;
+  (exists_elim (w. i. (exists_intro (fmid K w x)
+    (both (fmid_below (fst i))
+    (both (fle_lt_trans (fst (snd i)) (fmid_above (fst i)))
+      (fle_trans (snd (snd i)) (fst (fmid_above (fst i)))))))) (larger_below h k)) ;
 Schema onto_reflects (r : (Pi (x : Scalar) -> Scalar)) (a b : Scalar) (h : IsLineOnto K r a b) (x y : Scalar) (l : r x < r y) : x < y :=
-  (or_elim (y <= x) (x < y) (x < y) (k. (false_elim (x < y) (or_elim (x <= y) (y < x) False
-    (m. ((snd l) (eq_map Scalar Scalar (z. r z) x y (fle_antisym K x y m k)))) (m. (flt_not_le K (r x) (r y) l (fst (((fst h) y x) m)))) (fle_or_lt K x y))))
-    (k. k) (fle_or_lt K y x)) ;
+  (or_elim (k. (false_elim (or_elim
+    (m. ((snd l) (eq_map (z. r z) (fle_antisym m k)))) (m. (flt_not_le l (fst (((fst h) y x) m)))) (fle_or_lt x y))))
+    (k. k) (fle_or_lt y x)) ;
 End ;
 
 Section (K : OrderedField) (M : TopSpace) (f : (Pi (x : (rel (ring K))) -> pt M)) (a b : (rel (ring K))) (F : (IsArc K M f a b))
@@ -126,48 +121,48 @@ open normed_signs K ;
 Schema line_map_continuous : Continuous (orderSpace K) M (fn (x : Scalar) => f (r x)) :=
   (fn (V : Sets (pt M)) (o : Open M V) (x : Scalar) (v : V (f (r x))) =>
     (exists_elim (l. i. (exists_elim (m. i. (exists_elim (c. j. (exists_elim (d. k. (exists_elim (s. p. (exists_elim (t. q.
-    (in_interval K (fn (y : Scalar) => V (f (r y))) x s t (onto_reflects K r a b h s x
-      (transport Scalar (z. z < r x) c (r s) (eq_sym Scalar (r s) c p) (fst j)))
-      (onto_reflects K r a b h x t (transport Scalar (z. r x < z) d (r t) (eq_sym Scalar (r t) d q) (fst k)))
-      (fn (y : Scalar) (w : Both (s < y) (y < t)) => ((((snd i) (r y)) (fle_lt_trans K l c (r y) (snd (snd j))
-        (transport Scalar (z. z < r y) (r s) c p (((fst h) s y) (fst w)))))
-        (flt_le_trans K (r y) d m (transport Scalar (z. r y < z) (r t) d q (((fst h) y t) (snd w))) (snd (snd k)))))))
-    ((((snd (snd h)) d) (fle_lt_trans K a (r x) d (fst (fst ((fst (snd h)) x))) (fst k))) (fst (snd k)))))
-    ((((snd (snd h)) c) (fst (snd j))) (flt_le_trans K c (r x) b (fst j) (fst (snd ((fst (snd h)) x)))))))
-    (strictly_between K (r x) b m (snd ((fst (snd h)) x)) (snd (fst i))))) (strictly_below K a l (r x) (fst ((fst (snd h)) x)) (fst (fst i))))) i))
+    (in_interval (onto_reflects h
+      (transport (z. z < r x) (eq_sym p) (fst j)))
+      (onto_reflects h (transport (z. r x < z) (eq_sym q) (fst k)))
+      (fn (y : Scalar) (w : Both (s < y) (y < t)) => ((((snd i) (r y)) (fle_lt_trans (snd (snd j))
+        (transport (z. z < r y) p (((fst h) s y) (fst w)))))
+        (flt_le_trans (transport (z. r y < z) q (((fst h) y t) (snd w))) (snd (snd k)))))))
+    ((((snd (snd h)) d) (fle_lt_trans (fst (fst ((fst (snd h)) x))) (fst k))) (fst (snd k)))))
+    ((((snd (snd h)) c) (fst (snd j))) (flt_le_trans (fst j) (fst (snd ((fst (snd h)) x)))))))
+    (strictly_between (snd ((fst (snd h)) x)) (snd (fst i))))) (strictly_below (fst ((fst (snd h)) x)) (fst (fst i))))) i))
     (((((fst (snd F)) (r x)) ((fst (snd h)) x)) V o) v))) ;
 Schema line_points (l m : Scalar) (p : pt M) (i : ((pointsOn K M f (r l) (r m)) p)) :
   (Exists (x : Scalar) * Both (Both (l < x) (x < m)) (Id (pt M) (f (r x)) p)) :=
-  (exists_elim (y. j. (exists_elim (x. e. (exists_intro (x. Both (Both (l < x) (x < m)) (Id (pt M) (f (r x)) p)) x
-    (both (Both (l < x) (x < m)) (Id (pt M) (f (r x)) p)
-      (both (l < x) (x < m) (onto_reflects K r a b h l x (transport Scalar (z. r l < z) y (r x) (eq_sym Scalar (r x) y e) (fst (fst j))))
-        (onto_reflects K r a b h x m (transport Scalar (z. z < r m) y (r x) (eq_sym Scalar (r x) y e) (snd (fst j)))))
-      (eq_trans (pt M) (f (r x)) (f y) p (eq_map Scalar (pt M) (z. f z) (r x) y e) (snd j)))))
-    ((((snd (snd h)) y) (fle_lt_trans K a (r l) y (fst (fst ((fst (snd h)) l))) (fst (fst j))))
-      (flt_le_trans K y (r m) b (snd (fst j)) (fst (snd ((fst (snd h)) m))))))) i) ;
+  (exists_elim (y. j. (exists_elim (x. e. (exists_intro x
+    (both
+      (both (onto_reflects h (transport (z. r l < z) (eq_sym e) (fst (fst j))))
+        (onto_reflects h (transport (z. z < r m) (eq_sym e) (snd (fst j)))))
+      (eq_trans (eq_map (z. f z) e) (snd j)))))
+    ((((snd (snd h)) y) (fle_lt_trans (fst (fst ((fst (snd h)) l))) (fst (fst j))))
+      (flt_le_trans (snd (fst j)) (fst (snd ((fst (snd h)) m))))))) i) ;
 Schema line_map_injective (x y : Scalar) (e : Id (pt M) (f (r x)) (f (r y))) : x = y :=
-  (fle_antisym K x y (fle_of_not_lt K x y (fn (l : y < x) => ((snd (((fst h) y x) l))
-    (((((snd (fst F)) (r y) (r x)) ((fst (snd h)) y)) ((fst (snd h)) x)) (eq_sym (pt M) (f (r x)) (f (r y)) e)))))
-    (fle_of_not_lt K y x (fn (l : x < y) => ((snd (((fst h) x y) l)) (((((snd (fst F)) (r x) (r y)) ((fst (snd h)) x)) ((fst (snd h)) y)) e))))) ;
+  (fle_antisym (fle_of_not_lt (fn (l : y < x) => ((snd (((fst h) y x) l))
+    (((((snd (fst F)) (r y) (r x)) ((fst (snd h)) y)) ((fst (snd h)) x)) (eq_sym e)))))
+    (fle_of_not_lt (fn (l : x < y) => ((snd (((fst h) x y) l)) (((((snd (fst F)) (r x) (r y)) ((fst (snd h)) x)) ((fst (snd h)) y)) e))))) ;
 Schema line_map_onto (p : pt M) : (Exists (x : Scalar) * Id (pt M) (f (r x)) p) :=
-  (exists_elim (y. j. (exists_elim (x. e. (exists_intro (x. Id (pt M) (f (r x)) p) x
-    (eq_trans (pt M) (f (r x)) (f y) p (eq_map Scalar (pt M) (z. f z) (r x) y e) (snd j)))) ((((snd (snd h)) y) (fst (fst j))) (snd (fst j))))) (all p)) ;
+  (exists_elim (y. j. (exists_elim (x. e. (exists_intro x
+    (eq_trans (eq_map (z. f z) e) (snd j)))) ((((snd (snd h)) y) (fst (fst j))) (snd (fst j))))) (all p)) ;
 Schema line_map_inverse (uc : UniqueChoice (pt M) Scalar) : (Exists (g : (Pi (p : pt M) -> Scalar)) * (Forall (p : pt M) -> Id (pt M) (f (r (g p))) p)) :=
   ((uc (fn (p : pt M) (x : Scalar) => Id (pt M) (f (r x)) p)) (fn (p : pt M) =>
-    (exists_elim (x. e. (exists_intro (x. Both (Id (pt M) (f (r x)) p) (Forall (z : Scalar) (k : Id (pt M) (f (r z)) p) -> z = x)) x
-    (both (Id (pt M) (f (r x)) p) (Forall (z : Scalar) (k : Id (pt M) (f (r z)) p) -> z = x) e
-      (fn (z : Scalar) (k : Id (pt M) (f (r z)) p) => (line_map_injective K M f a b F all r h z x
-        (eq_trans (pt M) (f (r z)) p (f (r x)) k (eq_sym (pt M) (f (r x)) p e))))))) (line_map_onto K M f a b F all r h p)))) ;
+    (exists_elim (x. e. (exists_intro x
+    (both e
+      (fn (z : Scalar) (k : Id (pt M) (f (r z)) p) => (line_map_injective F all h
+        (eq_trans k (eq_sym e))))))) (line_map_onto F all h p)))) ;
 Schema line_inverse_continuous (g : (Pi (p : pt M) -> Scalar)) (e : (Forall (p : pt M) -> Id (pt M) (f (r (g p))) p)) : Continuous M (orderSpace K) g :=
-  (fn (W : Sets Scalar) (o : Open (orderSpace K) W) => (open_local M (fn (p : pt M) => W (g p)) (p. w. (exists_elim (l. i. (exists_elim (m. i.
-    (inside (pt M) (opens M) (fn (p : pt M) => W (g p)) p (pointsOn K M f (r l) (r m))
+  (fn (W : Sets Scalar) (o : Open (orderSpace K) W) => (open_local (p. w. (exists_elim (l. i. (exists_elim (m. i.
+    (inside
       ((((snd (snd F)) (r l) (r m)) (fst (fst ((fst (snd h)) l)))) (fst (snd ((fst (snd h)) m))))
-      (transport (pt M) (z. ((pointsOn K M f (r l) (r m)) z)) (f (r (g p))) p (e p)
-        (point_on K M f (r l) (r m) (r (g p)) (((fst h) l (g p)) (fst (fst i))) (((fst h) (g p) m) (snd (fst i)))))
+      (transport (z. ((pointsOn K M f (r l) (r m)) z)) (e p)
+        (point_on (((fst h) l (g p)) (fst (fst i))) (((fst h) (g p) m) (snd (fst i)))))
       (fn (q : pt M) (j : ((pointsOn K M f (r l) (r m)) q)) => (exists_elim
-        (x. k. (transport Scalar (z. W z) x (g q) (line_map_injective K M f a b F all r h x (g q)
-        (eq_trans (pt M) (f (r x)) q (f (r (g q))) (snd k) (eq_sym (pt M) (f (r (g q))) q (e q))))
-        (((snd i) x) (fst k)))) (line_points K M f a b F all r h l m q j))))) i)) ((o (g p)) w))))) ;
+        (x. k. (transport (z. W z) (line_map_injective F all h
+        (eq_trans (snd k) (eq_sym (e q))))
+        (((snd i) x) (fst k)))) (line_points F all h j))))) i)) ((o (g p)) w))))) ;
 End ;
 
 Section (K : OrderedField) (M : TopSpace) (uc : UniqueChoice (pt M) (rel (ring K))) ;
@@ -176,8 +171,8 @@ open normed_signs K ;
 # Example: the open interval from 0 to 1; a circle without one point.
 Schema arc_is_line (h : IsOneArc K M) : Homeomorphic M (orderSpace K) :=
   (exists_elim (f. i. (exists_elim (a. i. (exists_elim (b. i. (exists_elim (r. h. (exists_elim (g. e.
-    (homeomorphic M (orderSpace K) g (fn (x : Scalar) => f (r x)) (line_inverse_continuous K M f a b (fst i) (snd i) r h g e)
-      (line_map_continuous K M f a b (fst i) (snd i) r h) e
-      (fn (x : Scalar) => (line_map_injective K M f a b (fst i) (snd i) r h (g (f (r x))) x (e (f (r x)))))))
-    (line_map_inverse K M f a b (fst i) (snd i) r h uc))) (line_onto_exists K a b (fst (fst (fst i)))))) i)) i)) h) ;
+    (homeomorphic (line_inverse_continuous (fst i) (snd i) h e)
+      (line_map_continuous (fst i) (snd i) h) e
+      (fn (x : Scalar) => (line_map_injective (fst i) (snd i) h (e (f (r x)))))))
+    (line_map_inverse (fst i) (snd i) h uc))) (line_onto_exists (fst (fst (fst i)))))) i)) i)) h) ;
 End ;

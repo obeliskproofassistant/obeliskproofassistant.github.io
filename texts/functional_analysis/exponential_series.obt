@@ -1,0 +1,208 @@
+# texts/functional_analysis/exponential_series.obt
+# The semigroup T of a bounded operator A is given by the exponential series: T(t) x is the sum of all (-tA)^n x / n!.
+# E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): the last statement of Proposition 2.58, for real scalars.
+#
+# How to read the names (A is a map of E into itself with T = e^(-tA), expTerm t n = t^n/n!):
+#   minusPower n x      (-A)^n x
+#   expSum n t x        the sum of the terms t^k/k! (-A)^k x for k < n
+#   seriesRest n t x    T(t) x minus this sum
+# Proved:
+# - exp_term_primitive: t^n/n! is the derivative of t^(n+1)/(n+1)!;
+# - series_rest_bound: |seriesRest n t x| <= Q |x| (C t)^n/n!, if |T(r)| <= Q for r <= t and |A x| <= C |x|;
+# - exponential_series: expSum n t x tends to T(t) x.
+#
+# [WHY] seriesRest n t (-A x) is the derivative of seriesRest (n + 1) t x, so the bound goes from n to n + 1 by exp_growth. No norm of an operator is used.
+use "norm_continuous_semigroup.obt" ;
+use "exponential_terms.obt" ;
+use "smooth_multiplier.obt" ;
+use "continuous_curve.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+Schema exp_factor (n : Nat) (t v : Scalar) (h : t * v = fnat K n * expTerm K t n) : 0 * (t * expTerm K t n) + inv (fnat K (succ n)) *
+  (1 * expTerm K t n + t * v) = expTerm K t n :=
+  (calc 0 * (t * expTerm K t n) + inv (fnat K (succ n)) * (1 * expTerm K t n + t * v) = inv (fnat K (succ n)) * (expTerm K t n + t * v) by algebra
+    = inv (fnat K (succ n)) * (expTerm K t n + fnat K n * expTerm K t n) by h = inv (fnat K (succ n)) * (fnat K n + 1) * expTerm K t n by algebra
+    = 1 * expTerm K t n by finv_left (fpos_ne_zero (fnat_succ_pos K n)) = expTerm K t n by algebra) ;
+Schema exp_term_step (n : Nat) (a b : Scalar) (v : RealMap) (p : IsCurvePrimitive K Line v (fn (t : Scalar) => expTerm K t n) a b)
+  (h : (Forall (t : Scalar) -> t * v t = fnat K n * expTerm K t n)) :
+  IsCurvePrimitive K Line (fn (t : Scalar) => expTerm K t n) (fn (t : Scalar) => expTerm K t (succ n)) a b :=
+  proof
+    let c := (inv (fnat K (succ n)))
+    let G := (fn (t : Scalar) => t * expTerm K t n)
+    have i : IsCurvePrimitive K Line (fn (t : Scalar) => 1) (fn (t : Scalar) => t) a b by
+      primitive_same_both (fn (t : Scalar) => refl) (fn (t : Scalar) => calc t * 1 = t by algebra) (primitive_constant K Line 1 a b)
+    have j : IsCurvePrimitive K Line (fn (t : Scalar) => 0) (fn (t : Scalar) => c) a b by
+      primitive_same_both (fn (t : Scalar) => refl) (fn (t : Scalar) => calc t * 0 + c = c by algebra)
+        (primitive_same_growth K Line (fn (t : Scalar) => 0) (fn (t : Scalar) => t * 0) (fn (t : Scalar) => t * 0 + c) a b
+          (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) => calc q * 0 - p * 0 = q * 0 + c - (p * 0 + c) by algebra)
+          (primitive_constant K Line 0 a b))
+    have g : IsCurvePrimitive K Line (fn (t : Scalar) => 1 * expTerm K t n + t * v t) G a b by
+      primitive_product i p (primitive_continuous i) (primitive_continuous p)
+    show IsCurvePrimitive K Line (fn (t : Scalar) => expTerm K t n) (fn (t : Scalar) => expTerm K t (succ n)) a b by
+      primitive_same_both
+        (fn (t : Scalar) => exp_factor em (h t)) (fn (t : Scalar) => refl)
+        (primitive_product j g (primitive_continuous j)
+          (primitive_continuous g))
+  qed ;
+Schema exp_term_primitive (n : Nat) (a b : Scalar) : IsCurvePrimitive K Line (fn (t : Scalar) => expTerm K t n) (fn (t : Scalar) => expTerm K t (succ n)) a b :=
+  (nat_rec (n. IsCurvePrimitive K Line (fn (t : Scalar) => expTerm K t n) (fn (t : Scalar) => expTerm K t (succ n)) a b)
+    (exp_term_step em K zero a b (fn (t : Scalar) => 0)
+      (primitive_same_growth (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) => calc q * 0 - p * 0 = 1 - 1 by algebra)
+        (primitive_constant K Line 0 a b))
+      (fn (t : Scalar) => calc t * 0 = 0 * 1 by algebra))
+    (n. p. exp_term_step em p (fn (t : Scalar) => eq_sym exp_term_times)) n) ;
+End ;
+
+# ---- numbers times a fixed vector ----
+Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+Schema number_vector_size (x e t : Scalar) (v : Vec E) (h : |x| <= t) (q : |v|_E * t <= e) : |x \Scaling_E v|_E <= e :=
+  (fle_eq (eq_sym norm_scaled) refl (fle_trans (fmul_le_right (norm_nonneg v) h) (transport (r. r <= e) (calc |v|_E * t = t * |v|_E by algebra) q))) ;
+Schema slope_times_vector (x y h u : Scalar) (v : Vec E) : (x - y - h * u) \Scaling_E v =_E x \Scaling_E v -_E y \Scaling_E v -_E h \Scaling_E (u \Scaling_E v)
+  :=
+  (eq_trans sub_scaled (eq_trans (eq_map (z. z -_E (h * u) \Scaling_E v) (sub_scaled x y v))
+    (eq_map (z. x \Scaling_E v -_E y \Scaling_E v -_E z) (mul_scaled h u v)))) ;
+Schema number_vector_primitive (u F : RealMap) (v : Vec E) (a b : Scalar) (h : IsCurvePrimitive K Line u F a b) : IsCurvePrimitive K E
+  (fn (t : Scalar) => u t \Scaling_E v) (fn (t : Scalar) => F t \Scaling_E v) a b :=
+  (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) => exists_elim (t. q. exists_elim (p. k. exists_intro p (both (fst k)
+      (fn (x y : Scalar) (ax : a <= x) (xy : x <= y) (yb : y <= b) (m : |x - r| < p) (n : |y - r| < p) =>
+        norm_same_below
+          (slope_times_vector em)
+          (number_vector_size em K E (F y - F x - (y - x) * u r) ((y - x) * e) ((y - x) * t) v ((snd k) x y ax xy yb m n)
+            (transport (z. z <= (y - x) * e) (calc (y - x) * (|v|_E * t) = |v|_E * ((y - x) * t) by algebra) (fmul_le (fsub_nonneg xy) (snd q)))) fle_refl)))
+    (h r ar rb t (fst q))) (short_enough (norm_nonneg v) e0)) ;
+Schema number_vector_continuous (F : RealMap) (v : Vec E) (a b : Scalar) (h : CurveContinuous K Line F a b) : CurveContinuous K E
+  (fn (t : Scalar) => F t \Scaling_E v) a b :=
+  (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) => exists_elim (t. q. exists_elim (p. k. exists_intro p (both (fst k)
+      (fn (x : Scalar) (ax : a <= x) (xb : x <= b) (m : |x - r| < p) => norm_same_below
+        sub_scaled (number_vector_size em K E (F x - F r) e t v ((snd k) x ax xb m) (snd q)) fle_refl)))
+    (h r ar rb t (fst q))) (short_enough (norm_nonneg v) e0)) ;
+Schema primitive_same_slope (u v F : Path K E) (a b : Scalar) (e : (Forall (t : Scalar) -> u t =_E v t)) (h : IsCurvePrimitive K E u F a b)
+  : IsCurvePrimitive K E v F a b :=
+  (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (z : Scalar) (z0 : 0 < z) => transport (y. (Exists (d : Scalar) * Both (0 < d) (SlopeNear K E F a b y z r d)))
+    (e r) (h r ar rb z z0)) ;
+Schema less_term_primitive (u U : Path K E) (n : Nat) (p p' : Vec E) (a b : Scalar) (e : p =_E p') (h : IsCurvePrimitive K E u U a b) :
+  IsCurvePrimitive K E (fn (t : Scalar) => u t +_E (-_E (expTerm K t n \Scaling_E p')))
+    (fn (t : Scalar) => U t +_E (-_E (expTerm K t (succ n) \Scaling_E p))) a b :=
+  (primitive_same_slope em
+    (fn (t : Scalar) => eq_map (z. u t +_E (-_E (expTerm K t n \Scaling_E z))) e)
+    (primitive_sum h
+      (primitive_minus em
+        (number_vector_primitive em p (exp_term_primitive em n a b))))) ;
+Schema less_first_primitive (u U : Path K E) (x : Vec E) (a b : Scalar) (h : IsCurvePrimitive K E u U a b) : IsCurvePrimitive K E u
+  (fn (t : Scalar) => U t +_E (-_E (1 \Scaling_E x))) a b :=
+  (primitive_same_growth
+    (fn (p q : Scalar) (p0 : a <= p) (pq : p <= q) (qa : q <= b) => calc U q -_E U p =_E U q +_E (-_E (1 \Scaling_E x)) -_E
+      (U p +_E (-_E (1 \Scaling_E x))) by algebra) h) ;
+Schema less_term_continuous (u : Path K E) (n : Nat) (p : Vec E) (a b : Scalar) (h : CurveContinuous K E u a b)
+  (h' : CurveContinuous K Line (fn (t : Scalar) => expTerm K t n) a b) :
+  CurveContinuous K E (fn (t : Scalar) => u t +_E (-_E (expTerm K t n \Scaling_E p))) a b :=
+  (curves_add_continuous em h
+    (curve_same_continuous em K E (fn (t : Scalar) => expTerm K t n \Scaling_E (-_E p)) (fn (t : Scalar) => -_E (expTerm K t n \Scaling_E p)) a b
+      (fn (t : Scalar) => scaled_neg)
+      (number_vector_continuous em (-_E p) h'))) ;
+End ;
+
+# ---- the series ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K)) (T : TimeFamily K E) (l : FamilyLinear K E T)
+  (s : IsSemigroup K E T) (c : StronglyContinuous K E T)
+    (M w : rel (ring K)) (M0 : flt K (rzero (ring K)) M) (d : (Pi (t : rel (ring K)) -> rel (ring K))) (i : IsDecay K w d)
+      (b : (Forall (t : rel (ring K)) (t0 : fle K (rzero (ring K)) t) -> BoundedBy K E E (T t) (rmul (ring K) M (finv K (d t))))) ;
+open normed_signs K ;
+Section (A : Fun K E E) (g : (Forall (x : Vec E) -> HasSlope0 K E T x (A x))) (C : Scalar) (C0 : 0 <= C) (k : BoundedBy K E E A C) ;
+let Bx := (fn (x : Vec E) => -_E (A x)) ;
+# Example: A x = 2 x on R: (-2)^n x.
+abbrevTerm minusPower (n : Nat) (x : Vec E) : Vec E := nat_rec (n. Vec E) x (n. v. -_E (A v)) n ;
+# Example: A x = -x on R and n = 3: x + t x + t^2/2 x.
+abbrevTerm expSum (n : Nat) (t : Scalar) (x : Vec E) : Vec E := nat_rec (n. Vec E) 0_E
+  (n. v. v +_E expTerm K t n \Scaling_E minusPower em K complete E T l s c M w M0 d i b A g C C0 k n x) n ;
+# Example: T(t) x = e^t x on R, A x = -x and n = 1: e^t x - x.
+abbrevTerm seriesRest (n : Nat) (t : Scalar) (x : Vec E) : Vec E := nat_rec (n. Vec E) ((T t) x)
+  (n. v. v +_E (-_E (expTerm K t n \Scaling_E minusPower em K complete E T l s c M w M0 d i b A g C C0 k n x))) n ;
+let Pw := (fn (n : Nat) (x : Vec E) => minusPower em K complete E T l s c M w M0 d i b A g C C0 k n x) ;
+let Rs := (fn (n : Nat) (t : Scalar) (x : Vec E) => seriesRest em K complete E T l s c M w M0 d i b A g C C0 k n t x) ;
+Schema power_shifted (n : Nat) (x : Vec E) : Pw (succ n) x =_E Pw n (Bx x) :=
+  (nat_rec (n. Pw (succ n) x =_E Pw n (Bx x)) refl (n. h. eq_map (z. -_E (A z)) h) n) ;
+Schema exp_rest_of_sum (n : Nat) (t : Scalar) (x : Vec E) : (T t) x -_E expSum em K complete E T l s c M w M0 d i b A g C C0 k n t x =_E Rs n t x :=
+  (nat_rec (n. (T t) x -_E expSum em K complete E T l s c M w M0 d i b A g C C0 k n t x =_E Rs n t x) (calc (T t) x -_E 0_E =_E (T t) x by algebra)
+    (n. h. eq_trans (calc (T t) x -_E (expSum em K complete E T l s c M w M0 d i b A g C C0 k n t x +_E expTerm K t n \Scaling_E Pw n x) =_E
+      (T t) x -_E expSum em K complete E T l s c M w M0 d i b A g C C0 k n t x +_E (-_E (expTerm K t n \Scaling_E Pw n x)) by algebra)
+      (eq_map (z. z +_E (-_E (expTerm K t n \Scaling_E Pw n x))) h)) n) ;
+Schema exp_moved_value (t : Scalar) (x : Vec E) : -_E ((T t) (A x)) =_E (T t) (Bx x) := (eq_sym (group_hom_neg (y. z. (fst (l t)) y z) (A x))) ;
+Schema orbit_primitive (x : Vec E) (a : Scalar) (a0 : 0 <= a) : IsCurvePrimitive K E (fn (t : Scalar) => (T t) (Bx x)) (fn (t : Scalar) => (T t) x) 0 a :=
+  (primitive_same_slope em (fn (t : Scalar) => exp_moved_value em complete l s c M0 i b g C0 k)
+    (primitive_same_growth K E (fn (t : Scalar) => -_E ((T t) (A x))) (fn (t : Scalar) => -_E (x -_E (T t) x)) (fn (t : Scalar) => (T t) x) 0 a
+      (fn (p q : Scalar) (p0 : 0 <= p) (pq : p <= q) (qa : q <= a) => calc -_E (x -_E (T q) x) -_E (-_E (x -_E (T p) x)) =_E (T q) x -_E (T p) x by algebra)
+      (primitive_minus em (value_primitive em complete l s c M0 i b (g x) a0)))) ;
+Schema exp_rest_primitive (n : Nat) (x : Vec E) (a : Scalar) (a0 : 0 <= a) : IsCurvePrimitive K E (fn (t : Scalar) => Rs n t (Bx x))
+  (fn (t : Scalar) => Rs (succ n) t x) 0 a :=
+  (nat_rec (n. IsCurvePrimitive K E (fn (t : Scalar) => Rs n t (Bx x)) (fn (t : Scalar) => Rs (succ n) t x) 0 a)
+    (less_first_primitive em x (orbit_primitive em complete l s c M0 i b g C0 k x a0))
+    (n. h. less_term_primitive em n (power_shifted em complete l s c M0 i b g C0 k n x) h) n) ;
+Schema term_curve_continuous (n : Nat) (a : Scalar) : CurveContinuous K (fieldNormed K) (fn (t : Scalar) => expTerm K t n) 0 a :=
+  (nat_rec (n. CurveContinuous K (fieldNormed K) (fn (t : Scalar) => expTerm K t n) 0 a) (constant_curve_continuous em K (fieldNormed K) 1 0 a)
+    (n. h. primitive_continuous (exp_term_primitive em n 0 a)) n) ;
+Schema exp_rest_continuous (n : Nat) (x : Vec E) (a : Scalar) (a0 : 0 <= a) : CurveContinuous K E (fn (t : Scalar) => Rs n t x) 0 a :=
+  (nat_rec (n. CurveContinuous K E (fn (t : Scalar) => Rs n t x) 0 a) (orbit_is_continuous em complete l s c M0 i b a0)
+    (n. h. less_term_continuous em (Pw n x) h (term_curve_continuous em complete l s c M0 i b g C0 k n a)) n) ;
+Schema term_at_zero (n : Nat) : expTerm K 0 (succ n) = 0 := (calc inv (fnat K (succ n)) * (0 * expTerm K 0 n) = 0 by algebra) ;
+Schema exp_rest_at_zero (n : Nat) (x : Vec E) : Rs (succ n) 0 x =_E 0_E :=
+  (nat_rec (n. Rs (succ n) 0 x =_E 0_E) (calc (T 0) x +_E (-_E (1 \Scaling_E x)) =_E x +_E (-_E (1 \Scaling_E x)) by (fst s) x =_E x +_E
+    (-_E x) by one_scaled =_E 0_E by algebra)
+    (n. h. eq_trans (eq_map (z. z +_E (-_E (expTerm K 0 (succ n) \Scaling_E Pw (succ n) x))) h)
+      (eq_trans (eq_map (z. 0_E +_E (-_E (z \Scaling_E Pw (succ n) x))) (term_at_zero em complete l s c M0 i b g C0 k n))
+      (eq_trans (eq_map (z. 0_E +_E (-_E z)) (zero_scaled (Pw (succ n) x))) (calc 0_E +_E (-_E 0_E) =_E 0_E by algebra)))) n) ;
+Section (Q a : Scalar) (Q0 : 0 <= Q) (q : (Forall (t : Scalar) (t0 : 0 <= t) (ta : t <= a) -> BoundedBy K E E (T t) Q)) ;
+Schema exp_scaled_growth (n : Nat) (X Y p r : Scalar) (X0 : 0 <= X) (p0 : 0 <= p) (pr : p <= r) (h : Y <= Q * (C * X) * expTerm K (C * p) n) :
+  (r - p) * Y <= Q * X * expTerm K (C * r) (succ n) - Q * X * expTerm K (C * p) (succ n) :=
+  (fle_eq refl
+    (calc Q * X * (expTerm K (C * r) (succ n) - expTerm K (C * p) (succ n)) = Q * X * expTerm K (C * r) (succ n) - Q * X * expTerm K (C * p)
+      (succ n) by algebra)
+    (fle_trans (fmul_le (fsub_nonneg pr) h)
+      (transport (z. z <= Q * X * (expTerm K (C * r) (succ n) - expTerm K (C * p) (succ n)))
+        (calc Q * X * ((C * r - C * p) * expTerm K (C * p) n) = (r - p) * (Q * (C * X) * expTerm K (C * p) n) by algebra)
+        (fmul_le (fmul_nonneg Q0 X0)
+          (exp_growth (fmul_nonneg C0 p0) (fmul_le C0 pr) n))))) ;
+Schema value_below_scale (u U : Path K E) (H : (Pi (t : Scalar) -> Scalar)) (t : Scalar) (t0 : 0 <= t) (v : CurveContinuous K E u 0 t)
+  (p : IsCurvePrimitive K E u U 0 t) (z : U 0 =_E 0_E) (z' : H 0 = 0)
+  (h : (Forall (p r : Scalar) (p0 : 0 <= p) (pr : p <= r) (rt : r <= t) -> (r - p) * |u p|_E <= H r - H p)) : |U t|_E <= H t :=
+  (norm_same_below (eq_trans (eq_map (y. U t -_E y) z) (calc U t -_E 0_E =_E U t by algebra)) (primitive_bound em K E complete u U (r. H r) 0 t t0 v p h)
+    (fle_of_eq (eq_trans (eq_map (y. H t - y) z') (calc H t - 0 = H t by algebra)))) ;
+Schema growth_at_zero (n : Nat) (X : Scalar) : Q * X * expTerm K (C * 0) (succ n) = 0 :=
+  (calc Q * X * (inv (fnat K (succ n)) * (C * 0 * expTerm K (C * 0) n)) = 0 by algebra) ;
+Schema value_bound_times (n : Nat) (x v : Vec E) (p : Scalar) (p0 : 0 <= p) (h : |v|_E <= Q * |Bx x|_E * expTerm K (C * p) n) : |v|_E <= Q *
+  (C * |x|_E) * expTerm K (C * p) n :=
+  (fle_trans h (fmul_le_right (exp_term_nonneg (fmul_nonneg C0 p0))
+    (fmul_le Q0 (transport (z. z <= C * |x|_E) (eq_sym (norm_neg (A x))) (k x))))) ;
+# See the head of the file.
+Schema series_rest_bound (n : Nat) : (Forall (x : Vec E) (t : Scalar) (t0 : 0 <= t) (ta : t <= a) -> |Rs n t x|_E <= Q * |x|_E * expTerm K (C * t) n) :=
+  (nat_rec (n. (Forall (x : Vec E) (t : Scalar) (t0 : 0 <= t) (ta : t <= a) -> |Rs n t x|_E <= Q * |x|_E * expTerm K (C * t) n))
+    (fn (x : Vec E) (t : Scalar) (t0 : 0 <= t) (ta : t <= a) => transport (z. |(T t) x|_E <= z) (calc Q * |x|_E = Q * |x|_E * 1 by algebra) (q t t0 ta x))
+    (n. h. (fn (x : Vec E) (t : Scalar) (t0 : 0 <= t) (ta : t <= a) =>
+      value_below_scale em K complete E T l s c M w M0 d i b A g C C0 k Q a Q0 q (fn (r : Scalar) => Rs n r (Bx x)) (fn (r : Scalar) => Rs (succ n) r x)
+        (fn (r : Scalar) => Q * |x|_E * expTerm K (C * r) (succ n)) t t0
+        (exp_rest_continuous t0) (exp_rest_primitive t0) exp_rest_at_zero (growth_at_zero em complete l s c M0 i b g C0 k Q0 q)
+        (fn (p r : Scalar) (p0 : 0 <= p) (pr : p <= r) (rt : r <= t) => exp_scaled_growth em complete l s c M0 i b g C0 k Q0 q norm_nonneg p0 pr
+          (value_bound_times em complete l s c M0 i b g C0 k Q0 q p0 (h (Bx x) p p0 (fle_trans pr (fle_trans rt ta))))))) n) ;
+End ;
+# See the head of the file.
+Schema exponential_series (x : Vec E) (t : Scalar) (t0 : 0 <= t) : HasLimit K E (fn (n : Nat) => expSum em K complete E T l s c M w M0 d i b A g C C0 k n t x)
+  ((T t) x) :=
+  proof
+    let Q := (M * inv (d t))
+    have Q0 : 0 <= Q by fst (time_bound_pos em complete l s c M0 i b t0)
+    show HasLimit K E (fn (n : Nat) => expSum em K complete E T l s c M w M0 d i b A g C C0 k n t x) ((T t) x) by
+      (fn (e : Scalar) (e0 : 0 < e) => exists_elim (z. p. exists_elim (N. f. exists_intro N (fn (m : Nat) =>
+        near_flip (norm_same_below
+          (eq_sym exp_rest_of_sum) ((series_rest_bound em complete l s c M0 i b g C0 k Q0
+            (fn (r : Scalar) (r0 : 0 <= r) (o : r <= t) => one_bound em complete l s c M0 i b r0 o) (nadd N m)) x t t0 fle_refl)
+          (fle_trans (fmul_le (fmul_nonneg Q0 norm_nonneg) (f m)) (snd p)))))
+      (exp_terms_small em complete (fmul_nonneg C0 t0) (fst p))) (short_enough (fmul_nonneg Q0 (norm_nonneg x)) e0))
+  qed ;
+End ;
+End ;

@@ -1,0 +1,99 @@
+# texts/functional_analysis/full_support.obt
+# If the integral J of bumps has full support, then a separately continuous kernel is determined by its averages outside of null sets.
+#
+# How to read the names (K is an ordered field, E a normed space, J an integral of bumps on E):
+#   HasFullSupport J     J u > 0 for each bump u >= 0 that is not 0
+#   IsAverageBelow k c   for each bump u >= 0 the integral of k(x, y) u(y) in y is at most c J u, for all x outside of a null set
+# Main statements:
+#   at_most_everywhere   a continuous function that is <= c outside of a null set is <= c everywhere
+#   kernel_at_most       IsAverageBelow k c implies k(x, y) <= c for all x and y
+use "density_measures.obt" ;
+use "separate_kernel.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K))) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+# See the head of the file.
+# Example: the integral on R.
+# Counterexample: J f = f(0) on R: a bump with u(1) = 1 and u(0) = 0 has J u = 0.
+abbrevFm HasFullSupport := (Forall (u : NumFun K (Vec E)) (b : IsBump K E u) (u0 : (Forall (x : Vec E) -> 0 <= u x)) (a : Vec E) (p : 0 < u a) -> 0 < J u) ;
+# See the head of the file.
+# Example: k(x, y) = cos(x y) on R x R and c = 1.
+# Counterexample: the same with c = 0: for x = 0 and x near 0 the integrals are > 0.
+abbrevFm IsAverageBelow (k : (Pi (x y : Vec E) -> Scalar)) (c : Scalar) := (Forall (u : NumFun K (Vec E)) (b : IsBump K E u) (u0 : (Forall (x : Vec E) -> 0 <= u x)) -> (Exists (N : (Pi (x : Vec E) -> prop)) *
+  Both (IsNull K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) J N) (Forall (x : Vec E) (o : Not (N x)) (R : Scalar) (r : IntegralIs K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) J (fn (y : Vec E) => (k x) y * u y) R) -> R <= c * J u))) ;
+Schema unit_bump_near (a : Vec E) (r : Scalar) (r0 : 0 < r) : (Exists (u : NumFun K (Vec E)) * Both (Both (IsBump K E u) (Forall (x : Vec E) -> 0 <= u x)) (Both (u a = 1) (Forall (x : Vec E) (l : r <= |x -_E a|_E) -> u x = 0))) :=
+  proof
+    have c0 : 0 < (1 + 1) * inv r by fmul_pos ftwo_pos (finv_pos r0)
+    have at_a : ((1 + 1) * inv r) * |a -_E a|_E <= 1 by (calc ((1 + 1) * inv r) * |a -_E a|_E = ((1 + 1) * inv r) * 0 by self_distance = 0 by algebra <= 1 by fst (fzero_lt_one K))
+    have far : (Forall (x : Vec E) (l : r <= |x -_E a|_E) -> 1 + 1 <= ((1 + 1) * inv r) * |x -_E a|_E)
+      by (fn (x : Vec E) (l : r <= |x -_E a|_E) => (calc 1 + 1 = (1 + 1) * 1 by algebra = (1 + 1) * (inv r * r) by eq_sym (finv_left (fpos_ne_zero r0)) = ((1 + 1) * inv r) * r by algebra <= ((1 + 1) * inv r) * |x -_E a|_E by fmul_le (fst c0) l))
+    show (Exists (u : NumFun K (Vec E)) * Both (Both (IsBump K E u) (Forall (x : Vec E) -> 0 <= u x)) (Both (u a = 1) (Forall (x : Vec E) (l : r <= |x -_E a|_E) -> u x = 0)))
+      by exists_intro (spotAt K E ((1 + 1) * inv r) a) (both (both (spot_bump c0) (fn (x : Vec E) => plateau_nonneg)) (both (spot_one c0 at_a) (fn (x : Vec E) (l : r <= |x -_E a|_E) => spot_far c0 (far x l))))
+  qed ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K)
+  (J : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K))) (w : BumpIntegral K E J) (full : HasFullSupport K E J) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+# near a the function g is above the middle of c and g(a)
+Schema middle_bound (c v z : Scalar) (l : |z - v| < half * (v - c)) : c + half * (v - c) <= z :=
+  proof
+    have e : c + half * (v - c) = v - half * (v - c) by (calc c + half * (v - c) = c + (half * (v - c) + half * (v - c)) - half * (v - c) by algebra = c + (v - c) - half * (v - c) by fhalf_sum = v - half * (v - c) by algebra)
+    have d : v - z <= half * (v - c) by (calc v - z = -(z - v) by algebra <= | -(z - v)| by fle_abs <= |z - v| by fle_of_eq (fabs_neg (z - v)) <= half * (v - c) by fst l)
+    show c + half * (v - c) <= z by fle_trans (fle_of_eq e) (fsub_exchange d)
+  qed ;
+Schema bump_above (g : NumFun K (Vec E)) (cg : IsContinuousMap K E (fieldNormed K) g) (c : Scalar) (a : Vec E) (l : c < g a)
+  : (Exists (u : NumFun K (Vec E)) * Both (Both (IsBump K E u) (Forall (x : Vec E) -> 0 <= u x)) (Both (0 < J u) (Forall (x : Vec E) -> Or (u x = 0) (c + half * (g a - c) <= g x)))) :=
+  (exists_elim (r. h. exists_elim (u. b. exists_intro u (both (fst b) (both (full u (fst (fst b)) (snd (fst b)) a (transport (z. 0 < z) (eq_sym (fst (snd b))) fzero_lt_one))
+      (fn (x : Vec E) => or_elim (n. or_left ((snd (snd b)) x n)) (n. or_right (middle_bound em complete w full ((snd h) x n))) (fle_or_lt r (|x -_E a|_E))))))
+    (unit_bump_near J a (fst h))) (cg a (half * (g a - c)) (fhalf_of_pos (fsub_pos l)))) ;
+Schema no_step_up (c p v : Scalar) (p0 : 0 < p) (h : c + p <= v) (k : v <= c) : False :=
+  (flt_not_le p0 (calc p = c + p - c by algebra <= c - c by fle_add_both (fle_trans h k) fle_refl = 0 by algebra)) ;
+Schema at_most_everywhere (g : NumFun K (Vec E)) (cg : IsContinuousMap K E (fieldNormed K) g) (c : Scalar) (N : (Pi (x : Vec E) -> prop)) (null : IsNull K (Vec E) Bump J N) (h : (Forall (x : Vec E) (o : Not (N x)) -> g x <= c)) (a : Vec E) : g a <= c :=
+  (or_elim (l. l) (l. exists_elim (u. b. false_elim (flt_not_le (fst (snd b)) (fle_of_eq
+      (integral_determined em complete w (integral_is_simple em complete w (fst (fst b)))
+        (integral_is_same_outside em K complete (Vec E) Bump J w N null (fn (x : Vec E) => 0) 0 (integral_of_zero_function em complete w) u
+          (fn (x : Vec E) (o : Not (N x)) => or_elim (z. eq_sym z) (z. false_elim (no_step_up em complete w full (fhalf_of_pos (fsub_pos l)) z (h x o))) ((snd (snd b)) x)))))))
+    (bump_above em complete w full cg l)) (fle_or_lt (g a) c)) ;
+Schema finite_value_is_integral (cc : CountableChoice (Pi (n : Nat) -> NumFun K (Vec E))) (un : UniqueChoice Nat Scalar) (uc : UniqueChoice (Vec E) Scalar) (M : (Pi (f : NumFun K (Vec E)) -> Scalar)) (m : IsFiniteMeasure K E M)
+  (g : NumFun K (Vec E)) (c : IsBoundedContinuousMap K E g) (R : Scalar) (v : IsMeasureValue K E g M R) : IntegralIs K (Vec E) Bump M g R :=
+  (exists_elim (a. i. transport (z. IntegralIs K (Vec E) Bump M g z) (measure_value_unique em complete cc un uc c (finite_measure_value em complete cc un uc m i) v) i) (finite_integral_exists em complete cc un uc m c)) ;
+Schema weighted_step_up (c p : Scalar) (t v : Scalar) (t0 : 0 <= t) (h : Or (t = 0) (c + p <= v)) : (c + p) * t <= v * t :=
+  (or_elim (z. transport (z. (c + p) * z <= v * z) (eq_sym z) (fle_of_eq (calc (c + p) * 0 = v * 0 by algebra))) (l. (calc (c + p) * t = t * (c + p) by algebra <= t * v by fmul_le t0 l = v * t by algebra)) h) ;
+Schema at_most_by_averages (cc : CountableChoice (Pi (n : Nat) -> NumFun K (Vec E))) (un : UniqueChoice Nat Scalar) (uc : UniqueChoice (Vec E) Scalar) (g : NumFun K (Vec E)) (cg : IsBoundedContinuousMap K E g) (c : Scalar)
+  (h : (Forall (u : NumFun K (Vec E)) (b : IsBump K E u) (u0 : (Forall (x : Vec E) -> 0 <= u x)) (R : Scalar) (r : IntegralIs K (Vec E) Bump J (fn (x : Vec E) => g x * u x) R) -> R <= c * J u)) (a : Vec E) : g a <= c :=
+  (or_elim (l. l) (l. exists_elim (u. b. exists_elim (R. r. false_elim (no_step_up em complete w full (fmul_pos (fhalf_of_pos (fsub_pos l)) (fst (snd b)))
+        (calc c * J u + half * (g a - c) * J u = (c + half * (g a - c)) * J u by algebra
+          <= R by integral_is_monotone em complete w (integral_is_multiple em complete w (c + half * (g a - c)) (integral_is_simple em K complete (Vec E) Bump J w u (fst (fst b)))) r
+            (fn (x : Vec E) => weighted_step_up em complete w full ((snd (fst b)) x) ((snd (snd b)) x)))
+        (h u (fst (fst b)) (snd (fst b)) R r)))
+      (product_integrable em complete cc un uc w (integral_is_simple em K complete (Vec E) Bump J w u (fst (fst b))) cg))
+    (bump_above em complete w full (fst cg) l)) (fle_or_lt (g a) c)) ;
+Section (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K))) ;
+Schema density_average (u : NumFun K (Vec E)) (b : IsBump K E u) (M : (Pi (f : NumFun K (Vec E)) -> Scalar)) (m : IsFiniteMeasure K E M) (d : HasDensity K E J M u) (g : NumFun K (Vec E)) (c : IsBoundedContinuousMap K E g) (R : Scalar)
+  (r : IntegralIs K (Vec E) Bump J (fn (y : Vec E) => g y * u y) R) : IntegralIs K (Vec E) Bump M g R :=
+  (finite_value_is_integral em complete w full cc un uc m c (density_value em complete cc un uc w (integral_is_simple em K complete (Vec E) Bump J w u b) d c r)) ;
+Section (cn : CountableChoice Nat) (cv : CountableChoice (el (vecs E))) (uf : UniqueChoice (NumFun K (el (vecs E))) (rel (ring K)))
+  (k : (Pi (x y : el (vecs E)) -> rel (ring K))) (C : (rel (ring K))) (q : IsBoundedKernel K E E k C) (c : (rel (ring K))) ;
+let row := (fn (x : Vec E) => second_test em K complete E cc un uc cn cv k C q x) ;
+Schema average_everywhere (u : NumFun K (Vec E)) (b : IsBump K E u) (M : (Pi (f : NumFun K (Vec E)) -> Scalar)) (m : IsFiniteMeasure K E M) (d : HasDensity K E J M u) (g : NumFun K (Vec E)) (cg : IsBoundedContinuousMap K E g)
+  (a : (Forall (x : Vec E) -> IntegralIs K (Vec E) Bump M (k x) (g x))) (N : (Pi (x : Vec E) -> prop)) (null : IsNull K (Vec E) Bump J N)
+  (n : (Forall (x : Vec E) (o : Not (N x)) (R : Scalar) (r : IntegralIs K (Vec E) Bump J (fn (y : Vec E) => (k x) y * u y) R) -> R <= c * J u)) (x : Vec E) : g x <= c * J u :=
+  (at_most_everywhere em complete w full (fst cg) null (fn (t : Vec E) (o : Not (N t)) => exists_elim (P. p. transport (z. z <= c * J u)
+      (integral_determined em complete (fst m) (density_average em complete w full cc un uc b m d (row t) p) (a t)) (n t o P p))
+    (product_integrable em complete cc un uc w (integral_is_simple em K complete (Vec E) Bump J w u b) (row t)))) ;
+# the averages of a separately continuous kernel are continuous, so that a bound outside of a null set holds everywhere
+Schema averages_at_most (l : IsAverageBelow K E J k c) (x : Vec E) (u : NumFun K (Vec E)) (b : IsBump K E u) (u0 : (Forall (x : Vec E) -> 0 <= u x)) (R : Scalar) (r : IntegralIs K (Vec E) Bump J (fn (y : Vec E) => (k x) y * u y) R) : R <= c * J u :=
+  (exists_elim (M. d. exists_elim (g. a. exists_elim (N. n.
+          transport (z. z <= c * J u) (integral_determined em complete (fst (fst d)) ((snd a) x) (density_average em complete w full cc un uc b (fst d) (snd d) (row x) r))
+            (average_everywhere em complete w full cc un uc cn cv uf q b (fst d) (snd d) (fst a) (snd a) (fst n) (snd n))) (l u b u0))
+        (column_averages_exist em complete cc un uc cn cv (flipped_kernel em complete cc un uc cn cv q) (fst d)))
+      (finite_density_exists em complete cc un uc w (integral_is_simple em K complete (Vec E) Bump J w u b) uf u0)) ;
+Schema kernel_at_most (l : IsAverageBelow K E J k c) (x y : Vec E) : (k x) y <= c :=
+  (at_most_by_averages em complete w full cc un uc (row x) (fn (u : NumFun K (Vec E)) (b : IsBump K E u) (u0 : (Forall (x : Vec E) -> 0 <= u x)) (R : Scalar) (r : IntegralIs K (Vec E) Bump J (fn (y : Vec E) => (k x) y * u y) R) =>
+    averages_at_most em complete w full cc un uc cn cv uf q l b u0 r)) ;
+End ;
+End ;
+End ;

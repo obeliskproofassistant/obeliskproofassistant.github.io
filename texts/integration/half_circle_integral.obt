@@ -1,0 +1,244 @@
+# texts/integration/half_circle_integral.obt
+# The integral of the square root of 2 s (t - s)/t over 0 <= s <= t is (pi sqrt(2)/8) t^(3/2).
+# It is the constant of the Lipschitz bound of the kernels in chapter 5 of the author's thesis on Schroedinger operators (#19).
+#
+# How to read the names:
+#   IsHalfCircle t q      q(s) >= 0 and q(s)^2 = 2 s (t - s)/t for 0 <= s <= t; the graph of q over [0, t] is half an ellipse
+#   c                     the square root of t/2
+#   h                     pi/2, the first zero of the cosine
+# Proved:
+# - substituted_primitive: if F has the slope u and s the slope s', then F(s(x)) has the slope u(s(x)) s'(x), for a Lipschitz function s;
+# - half_circle_integral: the integral of q over [0, t] is half t c h, which is (pi sqrt(2)/8) t^(3/2);
+# - half_circle_exists: there is such a function q, it is continuous, and it has an integral.
+# [WHY] The substitution is s(x) = (t/2) (1 - cos x) for 0 <= x <= pi. Then q(s(x)) = c sin x, so the slope of the integral is (t/2) c sin(x)^2.
+#   This has the primitive (t/4) c (x - sin x cos x). No inverse function and no derivative of a square root is needed.
+use "curve_is_line_integral.obt" ;
+use "integrable_limit.obt" ;
+use "../analysis/cosine_sine.obt" ;
+use "../functional_analysis/rate_totals.obt" ;
+use "../functional_analysis/square_space.obt" ;
+use "../functional_analysis/curve_integral_exists.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# s maps [a, b] into [A, B], does not fall, and rises by at most L (y - x) from x to y.
+# Example: s(x) = x^2 on [0, 1] with A = 0, B = 1 and L = 2.
+# Counterexample: s(x) = -x on [0, 1], because it falls.
+abbrevFm GrowsIntoInterval (s : (Pi (x : Scalar) -> Scalar)) (A B a b L : Scalar) := (Both (Forall (x : Scalar) (ax : a <= x) (xb : x <= b) -> Both (A <= s x) (s x <= B))
+  (Forall (x y : Scalar) (ax : a <= x) (xy : x <= y) (yb : y <= b) -> Both (s x <= s y) (s y - s x <= (y - x) * L))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (x : Scalar) -> Scalar) ;
+Schema substituted_gap (X S w u v e1 e2 L G : Scalar) (w0 : 0 <= w) (e10 : 0 <= e1) (e20 : 0 <= e2) (i : |X - S * u| <= S * e1) (j : |S - w * v| <= w * e2) (l : S <= w * L) (g : |u| <= G) :
+  |X - w * (u * v)| <= w * (e1 * L + e2 * G) :=
+  (calc |X - w * (u * v)| = |(X - S * u) + (S - w * v) * u| by algebra <= |X - S * u| + |(S - w * v) * u| by fabs_triangle
+    = |X - S * u| + |S - w * v| * |u| by fabs_mul
+    <= w * L * e1 + w * e2 * G by fle_add_both (fle_trans i (fmul_le_right e10 l)) (fle_trans (fmul_le_right fabs_nonneg j) (fmul_le (fmul_nonneg w0 e20) g))
+    = w * (e1 * L + e2 * G) by algebra) ;
+Section (u F s s' : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (A B a b L : (rel (ring K))) (L0 : (fle K (rzero (ring K)) L))
+  (f : IsCurvePrimitive K (fieldNormed K) u F A B) (g : IsCurvePrimitive K (fieldNormed K) s' s a b) ;
+Section (k : GrowsIntoInterval K s A B a b L) ;
+Schema map_keeps_near (r d d1 : Scalar) (d0 : 0 < d) (l : d * L <= half * d1) (d10 : 0 < d1) (x : Scalar) (ar : a <= r) (rb : r <= b) (ax : a <= x) (xb : x <= b) (n : |x - r| < d) : |s x - s r| < d1 :=
+  (fle_lt_trans (or_elim
+    (o. calc |s x - s r| = s x - s r by fabs_of_nonneg (fsub_nonneg (fst ((snd k) r x ar o xb))) <= (x - r) * L by snd ((snd k) r x ar o xb)
+      <= d * L by fmul_le_right L0 (fle_trans fle_abs (fst n)))
+    (o. calc |s x - s r| = |s r - s x| by distance_flipped at |s x - s r| = s r - s x by fabs_of_nonneg (fsub_nonneg (fst ((snd k) x r ax o rb))) <= (r - x) * L by snd ((snd k) x r ax o rb)
+      <= d * L by fmul_le_right L0 (fle_trans (fle_eq (calc -(x - r) = r - x by algebra) (fabs_neg (x - r)) (fle_abs (-(x - r)))) (fst n)))
+    (fle_total r x))
+    (fle_lt_trans l (half_strict d10))) ;
+Schema substituted_primitive : IsCurvePrimitive K Line (fn (x : Scalar) => u (s x) * s' x) (fn (x : Scalar) => F (s x)) a b :=
+  (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) =>
+    exists_elim (e1. i1. exists_elim (e2. i2. exists_elim (d1. j1. exists_elim (d2. j2. exists_elim (d3. j3. exists_elim (d. m.
+      exists_intro d (both (fst m) (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (np : |p - r| < d) (nq : |q - r| < d) =>
+        fle_trans
+          ((fn (z : |(F (s q) - F (s p)) - (s q - s p) * u (s r)| <= (s q - s p) * e1) (z' : |(s q - s p) - (q - p) * s' r| <= (q - p) * e2) => (substituted_gap em complete (fsub_nonneg pq) (fst (fst i1)) (fst (fst i2)) z z' (snd ((snd k) p q ap pq qb)) (fle_refl (|u (s r)|))))
+            ((snd j1) (s p) (s q) (fst ((fst k) p ap (fle_trans pq qb))) (fst ((snd k) p q ap pq qb)) (snd ((fst k) q (fle_trans ap pq) qb))
+              (map_keeps_near em complete L0 f g k (fst j3) (snd (snd j3)) (fst j1) ar rb ap (fle_trans pq qb) (flt_le_trans np (fst (snd m))))
+              (map_keeps_near em complete L0 f g k (fst j3) (snd (snd j3)) (fst j1) ar rb (fle_trans ap pq) qb (flt_le_trans nq (fst (snd m)))))
+            ((snd j2) p q ap pq qb (flt_le_trans np (snd (snd m))) (flt_le_trans nq (snd (snd m)))))
+          (fmul_le (fsub_nonneg pq) (fle_trans (fle_add_both (snd (snd i1)) (snd (snd i2))) (fle_of_eq (fhalf_sum e)))))))
+      (smaller_above (fst j3) (fst j2))) (small_factor K L (half * d1) L0 (fmul_pos fhalf_pos (fst j1))))
+      (g r ar rb e2 (fst i2))) (f (s r) (fst ((fst k) r ar rb)) (snd ((fst k) r ar rb)) e1 (fst i1)))
+      (small_factor K (|u (s r)|) (half * e) fabs_nonneg (fmul_pos fhalf_pos e0))) (small_factor K L (half * e) L0 (fmul_pos fhalf_pos e0))) ;
+End ;
+End ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# Example: q(s) is the square root of 2 s (t - s)/t.
+# Counterexample: minus this root, which is not >= 0.
+abbrevFm IsHalfCircle (t : Scalar) (q : (Pi (s : Scalar) -> Scalar)) :=
+  (Forall (s : Scalar) (s0 : 0 <= s) (st : s <= t) -> Both (0 <= q s) (q s * q s = (s * (t - s) + s * (t - s)) * inv t)) ;
+# C and S turn from (1, 0) to (-1, 0) on the upper half of the unit circle while x grows from 0 to H, with C' = -S and S' = C.
+# Example: cosine and sine with H = pi.
+# Counterexample: the same with H = pi/2, where C(H) = 0.
+abbrevFm IsUpperHalfTurn (C S : (Pi (x : Scalar) -> Scalar)) (H : Scalar) :=
+  (Both (Both (0 <= H) (Forall (x : Scalar) -> S x * S x + C x * C x = 1))
+    (Both (Both (IsCurvePrimitive K (fieldNormed K) (fn (x : Scalar) => -(S x)) C 0 H) (IsCurvePrimitive K (fieldNormed K) C S 0 H))
+      (Both (Both (Both (C 0 = 1) (S 0 = 0)) (Both (C H = -1) (S H = 0)))
+        (Both (Forall (x : Scalar) (x0 : 0 <= x) (xh : x <= H) -> 0 <= S x) (Forall (x y : Scalar) (x0 : 0 <= x) (xy : x <= y) (yh : y <= H) -> C y <= C x))))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (u c : (rel (ring K))) (u0 : (flt K (rzero (ring K)) u)) (c0 : (fle K (rzero (ring K)) c)) (cc : (Id (rel (ring K)) (rmul (ring K) c c) u))
+  (C S : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (H : (rel (ring K))) (w : IsUpperHalfTurn K C S H)
+  (q : (Pi (s : (rel (ring K))) -> (rel (ring K)))) (iq : IsHalfCircle K (radd (ring K) u u) q) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let H0 := (fst (fst w)) ;
+let on_circle := (snd (fst w)) ;
+let falls := (snd (snd (snd (snd w)))) ;
+let m x := ((-u) * C x + u) ;
+Schema turn_first_below_one (x : Scalar) : |C x| <= 1 :=
+  (unit_above (eq_trans (calc C x * C x + S x * S x = S x * S x + C x * C x by algebra) (on_circle x))) ;
+Schema turn_second_below_one (x : Scalar) : | -(S x)| <= 1 :=
+  (fle_trans (fle_of_eq (fabs_neg (S x))) (unit_above (on_circle x))) ;
+Schema raised_gap (x y k : Scalar) : (x + k) - (y + k) = x - y := (calc (x + k) - (y + k) = x - y by algebra) ;
+Schema lifted_primitive (f F : (Pi (x : Scalar) -> Scalar)) (k a b : Scalar) (p : IsCurvePrimitive K Line f F a b) : IsCurvePrimitive K Line f (fn (x : Scalar) => F x + k) a b :=
+  (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) => exists_elim (d. i. exists_intro d (both (fst i) (fn (x y : Scalar) (ax : a <= x) (xy : x <= y) (yb : y <= b) (nx : |x - r| < d) (ny : |y - r| < d) =>
+    (fle_trans (fle_of_eq (eq_map (z. |z - (y - x) * f r|) (raised_gap em complete u0 c0 cc w iq (F y) (F x) k))) ((snd i) x y ax xy yb nx ny))))) (p r ar rb e e0)) ;
+Schema place_primitive : IsCurvePrimitive K Line (fn (x : Scalar) => (-u) * (-(S x))) (fn (x : Scalar) => m x) 0 H :=
+  (lifted_primitive em complete u0 c0 cc w iq u (primitive_through (rate_factor_linear em complete (-u)) fabs_nonneg (rate_factor_bounded em complete (-u)) (fst (fst (snd w))))) ;
+Schema place_bounds (x : Scalar) : Both (0 <= m x) (m x <= u + u) :=
+  (both (fle_eq (eq_refl_here 0) (calc u * (1 - C x) = (-u) * C x + u by algebra) (fmul_nonneg (fst u0) (fsub_nonneg (fle_trans fle_abs (turn_first_below_one em complete u0 c0 cc w iq x)))))
+    (fle_eq (calc u * (-(C x)) + u = (-u) * C x + u by algebra) (calc u * 1 + u = u + u by algebra)
+      (fle_add u (fmul_le (fst u0) (fle_trans (fle_abs (-(C x))) (fle_trans (fle_of_eq (fabs_neg (C x))) (turn_first_below_one em complete u0 c0 cc w iq x))))))) ;
+Schema place_gap (x y : Scalar) : m y - m x = u * (C x - C y) := (calc m y - m x = u * (C x - C y) by algebra) ;
+Schema place_grows : GrowsIntoInterval K (fn (x : Scalar) => m x) 0 (u + u) 0 H u :=
+  (both (fn (x : Scalar) (x0 : 0 <= x) (xh : x <= H) => place_bounds em complete u0 c0 cc w iq x)
+    (fn (x y : Scalar) (x0 : 0 <= x) (xy : x <= y) (yh : y <= H) => both
+      (fle_eq (calc 0 + m x = m x by algebra) (calc (m y - m x) + m x = m y by algebra) (fle_add (m x)
+        (fle_trans (fmul_nonneg (fst u0) (fsub_nonneg (falls x y x0 xy yh))) (fle_of_eq (eq_sym (place_gap em complete u0 c0 cc w iq x y))))))
+      (fle_trans (fle_of_eq (place_gap em complete u0 c0 cc w iq x y)) (fle_eq eq_refl_here (calc u * ((y - x) * 1) = (y - x) * u by algebra) (fmul_le (fst u0)
+        (fle_trans (fle_eq (calc -(C y - C x) = C x - C y by algebra) (fabs_neg (C y - C x)) (fle_abs (-(C y - C x)))) (flat_bound em K Line complete (fn (z : Scalar) => -(S z)) C 1 x y xy (primitive_within x0 yh (fst (fst (snd w)))) (fn (z : Scalar) (xz : x <= z) (zy : z <= y) => turn_second_below_one em complete u0 c0 cc w iq z)))))))) ;
+Schema double_cancels : (u + u) * inv (u + u) = 1 := (finv_right (fpos_ne_zero (fadd_pos_right (fst u0) u0))) ;
+Schema circle_rest (x : Scalar) : 1 - C x * C x = S x * S x :=
+  (eq_trans (eq_map (z. z - C x * C x) (eq_sym (on_circle x))) (calc (S x * S x + C x * C x) - C x * C x = S x * S x by algebra)) ;
+Schema height_square (x : Scalar) : (m x * ((u + u) - m x) + m x * ((u + u) - m x)) * inv (u + u) = (c * S x) * (c * S x) :=
+  (calc (m x * ((u + u) - m x) + m x * ((u + u) - m x)) * inv (u + u) = ((u + u) * inv (u + u)) * (u * (1 - C x * C x)) by algebra
+    = 1 * (u * (1 - C x * C x)) by double_cancels em complete u0 c0 cc w iq = u * (1 - C x * C x) by algebra
+    = u * (S x * S x) by circle_rest em complete u0 c0 cc w iq = (c * c) * (S x * S x) by sym cc = (c * S x) * (c * S x) by algebra) ;
+Schema height_on_circle (x : Scalar) (x0 : 0 <= x) (xh : x <= H) : q (m x) = c * S x :=
+  ((fn (i : Both (0 <= q (m x)) (q (m x) * q (m x) = (m x * ((u + u) - m x) + m x * ((u + u) - m x)) * inv (u + u))) =>
+    (fsquare_cancel (fst i) (fmul_nonneg c0 ((fst (snd (snd (snd w)))) x x0 xh)) (eq_trans (snd i) (height_square em complete u0 c0 cc w iq x))))
+    (iq (m x) (fst (place_bounds em complete u0 c0 cc w iq x)) (snd (place_bounds em complete u0 c0 cc w iq x)))) ;
+let share := (half * (u * c)) ;
+Schema sine_square_primitive : IsCurvePrimitive K Line (fn (x : Scalar) => share * (1 - (C x * C x + S x * (-(S x))))) (fn (x : Scalar) => share * (x - S x * C x)) 0 H :=
+  (primitive_through (rate_factor_linear em complete share) fabs_nonneg (rate_factor_bounded em complete share)
+    (curve_primitive_difference em (one_primitive em complete 0 H)
+      (primitive_product (snd (fst (snd w))) (fst (fst (snd w))) (primitive_continuous (snd (fst (snd w)))) (primitive_continuous (fst (fst (snd w))))))) ;
+Schema turned_slopes_agree (x : Scalar) (x0 : 0 <= x) (xh : x <= H) : q (m x) * ((-u) * (-(S x))) = share * (1 - (C x * C x + S x * (-(S x)))) :=
+  (calc q (m x) * ((-u) * (-(S x))) = (c * S x) * ((-u) * (-(S x))) by height_on_circle em complete u0 c0 cc w iq x0 xh
+    = (u * c) * (S x * S x) by algebra = half * ((u * c) * (S x * S x)) + half * ((u * c) * (S x * S x)) by sym fhalf_sum
+    = share * ((S x * S x + C x * C x) - (C x * C x + S x * (-(S x)))) by algebra
+    = share * (1 - (C x * C x + S x * (-(S x)))) by on_circle x) ;
+Schema place_first : m 0 = 0 := (eq_trans (eq_map (z. (-u) * z + u) (fst (fst (fst (snd (snd w)))))) (calc (-u) * 1 + u = 0 by algebra)) ;
+Schema place_last : m H = u + u := (eq_trans (eq_map (z. (-u) * z + u) (fst (snd (fst (snd (snd w)))))) (calc (-u) * (-1) + u = u + u by algebra)) ;
+Schema ends_subtracted (s0 s1 y0 y1 : Scalar) (e : s0 = 0) (f : s1 = 0) : share * (H - s1 * y1) - share * (0 - s0 * y0) = share * H :=
+  (eq_trans (eq_map2 (y. z. share * (H - z * y1) - share * (0 - y * y0)) e f) (calc share * (H - 0 * y1) - share * (0 - 0 * y0) = share * H by algebra)) ;
+Schema integral_over_double (T : Scalar) (i : IsCurveIntegral K Line q 0 (u + u) T) : T = share * H :=
+  (exists_elim (F. j. eq_trans (snd j) (eq_trans (eq_map2 (y. z. F y - F z) (eq_sym (place_last em complete u0 c0 cc w iq)) (eq_sym (place_first em complete u0 c0 cc w iq)))
+    (eq_trans (primitives_agree em complete H0
+        (substituted_primitive em complete (fst u0) (fst j) (place_primitive em complete u0 c0 cc w iq) (place_grows em complete u0 c0 cc w iq))
+        (sine_square_primitive em complete u0 c0 cc w iq) (fn (x : Scalar) (x0 : 0 <= x) (xh : x <= H) => turned_slopes_agree em complete u0 c0 cc w iq x0 xh))
+      (ends_subtracted em complete u0 c0 cc w iq (C 0) (C H) (snd (fst (fst (snd (snd w))))) (snd (snd (fst (snd (snd w))))))))) i) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (x : Scalar) -> Scalar) ;
+Schema way_from_velocity (x a d b C : Scalar) (C0 : 0 <= C) (d0 : 0 <= d) (db : d <= b) (i : |x - d * a| <= d * (C * d + 0)) (l : |a| <= 1) : |x| <= (C * b + 1) * d :=
+  (calc |x| = |(x - d * a) + d * a| by algebra <= |x - d * a| + |d * a| by fabs_triangle = |x - d * a| + |d| * |a| by fabs_mul = |x - d * a| + d * |a| by fabs_of_nonneg d0
+    <= d * (C * d + 0) + d * 1 by fle_add_both i (fmul_le d0 l) = d * (C * d + 1) by algebra <= d * (C * b + 1) by fmul_le d0 (fle_add 1 (fmul_le C0 db)) = (C * b + 1) * d by algebra) ;
+Schema time_gap_below (s t b : Scalar) (s0 : 0 <= s) (tb : t <= b) : t - s <= b :=
+  (calc t - s <= t + 0 by fle_add_both (fle_refl t) (fneg_nonpos s0) = t by algebra <= b by tb) ;
+# a velocity of at most 1 and an error C (t - s)^2 on [0, b] give the Lipschitz constant C b + 1
+Schema speed_from_velocity (X A : RealMap) (b C : Scalar) (C0 : 0 <= C) (h : HasVelocity K Line X A 0 b C) (l : (Forall (x : Scalar) -> |A x| <= 1)) : SpeedBelow K Line X 0 b (C * b + 1) :=
+  (fn (s t : Scalar) (s0 : 0 <= s) (st : s <= t) (tb : t <= b) =>
+    (way_from_velocity em complete C0 (fsub_nonneg st) (time_gap_below em complete s0 tb) (h s t s0 st tb) (l s))) ;
+Schema speed_of_opposite (X : RealMap) (b N : Scalar) (h : SpeedBelow K Line X 0 b N) : SpeedBelow K Line (fn (x : Scalar) => -(X x)) 0 b N :=
+  (fn (s t : Scalar) (s0 : 0 <= s) (st : s <= t) (tb : t <= b) => fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc -(X t) - (-(X s)) = -(X t - X s) by algebra)) (fabs_neg (X t - X s)))) (h s t s0 st tb)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (h : (rel (ring K))) (ip : IsPiFor K Co Si h) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let pi := (h + h) ;
+let cs := (fst (fst ip)) ;
+let r := (fst (snd ip)) ;
+let half_turn := (snd (snd ip)) ;
+Schema strict_when_apart (x y : Scalar) (l : x <= y) (n : x ≠ y) : x < y := (both l n) ;
+Schema cosine_falls_weakly (x y : Scalar) (x0 : 0 <= x) (xy : x <= y) (yh : y <= pi) : Co y <= Co x :=
+  (or_elim (o. fle_of_eq (eq_map (z. Co z) (eq_sym o))) (o. fst (cosine_falls em complete cs r x0 (strict_when_apart em complete ip xy o) yh)) (feq_or_ne x y)) ;
+Schema cosine_at_half_turn : Co pi = -1 :=
+  (eq_trans (cosine_double cs h) (eq_trans (eq_map (z. z * z + z * z - 1) (fst (snd r))) (calc 0 * 0 + 0 * 0 - 1 = -1 by algebra))) ;
+Schema sine_nonneg_to_half_turn (x : Scalar) (x0 : 0 <= x) (xh : x <= pi) : 0 <= Si x :=
+  (or_elim (o. fle_of_eq (eq_trans (eq_sym (sine_of_zero cs)) (eq_map (z. Si z) o)))
+    (o. or_elim (o'. fle_of_eq (eq_trans (eq_sym (fst (snd half_turn))) (eq_map (z. Si z) (eq_sym o'))))
+      (o'. fst (sine_positive em complete cs r (strict_when_apart em complete ip x0 o) (strict_when_apart em complete ip xh o'))) (feq_or_ne x pi)) (feq_or_ne 0 x)) ;
+Schema cosine_absolute_bound (x : Scalar) : |Co x| <= 1 := (unit_above (eq_trans (calc Co x * Co x + Si x * Si x = Si x * Si x + Co x * Co x by algebra) (unit_circle cs x))) ;
+Schema opposite_sine_below_one (x : Scalar) : | -(Si x)| <= 1 := (fle_trans (fle_of_eq (fabs_neg (Si x))) (unit_above (unit_circle cs x))) ;
+Schema cosine_slopes (b : Scalar) (b0 : 0 <= b) : Both (IsCurvePrimitive K Line (fn (x : Scalar) => -(Si x)) Co 0 b) (IsCurvePrimitive K Line Co Si 0 b) :=
+  (exists_elim (C. i. (fn (N0 : 0 <= C * b + 1) => both
+      (velocity_primitive (fst i) N0 (fst (snd i))
+        (speed_of_opposite em complete (speed_from_velocity em complete (fst i) (snd (snd i)) (fn (x : Scalar) => cosine_absolute_bound em complete ip x))))
+      (velocity_primitive (fst i) N0 (snd (snd i)) (speed_from_velocity em complete (fst i) (fst (snd i)) (fn (x : Scalar) => opposite_sine_below_one em complete ip x))))
+    (fadd_nonneg (fmul_nonneg (fst i) b0) (fst (fzero_lt_one K)))) ((snd (fst ip)) b b0)) ;
+Schema cosine_is_upper_half_turn : IsUpperHalfTurn K Co Si pi :=
+  (both (both (fst (fst half_turn)) (fn (x : Scalar) => unit_circle cs x))
+    (both (cosine_slopes em complete ip (fst (fst half_turn)))
+      (both (both (both (cosine_of_zero cs) (sine_of_zero cs)) (both (cosine_at_half_turn em complete ip) (fst (snd half_turn))))
+        (both (fn (x : Scalar) (x0 : 0 <= x) (xh : x <= pi) => sine_nonneg_to_half_turn em complete ip x0 xh)
+          (fn (x y : Scalar) (x0 : 0 <= x) (xy : x <= y) (yh : y <= pi) => cosine_falls_weakly em complete ip x0 xy yh))))) ;
+Schema half_circle_integral (t c : Scalar) (t0 : 0 < t) (c0 : 0 <= c) (cc : c * c = half * t) (q : (Pi (s : Scalar) -> Scalar)) (iq : IsHalfCircle K t q) (T : Scalar) (i : IsCurveIntegral K Line q 0 t T) :
+  T = half * (t * (c * h)) :=
+  (eq_trans (integral_over_double em complete (fmul_pos fhalf_pos t0) c0 cc (cosine_is_upper_half_turn em complete ip)
+      (transport (z. IsHalfCircle K z q) (eq_sym (fhalf_sum t)) iq) (transport (z. IsCurveIntegral K Line q 0 z T) (eq_sym (fhalf_sum t)) i))
+    (eq_trans (calc (half * ((half * t) * c)) * (h + h) = half * ((half * t) * (c * h)) + half * ((half * t) * (c * h)) by algebra)
+      (eq_trans (fhalf_sum ((half * t) * (c * h))) (calc (half * t) * (c * h) = half * (t * (c * h)) by algebra)))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+Schema root_gap_square (x y : Scalar) (x0 : 0 <= x) (y0 : 0 <= y) : |x - y| * |x - y| <= |x * x - y * y| :=
+  (calc |x - y| * |x - y| <= |x - y| * (|x| + |y|) by fmul_le fabs_nonneg (fle_trans fabs_triangle (fle_eq (eq_refl_here (|x| + | -y|)) (eq_map (z. |x| + z) (fabs_neg y)) fle_refl)) = |x - y| * (x + y) by eq_map2 (a. b. a + b) (fabs_of_nonneg x0) (fabs_of_nonneg y0)
+    = |x - y| * |x + y| by sym fabs_of_nonneg (fadd_nonneg x0 y0) = |(x - y) * (x + y)| by sym fabs_mul = |x * x - y * y| by algebra) ;
+Schema height_difference (s r t : Scalar) : (s * (t - s) + s * (t - s)) - (r * (t - r) + r * (t - r)) = (s - r) * ((t - s - r) + (t - s - r)) := (calc (s * (t - s) + s * (t - s)) - (r * (t - r) + r * (t - r)) = (s - r) * ((t - s - r) + (t - s - r)) by algebra) ;
+Schema right_factor_out (x y a b i : Scalar) (e : x - y = a * (b + b)) : x * i - y * i = a * (b * i + b * i) :=
+  (calc x * i - y * i = (x - y) * i by algebra = (a * (b + b)) * i by e = a * (b * i + b * i) by algebra) ;
+Schema height_gap_form (s r t i : Scalar) : (s * (t - s) + s * (t - s)) * i - (r * (t - r) + r * (t - r)) * i = (s - r) * ((t - s - r) * i + (t - s - r) * i) := (right_factor_out em complete i (height_difference em complete s r t)) ;
+Schema close_roots (x y X Y d e : Scalar) (x0 : 0 <= x) (y0 : 0 <= y) (e0 : 0 <= e) (i : x * x = X) (j : y * y = Y) (g : |X - Y| <= d * (1 + 1)) (l : d <= half * (e * e)) : |x - y| <= e :=
+  (fle_of_square_le e0 (calc |x - y| * |x - y| <= |x * x - y * y| by root_gap_square em complete x0 y0 = |X - Y| by eq_map2 (a. b. a - b) i j <= d * (1 + 1) by g = d + d by algebra
+    <= half * (e * e) + half * (e * e) by fle_add_both l l = e * e by fhalf_sum)) ;
+Section (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) ;
+let height s := ((s * (t - s) + s * (t - s)) * inv t) ;
+Schema height_nonneg (s : Scalar) (s0 : 0 <= s) (st : s <= t) : 0 <= height s :=
+  (fmul_nonneg (fadd_nonneg (fmul_nonneg s0 (fsub_nonneg st)) (fmul_nonneg s0 (fsub_nonneg st))) (fst (finv_pos t0))) ;
+Schema times_share (z : Scalar) (l : |z| <= t) : |z * inv t| <= 1 :=
+  (calc |z * inv t| = |z| * |inv t| by fabs_mul = |z| * inv t by fabs_of_nonneg (fst (finv_pos t0)) <= t * inv t by fmul_le_right (fst (finv_pos t0)) l = 1 by finv_right (fpos_ne_zero t0)) ;
+Schema rest_of_times (s r : Scalar) (s0 : 0 <= s) (st : s <= t) (r0 : 0 <= r) (rt : r <= t) : |t - s - r| <= t :=
+  (fabs_le (fle_eq (calc (-(s + r)) + t = t - s - r by algebra) (calc 0 + t = t by algebra) (fle_add t (fneg_nonpos (fadd_nonneg s0 r0))))
+    (fle_eq (calc (s + r) + (-t) = -(t - s - r) by algebra) (calc (t + t) + (-t) = t by algebra) (fle_add (-t) (fle_add_both st rt)))) ;
+Schema height_gap (s r : Scalar) (s0 : 0 <= s) (st : s <= t) (r0 : 0 <= r) (rt : r <= t) : |height s - height r| <= |s - r| * (1 + 1) :=
+  (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (height_gap_form em complete s r t (inv t))) (fabs_mul (s - r) ((t - s - r) * inv t + (t - s - r) * inv t))))
+    (fmul_le fabs_nonneg (fle_trans fabs_triangle (fle_add_both (times_share em complete t0 (rest_of_times em complete t0 s0 st r0 rt)) (times_share em complete t0 (rest_of_times em complete t0 s0 st r0 rt)))))) ;
+Schema half_circle_continuous (q : (Pi (s : Scalar) -> Scalar)) (iq : IsHalfCircle K t q) : CurveContinuous K Line q 0 t :=
+  (fn (r : Scalar) (r0 : 0 <= r) (rt : r <= t) (e : Scalar) (e0 : 0 < e) => exists_intro (half * (e * e)) (both (fmul_pos fhalf_pos (fmul_pos e0 e0))
+    (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) (l : |s - r| < half * (e * e)) => (close_roots em complete (fst (iq s s0 st)) (fst (iq r r0 rt)) (fst e0) (snd (iq s s0 st)) (snd (iq r r0 rt))
+      (height_gap em complete t0 s0 st r0 rt) (fst l))))) ;
+Schema half_circle_exists (uc : UniqueChoice Scalar Scalar) : (Exists (q : (Pi (s : Scalar) -> Scalar)) * IsHalfCircle K t q) :=
+  (exists_elim (q. i. exists_intro q (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) => both (fst (i s)) (eq_trans (snd (i s)) (fabs_of_nonneg (height_nonneg em complete t0 s0 st)))))
+    (uc (fn (s y : Scalar) => Both (0 <= y) (y * y = |height s|)) (fn (s : Scalar) => exists_elim (y. k. exists_intro y (both k (fn (z : Scalar) (k' : Both (0 <= z) (z * z = |height s|)) =>
+      fsquare_cancel (fst k') (fst k) (eq_trans (snd k') (eq_sym (snd k)))))) (root_exists_from complete (fabs_nonneg K (height s)))))) ;
+# The function of the theorem above with all that the bounds of the kernels use.
+Schema half_circle_with_integral (uc : UniqueChoice Scalar Scalar) (cc : CountableChoice (Path K Line)) :
+  (Exists (q : (Pi (s : Scalar) -> Scalar)) (T : Scalar) * Both (IsHalfCircle K t q) (Both (CurveContinuous K Line q 0 t) (IsCurveIntegral K Line q 0 t T))) :=
+  (exists_elim (q. i. exists_elim (T. j. exists_intro q (exists_intro T (both i (both (half_circle_continuous em complete t0 i) j))))
+    (curve_integral_exists em complete (field_banach complete) cc uc (fst t0) (half_circle_continuous em complete t0 i))) (half_circle_exists em complete t0 uc)) ;
+End ;
+End ;

@@ -1,0 +1,77 @@
+# texts/schroedinger/davies_weight.obt
+# The weight e^(c . x) on K^r, and how it moves the heat kernel: e^(c . x) g_t(x) = e^(t |c|^2) g_t(x - 2 t c). From chapter 6 of the author's thesis on Schroedinger operators
+# (the conjugated operator of Davies, #19).
+#
+#   tiltWeight                 e^(c . x)
+#   tilt_of_sum, tilt_start    e^(c . (x + y)) = e^(c . x) e^(c . y), and 1 at 0
+#   tilt_measurable            it is measurable
+#   heat_kernel_tilted         the formula above, for the weights of heat_family.obt
+#   divided_growing            e^(mt) T(t), if T(t) = e^(-tA) has the norm bound of a growing semigroup: it is e^(-t(A - m))
+use "tilted_gauss.obt" ;
+use "coordinate_squares.obt" ;
+use "weighted_space.obt" ;
+use "../integration/measurable_exponential.obt" ;
+use "../functional_analysis/growing_products.obt" ;
+
+Section (K : OrderedField) (n : Nat) ;
+open normed_signs K ;
+let F := (normedPower K n) ;
+Schema twice_along (c x : Vec F) (t : Scalar) : x -_F (t + t) \Scaling_F c =_F x +_F (-_F (t \Scaling_F (c +_F c))) :=
+  (eq_map (y. x +_F (-_F y)) (eq_trans (add_scaled t t c) (eq_sym (scaled_add t c c)))) ;
+End ;
+
+Section (K : OrderedField) (n : Nat) (X : (Pi (t : (rel (ring K))) -> (rel (ring K)))) ;
+open normed_signs K ;
+let F := (normedPower K n) ;
+# Example: n = 1 and c = 2: e^(2x).
+abbrevTerm tiltWeight (c : (el (vecs (normedPower K n)))) : NumFun K (el (vecs (normedPower K n))) := (fn (x : (el (vecs (normedPower K n)))) => X (coordinatePhase K n c x)) ;
+Section (ex : IsRealExponential K X) (c : (el (vecs (normedPower K n)))) ;
+Schema tilt_of_sum (x y : Vec F) : (tiltWeight K n X c) (x +_F y) = (tiltWeight K n X c) x * (tiltWeight K n X c) y :=
+  (eq_trans (eq_map (z. X z) ((fst ((shift_phase_linear K n) c)) x y)) ((fst (fst ex)) (coordinatePhase K n c x) (coordinatePhase K n c y))) ;
+Schema tilt_start : (tiltWeight K n X c) 0_F = 1 := (eq_trans (eq_map (z. X z) (linear_zero ((shift_phase_linear K n) c))) (real_exponential_at_zero (fst (fst ex)) (snd (fst ex)) (fst (snd ex)))) ;
+Schema tilt_positive (x : Vec F) : 0 < (tiltWeight K n X c) x := ((snd (fst ex)) (coordinatePhase K n c x)) ;
+# k(t) = e^(t |c|^2)
+Schema tilt_number_products (s t : Scalar) : X ((s + t) * (squaredLength K n) c) = X (s * (squaredLength K n) c) * X (t * (squaredLength K n) c) :=
+  (eq_trans (eq_map (z. X z) (calc (s + t) * (squaredLength K n) c = s * (squaredLength K n) c + t * (squaredLength K n) c by algebra)) ((fst (fst ex)) (s * (squaredLength K n) c) (t * (squaredLength K n) c))) ;
+Schema tilt_number_start : X (0 * (squaredLength K n) c) = 1 := (eq_trans (eq_map (z. X z) (calc 0 * (squaredLength K n) c = 0 by algebra)) (real_exponential_at_zero (fst (fst ex)) (snd (fst ex)) (fst (snd ex)))) ;
+End ;
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+Schema weight_rearranged (x p g k h : Scalar) (e : x * g = k * h) : x * (p * g) = k * (p * h) := (eq_trans (calc x * (p * g) = p * (x * g) by algebra) (eq_trans (eq_map (z. p * z) e) (calc p * (k * h) = k * (p * h) by algebra))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (n : Nat) (d X : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (ex : IsRealExponential K X) (c : (el (vecs (normedPower K n)))) ;
+open normed_signs K ;
+let F := (normedPower K n) ;
+Schema heat_kernel_tilted (A t : Scalar) (t0 : 0 < t) (x : Vec F) : (tiltWeight K n X c) x * (powerWeight K (gaussWeight K d A (heatRate K t)) n) x = X (t * (squaredLength K n) c) * (powerWeight K (gaussWeight K d A (heatRate K t)) n) (x +_F (-_F (t \Scaling_F (c +_F c)))) :=
+  (eq_trans (eq_map (z. (tiltWeight K n X c) x * z) ((gauss_closed_form i (fst (heat_rate_positive t0)) (inv A) n) x))
+    (eq_trans (weight_rearranged
+        (eq_trans (tilted_gauss em complete i ex (fst (heat_rate_positive t0)) t0 (heat_rate_inverse t0)) (eq_map (y. X (t * (squaredLength K n) c) * d (heatRate K t * (squaredLength K n) y)) (twice_along c x t))))
+      (eq_sym (eq_map (z. X (t * (squaredLength K n) c) * z) ((gauss_closed_form i (fst (heat_rate_positive t0)) (inv A) n) (x +_F (-_F (t \Scaling_F (c +_F c))))))))) ;
+Section (J : (Pi (f : NumFun K (Vec F)) -> Scalar)) (w : BumpIntegral K F J) (cc : CountableChoice (Pi (j : Nat) -> NumFun K (Vec F))) (un : UniqueChoice Nat Scalar) (uc : UniqueChoice (Vec F) Scalar) ;
+Schema tilt_measurable : IsMeasurable K (Vec F) (fn (g : NumFun K (Vec F)) => IsBump K F g) J (tiltWeight K n X c) :=
+  (exponential_measurable em complete ex w cc un uc (fn (a : Scalar) => bump_constant_measurable em complete w cc un uc)
+    (exists_elim (N. k. slope_function_measurable em complete w cc un uc (fst k) (snd k)) (shift_phase_slope K n c))) ;
+End ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+Schema inverse_of_both (a b u v x : Scalar) (v0 : 0 <= v) (h : u <= inv a * x) (e : inv (a * b) = inv a * inv b) (o : v = inv b) : v * u <= inv (a * b) * x :=
+  (fle_trans (fmul_le v0 h) (fle_of_eq (eq_trans (calc v * (inv a * x) = (inv a * v) * x by algebra) (eq_map (z. z * x) (eq_trans (eq_map (z. inv a * z) o) (eq_sym e)))))) ;
+Section (M : Scalar) (m : 0 <= M) (d' : (Pi (t : Scalar) -> Scalar)) (j : IsDecay K M d') (G(x : Vec E)(y : Vec E) : prop) (d : (Pi (t : Scalar) -> Scalar)) (d0 : (Forall (t : Scalar) (t0 : 0 <= t) -> 0 < d t)) (T : TimeFamily K E) (g : IsGrowingSemigroup K E (x. y. G x y) d T) ;
+let grown := (timesNumbers K E (fn (t : Scalar) => inv (d' t)) T) ;
+let pos' := (fn (t : Scalar) (t0 : 0 <= t) => (fst ((fst (snd j)) t t0))) ;
+Schema divided_growing : IsGrowingSemigroup K E (x. y. G x (y +_E M \Scaling_E x)) (productDecay K d d') grown :=
+  (growing_parts (times_numbers_linear (fst g))
+    (times_numbers_semigroup (inverse_decay_start E j) (inverse_decay_products E j) (fst g) (fst (snd g)))
+    (fn (t : Scalar) (t0 : 0 <= t) (x : Vec E) => (fle_trans (fle_of_eq (norm_scaled_nonneg (fst (finv_pos (pos' t t0))))) (inverse_of_both E (fst (finv_pos (pos' t t0))) ((fst (snd (snd g))) t t0 x)
+      (inverse_of_product (fpos_ne_zero (d0 t t0)) (fpos_ne_zero (pos' t t0))) refl)))
+    (continuous_divided m j (fst (snd (snd (snd g)))))
+    (fn (x y : Vec E) (h : G x (y +_E M \Scaling_E x)) => slope_divided m j ((fst (snd (snd (snd (snd g))))) x (y +_E M \Scaling_E x) h))
+    (fn (x y : Vec E) (h : HasSlope0 K E grown x y) => (snd (snd (snd (snd (snd g))))) x (y +_E M \Scaling_E x)
+      (slope_same (fn (t : Scalar) (t0 : 0 <= t) (x : Vec E) => numbers_cancel (pos' t t0)) (slope_multiplied m j h)))) ;
+End ;
+End ;

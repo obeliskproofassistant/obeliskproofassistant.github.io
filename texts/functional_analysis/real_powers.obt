@@ -1,0 +1,161 @@
+# texts/functional_analysis/real_powers.obt
+# The powers x^a of the numbers x >= 0 with real exponents a > 0 in a complete ordered field.
+#
+# How to read the names (X is the exponential function of real_exponential.obt):
+#   IsPowerFunction pw     pw x a = x^a: pw (X(t)) a = X(a t), and pw 0 a = 0 for a > 0
+#   meanBound a b x y t    a X(b t) x + b X(-(a t)) y
+# Proved, for numbers x, y >= 0 and exponents a, b > 0:
+# - power_function_exists: there is such a function;
+# - power_one, power_sum, real_power_of_product, power_of_power: x^1 = x, x^(a + b) = x^a x^b, (x y)^a = x^a y^a, (x^a)^b = x^(a b);
+# - power_increases: x <= y gives x^a <= y^a;
+# - weighted_mean: x^a y^b <= a x + b y for a + b = 1;
+# - mean_bound_above, mean_bound_near: for a + b = 1, x^a y^b is the infimum of the numbers meanBound a b x y t over all t.
+#
+# [WHY] The last statement gives the inequality of Hoelder (holder_inequality.obt) without any division: the bounds are linear in x and y, so they can be integrated.
+use "real_exponential.obt" ;
+use "../analysis/dense_points.obt" ;
+
+Section (K : OrderedField) (X : (Pi (t : rel (ring K)) -> rel (ring K))) ;
+open normed_signs K ;
+# See the head of the file. Nothing is said about 0^0 and about the powers of negative numbers.
+# Example: pw x a = x^a. Counterexample: pw x a = x for all a, as pw (X(1)) 2 is not X(2).
+abbrevFm IsPowerFunction (pw : (Pi (x a : Scalar) -> Scalar)) := (Both (Forall (t a : Scalar) -> pw (X t) a = X (a * t)) (Forall (a : Scalar) (a0 : 0 < a) -> pw 0 a = 0)) ;
+# See the head of the file.
+# Example: a = b = 1/2 and t = 0: (x + y)/2.
+abbrevTerm meanBound (a b x y t : Scalar) : Scalar := a * X (b * t) * x + b * X (-(a * t)) * y ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (X : (Pi (t : rel (ring K)) -> rel (ring K))) (ex : IsRealExponential K X) ;
+open normed_signs K ;
+let sumX := (fst (fst ex)) ;
+let posX := (snd (fst ex)) ;
+let tanX := (fst (snd ex)) ;
+Schema nonneg_cases (x : Scalar) (x0 : 0 <= x) : Or (x = 0) (Exists (t : Scalar) * X t = x) :=
+  (or_elim (e. or_left e) (o. or_right ((snd (snd ex)) x (both x0 (fn (e : 0 = x) => o (eq_sym e))))) (em (x = 0))) ;
+Schema logarithm_exists (uc : UniqueChoice Scalar Scalar) : (Exists (L : (Pi (x : Scalar) -> Scalar)) * (Forall (t : Scalar) -> L (X t) = t)) :=
+  (exists_elim (L. l. exists_intro L (fn (t : Scalar) => real_exponential_injective sumX posX tanX em ((fst (l (X t))) (posX t))))
+    (uc (fn (x t : Scalar) => Both (Forall (p : 0 < x) -> X t = x) (Forall (p : Not (0 < x)) -> t = 0)) (fn (x : Scalar) => or_elim
+      (p. exists_elim (t. e. exists_intro t (both (both (fn (p' : 0 < x) => e) (fn (n : Not (0 < x)) => false_elim (n p)))
+        (fn (s : Scalar) (k : Both (Forall (p : 0 < x) -> X s = x) (Forall (p : Not (0 < x)) -> s = 0)) => real_exponential_injective sumX posX tanX em (eq_trans ((fst k) p) (eq_sym e))))) ((snd (snd ex)) x p))
+      (n. exists_intro 0 (both (both (fn (p : 0 < x) => false_elim (n p)) (fn (n' : Not (0 < x)) => refl))
+        (fn (s : Scalar) (k : Both (Forall (p : 0 < x) -> X s = x) (Forall (p : Not (0 < x)) -> s = 0)) => (snd k) n))) (em (0 < x))))) ;
+Schema positive_marked (uc : UniqueChoice Scalar Scalar) : (Exists (s : (Pi (x : Scalar) -> Scalar)) * (Forall (x : Scalar) -> Both (Forall (p : 0 < x) -> s x = 1) (Forall (p : Not (0 < x)) -> s x = 0))) :=
+  (uc (fn (x t : Scalar) => Both (Forall (p : 0 < x) -> t = 1) (Forall (p : Not (0 < x)) -> t = 0)) (fn (x : Scalar) => or_elim
+    (p. exists_intro 1 (both (both (fn (p' : 0 < x) => refl) (fn (n : Not (0 < x)) => false_elim (n p))) (fn (s : Scalar) (k : Both (Forall (p : 0 < x) -> s = 1) (Forall (p : Not (0 < x)) -> s = 0)) => (fst k) p)))
+    (n. exists_intro 0 (both (both (fn (p : 0 < x) => false_elim (n p)) (fn (n' : Not (0 < x)) => refl)) (fn (s : Scalar) (k : Both (Forall (p : 0 < x) -> s = 1) (Forall (p : Not (0 < x)) -> s = 0)) => (snd k) n))) (em (0 < x)))) ;
+Schema power_function_exists (uc : UniqueChoice Scalar Scalar) : (Exists (pw : (Pi (x a : Scalar) -> Scalar)) * IsPowerFunction K X pw) :=
+  (exists_elim (L. l. exists_elim (s. i. exists_intro (fn (x a : Scalar) => s x * X (a * L x)) (both
+      (fn (t a : Scalar) => (calc s (X t) * X (a * L (X t)) = 1 * X (a * L (X t)) by (fst (i (X t))) (posX t) = 1 * X (a * t) by l t = X (a * t) by algebra))
+      (fn (a : Scalar) (a0 : 0 < a) => (calc s 0 * X (a * L 0) = 0 * X (a * L 0) by (snd (i 0)) (fn (p : 0 < 0) => flt_not_le p fle_refl) = 0 by algebra))))
+    (positive_marked em ex uc)) (logarithm_exists em ex uc)) ;
+# ---- the bounds of x^a y^b ----
+Schema exponents_added (a b s t : Scalar) : X (a * s) * X (b * t) = X (a * s + b * t) := (eq_sym (sumX (a * s) (b * t))) ;
+Schema mean_bound_nonneg_at (a b x y t : Scalar) (a0 : 0 < a) (b0 : 0 < b) (x0 : 0 <= x) (y0 : 0 <= y) : 0 <= meanBound K X a b x y t :=
+  (fadd_nonneg (fmul_nonneg (fmul_nonneg (fst a0) (fst (posX (b * t)))) x0) (fmul_nonneg (fmul_nonneg (fst b0) (fst (posX (-(a * t))))) y0)) ;
+Schema exponent_shift (a c x s : Scalar) : a * X c * X s = a * X (c + s) := (eq_trans (calc a * X c * X s = a * (X c * X s) by algebra) (eq_map (z. a * z) (eq_sym (sumX c s)))) ;
+Schema mean_bound_of_values (a b s u t : Scalar) : meanBound K X a b (X s) (X u) t = a * X (b * t + s) + b * X (-(a * t) + u) :=
+  (eq_map2 (y. z. y + z) (exponent_shift em ex a (b * t) 0 s) (exponent_shift em ex b (-(a * t)) 0 u)) ;
+Schema shifts_cancel (a b s u t : Scalar) : a * (b * t + s) + b * (-(a * t) + u) = a * s + b * u := (calc a * (b * t + s) + b * (-(a * t) + u) = a * s + b * u by algebra) ;
+Section (pw : (Pi (x a : rel (ring K)) -> rel (ring K))) (p : IsPowerFunction K X pw) ;
+Schema real_power_nonneg (x a : Scalar) (x0 : 0 <= x) (a0 : 0 < a) : 0 <= pw x a :=
+  (or_elim (e. transport (z. 0 <= pw z a) (eq_sym e) (fle_of_eq (eq_sym ((snd p) a a0)))) (e. exists_elim (t. f. transport (z. 0 <= pw z a) f (transport (z. 0 <= z) (eq_sym ((fst p) t a)) (fst (posX (a * t))))) e) (nonneg_cases em ex x0)) ;
+Schema power_one (x : Scalar) (x0 : 0 <= x) : pw x 1 = x :=
+  (or_elim (e. transport (z. pw z 1 = z) (eq_sym e) ((snd p) 1 fzero_lt_one)) (e. exists_elim (t. f. transport (z. pw z 1 = z) f (eq_trans ((fst p) t 1) (eq_map (z. X z) (calc 1 * t = t by algebra)))) e) (nonneg_cases em ex x0)) ;
+Schema power_sum (x a b : Scalar) (x0 : 0 <= x) (a0 : 0 < a) (b0 : 0 < b) : pw x (a + b) = pw x a * pw x b :=
+  (or_elim (e. transport (z. pw z (a + b) = pw z a * pw z b) (eq_sym e) (eq_trans ((snd p) (a + b) (fadd_pos_right (fst a0) b0)) (eq_sym (eq_trans (eq_map (z. z * pw 0 b) ((snd p) a a0)) (calc 0 * pw 0 b = 0 by algebra)))))
+    (e. exists_elim (t. f. transport (z. pw z (a + b) = pw z a * pw z b) f (eq_trans ((fst p) t (a + b)) (eq_trans (eq_map (z. X z) (calc (a + b) * t = a * t + b * t by algebra))
+      (eq_trans (sumX (a * t) (b * t)) (eq_sym (eq_map2 (y. z. y * z) ((fst p) t a) ((fst p) t b))))))) e) (nonneg_cases em ex x0)) ;
+Schema real_power_of_product (x y a : Scalar) (x0 : 0 <= x) (y0 : 0 <= y) (a0 : 0 < a) : pw (x * y) a = pw x a * pw y a :=
+  (or_elim (e. transport (z. pw (z * y) a = pw z a * pw y a) (eq_sym e) (eq_trans (eq_map (z. pw z a) (calc 0 * y = 0 by algebra)) (eq_trans ((snd p) a a0) (eq_sym (eq_trans (eq_map (z. z * pw y a) ((snd p) a a0)) (calc 0 * pw y a = 0 by algebra))))))
+    (e. or_elim (g. transport (z. pw (x * z) a = pw x a * pw z a) (eq_sym g) (eq_trans (eq_map (z. pw z a) (calc x * 0 = 0 by algebra)) (eq_trans ((snd p) a a0) (eq_sym (eq_trans (eq_map (z. pw x a * z) ((snd p) a a0)) (calc pw x a * 0 = 0 by algebra))))))
+      (g. exists_elim (s. f. exists_elim (t. h. transport (z. pw (z * y) a = pw z a * pw y a) f (transport (z. pw (X s * z) a = pw (X s) a * pw z a) h
+        (eq_trans (eq_map (z. pw z a) (eq_sym (sumX s t))) (eq_trans ((fst p) (s + t) a) (eq_trans (eq_map (z. X z) (calc a * (s + t) = a * s + a * t by algebra)) (eq_trans (sumX (a * s) (a * t)) (eq_sym (eq_map2 (y. z. y * z) ((fst p) s a) ((fst p) t a))))))))) g) e) (nonneg_cases em ex y0)) (nonneg_cases em ex x0)) ;
+Schema power_of_power (x a b : Scalar) (x0 : 0 <= x) (a0 : 0 < a) (b0 : 0 < b) : pw (pw x a) b = pw x (a * b) :=
+  (or_elim (e. transport (z. pw (pw z a) b = pw z (a * b)) (eq_sym e) (eq_trans (eq_map (z. pw z b) ((snd p) a a0)) (eq_trans ((snd p) b b0) (eq_sym ((snd p) (a * b) (fmul_pos a0 b0))))))
+    (e. exists_elim (t. f. transport (z. pw (pw z a) b = pw z (a * b)) f (eq_trans (eq_map (z. pw z b) ((fst p) t a)) (eq_trans ((fst p) (a * t) b) (eq_trans (eq_map (z. X z) (calc b * (a * t) = a * b * t by algebra)) (eq_sym ((fst p) t (a * b))))))) e) (nonneg_cases em ex x0)) ;
+Schema power_increases (x y a : Scalar) (x0 : 0 <= x) (l : x <= y) (a0 : 0 < a) : pw x a <= pw y a :=
+  (or_elim (e. transport (z. pw z a <= pw y a) (eq_sym e) (fle_trans (fle_of_eq ((snd p) a a0)) (real_power_nonneg em ex p (fle_trans x0 l) a0)))
+    (e. exists_elim (s. f. exists_elim (t. g. transport (z. pw z a <= pw y a) f (transport (z. pw (X s) a <= pw z a) g (fle_trans (fle_of_eq ((fst p) s a)) (fle_trans
+        (exponential_increases sumX posX tanX (fmul_le (fst a0) (exponential_order_back sumX posX tanX em (fle_trans (fle_of_eq f) (fle_trans l (fle_of_eq (eq_sym g))))))) (fle_of_eq (eq_sym ((fst p) t a)))))))
+      ((snd (snd ex)) y (flt_le_trans (transport (z. 0 < z) f (posX s)) l))) e) (nonneg_cases em ex x0)) ;
+Section (a b : rel (ring K)) (a0 : flt K (rzero (ring K)) a) (b0 : flt K (rzero (ring K)) b) (e1 : Id (rel (ring K)) (radd (ring K) a b) (rone (ring K))) ;
+Schema first_power_zero (y : Scalar) : pw 0 a * pw y b = 0 := (eq_trans (eq_map (z. z * pw y b) ((snd p) a a0)) (calc 0 * pw y b = 0 by algebra)) ;
+Schema second_power_zero (x : Scalar) : pw x a * pw 0 b = 0 := (eq_trans (eq_map (z. pw x a * z) ((snd p) b b0)) (calc pw x a * 0 = 0 by algebra)) ;
+Schema product_of_exponentials (s u : Scalar) : pw (X s) a * pw (X u) b = X (a * s + b * u) := (eq_trans (eq_map2 (y. z. y * z) ((fst p) s a) ((fst p) u b)) (exponents_added em ex a b s u)) ;
+Schema mean_bound_above (x y t : Scalar) (x0 : 0 <= x) (y0 : 0 <= y) : pw x a * pw y b <= meanBound K X a b x y t :=
+  (or_elim (e. transport (z. pw z a * pw y b <= meanBound K X a b z y t) (eq_sym e) (fle_trans (fle_of_eq (first_power_zero em ex p a0 b0 e1 y)) (mean_bound_nonneg_at em ex a0 b0 fle_refl y0)))
+    (e. or_elim (g. transport (z. pw x a * pw z b <= meanBound K X a b x z t) (eq_sym g) (fle_trans (fle_of_eq (second_power_zero em ex p a0 b0 e1 x)) (mean_bound_nonneg_at em ex a0 b0 x0 fle_refl)))
+      (g. exists_elim (s. f. exists_elim (u. h. transport (z. pw z a * pw y b <= meanBound K X a b z y t) f (transport (z. pw (X s) a * pw z b <= meanBound K X a b (X s) z t) h
+        (fle_trans (fle_of_eq (eq_trans (product_of_exponentials em ex p a0 b0 e1 s u) (eq_map (z. X z) (eq_sym (shifts_cancel em ex a b s u t))))) (fle_trans (exponential_of_mean sumX posX tanX (b * t + s) (-(a * t) + u) (fst a0) (fst b0) e1)
+          (fle_of_eq (eq_sym (mean_bound_of_values em ex a b s u t))))))) g) e) (nonneg_cases em ex y0)) (nonneg_cases em ex x0)) ;
+Schema bound_without_shift (x y : Scalar) : meanBound K X a b x y 0 = a * x + b * y :=
+  (eq_map2 (y. z. y + z) (eq_trans (eq_map (z. a * z * x) (eq_trans (eq_map (z. X z) (calc b * 0 = 0 by algebra)) (real_exponential_at_zero sumX posX tanX))) (calc a * 1 * x = a * x by algebra))
+    (eq_trans (eq_map (z. b * z * y) (eq_trans (eq_map (z. X z) (calc -(a * 0) = 0 by algebra)) (real_exponential_at_zero sumX posX tanX))) (calc b * 1 * y = b * y by algebra))) ;
+Schema weighted_mean (x y : Scalar) (x0 : 0 <= x) (y0 : 0 <= y) : pw x a * pw y b <= a * x + b * y := (fle_trans (mean_bound_above em ex p a0 b0 e1 0 x0 y0) (fle_of_eq (bound_without_shift em ex p a0 b0 e1 x y))) ;
+# At t = u - s both exponents of the bound are a s + b u.
+Schema bound_reached (s u : Scalar) : meanBound K X a b (X s) (X u) (u - s) = pw (X s) a * pw (X u) b :=
+  proof
+    have f : b * (u - s) + s = a * s + b * u by eq_trans (calc b * (u - s) + s = b * u + (1 * s - b * s) by algebra) (eq_trans (eq_map (z. b * u + (z * s - b * s)) (eq_sym e1)) (calc b * u + ((a + b) * s - b * s) = a * s + b * u by algebra))
+    have g : -(a * (u - s)) + u = a * s + b * u by eq_trans (calc -(a * (u - s)) + u = a * s + (1 * u - a * u) by algebra) (eq_trans (eq_map (z. a * s + (z * u - a * u)) (eq_sym e1)) (calc a * s + ((a + b) * u - a * u) = a * s + b * u by algebra))
+    show meanBound K X a b (X s) (X u) (u - s) = pw (X s) a * pw (X u) b by eq_trans (mean_bound_of_values em ex a b s u (u - s)) (eq_trans (eq_map2 (y. z. a * X y + b * X z) f g)
+      (eq_trans (calc a * X (a * s + b * u) + b * X (a * s + b * u) = (a + b) * X (a * s + b * u) by algebra) (eq_trans (eq_map (z. z * X (a * s + b * u)) e1) (eq_trans (calc 1 * X (a * s + b * u) = X (a * s + b * u) by algebra) (eq_sym (product_of_exponentials em ex p a0 b0 e1 s u))))))
+  qed ;
+# ---- the bounds come near to x^a y^b ----
+# If y = 0, then the other term a X(b t) x is small for t far to the left; if x = 0, then b X(-(a t)) y is small for t far to the right.
+Schema small_exponential (c y e : Scalar) (c0 : 0 < c) (y0 : 0 <= y) (e0 : 0 < e) : (Exists (t : Scalar) * X (-(c * t)) * y <= e) :=
+  proof
+    let r := (inv e * y)
+    let t := (inv c * r)
+    have f : c * t = r by (calc c * (inv c * r) = (c * inv c) * r by algebra = 1 * r by finv_right (fpos_ne_zero c0) = r by algebra)
+    have g : e * r = y by (calc e * (inv e * y) = (e * inv e) * y by algebra = 1 * y by finv_right (fpos_ne_zero e0) = y by algebra)
+    have h : r <= X r by fle_trans (fle_trans (fle_add_nonneg r (fst (fzero_lt_one K))) (fle_of_eq (calc r + 1 = 1 + r by algebra))) (tanX r)
+    have k : X (-r) * (e * r) <= e by (calc X (-r) * (e * r) = (e * X (-r)) * r by algebra <= (e * X (-r)) * X r by fmul_le (fst (fmul_pos e0 (posX (-r)))) h = e * (X r * X (-r)) by algebra = e * 1 by real_exponential_inverse sumX posX tanX r = e by algebra)
+    show (Exists (t : Scalar) * X (-(c * t)) * y <= e) by exists_intro t (fle_trans (fle_of_eq (eq_map2 (v. z. X (-v) * z) f (eq_sym g))) k)
+  qed ;
+Schema bound_near_at_some (x y e : Scalar) (x0 : 0 <= x) (y0 : 0 <= y) (e0 : 0 < e) : (Exists (t : Scalar) * meanBound K X a b x y t <= pw x a * pw y b + e) :=
+  (or_elim (f. transport (z. (Exists (t : Scalar) * meanBound K X a b z y t <= pw z a * pw y b + e)) (eq_sym f) (exists_elim (t. h. exists_intro t
+      (fle_trans (fle_of_eq (calc a * X (b * t) * 0 + b * X (-(a * t)) * y = X (-(a * t)) * (b * y) by algebra)) (fle_trans h (fle_of_eq (eq_trans (calc e = 0 + e by algebra) (eq_map (z. z + e) (eq_sym (first_power_zero em ex p a0 b0 e1 y))))))))
+      (small_exponential em ex p a0 b0 e1 a0 (fmul_nonneg (fst b0) y0) e0)))
+    (f. or_elim (g. transport (z. (Exists (t : Scalar) * meanBound K X a b x z t <= pw x a * pw z b + e)) (eq_sym g) (exists_elim (t. h. exists_intro (-t)
+        (fle_trans (fle_of_eq (eq_trans (calc a * X (b * (-t)) * x + b * X (-(a * (-t))) * 0 = X (b * (-t)) * (a * x) by algebra) (eq_map (z. X z * (a * x)) (calc b * (-t) = -(b * t) by algebra)))) (fle_trans h (fle_of_eq (eq_trans (calc e = 0 + e by algebra) (eq_map (z. z + e) (eq_sym (second_power_zero em ex p a0 b0 e1 x))))))))
+        (small_exponential em ex p a0 b0 e1 b0 (fmul_nonneg (fst a0) x0) e0)))
+      (g. exists_elim (s. h. exists_elim (u. k. transport (z. (Exists (t : Scalar) * meanBound K X a b z y t <= pw z a * pw y b + e)) h (transport (z. (Exists (t : Scalar) * meanBound K X a b (X s) z t <= pw (X s) a * pw z b + e)) k
+        (exists_intro (u - s) (fle_trans (fle_of_eq (bound_reached em ex p a0 b0 e1 s u)) (fle_add_nonneg (fst e0)))))) g) f) (nonneg_cases em ex y0)) (nonneg_cases em ex x0)) ;
+Schema shorter_exponent (c t r d : Scalar) (c0 : 0 <= c) (c1 : c <= 1) (l : |t - r| <= d) : X (c * t) <= X d * X (c * r) :=
+  proof
+    have m : c * (t - r) <= d by (calc c * (t - r) <= c * d by fmul_le c0 (fle_trans fle_abs l) <= 1 * d by fmul_le_right (fle_trans fabs_nonneg l) c1 = d by algebra)
+    show X (c * t) <= X d * X (c * r) by (calc X (c * t) = X (c * (t - r) + c * r) by (calc c * t = c * (t - r) + c * r by algebra) = X (c * (t - r)) * X (c * r) by sumX (c * (t - r)) (c * r) <= X d * X (c * r) by fmul_le_right (fst (posX (c * r))) (exponential_increases sumX posX tanX m))
+  qed ;
+Schema weight_below_one (c d : Scalar) (d0 : 0 <= d) (e : c + d = 1) : c <= 1 := (fle_trans (fle_add_nonneg d0) (fle_of_eq e)) ;
+Schema bound_moves (x y t r d : Scalar) (x0 : 0 <= x) (y0 : 0 <= y) (l : |t - r| <= d) : meanBound K X a b x y t <= X d * meanBound K X a b x y r :=
+  proof
+    have b1 : b <= 1 by weight_below_one em ex p a0 b0 e1 (fst a0) (eq_trans (calc b + a = a + b by algebra) e1)
+    have a1 : a <= 1 by weight_below_one em ex p a0 b0 e1 (fst b0) e1
+    have f : X (b * t) <= X d * X (b * r) by shorter_exponent em ex p a0 b0 e1 (fst b0) b1 l
+    have n : |(-t) - (-r)| <= d by fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc (-t) - (-r) = -(t - r) by algebra)) fabs_neg)) l
+    have g : X (-(a * t)) <= X d * X (-(a * r)) by fle_eq (eq_map (z. X z) (calc a * (-t) = -(a * t) by algebra)) (eq_map (z. X d * X z) (calc a * (-r) = -(a * r) by algebra)) (shorter_exponent em ex p a0 b0 e1 (fst a0) a1 n)
+    show meanBound K X a b x y t <= X d * meanBound K X a b x y r by (calc a * X (b * t) * x + b * X (-(a * t)) * y = (a * x) * X (b * t) + (b * y) * X (-(a * t)) by algebra
+      <= (a * x) * (X d * X (b * r)) + (b * y) * (X d * X (-(a * r))) by fle_add_both (fmul_le (fmul_nonneg (fst a0) x0) f) (fmul_le (fmul_nonneg (fst b0) y0) g) = X d * (a * X (b * r) * x + b * X (-(a * r)) * y) by algebra)
+  qed ;
+Schema exponential_below_line (d : Scalar) (d0 : 0 <= d) (d1 : d <= 1) : X d <= 1 + d * X 1 :=
+  proof
+    have l : X d - 1 <= (d - 0) * X d by transport (z. X d - z <= (d - 0) * X d) (real_exponential_at_zero sumX posX tanX) (snd (exponential_slopes sumX posX tanX 0 d))
+    show X d <= 1 + d * X 1 by (calc X d = 1 + (X d - 1) by algebra <= 1 + (d - 0) * X d by fle_add_both fle_refl l = 1 + d * X d by algebra <= 1 + d * X 1 by fle_add_both fle_refl (fmul_le d0 (exponential_increases sumX posX tanX d1)))
+  qed ;
+Schema growth_when_short (d m : Scalar) (m0 : 0 <= m) (d0 : 0 <= d) (d1 : d <= 1) : X d * m <= m + (X 1 * m) * d :=
+  (calc X d * m = m * X d by algebra <= m * (1 + d * X 1) by fmul_le m0 (exponential_below_line em ex p a0 b0 e1 d0 d1) = m + (X 1 * m) * d by algebra) ;
+Schema mean_bound_near (complete : SupremumLaw K) (x y e : Scalar) (x0 : 0 <= x) (y0 : 0 <= y) (e0 : 0 < e) : (Exists (n : Nat) * meanBound K X a b x y (listedNumber K n) <= pw x a * pw y b + e) :=
+  proof
+    obtain (t : Scalar) where h : meanBound K X a b x y t <= pw x a * pw y b + half * e by bound_near_at_some em ex p a0 b0 e1 x0 y0 (fhalf_of_pos e0)
+    let m := (meanBound K X a b x y t)
+    have m0 : 0 <= m by mean_bound_nonneg_at em ex a0 b0 x0 y0
+    have C0 : 0 <= X 1 * m by fmul_nonneg (fst (posX 1)) m0
+    obtain (d : Scalar) where g : Both (0 < d) (Both (d <= 1) (d * (X 1 * m) <= half * e)) by small_factor K (X 1 * m) (half * e) C0 (fhalf_of_pos e0)
+    obtain (n : Nat) where k : |t - listedNumber K n| <= d by (listed_dense em complete) t d (fst g)
+    have u : |listedNumber K n - t| <= d by fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc listedNumber K n - t = -(t - listedNumber K n) by algebra)) fabs_neg)) k
+    show (Exists (n : Nat) * meanBound K X a b x y (listedNumber K n) <= pw x a * pw y b + e) by exists_intro n (fle_trans (bound_moves em ex p a0 b0 e1 x0 y0 u) (fle_trans (growth_when_short em ex p a0 b0 e1 m0 (fst (fst g)) (fst (snd g)))
+      (fle_trans (fle_add_both h (fle_trans (fle_of_eq (calc (X 1 * m) * d = d * (X 1 * m) by algebra)) (snd (snd g)))) (fle_of_eq (eq_trans (calc pw x a * pw y b + half * e + half * e = pw x a * pw y b + (half * e + half * e) by algebra) (eq_map (z. pw x a * pw y b + z) (fhalf_sum e)))))))
+  qed ;
+End ;
+End ;
+End ;

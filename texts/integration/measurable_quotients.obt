@@ -1,0 +1,73 @@
+# texts/integration/measurable_quotients.obt
+# The inverse of a positive measurable function and the quotient r / h of two measurable functions are measurable.
+#
+#   inverse_measurable    1 / s, for s > 0
+#   quotient_measurable   r / h, for h >= 0, if r is 0 where h is 0; so the direction of a complex function is measurable
+#
+# Idea: for c s <= 1, the numbers G(0) = 0, G(n + 1) = (1 - c s) G(n) + c tend to 1 / s. In general s is cut from above and h from below; the cuts change nothing in the end.
+use "measurable_products.obt" ;
+use "../analysis/contraction.obt" ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: c = 1/2, s = 1 and n = 2: 3/4.
+abbrevTerm inverseSteps (c s : Scalar) (n : Nat) : Scalar := (nat_rec (j. Scalar) 0 (j. h. (1 - c * s) * h + c) n) ;
+# The number n + 1.
+# Example: n = 1: 2.
+abbrevTerm cutLevel (n : Nat) : Scalar := (psum K (fn (i : Nat) => 1) n + 1) ;
+Schema inverse_gap_step (c s i g : Scalar) (e : s * i = 1) : i - ((1 - c * s) * g + c) = (1 - c * s) * (i - g) :=
+  (eq_trans (calc i - ((1 - c * s) * g + c) = (i - (1 - c * s) * g) - c * 1 by algebra) (eq_trans (eq_map (z. (i - (1 - c * s) * g) - c * z) (eq_sym e)) (calc (i - (1 - c * s) * g) - c * (s * i) = (1 - c * s) * (i - g) by algebra))) ;
+Schema inverse_gap_powered (c s i : Scalar) (e : s * i = 1) (n : Nat) : i - inverseSteps K c s n = powered K (1 - c * s) i n :=
+  (nat_rec (n. i - inverseSteps K c s n = powered K (1 - c * s) i n) (calc i - 0 = i by algebra) (n. h. eq_trans (inverse_gap_step e) (eq_map (z. (1 - c * s) * z) h)) n) ;
+Schema cut_level_positive (n : Nat) : 0 < cutLevel K n := (fadd_pos_right (psum_nonneg (fn (i : Nat) => fst (fzero_lt_one K))) fzero_lt_one) ;
+Schema inverse_level_below (h B : Scalar) (h0 : 0 < h) (B0 : 0 < B) (l : inv h <= B) : inv B <= h :=
+  (fle_trans (fle_of_eq (eq_trans (calc inv B = 1 * inv B by algebra) (eq_trans (eq_map (z. z * inv B) (eq_sym (finv_left (fpos_ne_zero h0)))) (calc (inv h * h) * inv B = inv h * (h * inv B) by algebra))))
+    (fle_trans (fmul_le_right (fmul_nonneg (fst h0) (fst (finv_pos B0))) l) (fle_of_eq (eq_trans (calc B * (h * inv B) = (inv B * B) * h by algebra) (eq_trans (eq_map (z. z * h) (finv_left (fpos_ne_zero B0))) (calc 1 * h = h by algebra)))))) ;
+Schema upper_cut_same (s B : Scalar) (l : s <= B) : s + B - max s B = s := (eq_trans (eq_map (z. s + B - z) (fmax_right l)) (calc s + B - B = s by algebra)) ;
+Schema upper_cut_level (s B : Scalar) (l : B <= s) : s + B - max s B = B := (eq_trans (eq_map (z. s + B - z) (fmax_left l)) (calc s + B - s = B by algebra)) ;
+Schema upper_cut (s B : Scalar) (s0 : 0 < s) (B0 : 0 < B) : Both (0 < s + B - max s B) (s + B - max s B <= B) :=
+  (or_elim (l. transport (z. Both (0 < z) (z <= B)) (eq_sym (upper_cut_same l)) (both s0 l))
+    (l. transport (z. Both (0 < z) (z <= B)) (eq_sym (upper_cut_level l)) (both B0 (fle_refl B))) (fle_total s B)) ;
+Schema step_factor (c s : Scalar) (c0 : 0 < c) (s0 : 0 < s) (l : c * s <= 1) : IsFactor K (1 - c * s) := (both (fsub_nonneg l) (transport (z. 0 < z) (calc c * s = 1 - (1 - c * s) by algebra) (fmul_pos c0 s0))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+open normed_signs K ;
+Schema powers_vanish (q : Scalar) (f : IsFactor K q) (c : Scalar) (c0 : 0 <= c) (e : Scalar) (e0 : 0 < e) : Eventually (n. powered K q c n <= e) :=
+  (exists_elim (n. h. exists_intro n (fn (k : Nat) => fle_trans (powered_decreases f c0) h)) (powered_small em complete f c0 e0)) ;
+Schema inverse_steps_tend (c s : Scalar) (c0 : 0 < c) (s0 : 0 < s) (l : c * s <= 1) : TendsTo K (fn (n : Nat) => inverseSteps K c s n) (inv s) :=
+  (fn (e : Scalar) (e0 : 0 < e) => eventually_map (n. h. fle_trans (fle_of_eq (eq_trans (norm_sub_flip K (fieldNormed K) (inverseSteps K c s n) (inv s)) (eq_trans (eq_map (z. |z|) (inverse_gap_powered c (finv_right (fpos_ne_zero s0)) n))
+        (fabs_of_nonneg (powered_nonneg (step_factor c0 s0 l) (fst (finv_pos s0))))))) h)
+    (powers_vanish em complete (step_factor c0 s0 l) (fst (finv_pos s0)) e0)) ;
+Schema levels_exceed (y : Scalar) : Eventually (n. y <= cutLevel K n) :=
+  (eventually_map (n. h. fle_trans h (fle_add_nonneg (psum K (fn (i : Nat) => 1) n) (fst (fzero_lt_one K)))) (constant_sums_exceed em complete (fzero_lt_one K) y)) ;
+Section (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat Scalar) (uc : UniqueChoice X Scalar)
+  (pr : SimpleProducts K X L) (co : (Forall (c : Scalar) -> IsMeasurable K X L I (fn (x : X) => c))) ;
+let Meas f := (IsMeasurable K X L I f) ;
+Schema inverse_steps_measurable (s : NumFun K X) (ms : Meas s) (c : Scalar) (n : Nat) : Meas (fn (x : X) => inverseSteps K c (s x) n) :=
+  (nat_rec (n. Meas (fn (x : X) => inverseSteps K c (s x) n)) (co 0)
+    (n. h. measurable_sum em complete w cc un uc (measurable_product em complete w cc un uc pr (measurable_difference em complete w cc un uc (co 1) (measurable_multiple em complete w cc un uc c ms)) h) (co c)) n) ;
+Schema small_inverse_measurable (s : NumFun K X) (ms : Meas s) (c : Scalar) (c0 : 0 < c) (s0 : (Forall (x : X) -> 0 < s x)) (l : (Forall (x : X) -> c * s x <= 1)) : Meas (fn (x : X) => inv (s x)) :=
+  (measurable_limit em K complete X L I w cc un uc (fn (n : Nat) (x : X) => inverseSteps K c (s x) n) (fn (n : Nat) => inverse_steps_measurable em complete w cc un uc pr co ms) (fn (x : X) => False) (null_empty w)
+    (fn (x : X) => inv (s x)) (fn (x : X) (t : Not False) => inverse_steps_tend em complete c0 (s0 x) (l x))) ;
+Schema cut_inverse_measurable (s : NumFun K X) (ms : Meas s) (s0 : (Forall (x : X) -> 0 < s x)) (n : Nat) : Meas (fn (x : X) => inv (s x + cutLevel K n - max (s x) (cutLevel K n))) :=
+  (small_inverse_measurable em complete w cc un uc pr co (measurable_min em complete w cc un uc ms (co (cutLevel K n))) (finv_pos (cut_level_positive K n)) (fn (x : X) => fst (upper_cut (s0 x) (cut_level_positive K n)))
+    (fn (x : X) => fle_trans (fmul_le (fst (finv_pos (cut_level_positive K n))) (snd (upper_cut (s0 x) (cut_level_positive K n)))) (fle_of_eq (finv_left (fpos_ne_zero cut_level_positive))))) ;
+Schema inverse_measurable (s : NumFun K X) (ms : Meas s) (s0 : (Forall (x : X) -> 0 < s x)) : Meas (fn (x : X) => inv (s x)) :=
+  (measurable_limit em K complete X L I w cc un uc (fn (n : Nat) (x : X) => inv (s x + cutLevel K n - max (s x) (cutLevel K n))) (fn (n : Nat) => cut_inverse_measurable em complete w cc un uc pr co ms s0) (fn (x : X) => False) (null_empty w)
+    (fn (x : X) => inv (s x)) (fn (x : X) (t : Not False) => tends_eventually (eventually_map (n. h. eq_map (z. inv z) (upper_cut_same h)) (levels_exceed em complete (s x))))) ;
+Section (r h : NumFun K X) (mr : Meas r) (mh : Meas h) (h0 : (Forall (x : X) -> 0 <= h x)) ;
+let low n := (fn (x : X) => max (h x) (inv (cutLevel K n))) ;
+Schema low_cut_positive (n : Nat) (x : X) : 0 < (low n) x := (flt_le_trans (finv_pos cut_level_positive) (fle_max_right (h x) (inv (cutLevel K n)))) ;
+Schema cut_quotient_measurable (n : Nat) : Meas (fn (x : X) => r x * inv ((low n) x)) :=
+  (measurable_product em complete w cc un uc pr mr (inverse_measurable em complete w cc un uc pr co (measurable_max em complete w cc un uc mh (co (inv (cutLevel K n)))) (fn (x : X) => low_cut_positive em complete w cc un uc pr co mr mh h0))) ;
+Schema cut_quotients_tend (z : (Forall (x : X) (e : h x = 0) -> r x = 0)) (x : X) : TendsTo K (fn (n : Nat) => r x * inv ((low n) x)) (r x * inv (h x)) :=
+  (or_elim (e. transport (t. TendsTo K (fn (n : Nat) => t * inv ((low n) x)) (t * inv (h x))) (eq_sym (z x e)) (tends_eventually (exists_intro zero (fn (k : Nat) => (calc 0 * inv ((low (nadd zero k)) x) = 0 * inv (h x) by algebra)))))
+    (n. tends_eventually (eventually_map (k. l. eq_map (t. r x * inv t) (fmax_left (inverse_level_below (fpos_of_nonneg (h0 x) n) cut_level_positive l))) (levels_exceed em complete (inv (h x))))) (em (h x = 0))) ;
+Schema quotient_measurable (z : (Forall (x : X) (e : h x = 0) -> r x = 0)) : Meas (fn (x : X) => r x * inv (h x)) :=
+  (measurable_limit em K complete X L I w cc un uc (fn (n : Nat) (x : X) => r x * inv ((low n) x)) (fn (n : Nat) => cut_quotient_measurable em complete w cc un uc pr co mr mh h0) (fn (x : X) => False) (null_empty w)
+    (fn (x : X) => r x * inv (h x)) (fn (x : X) (t : Not False) => cut_quotients_tend em complete w cc un uc pr co mr mh h0 z)) ;
+End ;
+End ;
+End ;

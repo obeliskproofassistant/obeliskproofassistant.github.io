@@ -1,0 +1,124 @@
+# texts/functional_analysis/power_columns.obt
+# The vectors u_x of y -> u(x, y) in L^P of a normed space F, for the bumps u on E x F and the points x of E, for each exponent P > 1.
+#
+#   powerColumn u x            the vector u_x
+#   power_columns_map          these vectors are columns in the sense of columns_of_pairs.obt
+#   column_sizes_below         for a bump 0 <= v <= B that vanishes from the radius r, the integral of |v_x| is at most s W + c B^(P - 1) (integral of v)
+#   column_functional_continuous   so G is absolutely continuous, if |G u| is at most C times the integral of |u_x|
+#
+# [WHY] For P = 2, square_functional_on_pairs.obt bounds (G u)^2 by the integral of u^2. That gives no bound for other P, but absolute continuity (density_of_functional.obt) needs less:
+# |v_x|^P <= B^(P - 1) (integral of v_x), and t^(1/P) <= s + c t for each s > 0 and a number c that depends on s.
+use "power_space_dense.obt" ;
+use "columns_of_pairs.obt" ;
+use "../integration/density_of_functional.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (Pi (t : rel (ring K)) -> rel (ring K))) (ex : IsRealExponential K X)
+  (pw : (Pi (x a : rel (ring K)) -> rel (ring K))) (p : IsPowerFunction K X pw) (a b : rel (ring K)) (a0 : flt K (rzero (ring K)) a) (b0 : flt K (rzero (ring K)) b) (e1 : Id (rel (ring K)) (radd (ring K) a b) (rone (ring K)))
+  (P Q : rel (ring K)) (P0 : flt K (rzero (ring K)) P) (Q0 : flt K (rzero (ring K)) Q) (pa : Id (rel (ring K)) (rmul (ring K) P a) (rone (ring K))) (qb : Id (rel (ring K)) (rmul (ring K) Q b) (rone (ring K))) ;
+open normed_signs K ;
+Schema root_of_multiple (s e : Scalar) (s0 : 0 <= s) (e0 : 0 <= e) : pw (s * pw e P) a = pw s a * e :=
+  (eq_trans (real_power_of_product em ex p s0 (real_power_nonneg em ex p e0 P0) a0) (eq_map (z. pw s a * z) (root_then_power em complete ex p a0 b0 e1 P0 Q0 pa qb e0 P0 a0 (eq_trans (calc a * P = P * a by algebra) pa)))) ;
+Schema root_below_mean (s : Scalar) (s0 : 0 <= s) : pw s a <= a * s + b * 1 :=
+  (transport (z. z <= a * s + b * 1) (calc pw s a * 1 = pw s a by algebra) (transport (z. pw s a * z <= a * s + b * 1) (power_of_one em complete ex p b) (weighted_mean em ex p a0 b0 e1 s0 (fst (fzero_lt_one K))))) ;
+Schema second_share_small : b <= 1 := (weight_below_one em ex p a0 b0 e1 (fst a0) (eq_trans (calc b + a = a + b by algebra) e1)) ;
+Schema root_within_line (t d i e : Scalar) (t0 : 0 <= t) (i0 : 0 <= i) (h : i * d = 1) (e0 : 0 <= e) (q : d = pw e P) : pw t a <= e + a * i * e * t :=
+  (transport (z. pw z a <= e + a * i * e * t) (calc (t * i) * d = t * (i * d) by algebra = t * 1 by h = t by algebra) (transport (z. pw ((t * i) * z) a <= e + a * i * e * t) (eq_sym q)
+    (fle_trans (fle_of_eq (root_of_multiple em complete ex p a0 b0 e1 P0 Q0 pa qb (fmul_nonneg t0 i0) e0)) (calc pw (t * i) a * e <= (a * (t * i) + b * 1) * e by fmul_le_right e0 (root_below_mean em complete ex p a0 b0 e1 P0 Q0 pa qb (fmul_nonneg t0 i0))
+      = b * e + a * i * e * t by algebra <= 1 * e + a * i * e * t by fle_add_both (fmul_le_right e0 (second_share_small em complete ex p a0 b0 e1 P0 Q0 pa qb)) fle_refl = e + a * i * e * t by algebra)))) ;
+Schema root_below_line (e : Scalar) (e0 : 0 < e) : (Exists (c : Scalar) * Both (0 <= c) (Forall (t : Scalar) (t0 : 0 <= t) -> pw t a <= e + c * t)) :=
+  ((fn (d0 : 0 < pw e P) => exists_intro (a * inv (pw e P) * e) (both (fmul_nonneg (fmul_nonneg (fst a0) (fst (finv_pos d0))) (fst e0)) (fn (t : Scalar) (t0 : 0 <= t) =>
+      root_within_line em complete ex p a0 b0 e1 P0 Q0 pa qb t0 (fst (finv_pos d0)) (finv_left (fpos_ne_zero d0)) (fst e0) refl))) (size_power_positive em complete ex p a0 b0 e1 P0 Q0 pa qb e0)) ;
+Schema two_shares_of_bound (C s W c D d e : Scalar) (C0 : 0 <= C) (h : C * W * s <= half * e) (k : C * c * d <= half * e) (c0 : 0 <= c) (l : D <= d) : C * (s * W + c * D) <= e :=
+  (calc C * (s * W + c * D) = C * W * s + C * c * D by algebra <= half * e + half * e by fle_add_both h (fle_trans (fmul_le (fmul_nonneg C0 c0) l) k) = e by fhalf_sum e) ;
+Section (Y : Large) (L : (Pi (f : NumFun K Y) -> prop)) (I : (Pi (f : NumFun K Y) -> (rel (ring K)))) (w : IsSimpleIntegral K Y L I)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K Y)) (pr : SimpleProducts K Y L) (all : (Forall (A : Large) -> UniqueChoice A (rel (ring K)))) (co : (Forall (c : rel (ring K)) -> IsMeasurable K Y L I (fn (x : Y) => c))) ;
+Section (M : NormedSpace K) (R : (Pi (f : NumFun K Y) (x : el (vecs M)) -> prop)) (m : IsPowerSpace K pw Y L I P M R) ;
+let Is f J := (IntegralIs K Y L I f J) ;
+Schema power_of_scaled_root (c D : Scalar) (c0 : 0 <= c) (D0 : 0 <= D) : pw (c * pw D a) P = pw c P * D :=
+  (eq_trans (real_power_of_product em ex p c0 (real_power_nonneg em ex p D0 a0) P0) (eq_map (z. pw c P * z) (root_then_power em complete ex p a0 b0 e1 P0 Q0 pa qb D0 a0 P0 pa))) ;
+Schema power_vector_within (f g q : NumFun K Y) (u v : Vec M) (h : R f u) (k : R g v) (c D : Scalar) (c0 : 0 <= c) (j : Is (fn (y : Y) => pw (|q y|) P) D) (l : (Forall (y : Y) -> |f y - g y| <= c * |q y|)) : |u -_M v|_M <= c * pw D a :=
+  ((fn (D0 : 0 <= D) => below_from_power em complete ex p a0 b0 e1 P0 Q0 pa qb norm_nonneg (fmul_nonneg c0 (real_power_nonneg em ex p D0 a0)) (fle_trans
+      (integral_is_monotone em complete w (snd (power_space_difference em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m h k)) (integral_is_multiple em complete w (pw c P) j)
+        (fn (y : Y) => fle_trans (power_increases em ex p fabs_nonneg (l y) P0) (fle_of_eq (real_power_of_product em ex p c0 fabs_nonneg P0))))
+      (fle_of_eq (eq_sym (power_of_scaled_root em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co m c0 D0))))) (integral_is_nonneg em complete w j (fn (y : Y) => real_power_nonneg em ex p fabs_nonneg P0))) ;
+Schema power_vector_of_zero (f : NumFun K Y) (u : Vec M) (h : R f u) (z : (Forall (y : Y) -> f y = 0)) : |u|_M = 0 :=
+  (zero_from_power em complete ex p a0 b0 e1 P0 Q0 pa qb norm_nonneg (integral_determined em complete w (snd ((snd (snd m)) f u h)) (integral_is_same em complete w (zero_has_power_integral em complete ex p a0 b0 e1 P0 Q0 pa qb w cc pr all co) (fn (y : Y) => eq_map (t. pw (|t|) P) (eq_sym (z y)))))) ;
+End ;
+End ;
+
+Section (E F : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E I) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
+  (M : NormedSpace K) (R : (Pi (f : NumFun K (el (vecs F))) (x : el (vecs M)) -> prop)) (m : IsPowerSpace K pw (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J P M R)
+  (V : (Pi (f : NumFun K (el (vecs F))) -> el (vecs M))) (hV : (Forall (f : NumFun K (el (vecs F))) (i : HasPower K pw (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J P f) -> R f (V f)))
+  (ccF : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs F)))) (all : (Forall (A : Large) -> UniqueChoice A (rel (ring K)))) ;
+let Pt := (XYPairs (Vec E) (Vec F)) ;
+let BumpE := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let BumpF := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
+let BumpP := (fn (f : NumFun K Pt) => IsBump K (normedProduct K E F) f) ;
+let Double := (fn (f : NumFun K Pt) => iterated K (Vec E) (Vec F) I J f) ;
+let row u x := (slice K (Vec E) (Vec F) u x) ;
+# See the head of the file.
+# Example: u = 0: the vector 0 for each x.
+abbrevTerm powerColumn (u : NumFun K Pt) (x : Vec E) : Vec M := (V (slice K (Vec E) (Vec F) u x)) ;
+let col u x := (powerColumn em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all u x) ;
+Schema power_column_function (u : NumFun K Pt) (bu : BumpP u) (x : Vec E) : R (row u x) (col u x) := (hV (row u x) (bump_has_power em complete ex p a0 b0 e1 P0 Q0 pa qb T ccF all (bump_slice bu))) ;
+Schema row_gap_with_plateau (u : NumFun K Pt) (N r : Scalar) (N0 : 0 <= N) (s : BumpSlope K (normedProduct K E F) u N) (v : VanishesFrom K (normedProduct K E F) u r) (x z : Vec E) (y : Vec F) : |(row u x) y - (row u z) y| <= N * |x -_E z|_E * |plateau K F r y| :=
+  (fle_trans (below_with_plateau (plateau_within F r) (fmul_nonneg N0 (norm_nonneg (x -_E z))) (slice_change s)
+    (fn (i : r <= |y|_F) => (calc |(row u x) y - (row u z) y| = |0 - (row u z) y| by ((slice_vanishes v x) y) i = |0 - 0| by ((slice_vanishes v z) y) i = |0| by algebra = 0 by fabs_zero)))
+    (fle_of_eq (eq_map (t. N * |x -_E z|_E * t) (eq_sym (fabs_of_nonneg (plateau_nonneg r y)))))) ;
+Schema power_column_vanishes (u : NumFun K Pt) (bu : BumpP u) (r : Scalar) (v : VanishesFrom K (normedProduct K E F) u r) : VanishesFrom K E (fn (x : Vec E) => |col u x|_M) r :=
+  (fn (x : Vec E) (h : r <= |x|_E) => power_vector_of_zero em complete ex p a0 b0 e1 P0 Q0 pa qb T ccF (bump_products F) all (fn (c : Scalar) => bump_constant_measurable em complete T ccF (all Nat) (all (Vec F))) m (power_column_function bu) (fn (y : Vec F) => slice_zero v h y)) ;
+Schema power_columns_slow (u : NumFun K Pt) (bu : BumpP u) : Both (Exists (N : Scalar) * Both (0 <= N) (Forall (x z : Vec E) -> |col u x -_M col u z|_M <= N * |x -_E z|_E)) (IsBump K E (fn (x : Vec E) => |col u x|_M)) :=
+  (exists_elim (N. o. exists_elim (r. q. exists_elim (D. d. (fn (n0 : 0 <= N * pw D a) (l : (Forall (x z : Vec E) -> |col u x -_M col u z|_M <= N * pw D a * |x -_E z|_E)) => both (exists_intro (N. Both (0 <= N) (Forall (x z : Vec E) -> |col u x -_M col u z|_M <= N * |x -_E z|_E)) (N * pw D a) (both n0 l))
+        (make_bump n0 (snd (fst q)) (fn (x z : Vec E) => fle_trans norm_moves_less (l x z)) (power_column_vanishes em complete ex p a0 b0 e1 P0 Q0 pa qb S T m hV ccF all bu (snd (snd q)))))
+      (fmul_nonneg (fst (fst q)) (real_power_nonneg em ex p (integral_is_nonneg em complete T d (fn (y : Vec F) => real_power_nonneg em ex p fabs_nonneg P0)) a0))
+      (fn (x z : Vec E) => fle_trans (power_vector_within em complete ex p a0 b0 e1 P0 Q0 pa qb T ccF (bump_products F) all (fn (c : Scalar) => bump_constant_measurable em complete T ccF (all Nat) (all (Vec F))) m (power_column_function em complete ex p a0 b0 e1 P0 Q0 pa qb S T m hV ccF all bu x) (power_column_function em complete ex p a0 b0 e1 P0 Q0 pa qb S T m hV ccF all bu z) (fmul_nonneg (fst (fst q)) norm_nonneg) d
+          (fn (y : Vec F) => row_gap_with_plateau em complete ex p a0 b0 e1 P0 Q0 pa qb S T m hV ccF all (fst (fst q)) (fst (snd q)) (snd (snd q)))) (fle_of_eq (calc N * |x -_E z|_E * pw D a = N * pw D a * |x -_E z|_E by algebra))))
+    (snd (bump_has_power em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb F J T ccF all (fn (y : Vec F) => plateau K F r y) (plateau_is_bump (snd (fst q)))))) o) bu) ;
+Schema power_column_sum (u v : NumFun K Pt) (bu : BumpP u) (bv : BumpP v) (x : Vec E) : col (fn (q : Pt) => u q + v q) x =_M col u x +_M col v x :=
+  (power_vectors_same em complete ex p a0 b0 e1 P0 Q0 pa qb T ccF (bump_products F) all (fn (c : Scalar) => bump_constant_measurable em complete T ccF (all Nat) (all (Vec F))) m
+        (power_column_function em complete ex p a0 b0 e1 P0 Q0 pa qb S T m hV ccF all (fst (simple_sum K Pt BumpP Double (bump_product S T) u bu v bv)) x)
+        ((fst (fst (snd m))) (row u x) (row v x) (col u x) (col v x) (power_column_function bu) (power_column_function bv)) (fn (y : Vec F) => refl)) ;
+Schema power_column_multiple (t : Scalar) (u : NumFun K Pt) (bu : BumpP u) (x : Vec E) : col (fn (q : Pt) => t * u q) x =_M t \Scaling_M (col u x) :=
+  (power_vectors_same em complete ex p a0 b0 e1 P0 Q0 pa qb T ccF (bump_products F) all (fn (c : Scalar) => bump_constant_measurable em complete T ccF (all Nat) (all (Vec F))) m
+        (power_column_function em complete ex p a0 b0 e1 P0 Q0 pa qb S T m hV ccF all (fst (simple_multiple K Pt BumpP Double (bump_product S T) t u bu)) x)
+        ((snd (fst (snd m))) t (row u x) (col u x) (power_column_function bu)) (fn (y : Vec F) => refl)) ;
+Schema power_columns_map : IsColumnMap K E F M (fn (u : NumFun K Pt) (x : Vec E) => col u x) :=
+  (both (fn (u : NumFun K Pt) (bu : BumpP u) => power_columns_slow bu)
+    (both (fn (u v : NumFun K Pt) (bu : BumpP u) (bv : BumpP v) (x : Vec E) => power_column_sum bu bv)
+      (fn (t : Scalar) (u : NumFun K Pt) (bu : BumpP u) (x : Vec E) => power_column_multiple bu))) ;
+# ---- small columns ----
+Section (B : rel (ring K)) (B0 : 0 <= B) (r : rel (ring K)) (r0 : 0 <= r) (v : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) (bv : IsBump K (normedProduct K E F) v) (v0 : (Forall (q : XYPairs (el (vecs E)) (el (vecs F))) -> 0 <= v q)) (vB : (Forall (q : XYPairs (el (vecs E)) (el (vecs F))) -> v q <= B)) (vr : VanishesFrom K (normedProduct K E F) v r) ;
+let part x := ((partialIntegral K (Vec E) (Vec F) J v) x) ;
+Schema part_total_nonneg (x : Vec E) : 0 <= part x := (simple_nonneg K (Vec F) BumpF J T (row v x) (bump_slice bv) (fn (y : Vec F) => v0 (xyPair (Vec E) (Vec F) x y))) ;
+Schema column_power_below (x : Vec E) : pw (|col v x|_M) P <= pw B (P * b) * part x :=
+  (integral_is_monotone em complete T (snd ((snd (snd m)) (row v x) (col v x) (power_column_function bv))) (integral_is_multiple em complete T (pw B (P * b)) (integral_is_simple em K complete (Vec F) BumpF J T (row v x) (bump_slice bv)))
+    (fn (y : Vec F) => transport (z. pw z P <= pw B (P * b) * (row v x) y) (eq_sym (fabs_of_nonneg (v0 (xyPair (Vec E) (Vec F) x y)))) (power_below_multiple em complete ex p a0 b0 e1 P0 Q0 pa qb (v0 (xyPair (Vec E) (Vec F) x y)) (vB (xyPair (Vec E) (Vec F) x y))))) ;
+Section (s c : rel (ring K)) (s0 : 0 <= s) (c0 : 0 <= c) (l : (Forall (t : rel (ring K)) (t0 : 0 <= t) -> pw t a <= s + c * t)) ;
+Schema column_size_below (x : Vec E) : |col v x|_M <= s * plateau K E r x + c * pw B (P * b) * part x :=
+  (or_elim (h. fle_trans (calc |col v x|_M = pw (pw (|col v x|_M) P) a by eq_sym (root_then_power em complete ex p a0 b0 e1 P0 Q0 pa qb norm_nonneg P0 a0 (eq_trans (calc a * P = P * a by algebra) pa)) <= s + c * pw (|col v x|_M) P by l (pw (|col v x|_M) P) (real_power_nonneg em ex p norm_nonneg P0)
+        <= s + c * (pw B (P * b) * part x) by fle_add_both fle_refl (fmul_le c0 (column_power_below B0 r0 bv v0 vB vr)) = s * 1 + c * pw B (P * b) * part x by algebra ) (fle_of_eq (eq_map (z. s * z + c * pw B (P * b) * part x) (eq_sym (plateau_one h)))))
+    (h. fle_trans (fle_of_eq ((power_column_vanishes em complete ex p a0 b0 e1 P0 Q0 pa qb S T m hV ccF all bv vr) x h)) (fadd_nonneg (fmul_nonneg s0 plateau_nonneg) (fmul_nonneg (fmul_nonneg c0 (real_power_nonneg em ex p B0 (fmul_pos P0 b0))) (part_total_nonneg em complete ex p a0 b0 e1 P0 Q0 pa qb S T m hV ccF all B0 r0 bv v0 vB vr)))) (fle_total (|x|_E) r)) ;
+Schema column_sizes_below : I (fn (x : Vec E) => |col v x|_M) <= s * I (fn (x : Vec E) => plateau K E r x) + c * pw B (P * b) * Double v :=
+  (integral_is_monotone em complete S (integral_is_simple em K complete (Vec E) BumpE I S (fn (x : Vec E) => |col v x|_M) (snd (power_columns_slow em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all v bv)))
+    (integral_is_sum em complete S (integral_is_multiple em complete S s (integral_is_simple em K complete (Vec E) BumpE I S (fn (x : Vec E) => plateau K E r x) (plateau_is_bump r0))) (integral_is_multiple em complete S (c * pw B (P * b)) (integral_is_simple em K complete (Vec E) BumpE I S (partialIntegral K (Vec E) (Vec F) J v) (partial_bump T bv))))
+    (fn (x : Vec E) => column_size_below B0 r0 bv v0 vB vr s0 c0 l)) ;
+End ;
+End ;
+Section (G : (Pi (u : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) -> rel (ring K))) (C : rel (ring K)) (C0 : 0 <= C) (g : (Forall (u : NumFun K (XYPairs (el (vecs E)) (el (vecs F)))) (bu : IsBump K (normedProduct K E F) u) -> |G u| <= C * I (fn (x : el (vecs E)) => |powerColumn em K complete X ex pw p a b a0 b0 e1 P Q P0 Q0 pa qb E F I S J T M R m V hV ccF all u x|_M))) ;
+let flatTotal r := (I (fn (x : Vec E) => plateau K E r x)) ;
+Schema bound_under_number (B : Scalar) (B0 : 0 <= B) (r : Scalar) (r0 : 0 <= r) (v : NumFun K Pt) (bv : BumpP v) (v0 : (Forall (q : Pt) -> 0 <= v q)) (vB : (Forall (q : Pt) -> v q <= B)) (vr : VanishesFrom K (normedProduct K E F) v r)
+    (s c d e : Scalar) (s0 : 0 <= s) (c0 : 0 <= c) (l : (Forall (t : Scalar) (t0 : 0 <= t) -> pw t a <= s + c * t)) (hs : C * flatTotal r * s <= half * e) (hd : C * (c * pw B (P * b)) * d <= half * e) (k : Double v <= d) : |G v| <= e :=
+  (fle_trans (g v bv) (fle_trans (fmul_le C0 (column_sizes_below B0 r0 bv v0 vB vr s0 c0 l)) (two_shares_of_bound em complete ex p a0 b0 e1 P0 Q0 pa qb C0 hs hd (fmul_nonneg c0 (real_power_nonneg em ex p B0 (fmul_pos P0 b0))) k))) ;
+Schema vanishes_under (u v : NumFun K Pt) (r : Scalar) (h : VanishesFrom K (normedProduct K E F) u r) (k : IsUnder K Pt BumpP u v) : VanishesFrom K (normedProduct K E F) v r :=
+  (fn (q : Pt) (l : r <= norm (normedProduct K E F) q) => fle_antisym (fle_trans ((snd (snd k)) q) (fle_of_eq (h q l))) ((fst (snd k)) q)) ;
+Schema bounds_for_radius (u : NumFun K Pt) (B : Scalar) (B0 : 0 <= B) (uB : (Forall (q : Pt) -> |u q| <= B)) (r : Scalar) (r0 : 0 <= r) (ur : VanishesFrom K (normedProduct K E F) u r) (e : Scalar) (e0 : 0 < e) :
+    (Exists (d : Scalar) * Both (0 < d) (Forall (v : NumFun K Pt) (h : IsUnder K Pt BumpP u v) (l : Double v <= d) -> |G v| <= e)) :=
+  (exists_elim (s. hs. exists_elim (c. hc. exists_elim (d. hd. exists_intro d (both (fst hd) (fn (v : NumFun K Pt) (h : IsUnder K Pt BumpP u v) (l : Double v <= d) =>
+        bound_under_number C0 g B0 r0 (fst h) (fst (snd h)) (fn (q : Pt) => fle_trans ((snd (snd h)) q) (fle_trans fle_abs (uB q))) (vanishes_under C0 g ur h) (fst (fst hs)) (fst hc) (snd hc) (snd hs) (snd hd) l)))
+      (number_share (fmul_nonneg C0 (fmul_nonneg (fst hc) (real_power_nonneg em ex p B0 (fmul_pos P0 b0)))) (fhalf_of_pos e0))) (root_below_line em complete ex p a0 b0 e1 P0 Q0 pa qb (fst hs)))
+    (number_share (fmul_nonneg C0 (simple_nonneg K (Vec E) BumpE I S (fn (x : Vec E) => plateau K E r x) (plateau_is_bump r0) (fn (x : Vec E) => plateau_nonneg))) (fhalf_of_pos e0))) ;
+Schema column_functional_continuous : IsAbsolutelyContinuous K Pt BumpP Double G :=
+  (fn (u : NumFun K Pt) (bu : BumpP u) (u0 : (Forall (q : Pt) -> 0 <= u q)) (e : Scalar) (e0 : 0 < e) => exists_elim (B. h. exists_elim (N. o. exists_elim (r. q. bounds_for_radius C0 g (fst h) (snd h) (snd (fst q)) (snd (snd q)) e0) o) bu) (bump_bounded bu)) ;
+End ;
+End ;
+End ;

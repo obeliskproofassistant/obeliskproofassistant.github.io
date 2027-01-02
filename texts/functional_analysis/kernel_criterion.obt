@@ -1,0 +1,178 @@
+# texts/functional_analysis/kernel_criterion.obt
+# The bounded linear maps S from the signed measures to the bounded continuous functions that are continuous for the weak topologies are exactly the maps
+#   (S mu)(x) = the integral of k(x, .) for mu
+# with a bounded k that is continuous in each variable. Here k(x, y) = (S mu)(x) for the measure mu of the point y, and |k| <= C holds if and only if |S| <= C.
+#
+# How to read the names (V, ev, V', mu and B are as in measure_dual_pair.obt, E is a normed space with a dense sequence):
+#   IsVariationBelow J c         the total variation of the measure J is at most c
+#   IsLinearToFunctions S        S is linear
+#   IsMapBelow S C               the norm of S is at most C
+#   IsWeaklyContinuousMap S      S is continuous for the weak topologies that the pairing B gives
+#   IsKernelMap S k              (S mu)(x) is the integral of k(x, .) for mu
+# Main statements:
+#   map_of_kernel                each such k belongs to such a map S, with the same bound
+#   kernel_of_map                each such S has the kernel k(x, y) = (S delta(y))(x), with the same bound
+#   kernel_determined            S has no other kernel
+#
+# Idea. From k to S: for a measure l the number B (S mu) l is the integral of g_l for mu, where g_l(y) is the integral of k(., y) for l (separate_kernel.obt).
+# So it depends continuously on mu. From S to k: for fixed x the number (S mu)(x) is a continuous functional of mu, so it is the integral of a bounded
+# continuous function for mu (functional_from_pair in dual_pairs.obt). Its value at y is k(x, y), by the measure of the point y.
+use "separate_kernel.obt" ;
+
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+# |J f| <= c D for each bump f with |f| <= D: the total variation of J is at most c.
+# Example: J f = f(0) - 2 f(1) on R and c = 3.
+# Counterexample: the same with c = 2: for a bump f with f(0) = 1 and f(1) = -1 the value is 3.
+abbrevFm IsVariationBelow (J : (Pi (f : NumFun K (Vec E)) -> Scalar)) (c : Scalar) :=
+  (Forall (f : NumFun K (Vec E)) (b : IsBump K E f) (D : Scalar) (l : (Forall (x : Vec E) -> |f x| <= D)) -> |J f| <= c * D) ;
+Schema point_variation (a : Vec E) : IsVariationBelow K E (pointMeasure K E a) 1 :=
+  (fn (f : NumFun K (Vec E)) (b : IsBump K E f) (D : Scalar) (l : (Forall (x : Vec E) -> |f x| <= D)) => transport (z. |f a| <= z) (calc D = 1 * D by algebra) (l a)) ;
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> NumFun K (el (vecs E))))
+  (V' : AbelianGroup) (m' : (Pi (c : rel (ring K)) (y : el V') -> el V')) (mu : (Pi (y : el V') (f : NumFun K (el (vecs E))) -> rel (ring K)))
+  (B : (Pi (x : el V) (y : el V') -> rel (ring K))) (S : (Pi (y : el V') -> el V)) ;
+open normed_signs K ;
+open groups_signs ;
+# S(y + z) = S(y) + S(z) and S(c y) = c S(y).
+# Example: the map from measures to functions with (S mu)(x) = mu(1) for all x.
+# Counterexample: S(y) = v for all y, with a fixed v != 0.
+abbrevFm IsLinearToFunctions := (Both (Forall (y z : el V') -> S (y +_V' z) =_V S y +_V S z) (Forall (c : Scalar) (y : el V') -> S (m' c y) =_V m c (S y))) ;
+# |(S mu)(x)| <= C c for all x, if the variation of mu is at most c: the norm of S is at most C.
+# Example: (S mu)(x) = mu(1) with C = 1.
+# Counterexample: the same with C = 1/2, for the measure of one point.
+abbrevFm IsMapBelow (C : Scalar) := (Forall (y : el V') (c : Scalar) (l : IsVariationBelow K E (mu y) c) (x : Vec E) -> |(ev (S y)) x| <= C * c) ;
+# For each measure l the number B (S y) l depends continuously on y in the topology of the seminorms |B x y| for x in V: S is continuous for the weak topologies
+# of the two spaces, since the sets |B x l - c| < e are a subbase for the topology of V.
+# Example: (S mu)(x) = mu(1) for all x.
+# Counterexample: (S mu)(x) = mu({0}) for all x, on E = R: the measures of the points 1/n tend to the measure of 0, but the values 0 do not tend to 1.
+abbrevFm IsWeaklyContinuousMap := (Forall (l : el V') -> IsContinuousFunctional K V' m' (el V) (absFamily K V' m' (el V) (valueFamily K V' m' V m (flippedPair K V m V' m' B))) (fn (y : el V') => (B (S y)) l)) ;
+# (S mu)(x) is the integral of k(x, .) for mu, for all mu and x.
+# Example: (S mu)(x) = mu(1) and k(x, y) = 1.
+# Counterexample: the same with k(x, y) = 2.
+abbrevFm IsKernelMap (k : (Pi (x y : Vec E) -> Scalar)) := (Forall (y : el V') (x : Vec E) -> IsMeasureValue K E (k x) (mu y) ((ev (S y)) x)) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K))) (cn : CountableChoice Nat) (cv : CountableChoice (el (vecs E)))
+  (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> NumFun K (el (vecs E))))
+  (V' : AbelianGroup) (m' : (Pi (c : rel (ring K)) (y : el V') -> el V')) (mu : (Pi (y : el V') (f : NumFun K (el (vecs E))) -> rel (ring K)))
+  (sv : IsBoundedFunctionSpace K E V m ev) (sm : IsSignedMeasureSpace K E V' m' mu)
+  (B : (Pi (x : el V) (y : el V') -> rel (ring K))) (h : IsMeasurePairing K E V ev V' mu B) ;
+open normed_signs K ;
+open groups_signs ;
+let OnBumps := (Pi (f : NumFun K (Vec E)) -> Scalar) ;
+let Bump := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let IsPointElement a y := (Forall (f : NumFun K (Vec E)) (b : IsBump K E f) -> (mu y) f = f a) ;
+Schema element_by_values (x x' : el V) (e : (Forall (t : Vec E) -> (ev x) t = (ev x') t)) : x =_V x' :=
+  (group_sub_zero ((snd sv) (x -_V x') (fn (t : Vec E) => (calc (ev (x -_V x')) t = (ev x) t - (ev x') t by group_hom_sub (y. z. (fst (fst (fst sv))) y z t) x x'
+    = (ev x') t - (ev x') t by e t = 0 by algebra)))) ;
+Schema pairing_at_point (a : Vec E) (y : el V') (e : IsPointElement a y) (x : el V) : (B x) y = (ev x) a :=
+  (value_of_pairing em complete cc un uc sv sm h (fn (g : (Pi (n : Nat) -> NumFun K (Vec E))) (s : IsTestSequence K E g (ev x)) =>
+    tends_changed E (fn (n : Nat) => e (g n) ((fst s) n)) ((snd (snd s)) a))) ;
+Schema limit_size_within (v : (Pi (n : Nat) -> Scalar)) (p C : Scalar) (t : TendsTo K v p) (l : (Forall (n : Nat) -> |v n| <= C)) : |p| <= C := (tends_le (tends_abs t) (tends_constant C) l) ;
+Schema value_by_variation (f : NumFun K (Vec E)) (c : IsContinuousMap K E (fieldNormed K) f) (D : Scalar) (l : (Forall (x : Vec E) -> |f x| <= D)) (J : OnBumps) (r : Scalar) (v : IsVariationBelow K E J r) (p : Scalar) (i : IsMeasureValue K E f J p) : |p| <= r * D :=
+  (exists_elim (g. s. limit_size_within em complete cc un uc cn cv sv sm h (i g (fst s)) (fn (n : Nat) => v (g n) ((fst (fst s)) n) D ((snd s) n))) (test_within_bound em complete c l cc uc)) ;
+End ;
+
+# ---- from the kernel to the map ----
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K)
+  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K))) (cn : CountableChoice Nat) (cv : CountableChoice (el (vecs E)))
+  (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> NumFun K (el (vecs E))))
+  (V' : AbelianGroup) (m' : (Pi (c : rel (ring K)) (y : el V') -> el V')) (mu : (Pi (y : el V') (f : NumFun K (el (vecs E))) -> rel (ring K)))
+  (vl : VectorSpaceLaws K V (c. x. m c x)) (vl' : VectorSpaceLaws K V' (c. x. m' c x)) (sv : IsBoundedFunctionSpace K E V m ev) (sm : IsSignedMeasureSpace K E V' m' mu)
+  (B : (Pi (x : el V) (y : el V') -> rel (ring K))) (h : IsMeasurePairing K E V ev V' mu B) ;
+open normed_signs K ;
+open groups_signs ;
+let OnBumps := (Pi (f : NumFun K (Vec E)) -> Scalar) ;
+let Bump := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
+let IsPointElement a y := (Forall (f : NumFun K (Vec E)) (b : IsBump K E f) -> (mu y) f = f a) ;
+Schema pair_is_dual : IsDualPair K V m V' m' B := (measure_dual_pair em complete cc un uc sv sm h) ;
+Schema weakly_continuous_by_partner (S : (Pi (y : el V') -> el V)) (a : (Forall (l : el V') -> (Exists (x : el V) * (Forall (y : el V') -> (B (S y)) l = (B x) y)))) : IsWeaklyContinuousMap K E V m ev V' m' mu B S :=
+  (fn (l : el V') => exists_elim (x. e. snd (span_continuous vl' (fst (fst (swapped_pair vl vl' (pair_is_dual em complete cc un uc cn cv vl vl' sv sm h)))) (span_same K V' m' (el V) (valueFamily K V' m' V m (flippedPair K V m V' m' B)) (fn (y : el V') => (B x) y) (fn (y : el V') => (B (S y)) l) (fn (y : el V') => eq_sym (e y))
+        span_one))) (a l)) ;
+Schema partner_of_continuous (zorn : ZornLaw (GraphOn K (pairsOf K V' m'))) (up : UniqueChoice (SumPairs V' V') Scalar) (S : (Pi (y : el V') -> el V)) (n : IsLinearToFunctions K E V m ev V' m' mu B S)
+  (c : IsWeaklyContinuousMap K E V m ev V' m' mu B S) (l : el V') : (Exists (x : el V) * (Forall (y : el V') -> (B (S y)) l = (B x) y)) :=
+  (functional_from_pair vl' vl (swapped_pair vl vl' (pair_is_dual em complete cc un uc cn cv vl vl' sv sm h)) em complete zorn up
+    (both (fn (y z : el V') => eq_trans (eq_map (z. (B z) l) ((fst n) y z)) ((fst ((fst (fst (pair_is_dual em complete cc un uc cn cv vl vl' sv sm h))) l)) (S y) (S z)))
+      (fn (r : Scalar) (y : el V') => eq_trans (eq_map (z. (B z) l) ((snd n) r y)) ((snd ((fst (fst (pair_is_dual em complete cc un uc cn cv vl vl' sv sm h))) l)) r (S y)))) (c l)) ;
+Section (k : (Pi (x y : el (vecs E)) -> rel (ring K))) (C : (rel (ring K))) (q : IsBoundedKernel K E E k C) (points : (Pi (j : Nat) -> el (vecs E))) (dense : IsDenseSequence K E points) ;
+Schema row_function (y : el V') : (Exists (x : el V) * (Forall (t : Vec E) -> IsMeasureValue K E (k t) (mu y) ((ev x) t))) :=
+  proof
+    obtain (g : NumFun K (Vec E)) where a : (Exists (f : NumFun K (Vec E)) (P : Scalar) * IsDoubleValue K E k (pointMeasure K E (gzero (vecs E))) (mu y) g f P)
+      by double_value_exists em complete cc un uc cn cv q dense (point_is_signed em complete cc un uc (gzero (vecs E))) ((fst (snd (fst sm))) y)
+    obtain (f : NumFun K (Vec E)) where a' : (Exists (P : Scalar) * IsDoubleValue K E k (pointMeasure K E (gzero (vecs E))) (mu y) g f P) by a
+    obtain (P : Scalar) where p : IsDoubleValue K E k (pointMeasure K E (gzero (vecs E))) (mu y) g f P by a'
+    obtain (x : el V) where e : (Forall (t : Vec E) -> (ev x) t = f t) by (snd (snd (fst sv))) f (snd (fst p))
+    show (Exists (x : el V) * (Forall (t : Vec E) -> IsMeasureValue K E (k t) (mu y) ((ev x) t)))
+      by exists_intro x (fn (t : Vec E) => transport (z. IsMeasureValue K E (k t) (mu y) z) (eq_sym (e t)) ((snd (fst (snd p))) t))
+  qed ;
+Section (S : (Pi (y : el V') -> el V)) (s : IsKernelMap K E V m ev V' m' mu B S k) ;
+Schema row_pairing (t : Vec E) (x : el V) (e : (Forall (u : Vec E) -> (ev x) u = (k t) u)) (y : el V') : (B x) y = (ev (S y)) t :=
+  (value_of_pairing em complete cc un uc sv sm h (value_same_function em complete cc un uc cn cv e (s y t))) ;
+Schema row_element (t : Vec E) : (Exists (x : el V) * (Forall (u : Vec E) -> (ev x) u = (k t) u)) := ((snd (snd (fst sv))) (k t) (second_test em complete cc un uc cn cv q)) ;
+Schema kernel_map_linear : IsLinearToFunctions K E V m ev V' m' mu B S :=
+  (both (fn (y z : el V') => element_by_values em complete cc un uc cn cv sv sm h (fn (t : Vec E) => exists_elim (x. e. (calc (ev (S (y +_V' z))) t = (B x) (y +_V' z) by eq_sym (row_pairing em complete cc un uc cn cv vl vl' sv sm h q dense s e (y +_V' z))
+        = (B x) y + (B x) z by pairing_sum_second em complete cc un uc sv sm h
+        = (ev (S y)) t + (B x) z by row_pairing em complete cc un uc cn cv vl vl' sv sm h q dense s e y
+        = (ev (S y)) t + (ev (S z)) t by row_pairing em complete cc un uc cn cv vl vl' sv sm h q dense s e z
+        = (ev (S y +_V S z)) t by eq_sym ((fst (fst (fst sv))) (S y) (S z) t))) (row_element em complete cc un uc cn cv vl vl' sv sm h q dense s t)))
+    (fn (c : Scalar) (y : el V') => element_by_values em complete cc un uc cn cv sv sm h (fn (t : Vec E) => exists_elim (x. e. (calc (ev (S (m' c y))) t = (B x) (m' c y) by eq_sym (row_pairing em complete cc un uc cn cv vl vl' sv sm h q dense s e (m' c y))
+        = c * (B x) y by pairing_multiple_second em complete cc un uc sv sm h
+        = c * (ev (S y)) t by row_pairing em complete cc un uc cn cv vl vl' sv sm h q dense s e y
+        = (ev (m c (S y))) t by eq_sym ((snd (fst (fst sv))) c (S y) t))) (row_element em complete cc un uc cn cv vl vl' sv sm h q dense s t)))) ;
+Schema kernel_map_below : IsMapBelow K E V m ev V' m' mu B S C :=
+  (fn (y : el V') (c : Scalar) (l : IsVariationBelow K E (mu y) c) (t : Vec E) => transport (z. |(ev (S y)) t| <= z) (calc c * C = C * c by algebra)
+    (value_by_variation em complete cc un uc cn cv sv sm h ((fst (fst q)) t) ((snd q) t) l (s y t))) ;
+Schema column_partner (l y : el V') (g f : NumFun K (Vec E)) (P : Scalar) (d : IsDoubleValue K E k (mu l) (mu y) g f P) (x : el V) (e : AreColumnValues K E k (mu l) (ev x)) : (B (S y)) l = (B x) y :=
+  (eq_trans (value_of_pairing em complete cc un uc sv sm h (value_same_function em complete cc un uc cn cv
+        (fn (t : Vec E) => measure_value_unique em complete cc un uc (second_test em complete cc un uc cn cv q) (s y t) ((snd (fst (snd d))) t)) (snd (snd (snd d)))))
+    (eq_sym (value_of_pairing em complete cc un uc sv sm h (value_same_function em complete cc un uc cn cv
+        (fn (t : Vec E) => measure_value_unique em complete cc un uc (first_test em complete cc un uc cn cv q) (e t) ((fst (fst (snd d))) t)) (fst (snd (snd d))))))) ;
+Schema kernel_map_continuous : IsWeaklyContinuousMap K E V m ev V' m' mu B S :=
+  (weakly_continuous_by_partner em complete cc un uc cn cv vl vl' sv sm h (fn (l : el V') => exists_elim (x. e. exists_intro x (fn (y : el V') =>
+      exists_elim (g. a. exists_elim (f. a'. exists_elim (P. d. column_partner em complete cc un uc cn cv vl vl' sv sm h q dense s d e) a') a) (double_value_exists em complete cc un uc cn cv q dense ((fst (snd (fst sm))) l) ((fst (snd (fst sm))) y))))
+    (row_function em complete cc un uc cn cv vl vl' sv sm h (flipped_kernel em complete cc un uc cn cv q) dense l))) ;
+End ;
+# From the kernel to the map: S exists, is linear, continuous for the weak topologies, and its norm is at most C if |k| <= C.
+Schema map_of_kernel (us : UniqueChoice (el V') (el V)) : (Exists (S : (Pi (y : el V') -> el V)) * Both (Both (IsKernelMap K E V m ev V' m' mu B S k) (IsLinearToFunctions K E V m ev V' m' mu B S))
+    (Both (IsMapBelow K E V m ev V' m' mu B S C) (IsWeaklyContinuousMap K E V m ev V' m' mu B S))) :=
+  proof
+    obtain (S : (Pi (y : el V') -> el V)) where s : (Forall (y : el V') (t : Vec E) -> IsMeasureValue K E (k t) (mu y) ((ev (S y)) t))
+      by us (fn (y : el V') (x : el V) => (Forall (t : Vec E) -> IsMeasureValue K E (k t) (mu y) ((ev x) t)))
+        (fn (y : el V') => exists_elim (x. e. exists_intro x (both e (fn (z : el V) (e' : (Forall (t : Vec E) -> IsMeasureValue K E (k t) (mu y) ((ev z) t))) =>
+            element_by_values em complete cc un uc cn cv sv sm h (fn (t : Vec E) => measure_value_unique em complete cc un uc (second_test em complete cc un uc cn cv q) (e' t) (e t)))))
+          (row_function em complete cc un uc cn cv vl vl' sv sm h q dense y))
+    show (Exists (S : (Pi (y : el V') -> el V)) * Both (Both (IsKernelMap K E V m ev V' m' mu B S k) (IsLinearToFunctions K E V m ev V' m' mu B S)) (Both (IsMapBelow K E V m ev V' m' mu B S C) (IsWeaklyContinuousMap K E V m ev V' m' mu B S)))
+      by exists_intro S (both (both s (kernel_map_linear em complete cc un uc cn cv vl vl' sv sm h q dense s)) (both (kernel_map_below em complete cc un uc cn cv vl vl' sv sm h q dense s) (kernel_map_continuous em complete cc un uc cn cv vl vl' sv sm h q dense s)))
+  qed ;
+End ;
+
+# ---- from the map to the kernel ----
+Section (S : (Pi (y : el V') -> el V)) (delta : (Pi (a : el (vecs E)) -> el V')) (at_points : (Forall (a : el (vecs E)) (f : NumFun K (el (vecs E))) (b : IsBump K E f) -> Id (rel (ring K)) ((mu (delta a)) f) (f a))) ;
+let kern := (fn (x y : Vec E) => (ev (S (delta y))) x) ;
+Schema kernel_row_function (zorn : ZornLaw (GraphOn K (pairsOf K V' m'))) (up : UniqueChoice (SumPairs V' V') Scalar) (n : IsLinearToFunctions K E V m ev V' m' mu B S) (c : IsWeaklyContinuousMap K E V m ev V' m' mu B S) (t : Vec E)
+  : (Exists (x : el V) * Both (Forall (u : Vec E) -> (ev x) u = (kern t) u) (Forall (y : el V') -> (ev (S y)) t = (B x) y)) :=
+  (exists_elim (x. e. (exists_intro x (both
+      (fn (u : Vec E) => (calc (ev x) u = (B x) (delta u) by eq_sym (pairing_at_point em complete cc un uc cn cv sv sm h (at_points u) x) = (B (S (delta u))) (delta t) by eq_sym (e (delta u)) = (ev (S (delta u))) t by pairing_at_point em complete cc un uc cn cv sv sm h (at_points t) (S (delta u))))
+      (fn (y : el V') => eq_trans (eq_sym (pairing_at_point em complete cc un uc cn cv sv sm h (at_points t) (S y))) (e y))))) (partner_of_continuous em complete cc un uc cn cv vl vl' sv sm h zorn up n c (delta t))) ;
+Schema kernel_of_map (zorn : ZornLaw (GraphOn K (pairsOf K V' m'))) (up : UniqueChoice (SumPairs V' V') Scalar) (n : IsLinearToFunctions K E V m ev V' m' mu B S) (c : IsWeaklyContinuousMap K E V m ev V' m' mu B S)
+  (C : Scalar) (l : IsMapBelow K E V m ev V' m' mu B S C) : Both (IsBoundedKernel K E E kern C) (IsKernelMap K E V m ev V' m' mu B S kern) :=
+  proof
+    have row : (Forall (t : Vec E) -> IsContinuousMap K E (fieldNormed K) (kern t)) by (fn (t : Vec E) => exists_elim (x. a. continuous_from_sequences em complete cv (fn (u : (Pi (n : Nat) -> Vec E)) (p : Vec E) (o : HasLimit K E u p) =>
+        transport (z. TendsTo K (fn (n : Nat) => (kern t) (u n)) z) ((fst a) p) (tends_near (values_along_sequence em complete (fst ((fst (snd (fst sv))) x)) o) (fn (n : Nat) => (fst a) (u n))))) (kernel_row_function em complete cc un uc cn cv vl vl' sv sm h at_points zorn up n c t))
+    have below : (Forall (t u : Vec E) -> |(kern t) u| <= C) by (fn (t u : Vec E) => transport (z. |(kern t) u| <= z) (calc C * 1 = C by algebra)
+        (l (delta u) 1 (fn (f : NumFun K (Vec E)) (b : IsBump K E f) (D : Scalar) (o : (Forall (x : Vec E) -> |f x| <= D)) => transport (z. |z| <= 1 * D) (eq_sym (at_points u f b)) ((point_variation u) f b D o)) t))
+    have value : IsKernelMap K E V m ev V' m' mu B S kern by (fn (y : el V') (t : Vec E) => exists_elim (x. a. transport (z. IsMeasureValue K E (kern t) (mu y) z) (eq_sym ((snd a) y))
+        (value_same_function em complete cc un uc cn cv (fn (u : Vec E) => eq_sym ((fst a) u)) (h x y))) (kernel_row_function em complete cc un uc cn cv vl vl' sv sm h at_points zorn up n c t))
+    show Both (IsBoundedKernel K E E kern C) (IsKernelMap K E V m ev V' m' mu B S kern) by both (both (both row (fn (y : Vec E) => fst ((fst (snd (fst sv))) (S (delta y))))) below) value
+  qed ;
+Schema kernel_determined (k : (Pi (x y : Vec E) -> Scalar)) (C : Scalar) (q : IsBoundedKernel K E E k C) (s : IsKernelMap K E V m ev V' m' mu B S k) (x y : Vec E) : (k x) y = (kern x) y :=
+  (exists_elim (g. o. tends_unique (tends_changed E (fn (n : Nat) => at_points y (g n) ((fst o) n)) ((snd (snd o)) y)) (s (delta y) x g o)) (test_sequence_exists em complete cc uc (second_test em complete cc un uc cn cv q x))) ;
+End ;
+Schema point_elements (ud : UniqueChoice (Vec E) (el V')) : (Exists (delta : (Pi (a : Vec E) -> el V')) * (Forall (a : Vec E) (f : NumFun K (Vec E)) (b : IsBump K E f) -> (mu (delta a)) f = f a)) :=
+  (ud (fn (a : Vec E) (y : el V') => IsPointElement a y) (fn (a : Vec E) => exists_elim (y. e. exists_intro y (both e (fn (z : el V') (e' : IsPointElement a z) => element_unique vl vl' (pair_is_dual em complete cc un uc cn cv vl vl' sv sm h) em
+      (fn (x : el V) => eq_trans (pairing_at_point em complete cc un uc cn cv sv sm h e' x) (eq_sym (pairing_at_point em complete cc un uc cn cv sv sm h e x))))))
+    ((snd (snd (fst sm))) (pointMeasure K E a) (point_is_signed em complete cc un uc a)))) ;
+End ;

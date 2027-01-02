@@ -1,0 +1,65 @@
+# texts/schroedinger/cube_limit.obt
+# The integrals of k(T(g, x)) over cubes at the point x, divided by the number of unit cubes, tend to (the volume of the unit cube) (the mean of k), for almost every x: the theorem of
+# Birkhoff for an ergodic action T of K^r, r >= 1. For the heat trace per unit volume at one point (section 6.4 of the author's thesis on Schroedinger operators, #19).
+#
+# How to read the names (F is a normed space with r = n + 1 coordinates, power_coordinates.obt; the names of weighted_averages.obt and cube_weights.obt):
+#   cube1               the function that is 1 on the unit cube and 0 elsewhere (boxWeight)
+#   A                   A(x) is the integral of k(T(g, x)) over g in the unit cube (IsGroupAverage)
+# Proved:
+# - cube_unseen: large means of A do not see any map x -> T(u, x);
+# - unit_cube_limit: the limit above, for the means of A over the points T(i(0) e(0) + ... , x) of a cube, which is the integral over the large cube divided by the number of unit cubes.
+# - large_cube_average, large_cube_volume: that sum is the integral over the cube with side N, whose volume is N^r times the volume of the unit cube;
+# - large_cube_limit: the integral of k(T(g, x)) over the cube with side i + 1, divided by (i + 1)^r, tends to (the volume of the unit cube) L for almost every x.
+use "weighted_averages.obt" ;
+use "../integration/cube_tiles.obt" ;
+use "../analysis/power_coordinates.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (S : BumpIntegral K F J)
+  (Om : (LargeType 0)) (LO : (Pi (f : NumFun K Om) -> prop)) (E : (Pi (f : NumFun K Om) -> (rel (ring K)))) (SO : IsSimpleIntegral K Om LO E) (unit : IntegralIs K Om LO E (fn (x : Om) => (rone (ring K))) (rone (ring K)))
+  (act : (Pi (u : (el (vecs F))) (z : Om) -> Om)) (law : (Forall (u u' : (el (vecs F))) (z : Om) -> (Id Om ((act (gadd (vecs F) u u')) z) ((act u) ((act u') z))))) (keeps : KeepsMean K Om F act LO E)
+  (cj : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs F)))) (un : UniqueChoice Nat (rel (ring K))) (uj : UniqueChoice (el (vecs F)) (rel (ring K))) (ce : CountableChoice (Pi (n : Nat) -> NumFun K Om)) (ch : CountableChoice (NumFun K Om)) (uo : UniqueChoice Om (rel (ring K)))
+  (cov : (Forall (e : (rel (ring K))) (e0 : (flt K (rzero (ring K)) e)) (R : (rel (ring K))) (R0 : (fle K (rzero (ring K)) R)) -> CoveredBy K F e (ballSet K F R)))
+  (k : NumFun K Om) (L : (rel (ring K))) (ik : IntegralIs K Om LO E k L) (D : (rel (ring K))) (D0 : (fle K (rzero (ring K)) D)) (kb : (Forall (z : Om) -> (fle K (fabs K (k z)) D))) (ks : IsSteadyAlong K Om F act k)
+  (mk : (Forall (x : Om) -> IsMeasurable K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => IsBump K F f) J (fn (g : (el (vecs F))) => k ((act g) x))))
+  (moves : (Forall (f : NumFun K (el (vecs F))) (R : (rel (ring K))) (j : (IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) J f R)) (c : (el (vecs F))) -> (IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) J (fn (x : (el (vecs F))) => f (gadd (vecs F) x c)) R)))
+  (n : Nat) (co : (Pi (i : Nat) (x : (el (vecs F))) -> (rel (ring K)))) (ax : (Pi (i : Nat) (t : (rel (ring K))) -> (el (vecs F)))) (h : HasLinearCoordinates K F (succ n) co ax)
+  (H : (Pi (s : (rel (ring K))) -> (rel (ring K)))) (iH : IsIndicator K (rel (ring K)) (fn (s : (rel (ring K))) => (fle K (rzero (ring K)) s)) H) ;
+open normed_signs K ;
+let Bump := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
+let r := (succ n) ;
+let e := (fn (j : Nat) => ax j 1) ;
+let cube1 := (boxWeight K F co H (succ n)) ;
+Schema unit_cube_integrable : IsIntegrable K (Vec F) Bump J cube1 := (box_integrable em complete S cj un uj iH (fst (fst h)) (fn (i : Nat) => (coordinate_continuous h)) (fn (i l : Nat) (e : (Id Nat (succ (nadd i l)) (succ n))) (t : Scalar) => ((fst (fst (snd h))) t i l e)) (fn (i l : Nat) (t : Scalar) => ((fst (snd (fst (snd h)))) t i l)) (fn (i l : Nat) (t : Scalar) => ((snd (snd (fst (snd h)))) t i l)) (fst (snd (snd h)))) ;
+Section (A : NumFun K Om) (a : IsGroupAverage em K complete F J S Om LO E SO unit act law keeps cj un uj ce ch uo cov k L ik D D0 kb ks mk moves cube1 A) ;
+let Unseen := (fn (u : Vec F) => (IsUnseen em K complete F J S Om LO E SO unit act law keeps cj un uj ce ch uo cov k L ik D D0 kb ks mk moves e cube1 (unit_cube_integrable em K complete F J S Om LO E SO unit act law keeps cj un uj ce ch uo cov k L ik D D0 kb ks mk moves n co ax h H iH) A a (succ n) u)) ;
+Schema axis_unseen (j l : Nat) (b : (Id Nat (succ (nadd j l)) (succ n))) (t : Scalar) : Unseen (ax j t) :=
+  (exists_elim (q. o. (unseen_from_weight (fst o) b (snd o))) (box_step em complete S cj un uj iH (fst (fst h)) (fn (i : Nat) => (coordinate_continuous h)) (fn (i l : Nat) (e : (Id Nat (succ (nadd i l)) (succ n))) (t : Scalar) => ((fst (fst (snd h))) t i l e)) (fn (i l : Nat) (t : Scalar) => ((fst (snd (fst (snd h)))) t i l)) (fn (i l : Nat) (t : Scalar) => ((snd (snd (fst (snd h)))) t i l)) (fst (snd (snd h))) b t)) ;
+Schema zero_unseen : Unseen 0_F :=
+  (unseen_from_weight em K complete F J S Om LO E SO unit act law keeps cj un uj ce ch uo cov k L ik D D0 kb ks mk moves e cube1 (unit_cube_integrable em complete S SO unit law keeps cj un uj ce ch uo cov ik D0 kb ks mk moves h iH) A a (succ n) 0_F (fn (g : Vec F) => 0) (exists_intro 0 (zero_has_integral em complete S)) zero n (eq_map (i. (succ i)) (nadd_zero_left n))
+    (fn (g : Vec F) => (eq_trans (eq_map (y. cube1 y - cube1 g) (eq_trans (eq_map (y. g +_F y) (group_neg_zero (vecs F))) (eq_trans (gcomm g 0_F) (gzero_left g)))) (calc cube1 g - cube1 g = 0 - 0 by algebra)))) ;
+Schema cube_unseen (u : Vec F) : Unseen u :=
+  ((snd (snd (snd h))) (fn (u : Vec F) => Unseen u) zero_unseen (fn (u v : Vec F) (a1 : Unseen u) (b1 : Unseen v) => (unseen_sum a1 b1))
+    (fn (i l : Nat) (b : (Id Nat (succ (nadd i l)) (succ n))) (t : Scalar) => (axis_unseen b)) u) ;
+Schema unit_cube_limit (cn : CountableChoice Nat) (pr : SimpleProducts K Om LO) (erg : IsErgodicFor em K complete Om LO E SO (fn (S1 : (Pi (x : Om) -> Om)) => (Exists (u : Vec F) * (Forall (x : Om) -> (Id Om ((act u) x) (S1 x))))))
+    (V : Scalar) (jV : IntegralIs K (Vec F) Bump J cube1 V) : IsNull K Om LO E (fn (x : Om) => Not (TendsTo K (fn (i : Nat) => (cubeMean K Om (fn (j : Nat) (x : Om) => (act (ax j 1)) x) (succ n) i A) x) (V * L))) :=
+  (averages_at_a_point em K complete F J S Om LO E SO unit act law keeps cj un uj ce ch uo cov k L ik D D0 kb ks mk moves e cube1 (unit_cube_integrable em complete S SO unit law keeps cj un uj ce ch uo cov ik D0 kb ks mk moves h iH) A a (succ n) (fn (u : Vec F) => (cube_unseen h iH a u)) cn pr erg V jV) ;
+End ;
+
+# ---- the large cube ----
+let side := (fn (N : Nat) => largeBox K F co H (fnat K N) (succ n)) ;
+let Tm := (fn (j : Nat) (x : Om) => (act (ax j 1)) x) ;
+let Sh := (fn (j : Nat) (g : Vec F) => g -_F (ax j 1)) ;
+Schema tiles_here (N : Nat) (g : Vec F) : (cubeSum K (Vec F) Sh (succ n) N cube1) g = (side N) g := (cube_of_tiles H N (fst (fst h)) (fn (i l : Nat) (e : (Id Nat (succ (nadd i l)) (succ n))) (t : Scalar) => ((fst (fst (snd h))) t i l e)) (fn (i l : Nat) (t : Scalar) => ((fst (snd (fst (snd h)))) t i l)) (fn (i l : Nat) (t : Scalar) => ((snd (snd (fst (snd h)))) t i l)) g) ;
+Schema large_cube_average (A : NumFun K Om) (a : IsGroupAverage em K complete F J S Om LO E SO unit act law keeps cj un uj ce ch uo cov k L ik D D0 kb ks mk moves cube1 A) (N : Nat) : IsGroupAverage em K complete F J S Om LO E SO unit act law keeps cj un uj ce ch uo cov k L ik D D0 kb ks mk moves (side N) (cubeSum K Om Tm (succ n) N A) :=
+  (average_same (cube_average e a N (succ n)) (fn (g : Vec F) => (tiles_here em complete S SO unit law keeps cj un uj ce ch uo cov ik D0 kb ks mk moves h iH))) ;
+Schema large_cube_volume (V : Scalar) (jV : IntegralIs K (Vec F) Bump J cube1 V) (N : Nat) : IntegralIs K (Vec F) Bump J (side N) (cubeSize K (succ n) N * V) :=
+  (integral_is_same em complete S (cube_total em K complete (Vec F) Bump J S Sh (fn (j : Nat) (f : NumFun K (Vec F)) (t : Scalar) (i : IntegralIs K (Vec F) Bump J f t) => (moves f t i (-_F (ax j 1)))) (succ n) cube1 V jV N) (fn (g : Vec F) => (tiles_here em complete S SO unit law keeps cj un uj ce ch uo cov ik D0 kb ks mk moves h iH))) ;
+Schema large_cube_limit (cn : CountableChoice Nat) (pr : SimpleProducts K Om LO) (erg : IsErgodicFor em K complete Om LO E SO (fn (S1 : (Pi (x : Om) -> Om)) => (Exists (u : Vec F) * (Forall (x : Om) -> (Id Om ((act u) x) (S1 x))))))
+    (V : Scalar) (jV : IntegralIs K (Vec F) Bump J cube1 V) (B : (Pi (i : Nat) -> NumFun K Om)) (b : (Forall (i : Nat) -> IsGroupAverage em K complete F J S Om LO E SO unit act law keeps cj un uj ce ch uo cov k L ik D D0 kb ks mk moves (side (succ i)) (B i))) :
+    IsNull K Om LO E (fn (x : Om) => Not (TendsTo K (fn (i : Nat) => inv (cubeSize K (succ n) (succ i)) * (B i) x) (V * L))) :=
+  (exists_elim (A. a. (null_subset (unit_cube_limit h iH a cn pr erg jV)
+      (fn (x : Om) (m : Not (TendsTo K (fn (i : Nat) => inv (cubeSize K (succ n) (succ i)) * (B i) x) (V * L))) (l : TendsTo K (fn (i : Nat) => (cubeMean K Om Tm (succ n) i A) x) (V * L)) =>
+        (m (tends_near l
+          (fn (i : Nat) => (eq_map (z. inv (cubeSize K (succ n) (succ i)) * z) (weighted_average_unique (large_cube_average h iH a (succ i)) (b i) x))))))))
+    (average_over_group_exists em complete S SO unit law keeps cj un uj ce ch uo cov ik D0 kb ks mk moves (unit_cube_integrable em complete S SO unit law keeps cj un uj ce ch uo cov ik D0 kb ks mk moves h iH))) ;
+End ;

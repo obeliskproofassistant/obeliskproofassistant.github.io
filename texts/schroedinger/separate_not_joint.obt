@@ -1,0 +1,77 @@
+# texts/schroedinger/separate_not_joint.obt
+# Continuity in each variable does not give continuity in both variables together (chapter 1 of the author's thesis on Schroedinger operators, #19, second example after Simon's theorem).
+# The kernel on the line is
+#   corner x y = x y / (x^2 + y^2), and 0 at x = y = 0.
+# Here inv 0 may be any number, as it is multiplied by 0.
+#
+#   corner_bounded_kernel    it is continuous in each variable, and |corner| <= 1/2
+#   corner_not_joint         it is not continuous in both variables together at (0, 0), since corner t t = 1/2 for t != 0
+#   no_joint_kernel          an operator with this kernel has no other bounded kernel that is continuous in both variables together
+# So Simon's criterion (../functional_analysis/simon_criterion.obt) cannot give more than continuity in each variable. For the heat kernels it follows from other arguments.
+use "law_of_kernels.obt" ;
+use "../functional_analysis/power_full_support.obt" ;
+use "../functional_analysis/simon_criterion.obt" ;
+use "../integration/transform_of_bumps.obt" ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cv : CountableChoice (rel (ring K))) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let corner := (fn (x y : Scalar) => x * y * inv (x * x + y * y)) ;
+Schema own_square_pos (x : Scalar) (o : x ≠ 0) : 0 < x * x := (transport (z. 0 < z) (fabs_square x) (fmul_pos (fabs_pos o) (fabs_pos o))) ;
+Schema total_pos (x y : Scalar) (o : x ≠ 0) : 0 < x * x + y * y := (flt_le_trans (own_square_pos em complete cv o) (fle_add_nonneg fsquare_nonneg)) ;
+Schema corner_symmetric (x y : Scalar) : corner x y = corner y x := (eq_trans (eq_map (z. x * y * inv z) (calc x * x + y * y = y * y + x * x by algebra)) (calc x * y * inv (y * y + x * x) = y * x * inv (y * y + x * x) by algebra)) ;
+Schema corner_on_axis (y : Scalar) : corner 0 y = 0 := (calc 0 * y * inv (0 * 0 + y * y) = 0 by algebra) ;
+Schema product_below_half (x y : Scalar) : x * y <= half * (x * x + y * y) :=
+  (calc x * y = half * (x * y) + half * (x * y) by eq_sym fhalf_sum = half * (x * y + x * y) by algebra
+    <= half * (x * x + y * y) by fmul_le (fst (fhalf_pos K)) (calc x * y + x * y <= (x * y + x * y) + (x - y) * (x - y) by fle_add_nonneg fsquare_nonneg = x * x + y * y by algebra)) ;
+Schema product_size_below_half (x y : Scalar) : |x * y| <= half * (x * x + y * y) :=
+  (fabs_le (product_below_half em complete cv x y) (calc -(x * y) = (-x) * y by algebra <= half * ((-x) * (-x) + y * y) by product_below_half em complete cv (-x) y = half * (x * x + y * y) by algebra)) ;
+Schema half_of_quotient (d : Scalar) (d0 : 0 < d) : half * d * inv d = half := (calc half * d * inv d = half * (d * inv d) by algebra = half * 1 by finv_right (fpos_ne_zero d0) = half by algebra) ;
+Schema corner_below (x y : Scalar) : |corner x y| <= half :=
+  (or_elim (e. transport (z. |corner z y| <= half) (eq_sym e) (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (corner_on_axis em complete cv y)) (fabs_of_nonneg fle_refl))) (fst (fhalf_pos K))))
+    (o. (calc |corner x y| = |x * y| * |inv (x * x + y * y)| by fabs_mul = |x * y| * inv (x * x + y * y) by fabs_of_nonneg (fst (finv_pos (total_pos em complete cv y o)))
+      <= half * (x * x + y * y) * inv (x * x + y * y) by fmul_le_right (fst (finv_pos (total_pos em complete cv y o))) (product_size_below_half em complete cv x y) = half by half_of_quotient em complete cv (total_pos em complete cv y o)))
+    (em (x = 0))) ;
+Schema corner_on_diagonal (t : Scalar) (o : t ≠ 0) : corner t t = half :=
+  (calc t * t * inv (t * t + t * t) = (half * (t * t) + half * (t * t)) * inv (t * t + t * t) by eq_sym fhalf_sum = half * (t * t + t * t) * inv (t * t + t * t) by algebra = half by half_of_quotient em complete cv (total_pos em complete cv t o)) ;
+Schema larger_inverse (p q : Scalar) (p0 : 0 < p) (h : p <= q) : inv q <= inv p :=
+  proof
+    have q0 : 0 < q by flt_le_trans p0 h
+    show inv q <= inv p by (calc inv q = 1 * inv q by algebra = (inv p * p) * inv q by eq_sym (finv_left (fpos_ne_zero p0)) = (inv p * inv q) * p by algebra <= (inv p * inv q) * q by fmul_le (fst (fmul_pos (finv_pos p0) (finv_pos q0))) h
+      = inv p * (inv q * q) by algebra = inv p * 1 by finv_left (fpos_ne_zero q0) = inv p by algebra)
+  qed ;
+Schema inverse_gap_size (p a : Scalar) (p0 : 0 < p) (a0 : 0 < a) : |inv p - inv a| = (inv p * inv a) * |p - a| :=
+  (eq_trans (eq_map (z. |z|) (laplace_inverse_difference p0 a0)) (eq_trans fabs_mul
+    (eq_trans (eq_map (z. z * |a - p|) (fabs_of_nonneg (fst (fmul_pos (finv_pos p0) (finv_pos a0)))))
+      (eq_map (z. (inv p * inv a) * z) (eq_trans (eq_map (z. |z|) (calc a - p = -(p - a) by algebra)) (fabs_neg (p - a))))))) ;
+Schema inverse_products_below (p a c : Scalar) (c0 : 0 < c) (cp : c <= p) (ca : c <= a) : inv p * inv a <= inv c * inv c :=
+  (fmul_le_both (fst (finv_pos (flt_le_trans c0 cp))) (larger_inverse em complete cv c0 cp) (fst (finv_pos (flt_le_trans c0 ca))) (larger_inverse em complete cv c0 ca)) ;
+Schema inverse_gap_above (p a c : Scalar) (c0 : 0 < c) (cp : c <= p) (ca : c <= a) : |inv p - inv a| <= (inv c * inv c) * |p - a| :=
+  (fle_trans (fle_of_eq (inverse_gap_size em complete cv (flt_le_trans c0 cp) (flt_le_trans c0 ca))) (fmul_le_right fabs_nonneg (inverse_products_below em complete cv c0 cp ca))) ;
+Schema undone_twice (c e : Scalar) (c0 : 0 < c) : (inv c * inv c) * (c * c * e) = e :=
+  (calc (inv c * inv c) * (c * c * e) = (inv c * c) * (inv c * c) * e by algebra = 1 * (inv c * c) * e by finv_left (fpos_ne_zero c0) = 1 * 1 * e by finv_left (fpos_ne_zero c0) = e by algebra) ;
+Schema inverses_tend (v : (Pi (n : Nat) -> Scalar)) (a c : Scalar) (c0 : 0 < c) (ca : c <= a) (l : (Forall (n : Nat) -> c <= v n)) (t : TendsTo K v a) : TendsTo K (fn (n : Nat) => inv (v n)) (inv a) :=
+  (fn (e : Scalar) (e0 : 0 < e) => eventually_map (n. h. fle_trans (inverse_gap_above em complete cv c0 (l n) ca) (fle_trans (fmul_le (fst (fmul_pos (finv_pos c0) (finv_pos c0))) h) (fle_of_eq (undone_twice em complete cv e c0)))) (t (c * c * e) (fmul_pos (fmul_pos c0 c0) e0))) ;
+Schema corner_tends (x : Scalar) (u : (Pi (n : Nat) -> Scalar)) (y : Scalar) (t : TendsTo K u y) : TendsTo K (fn (n : Nat) => corner x (u n)) (corner x y) :=
+  (or_elim (e. transport (z. TendsTo K (fn (n : Nat) => corner z (u n)) (corner z y)) (eq_sym e) (transport (z. TendsTo K (fn (n : Nat) => corner 0 (u n)) z) (eq_sym (corner_on_axis em complete cv y))
+      (tends_changed Line (fn (n : Nat) => corner_on_axis em complete cv (u n)) (tends_constant 0))))
+    (o. tends_product (tends_multiple x t) (inverses_tend em complete cv (own_square_pos em complete cv o) (fle_add_nonneg fsquare_nonneg) (fn (n : Nat) => fle_add_nonneg fsquare_nonneg) (tends_sum K (fn (n : Nat) => x * x) (fn (n : Nat) => u n * u n) (x * x) (y * y) (tends_constant (x * x)) (tends_product t t)))) (em (x = 0))) ;
+Schema corner_continuous (x : Scalar) (f : NumFun K Scalar) (s : (Forall (y : Scalar) -> f y = corner x y)) : IsContinuousMap K Line Line f :=
+  (continuous_from_sequences em complete cv (fn (u : (Pi (n : Nat) -> Scalar)) (a : Scalar) (l : HasLimit K Line u a) =>
+    tends_changed Line (fn (n : Nat) => s (u n)) (transport (z. TendsTo K (fn (n : Nat) => corner x (u n)) z) (eq_sym (s a))
+      (corner_tends em complete cv (values_along_sequence em K complete Line (fn (y : Scalar) => y) (fn (b : Scalar) (e : Scalar) (e0 : 0 < e) => exists_intro e (both e0 (fn (y : Scalar) (h : |y - b| < e) => h))) u a l))))) ;
+Schema corner_bounded_kernel : IsBoundedKernel K Line Line corner half :=
+  (both (both (fn (x : Scalar) => corner_continuous em K complete cv x (fn (y : Scalar) => corner x y) (fn (y : Scalar) => refl)) (fn (y : Scalar) => corner_continuous em K complete cv y (fn (x : Scalar) => corner x y) (fn (x : Scalar) => corner_symmetric em complete cv x y)))
+    (fn (x y : Scalar) => corner_below em complete cv x y)) ;
+Schema half_near_zero (c : Scalar) (c0 : 0 < c) : |half * c - 0| < c :=
+  (fle_lt_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc half * c - 0 = half * c by algebra)) (fabs_of_nonneg (fst (fhalf_of_pos c0))))) (fhalf_less c0)) ;
+Schema no_step_at_corner (k : (Pi (x y : Scalar) -> Scalar)) (d : (Forall (t : Scalar) (o : t ≠ 0) -> k t t = half)) (z : k 0 0 = 0) (j : IsJointlyContinuous K Line k) : False :=
+  (exists_elim (c. h. flt_not_le (fhalf_less fhalf_pos) (calc half = half - 0 by algebra <= |half - 0| by fle_abs = |k (half * c) (half * c) - 0| by eq_sym (d (half * c) (fpos_ne_zero (fhalf_of_pos (fst h)))) = |k (half * c) (half * c) - k 0 0| by eq_sym z
+      <= half * half by (snd h) (half * c) (half * c) (half_near_zero em complete cv (fst h)) (half_near_zero em complete cv (fst h)))) (j 0 0 (half * half) (fhalf_of_pos fhalf_pos))) ;
+Schema corner_not_joint (j : IsJointlyContinuous K Line corner) : False := (no_step_at_corner em complete cv (fn (t : Scalar) (o : t ≠ 0) => corner_on_diagonal em complete cv o) (corner_on_axis em complete cv 0) j) ;
+Schema no_joint_kernel (cc : CountableChoice (Pi (n : Nat) -> NumFun K Scalar)) (un : UniqueChoice Nat Scalar) (uc : UniqueChoice Scalar Scalar) (cn : CountableChoice Nat) (uf : UniqueChoice (NumFun K Scalar) Scalar)
+  (I : (Pi (f : NumFun K Scalar) -> Scalar)) (v : GivesLineValues K I) (T : (Pi (f : NumFun K Scalar) -> NumFun K Scalar)) (t : IsKernelOf K Line I T corner)
+  (k : (Pi (x y : Scalar) -> Scalar)) (C : Scalar) (q : IsBoundedKernel K Line Line k C) (t' : IsKernelOf K Line I T k) (j : IsJointlyContinuous K Line k) : False :=
+  ((fn (e : (Forall (x y : Scalar) -> k x y = corner x y)) => no_step_at_corner em complete cv (fn (s : Scalar) (o : s ≠ 0) => eq_trans (e s s) (corner_on_diagonal em complete cv o)) (eq_trans (e 0 0) (corner_on_axis em complete cv 0)) j)
+    (fn (x y : Scalar) => kernel_unique em complete cc un uc cn cv (line_integral_laws em complete v) (line_full_support em complete v) uf q (corner_bounded_kernel em complete cv) t' t)) ;
+End ;

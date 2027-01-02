@@ -1,0 +1,298 @@
+# texts/functional_analysis/coordinate_products.obt
+# The product of a function of the Schwartz space of several variables with a coordinate is in the space again, and so are its partial derivatives.
+# Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020):
+# the maps x -> t_j x and x -> D_j x of Theorem 2.92 and Theorem 3.46.
+#
+# The space E of the points is any normed space with vectors a i, one for each direction i. For E = K^d and the unit vectors a i this is the space of
+# partial_function_space.obt.
+# How to read the names:
+#   axisMove a i s t         the point t + s (a i)
+#   spaceWeight E n t        (1 + |t|)^n
+#   noVector E                the set without points
+#   IsReadOff a f            f is a linear function on E with |f t| <= |t| and |f (a i)| <= 1, such as a coordinate of K^d
+#   IsProductWith f T        (T x)(t) = f(t) x(t)
+# Proved, for the Schwartz space V on E with its partial derivatives d i:
+# - space_derivatives_exist: the maps d i of V exist;
+# - coordinate_product_exists: T exists for each such f; coordinate_product_steady: p n (T x) <= B p N x;
+# - coordinate_product_sum, coordinate_product_multiple: T is linear; derivative_of_product: d i (T x) = f(a i) x + T (d i x).
+use "closed_families.obt" ;
+
+# ---- points, weights, coordinates ----
+Section (K : OrderedField) (E : NormedSpace K) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+# Example: E = K: spaceWeight K E 2 1 = 4.
+abbrevTerm spaceWeight : PointWeights K (Vec E) := (fn (n : Nat) (t : Vec E) => powered K (1 + |t|_E) 1 n) ;
+# Example: no point is in it.
+abbrevTerm noVector : Sets (Vec E) := (fn (t : Vec E) => False) ;
+Schema no_vector_empty (t : Vec E) (z : (noVector K E) t) : False := z ;
+Schema weight_base (t : Vec E) : 0 <= 1 + |t|_E := (fadd_nonneg (fst (fzero_lt_one K)) norm_nonneg) ;
+Schema weight_base_large (t : Vec E) : 1 <= 1 + |t|_E := (fle_add_nonneg norm_nonneg) ;
+Schema space_weight_large (n : Nat) (t : Vec E) : 1 <= ((spaceWeight K E) n) t :=
+  (nat_rec (n. 1 <= ((spaceWeight K E) n) t) fle_refl (n. h. (calc 1 = 1 * 1 by algebra <= (1 + |t|_E) * ((spaceWeight K E) n) t by
+    fmul_le_both (fst (fzero_lt_one K)) weight_base_large (fst (fzero_lt_one K)) h)) n) ;
+Schema space_weight_nonneg (n : Nat) (t : Vec E) : 0 <= ((spaceWeight K E) n) t := (fle_trans (fst (fzero_lt_one K)) space_weight_large) ;
+Schema space_weight_size (n : Nat) (t : Vec E) : |((spaceWeight K E) n) t| = ((spaceWeight K E) n) t := (fabs_of_nonneg space_weight_nonneg) ;
+Schema space_weight_step (n : Nat) (t : Vec E) : ((spaceWeight K E) (succ n)) t = (1 + |t|_E) * ((spaceWeight K E) n) t := refl ;
+Schema space_weight_next (n : Nat) (t : Vec E) : ((spaceWeight K E) n) t <= ((spaceWeight K E) (succ n)) t :=
+  (calc ((spaceWeight K E) n) t = 1 * ((spaceWeight K E) n) t by algebra <= (1 + |t|_E) * ((spaceWeight K E) n) t by
+    fmul_le_right space_weight_nonneg weight_base_large) ;
+Schema space_weights_grow (n : Nat) (t : Vec E) : |((spaceWeight K E) n) t| <= |((spaceWeight K E) (succ n)) t| :=
+  (fle_eq (eq_sym space_weight_size) (eq_sym space_weight_size) (space_weight_next n t)) ;
+# |t| (1 + |t|)^n <= (1 + |t|)^(n + 1)
+Schema weight_takes_length (n : Nat) (t : Vec E) : |t|_E * ((spaceWeight K E) n) t <= ((spaceWeight K E) (succ n)) t :=
+  (calc |t|_E * ((spaceWeight K E) n) t <= |t|_E * ((spaceWeight K E) n) t + ((spaceWeight K E) n) t by fle_add_nonneg space_weight_nonneg
+    = (1 + |t|_E) * ((spaceWeight K E) n) t by algebra) ;
+Section (I : Large) ;
+# Example: E = K^2 and a the unit vectors: axisMove a i s t = t + s e_i.
+abbrevTerm axisMove (a : (Pi (i : I) -> Vec E)) : (Pi (i : I) (s : Scalar) (t : Vec E) -> Vec E) := (fn (i : I) (s : Scalar) (t : Vec E) => t +_E s (a i)) ;
+Schema axis_move_start (a : (Pi (i : I) -> Vec E)) (i : I) (t : Vec E) : ((((axisMove K E I a) i) 0) t) =_E t := (line_start t (a i)) ;
+# Example: E = K^2, a the unit vectors, and f (t1, t2) = t1.
+# Counterexample: f (t1, t2) = t1 + 1.
+abbrevFm IsReadOff (a : (Pi (i : I) -> Vec E)) (f : Fun K E Line) := (Both (IsLinear K E Line f)
+  (Both (Forall (t : Vec E) -> |f t| <= |t|_E) (Forall (i : I) -> |f (a i)| <= 1))) ;
+Section (a : (Pi (i : I) -> Vec E)) (f : Fun K E Line) (r : IsReadOff K E I a f) ;
+Schema read_moved (i : I) (s : Scalar) (t : Vec E) : f ((((axisMove K E I a) i) s) t) = f t + s * f (a i) :=
+  (eq_trans (((fst (fst r)) t) (s (a i))) (eq_map (z. f t + z) (((snd (fst r)) s) (a i)))) ;
+Schema read_off_slope (i : I) (t : Vec E) (u v : Scalar) : IsCurvePrimitive K Line (fn (s : Scalar) => f (a i))
+  (fn (s : Scalar) => f ((((axisMove K E I a) i) s) t)) u v :=
+  (exact_slope (fn (p q r' : Scalar) =>
+    (calc f ((((axisMove K E I a) i) q) t) - f ((((axisMove K E I a) i) p) t) = f t + q * f (a i) - f ((((axisMove K E I a) i) p) t) by read_moved r
+      = f t + q * f (a i) - (f t + p * f (a i)) by read_moved r = (q - p) * f (a i) by algebra))) ;
+End ;
+End ;
+End ;
+
+# ---- the Schwartz space on E ----
+Section (K : OrderedField) (E : NormedSpace K) (I : (LargeType 0)) (a : (Pi (i : I) -> el (vecs E))) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V))
+  (ev : (Pi (x : el V) -> WordValues K (el (vecs E)) I)) ;
+open normed_signs K ;
+# V is the Schwartz space on E for the directions a i, with the seminorms p n.
+# Example: E = K^2, a the unit vectors, and p n x the greatest value of (1 + |t|)^n |(D x)(t)| for the partial derivatives D of order at most n.
+# Counterexample: the same V with the seminorms 2 p n.
+abbrevFm IsSchwartzSpaceOn (p : (Pi (n : Nat) -> SizeOn K V m)) := (Both
+  (IsPartialSpaceBy K (Vec E) I (axisMove K E I a) V m ev (spaceWeight K E) (noVector K E))
+  (IsWordSize K (Vec E) I V m ev (spaceWeight K E) p)) ;
+# Example: E = K^2, a the unit vectors, d 0 and d 1 the two partial derivatives.
+abbrevFm AreDerivativesBy (d : (Pi (i : I) (x : el V) -> el V)) := (Forall (i : I) -> IsPartialDifferentiation K (Vec E) I V m ev i (d i)) ;
+# Example: E = K^2, f (t1, t2) = t1 and (T x) t = t1 x(t).
+abbrevFm IsProductWith (f : Fun K E (fieldNormed K)) (T : (Pi (x : el V) -> el V)) :=
+  (Forall (x : el V) (t : Vec E) -> ((ev (T x)) (nil I)) t = f t * ((ev x) (nil I)) t) ;
+End ;
+
+# ---- pairs of elements ----
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let RealMap := (Pi (t : Scalar) -> Scalar) ;
+Schema once_first (x y : Scalar) (y0 : 0 <= y) : x <= 1 * (x + y) := (calc x <= x + y by fle_add_nonneg y0 = 1 * (x + y) by algebra) ;
+Schema once_second (x y : Scalar) (x0 : 0 <= x) : y <= 1 * (x + y) := (calc y <= y + x by fle_add_nonneg x0 = 1 * (x + y) by algebra) ;
+# the slope of F G + H, where F has the constant slope c
+Schema two_slopes_together (P' P H' H : RealMap) (u v : Scalar) (p : IsCurvePrimitive K Line P' P u v) (k : IsCurvePrimitive K Line H' H u v) :
+  IsCurvePrimitive K Line (fn (h : Scalar) => P' h + H' h) (fn (h : Scalar) => P h + H h) u v := (primitive_sum p k) ;
+Schema constant_times_slope (c : Scalar) (F G' G : RealMap) (u v : Scalar) (f : IsCurvePrimitive K Line (fn (h : Scalar) => c) F u v)
+  (g : IsCurvePrimitive K Line G' G u v) :
+  IsCurvePrimitive K Line (fn (h : Scalar) => c * G h + F h * G' h) (fn (h : Scalar) => F h * G h) u v :=
+  (primitive_product f g
+    (primitive_continuous f) (primitive_continuous g)) ;
+Schema product_plus_value (c x y z w : Scalar) : c * x + y * z + w = y * z + (c * x + w) := (calc c * x + y * z + w = y * z + (c * x + w) by algebra) ;
+Schema product_plus_slope (c : Scalar) (F G' G H' H W : RealMap) (u v : Scalar) (e : (Forall (h : Scalar) -> F h * G' h + (c * G h + H' h) = W h))
+  (f : IsCurvePrimitive K Line (fn (h : Scalar) => c) F u v) (g : IsCurvePrimitive K Line G' G u v)
+  (k : IsCurvePrimitive K Line H' H u v) : IsCurvePrimitive K Line W (fn (h : Scalar) => F h * G h + H h) u v :=
+  (primitive_same_curve em
+    (fn (h : Scalar) => eq_trans (product_plus_value em c (G h) (F h) (G' h) (H' h)) (e h))
+    (two_slopes_together em (constant_times_slope em f g) k)) ;
+End ;
+Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (p : (Pi (n : Nat) -> SizeOn K V m)) ;
+open normed_signs K ;
+# The sizes of a pair (x, y): p n x + p n y.
+# Example: n = 0: the greatest value of |x| and that of |y| together.
+abbrevTerm coupleSize : (Pi (n : Nat) (s : (Sigma (x : el V) * el V)) -> Scalar) :=
+  (fn (n : Nat) (s : (Sigma (x : el V) * el V)) => (p n) (fst s) + (p n) (snd s)) ;
+# Example: T x = the partial derivative of x: B = 1 and N = n + 1.
+# Counterexample: a linear T with no bound for one n.
+abbrevFm IsSteadyMap (T : (Pi (x : el V) -> el V)) := (Forall (n : Nat) ->
+  (Exists (N : Nat) * (Exists (B : Scalar) * Both (0 <= B) (Forall (x : el V) -> (p n) (T x) <= B * (p N) x)))) ;
+End ;
+Section (K : OrderedField) (E : NormedSpace K) (I : (LargeType 0)) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V))
+  (ev : (Pi (x : el V) -> WordValues K (el (vecs E)) I)) (f : (Pi (t : el (vecs E)) -> rel (ring K))) ;
+open normed_signs K ;
+# The function f x + y for the pair (x, y).
+# Example: E = K^2 and f (t1, t2) = t1: the function t1 x(t) + y(t).
+abbrevTerm readProduct : (Pi (s : (Sigma (x : el V) * el V)) (t : Vec E) -> Scalar) :=
+  (fn (s : (Sigma (x : el V) * el V)) (t : Vec E) => f t * ((ev (fst s)) (nil I)) t + ((ev (snd s)) (nil I)) t) ;
+End ;
+Section (K : OrderedField) (E : NormedSpace K) (I : (LargeType 0)) (a : (Pi (i : I) -> el (vecs E))) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V))
+  (d : (Pi (i : I) (x : el V) -> el V)) (f : (Pi (t : el (vecs E)) -> rel (ring K))) ;
+open groups_signs ;
+# The pair for the partial derivative of f x + y in the direction i.
+# Example: E = K^2 and f (t1, t2) = t1: (d0 x, d0 y) and (d1 x, x + d1 y), if a 1 is the unit vector of t1.
+abbrevTerm nextProduct : (Pi (i : I) (s : (Sigma (x : el V) * el V)) -> (Sigma (x : el V) * el V)) :=
+  (fn (i : I) (s : (Sigma (x : el V) * el V)) => pair (x. el V) (d i (fst s)) (m (f (a i)) (fst s) +_V d i (snd s))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (I : (LargeType 0)) (a : (Pi (i : I) -> el (vecs E))) (V : AbelianGroup)
+  (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K (el (vecs E)) I))
+  (p : (Pi (n : Nat) -> SizeOn K V m)) (ss : IsSchwartzSpaceOn K E I a V m ev p) ;
+open normed_signs K ;
+open groups_signs ;
+let Line := (fieldNormed K) ;
+let Wt := (spaceWeight K E) ;
+let move := (axisMove K E I a) ;
+let start := (gzero (vecs E)) ;
+let stay := (fn (i : I) (t : Vec E) => axis_move_start K E I a i t) ;
+let sp := (fst ss) ;
+let sz := (snd ss) ;
+let none := (fn (t : Vec E) (z : (noVector K E) t) => no_vector_empty K E t z) ;
+let at0 x t := (((ev x) (nil I)) t) ;
+Schema space_value_sum (x y : el V) (t : Vec E) : at0 (x +_V y) t = at0 x t + at0 y t := (word_evaluated_sum move start vl (fst sp) sz) ;
+Schema space_value_multiple (c : Scalar) (x : el V) (t : Vec E) : at0 (m c x) t = c * at0 x t := (word_evaluated_multiple move start vl (fst sp) sz) ;
+Schema space_value_minus (x y : el V) (t : Vec E) : at0 (x -_V y) t = at0 x t - at0 y t := (word_evaluated_difference move start vl (fst sp) sz) ;
+Schema space_same_function (x y : el V) (h : (Forall (t : Vec E) -> at0 x t = at0 y t)) : x =_V y :=
+  (partial_same_function em start stay vl sp sz h) ;
+Schema space_size_nonneg (n : Nat) (x : el V) : 0 <= (p n) x := (word_weighted_nonneg move start vl (fst sp) sz) ;
+Schema space_size_next (n : Nat) (x : el V) : (p n) x <= (p (succ n)) x :=
+  (partial_schwartz_size_grows start vl (fn (n : Nat) (t : Vec E) => space_weight_large) (fn (n : Nat) (t : Vec E) => space_weights_grow) sp sz n
+    (succ zero) x) ;
+Schema space_size_later (n i : Nat) (x : el V) : (p n) x <= (p (nadd n i)) x :=
+  (partial_schwartz_size_grows start vl (fn (n : Nat) (t : Vec E) => space_weight_large) (fn (n : Nat) (t : Vec E) => space_weights_grow) sp sz n i x) ;
+Schema space_size_sum (n : Nat) (x y : el V) : (p n) (x +_V y) <= (p n) x + (p n) y := (word_weighted_sum move start vl (fst sp) sz) ;
+Schema space_size_multiple (n : Nat) (c : Scalar) (x : el V) : (p n) (m c x) <= |c| * (p n) x := (word_weighted_multiple_below move start vl (fst sp) sz) ;
+Schema space_size_of_zero (n : Nat) : (p n) 0_V = 0 := (seminorm_zero vl ((word_seminorms move start vl (fst sp) sz) n)) ;
+Schema space_value_of_zero (t : Vec E) : at0 0_V t = 0 :=
+  (calc at0 0_V t = at0 (0_V -_V 0_V) t by eq_map (z. at0 z t) (eq_sym (group_neg_right 0_V)) = at0 0_V t - at0 0_V t by space_value_minus em vl ss
+    = 0 by algebra) ;
+Schema space_weighted_value (n : Nat) (x : el V) (t : Vec E) : (Wt n) t * |at0 x t| <= (p n) x :=
+  (fle_eq (eq_map (z. z * |at0 x t|) (space_weight_size n t)) refl
+    (((((word_size_is_bound move start vl (fst sp) sz n x) (nil I)) n) (eq_sym nadd_zero_left)) t)) ;
+Schema later_words_admitted (i : I) (x : el V) : IsPartialAdmitted K (Vec E) I move Wt (noVector K E) (laterWords K (Vec E) I i (ev x)) :=
+  (both (later_words_chain i (fst ((fst (snd sp)) x))) (both (fn (k : (List I)) (t : Vec E) (o : (noVector K E) t) => false_elim o)
+    (fn (n : Nat) => exists_intro ((p (succ n)) x) (fn (k : (List I)) (j : Nat) (l : Id Nat n (nadd (wordLength I k) j)) (t : Vec E) =>
+      fle_trans (fmul_le_right fabs_nonneg space_weights_grow)
+        (((((word_size_is_bound move start vl (fst sp) sz (succ n) x) (wordAfter I k i)) j) (longer_word_fits l)) t))))) ;
+Schema space_derivatives_exist (uc : UniqueChoice (Sigma (i : I) * el V) (el V)) :
+  (Exists (d : (Pi (i : I) (x : el V) -> el V)) * AreDerivativesBy K E I a V m ev d) :=
+  (exists_elim (D. h. exists_intro (fn (i : I) (x : el V) => D (pair i x)) (fn (i : I) (x : el V) (k : (List I)) (t : Vec E) => ((h (pair i x)) k) t))
+  ((uc (fn (q : (Sigma (i : I) * el V)) (y : el V) => (Forall (k : (List I)) (t : Vec E) -> ((ev y) k) t = ((ev (snd q)) (wordAfter I k (fst q))) t)))
+  (fn (q : (Sigma (i : I) * el V)) => exists_elim (y. h. exists_intro y (both h (fn (z : el V)
+    (h' : (Forall (k : (List I)) (t : Vec E) -> ((ev z) k) t = ((ev (snd q)) (wordAfter I k (fst q))) t)) =>
+      space_same_function em vl ss (fn (t : Vec E) => eq_trans ((h' (nil I)) t) (eq_sym ((h (nil I)) t))))))
+    (((fst (snd (snd sp))) (laterWords K (Vec E) I (fst q) (ev (snd q)))) (later_words_admitted em vl ss))))) ;
+Section (d : (Pi (i : I) (x : el V) -> el V)) (dd : AreDerivativesBy K E I a V m ev d) ;
+Schema space_slope (i : I) (x : el V) (t : Vec E) (u v : Scalar) : IsCurvePrimitive K Line (fn (s : Scalar) => at0 (d i x) (move i s t))
+  (fn (s : Scalar) => at0 x (move i s t)) u v :=
+  (primitive_same_curve em (fn (s : Scalar) => eq_sym ((((dd i) x) (nil I)) (move i s t)))
+    (((((fst ((fst (snd sp)) x)) (nil I)) i) t) u v)) ;
+Schema space_derivative_size (i : I) (n : Nat) (x : el V) : (p n) (d i x) <= (p (succ n)) x :=
+  (partial_derivative_size move start vl (fst sp) sz (snd (snd (snd sp))) (dd i) (fn (n : Nat) (t : Vec E) => space_weights_grow) n x) ;
+Schema space_derivative_sum (i : I) (x y : el V) : d i (x +_V y) =_V d i x +_V d i y :=
+  (partial_derivative_of_sum move start vl (fst sp) sz (snd (snd (snd sp))) (dd i) x y) ;
+Schema space_derivative_multiple (i : I) (c : Scalar) (x : el V) : d i (m c x) =_V m c (d i x) :=
+  (partial_derivative_of_multiple move start vl (fst sp) sz (snd (snd (snd sp))) (dd i) c x) ;
+
+let q := (coupleSize K V m p) ;
+let Couple := (Sigma (x : el V) * el V) ;
+Schema pair_sizes_grow : AreGrowingSizes K Couple q :=
+  (both (fn (n : Nat) (s : Couple) => fadd_nonneg (space_size_nonneg em vl ss) (space_size_nonneg em vl ss))
+    (fn (n : Nat) (s : Couple) => fle_add_both (space_size_next em vl ss) (space_size_next em vl ss))) ;
+Section (J : Large) (n : Nat) ;
+Schema pair_first_size : IsSizeBounded K Couple q J (fn (j : J) (s : Couple) => (p n) (fst s)) :=
+  (exists_intro n (exists_intro 1 (both (fst (fzero_lt_one K)) (fn (j : J) (s : Couple) =>
+    once_first em (space_size_nonneg em vl ss))))) ;
+Schema pair_second_size : IsSizeBounded K Couple q J (fn (j : J) (s : Couple) => (p n) (snd s)) :=
+  (exists_intro n (exists_intro 1 (both (fst (fzero_lt_one K)) (fn (j : J) (s : Couple) =>
+    once_second em (space_size_nonneg em vl ss))))) ;
+End ;
+Section (n : Nat) ;
+Schema pair_first_derived : IsSizeBounded K Couple q I (fn (i : I) (s : Couple) => (p n) (d i (fst s))) :=
+  (size_bounded_smaller (pair_sizes_grow em vl ss dd)
+    (pair_first_size em vl ss dd I (succ n)) (fn (i : I) (s : Couple) => space_derivative_size em vl ss dd)) ;
+Schema pair_second_derived : IsSizeBounded K Couple q I (fn (i : I) (s : Couple) => (p n) (d i (snd s))) :=
+  (size_bounded_smaller (pair_sizes_grow em vl ss dd)
+    (pair_second_size em vl ss dd I (succ n)) (fn (i : I) (s : Couple) => space_derivative_size em vl ss dd)) ;
+End ;
+# ---- products with a coordinate ----
+Section (f : (Pi (t : el (vecs E)) -> rel (ring K))) (r : IsReadOff K E I a f) ;
+let next := (nextProduct K E I a V m d f) ;
+let val := (readProduct K E I V m ev f) ;
+Schema next_product_value (i : I) (s : Couple) (t : Vec E) : f t * at0 (d i (fst s)) t + (f (a i) * at0 (fst s) t + at0 (d i (snd s)) t) = val (next i s) t :=
+  (calc f t * at0 (d i (fst s)) t + (f (a i) * at0 (fst s) t + at0 (d i (snd s)) t)
+    = f t * at0 (d i (fst s)) t + (at0 (m (f (a i)) (fst s)) t + at0 (d i (snd s)) t) by sym space_value_multiple em vl ss
+    = f t * at0 (d i (fst s)) t + at0 (m (f (a i)) (fst s) +_V d i (snd s)) t by sym space_value_sum em vl ss) ;
+Schema read_product_slope (i : I) (s : Couple) (t : Vec E) (u v : Scalar) : IsCurvePrimitive K Line (fn (h : Scalar) => val (next i s) (move i h t))
+  (fn (h : Scalar) => val s (move i h t)) u v :=
+  (product_plus_slope em K (f (a i)) (fn (h : Scalar) => f (move i h t)) (fn (h : Scalar) => at0 (d i (fst s)) (move i h t))
+    (fn (h : Scalar) => at0 (fst s) (move i h t))
+    (fn (h : Scalar) => at0 (d i (snd s)) (move i h t)) (fn (h : Scalar) => at0 (snd s) (move i h t)) (fn (h : Scalar) => val (next i s) (move i h t)) u v
+    (fn (h : Scalar) => next_product_value em K E I a V m vl ev p ss d dd f r i s (move i h t))
+    (read_off_slope r) (space_slope em vl ss dd) (space_slope em vl ss dd)) ;
+Schema next_product_size (n : Nat) (i : I) (s : Couple) : q n (next i s) <= (p n) (d i (fst s)) + ((p n) (fst s) + (p n) (d i (snd s))) :=
+  (fle_add_both fle_refl (fle_trans (space_size_sum em vl ss n (m (f (a i)) (fst s)) (d i (snd s))) (fle_add_both
+    (calc (p n) (m (f (a i)) (fst s)) <= |f (a i)| * (p n) (fst s) by space_size_multiple em vl ss
+      <= 1 * (p n) (fst s) by fmul_le_right (space_size_nonneg em vl ss) ((snd (snd r)) i) = (p n) (fst s) by algebra) fle_refl))) ;
+Schema read_product_value (n : Nat) (t : Vec E) (s : Couple) : |(Wt n) t| * |val s t| <= (p (succ n)) (fst s) + (p n) (snd s) :=
+  (calc |(Wt n) t| * |val s t| = (Wt n) t * |val s t| by space_weight_size
+    <= (Wt n) t * (|f t * at0 (fst s) t| + |at0 (snd s) t|) by fmul_le space_weight_nonneg fabs_triangle
+    = (Wt n) t * (|f t| * |at0 (fst s) t| + |at0 (snd s) t|) by fabs_mul
+    = |f t| * (Wt n) t * |at0 (fst s) t| + (Wt n) t * |at0 (snd s) t| by algebra
+    <= (Wt (succ n)) t * |at0 (fst s) t| + (Wt n) t * |at0 (snd s) t| by fle_add_both (fmul_le_right fabs_nonneg (fle_trans
+      (fmul_le_right space_weight_nonneg ((fst (snd r)) t)) (weight_takes_length n t))) fle_refl
+    <= (p (succ n)) (fst s) + (p n) (snd s) by fle_add_both (space_weighted_value em vl ss)
+      (space_weighted_value em vl ss)) ;
+Schema product_family : IsClosedFamily K (Vec E) I move Wt Couple val next q :=
+  (both (fn (i : I) (s : Couple) (t : Vec E) (u v : Scalar) => read_product_slope em vl ss dd r)
+  (both (pair_sizes_grow em vl ss dd) (both
+    (fn (n : Nat) => size_bounded_smaller (pair_sizes_grow em vl ss dd)
+      (size_bounded_sum K Couple q (pair_sizes_grow em vl ss dd) I (fn (i : I) (s : Couple) => (p n) (d i (fst s)))
+        (fn (i : I) (s : Couple) => (p n) (fst s) + (p n) (d i (snd s))) (pair_first_derived em vl ss dd)
+        (size_bounded_sum (pair_sizes_grow em vl ss dd)
+          (pair_first_size em vl ss dd I n) (pair_second_derived em vl ss dd n)))
+      (fn (i : I) (s : Couple) => next_product_size em vl ss dd r))
+    (fn (n : Nat) => size_bounded_smaller K Couple q (pair_sizes_grow em vl ss dd) (Vec E)
+      (fn (t : Vec E) (s : Couple) => (p (succ n)) (fst s) + (p n) (snd s)) (fn (t : Vec E) (s : Couple) => |(Wt n) t| * |val s t|)
+      (size_bounded_sum (pair_sizes_grow em vl ss dd)
+        (pair_first_size em vl ss dd (Vec E) (succ n)) (pair_second_size em vl ss dd (Vec E) n))
+      (fn (t : Vec E) (s : Couple) => read_product_value em vl ss dd r))))) ;
+let alone x := (pair (x. el V) x 0_V) ;
+Schema product_state_value (x : el V) (t : Vec E) : val (alone x) t = f t * at0 x t :=
+  (calc f t * at0 x t + at0 0_V t = f t * at0 x t + 0 by space_value_of_zero em vl ss = f t * at0 x t by algebra) ;
+Schema product_element (x : el V) : (Exists (y : el V) * (Forall (t : Vec E) -> at0 y t = f t * at0 x t)) :=
+  (exists_elim (y. h. exists_intro y (fn (t : Vec E) => eq_trans ((h (nil I)) t) (product_state_value em vl ss dd r)))
+    (closed_family_element em start stay vl sp sz none (product_family em vl ss dd r) (alone x))) ;
+Schema coordinate_product_exists (uc : UniqueChoice (el V) (el V)) : (Exists (T : (Pi (x : el V) -> el V)) * IsProductWith K E I a V m ev f T) :=
+  ((uc (fn (x y : el V) => (Forall (t : Vec E) -> at0 y t = f t * at0 x t))) (fn (x : el V) => exists_elim (y. h. exists_intro y (both h
+    (fn (z : el V) (h' : (Forall (t : Vec E) -> at0 z t = f t * at0 x t)) => space_same_function em vl ss (fn (t : Vec E) => eq_trans (h' t) (eq_sym (h t))))))
+    (product_element em vl ss dd r x))) ;
+Section (T : (Pi (x : el V) -> el V)) (pw : IsProductWith K E I a V m ev f T) ;
+Schema coordinate_product_steady : IsSteadyMap K V m p T :=
+  (fn (n : Nat) => exists_elim (N. i. exists_elim (B. b. exists_intro N (exists_intro B (both (fst b) (fn (x : el V) =>
+    (calc (p n) (T x) <= B * ((p N) x + (p N) 0_V) by (((snd b) (alone x)) (T x))
+      (fn (t : Vec E) => eq_trans ((pw x) t) (eq_sym (product_state_value em vl ss dd r)))
+      = B * ((p N) x + 0) by space_size_of_zero em vl ss = B * (p N) x by algebra))))) i)
+    (closed_family_size em start stay vl sp sz none (product_family em vl ss dd r) n)) ;
+Schema coordinate_product_sum (x y : el V) : T (x +_V y) =_V T x +_V T y :=
+  (space_same_function em vl ss (fn (t : Vec E) =>
+    (calc at0 (T (x +_V y)) t = f t * at0 (x +_V y) t by (pw (x +_V y)) t = f t * (at0 x t + at0 y t) by space_value_sum em vl ss
+      = f t * at0 x t + f t * at0 y t by algebra = at0 (T x) t + f t * at0 y t by sym (pw x) t = at0 (T x) t + at0 (T y) t by sym (pw y) t
+      = at0 (T x +_V T y) t by sym space_value_sum em vl ss))) ;
+Schema coordinate_product_multiple (c : Scalar) (x : el V) : T (m c x) =_V m c (T x) :=
+  (space_same_function em vl ss (fn (t : Vec E) =>
+    (calc at0 (T (m c x)) t = f t * at0 (m c x) t by (pw (m c x)) t = f t * (c * at0 x t) by space_value_multiple em vl ss
+      = c * (f t * at0 x t) by algebra = c * at0 (T x) t by sym (pw x) t = at0 (m c (T x)) t by sym space_value_multiple em vl ss))) ;
+Schema derivative_of_zero (i : I) : d i 0_V =_V 0_V := (group_hom_zero V (x. y. space_derivative_sum em vl ss dd i x y)) ;
+Schema derivative_of_product (i : I) (x : el V) : d i (T x) =_V m (f (a i)) x +_V T (d i x) :=
+  (space_same_function em vl ss (fn (t : Vec E) =>
+    (calc at0 (d i (T x)) t = ((ev (T x)) (cons I i (nil I))) t by (((dd i) (T x)) (nil I)) t
+      = val (next i (alone x)) t by closed_family_values em start stay vl sp sz none (product_family em vl ss dd r)
+        (fn (t : Vec E) => eq_trans ((pw x) t) (eq_sym (product_state_value em vl ss dd r x t))) (cons I i (nil I)) t
+      = f t * at0 (d i x) t + (f (a i) * at0 x t + at0 (d i 0_V) t) by sym next_product_value em vl ss dd r i (alone x) t
+      = f t * at0 (d i x) t + (f (a i) * at0 x t + at0 0_V t) by eq_map (z. at0 z t) (derivative_of_zero em vl ss dd r pw i)
+      = f t * at0 (d i x) t + (f (a i) * at0 x t + 0) by space_value_of_zero em vl ss
+      = f (a i) * at0 x t + f t * at0 (d i x) t by algebra = at0 (m (f (a i)) x) t + f t * at0 (d i x) t by sym space_value_multiple em vl ss
+      = at0 (m (f (a i)) x) t + at0 (T (d i x)) t by sym (pw (d i x)) t = at0 (m (f (a i)) x +_V T (d i x)) t by sym space_value_sum em vl ss))) ;
+End ;
+End ;
+End ;
+End ;

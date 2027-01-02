@@ -1,0 +1,59 @@
+# texts/integration/measurable_after_start.obt
+# (s, y) -> e^(-c|s|) h(|s|, y) is measurable on K x F, if h(t, y) is continuous for t > 0. In later_measurable.obt h is also bounded for t >= e, for each e > 0; here h may grow with t and y,
+# as for the bounds of the kernel of the resolvent in chapter 6 of the author's thesis on Schroedinger operators (#19).
+#
+#   after_start_map              g(h(t, y)) is continuous for t > 0, if g is a continuous function of one number
+#   measurable_after_start       the statement
+#
+# Proof: let g_n(x) = x for |x| <= n, and 0 for |x| >= n + 1. Then g_n(h(t, y)) is bounded, and tends to h(t, y).
+use "later_measurable.obt";
+use "integrable_growth.obt";
+
+Section (K : OrderedField) (F : NormedSpace K) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+Schema after_start_map (g : (Pi (x : Scalar) -> Scalar)) (gc : IsContinuousMap K Line Line g) (h : (Pi (t : Scalar) -> NumFun K (Vec F))) (c : ContinuousAfterStart K F h) : ContinuousAfterStart K F (fn (t : Scalar) (y : Vec F) => g ((h t) y)) :=
+  (fn (t1 : Scalar) (p0 : 0 < t1) (y1 : Vec F) (e : Scalar) (e0 : 0 < e) => exists_elim (q. k. exists_elim (r. o. exists_intro r (both (fst o) (fn (t : Scalar) (y : Vec F) (l : |t - t1| < r) (m : |y -_F y1|_F < r) =>
+      fst ((snd k) ((h t) y) (fle_lt_trans ((snd o) t y l m) (fhalf_less (fst k)))))))
+    (c t1 p0 y1 (half * q) (fhalf_of_pos (fst k)))) (gc ((h t1) y1) e e0)) ;
+let count n := (psum K (fn (i : Nat) => 1) n) ;
+let kept n := (fn (x : Scalar) => x * plateau K (fieldNormed K) (psum K (fn (i : Nat) => 1) n) x) ;
+Schema identity_near (s : Scalar) : NormContinuousAt K Line Line (fn (x : Scalar) => x) s := (fn (e : Scalar) (e0 : 0 < e) => exists_intro e (both e0 (fn (x : Scalar) (l : |x - s| < e) => l))) ;
+Schema kept_continuous (n : Nat) : IsContinuousMap K Line Line (kept n) :=
+  (fn (s : Scalar) => times_continuous (identity_near F s) ((slope_is_continuous (fst (fzero_lt_one K)) (plateau_slope Line (count n))) s)) ;
+Schema kept_bounded (n : Nat) (x : Scalar) : |(kept n) x| <= count n + 1 :=
+  (or_elim (l. (calc |x * plateau K Line (count n) x| = |x| * |plateau K Line (count n) x| by fabs_mul = |x| * plateau K Line (count n) x by fabs_of_nonneg plateau_nonneg
+        <= (count n + 1) * plateau K Line (count n) x by fmul_le_right plateau_nonneg l
+        <= (count n + 1) * 1 by fmul_le (fadd_nonneg (ones_nonneg Line) (fst (fzero_lt_one K))) plateau_le_one = count n + 1 by algebra))
+    (l. fle_trans (fle_of_eq (eq_trans (eq_map (z. |x * z|) ((plateau_vanishes Line (count n)) x (fst l))) (eq_trans (eq_map (z. |z|) (calc x * 0 = 0 by algebra)) (fabs_zero K)))) (fadd_nonneg (ones_nonneg Line) (fst (fzero_lt_one K))))
+    (fle_or_lt (|x|) (count n + 1))) ;
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
+  (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (T : BumpIntegral K F J)
+  (uq : UniqueChoice (XYPairs (rel (ring K)) (el (vecs F))) (rel (ring K))) (cp : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (rel (ring K)) (el (vecs F))))) (un : UniqueChoice Nat (rel (ring K)))
+  (ux : UniqueChoice (rel (ring K)) (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (c : (rel (ring K))) (c0 : flt K (rzero (ring K)) c) ;
+open normed_signs K ;
+let Line := (fieldNormed K) ;
+let Pt := (XYPairs Scalar (Vec F)) ;
+let Bump2 := (fn (f : NumFun K Pt) => (IsBump K (normedProduct K (fieldNormed K) F) f)) ;
+let I2 := (fn (f : NumFun K Pt) => (iterated K Scalar (Vec F) I J f)) ;
+let w2 := (bump_product K (fieldNormed K) F I (line_integral_laws em K complete I v) J T) ;
+let count n := (psum K (fn (i : Nat) => 1) n) ;
+let kept n := (fn (x : Scalar) => x * plateau K (fieldNormed K) (psum K (fn (i : Nat) => 1) n) x) ;
+Schema kept_tends (D x : Scalar) : TendsTo K (fn (n : Nat) => D * (kept n) x) (D * x) :=
+  (tends_eventually (eventually_map (n. l. eq_map (z. D * z) (cuts_reach K Line (fn (x : Scalar) => x) n x l)) (constant_sums_exceed em complete (fzero_lt_one K) (|x|)))) ;
+Section (h : (Pi (t : (rel (ring K))) -> NumFun K (el (vecs F)))) (hc : ContinuousAfterStart K F h) ;
+Schema kept_pairs_bounded (n : Nat) : BoundedAfter K F (fn (t : Scalar) (y : Vec F) => (kept n) ((h t) y)) :=
+  (fn (e : Scalar) (e0 : 0 < e) => exists_intro (count n + 1) (fn (t : Scalar) (l : e <= t) (y : Vec F) => kept_bounded F)) ;
+Schema kept_pairs_measurable (n : Nat) : IsMeasurable K Pt Bump2 I2 (laterPairs K F d c (fn (t : Scalar) (y : Vec F) => (kept n) ((h t) y))) :=
+  (later_pairs_measurable em complete v T uq cp un ux i c0 (after_start_map (kept_continuous F) hc)
+    (kept_pairs_bounded em complete v T uq cp un ux i c0 hc)) ;
+Schema kept_pairs_tend (p : Pt) : TendsTo K (fn (n : Nat) => (laterPairs K F d c (fn (t : Scalar) (y : Vec F) => (kept n) ((h t) y))) p) ((laterPairs K F d c h) p) :=
+  (kept_tends em complete v T uq cp un ux i c0) ;
+Schema measurable_after_start : IsMeasurable K Pt Bump2 I2 (laterPairs K F d c h) :=
+  (measurable_limit em K complete Pt Bump2 I2 w2 cp un uq (fn (n : Nat) => laterPairs K F d c (fn (t : Scalar) (y : Vec F) => (kept n) ((h t) y)))
+    (fn (n : Nat) => kept_pairs_measurable em complete v T uq cp un ux i c0 hc) (fn (p : Pt) => False) (null_empty w2) (laterPairs K F d c h)
+    (fn (p : Pt) (n : Not False) => kept_pairs_tend em complete v T uq cp un ux i c0 hc)) ;
+End ;
+End ;
