@@ -302,6 +302,10 @@ class TestSiteShellInvariants(unittest.TestCase):
                 # sign of the function type of a type theory, alone in its link to the entry of that type.
                 is_sign = (tag == "a" and attr_map.get("class") == "sym-link" and inner_text == "\u2192"
                            and attr_map.get("href") in ("#Pi", "../types/Pi.html"))
+                # the sign -> of a formula of a theory file, linked to the page of this sign
+                is_sign = is_sign or (tag == "a" and attr_map.get("class") == "mark" and inner_text == "\u2192"
+                                      and attr_map.get("href", "").endswith("words/obt/arrow.html"))
+                is_sign = is_sign or inner_text == "\u2192 Arrow"    # the title of that page, and the links to it
                 if m and not is_sign:
                     offenders.append(f"{rel}:{line} <{tag}> text has arrow {m.group(0)!r}: {inner_text[:100]}")
                 title_attr = attr_map.get("title", "")
