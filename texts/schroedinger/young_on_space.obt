@@ -9,29 +9,35 @@
 # For a Gaussian h the power h^(1/c) is a multiple of a weight of the same kind: gauss_exponents.obt.
 use "kernel_on_integrable.obt" ;
 use "../functional_analysis/young_for_kernels.obt" ;
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) ;
 open normed_signs K ;
 let count n := (fnat K n) ;
 let grow n := (fn (x : Vec E) => count n * plateau K E (count n) x) ;
-Schema grow_bump (n : Nat) : IsBump K E (grow n) := (bump_multiple (count n) (plateau_is_bump E (counting_nonneg em complete n))) ;
-Schema grow_nonneg (n : Nat) (x : Vec E) : 0 <= grow n x := (fmul_nonneg (counting_nonneg em complete n) plateau_nonneg) ;
+Schema grow_bump (n : Nat) : IsBump K E (grow n) := (bump_multiple (count n) (plateau_is_bump E (counting_nonneg excluded_middle complete n))) ;
+Schema grow_nonneg (n : Nat) (x : Vec E) : 0 <= grow n x := (fmul_nonneg (counting_nonneg excluded_middle complete n) plateau_nonneg) ;
 Schema counts_increase (n k : Nat) : count n <= count (nadd n k) := (nat_rec (k. count n <= count (nadd n k)) fle_refl (k. h. fle_trans h (fle_add_nonneg (fst (fzero_lt_one K)))) k) ;
 Schema grow_exceeds (x : Vec E) (C : Scalar) : Eventually (n. C <= grow n x) :=
   (exists_elim (N. h. exists_intro N (fn (k : Nat) => (fn (l : max C (|x|_E) <= count (nadd N k)) => fle_trans (fle_trans (fle_max_left C (|x|_E)) l)
-      (fle_of_eq (eq_sym (eq_trans (eq_map (z. count (nadd N k) * z) (plateau_one (fle_trans (fle_max_right C (|x|_E)) l))) (calc count (nadd N k) * 1 = count (nadd N k) by algebra))))) (fle_trans (fst h) (counts_increase em complete E))))
-    (archimedean em (mkCompleteOrderedField K complete) (max C (|x|_E)))) ;
+      (fle_of_eq (eq_sym (eq_trans (eq_map (z. count (nadd N k) * z) (plateau_one (fle_trans (fle_max_right C (|x|_E)) l))) (calc count (nadd N k) * 1 = count (nadd N k) by algebra))))) (fle_trans (fst h) (counts_increase complete E))))
+    (archimedean excluded_middle (mkCompleteOrderedField K complete) (max C (|x|_E)))) ;
 Schema growing_plateaus (J : (Pi (f : NumFun K (Vec E)) -> Scalar)) (S : BumpIntegral K E J) : AreExhausting K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) J (fn (n : Nat) => grow n) :=
-  (both (fn (n : Nat) => both (fn (x : Vec E) => grow_nonneg em complete) (exists_intro (J (grow n)) (integral_is_simple em complete S (grow_bump em complete)))) (fn (x : Vec E) (C : Scalar) => grow_exceeds em complete)) ;
+  (both (fn (n : Nat) => both (fn (x : Vec E) => grow_nonneg complete) (exists_intro (J (grow n)) (integral_is_simple excluded_middle complete S (grow_bump complete)))) (fn (x : Vec E) (C : Scalar) => grow_exceeds complete)) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E J)
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (S : BumpIntegral K E J)
     (moves : (Forall (f : NumFun K (el (vecs E))) (R : (rel (ring K))) (j : (IntegralIs K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J f R)) (c : (el (vecs E))) -> (IntegralIs K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J (fn (x : (el (vecs E))) => f (gadd (vecs E) x c)) R)))
     (orders : (Forall (f : NumFun K (XYPairs (el (vecs E)) (el (vecs E)))) (R : (rel (ring K))) (j : (IntegralIs K (XYPairs (el (vecs E)) (el (vecs E))) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs E)))) => (IsBump K (normedProduct K E E) f)) (fn (f : NumFun K (XYPairs (el (vecs E)) (el (vecs E)))) => (iterated K (el (vecs E)) (el (vecs E)) J J f)) f R)) ->
         (HasIteratedIntegral K (el (vecs E)) (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J (swapped K (el (vecs E)) (el (vecs E)) f) R)))
-    (cc : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs E)) (el (vecs E))))) (ce : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (ux : UniqueChoice (el (vecs E)) (rel (ring K))) (uq : UniqueChoice (XYPairs (el (vecs E)) (el (vecs E))) (rel (ring K)))
     (w : NumFun K (el (vecs E))) (w0 : (Forall (x : (el (vecs E))) -> (fle K (rzero (ring K)) (w x)))) (Cw : (rel (ring K))) (wb : (Forall (x : (el (vecs E))) -> (fle K (fabs K (w x)) Cw))) (wc : IsContinuousMap K E (fieldNormed K) w)
     (w1 : (IntegralIs K (el (vecs E)) (fn (f : NumFun K (el (vecs E))) => (IsBump K E f)) J w (rone (ring K)))) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs E)) (el (vecs E))))) ;
+let ce := (countable_choice (Pi (n : Nat) -> NumFun K (el (vecs E)))) ;
+let un := (unique_choice Nat (rel (ring K))) ;
+let ux := (unique_choice (el (vecs E)) (rel (ring K))) ;
+let uq := (unique_choice (XYPairs (el (vecs E)) (el (vecs E))) (rel (ring K))) ;
 open normed_signs K ;
 let Bump := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
 let Has := (fn (f : NumFun K (Vec E)) (R : Scalar) => IntegralIs K (Vec E) Bump J f R) ;
@@ -39,37 +45,37 @@ let from_ x y := (w (y -_E x)) ;
 Schema from_row_total (x : Vec E) : Has (fn (y : Vec E) => from_ x y) 1 := (moves w 1 w1 (-_E x)) ;
 Section (r : NumFun K (Vec E)) (br : IsBump K E r) ;
 Schema from_value_exists : (Exists (u : NumFun K (Vec E)) * (Forall (x : Vec E) -> Has (fn (y : Vec E) => from_ x y * r y) (u x))) :=
-  (exists_elim (A. jA. images_at_points_exist em K complete E J S moves orders cc ce un ux uq w w0 Cw wb wc w1 (fn (x y : Vec E) => from_ x y) 1 (fst (fzero_lt_one K)) (fn (x y : Vec E) => fle_of_eq (eq_trans (fabs_of_nonneg (w0 (y -_E x))) (calc from_ x y = 1 * from_ x y by algebra)))
-      (fn (x : Vec E) => integrable_is_measurable em complete S (exists_intro 1 (from_row_total em complete S moves orders cc ce un ux uq w0 wb wc w1 x))) r (exists_intro (J r) (integral_is_simple em complete S br)) A jA)
-    (integral_has_abs em complete S (integral_is_simple em K complete (Vec E) Bump J S r br))) ;
+  (exists_elim (A. jA. images_at_points_exist K complete E J S moves orders w w0 Cw wb wc w1 (fn (x y : Vec E) => from_ x y) 1 (fst (fzero_lt_one K)) (fn (x y : Vec E) => fle_of_eq (eq_trans (fabs_of_nonneg (w0 (y -_E x))) (calc from_ x y = 1 * from_ x y by algebra)))
+      (fn (x : Vec E) => integrable_is_measurable excluded_middle complete S (exists_intro 1 (from_row_total complete S moves orders w0 wb wc w1 x))) r (exists_intro (J r) (integral_is_simple excluded_middle complete S br)) A jA)
+    (integral_has_abs excluded_middle complete S (integral_is_simple excluded_middle K complete (Vec E) Bump J S r br))) ;
 Schema from_value_measurable (u : NumFun K (Vec E)) (h : (Forall (x : Vec E) -> Has (fn (y : Vec E) => from_ x y * r y) (u x))) : IsMeasurable K (Vec E) Bump J u :=
-  (exists_elim (A. jA. exists_elim (C. hC. averaged_measurable em complete S moves orders cc ce un ux uq w0 wb wc w1 (snd hC) (bump_continuous_map br) jA (average_from_kernel em K complete E J S moves w w0 w1 (fn (x y : Vec E) => from_ x y) 1 r u h)) (bump_bounded br))
-    (integral_has_abs em complete S (integral_is_simple em K complete (Vec E) Bump J S r br))) ;
+  (exists_elim (A. jA. exists_elim (C. hC. averaged_measurable excluded_middle complete S moves orders cc ce un ux uq w0 wb wc w1 (snd hC) (bump_continuous_map br) jA (average_from_kernel K complete E J S moves w w0 w1 (fn (x y : Vec E) => from_ x y) 1 r u h)) (bump_bounded br))
+    (integral_has_abs excluded_middle complete S (integral_is_simple excluded_middle K complete (Vec E) Bump J S r br))) ;
 End ;
 Section (W : Scalar) (W0 : 0 <= W) ;
-Schema scaled_row_total (x : Vec E) : Has (fn (y : Vec E) => W * from_ x y) W := (transport (z. Has (fn (y : Vec E) => W * from_ x y) z) (calc W * 1 = W by algebra) (integral_is_multiple em complete S W (from_row_total em complete S moves orders cc ce un ux uq w0 wb wc w1 x))) ;
+Schema scaled_row_total (x : Vec E) : Has (fn (y : Vec E) => W * from_ x y) W := (transport (z. Has (fn (y : Vec E) => W * from_ x y) z) (calc W * 1 = W by algebra) (integral_is_multiple excluded_middle complete S W (from_row_total complete S moves orders w0 wb wc w1 x))) ;
 Schema scaled_entry_below (x y : Vec E) : |W * from_ x y| <= W * w (y -_E x) := (fle_of_eq (fabs_of_nonneg (fmul_nonneg W0 (w0 (y -_E x))))) ;
 Schema scaled_tame (r : NumFun K (Vec E)) (br : IsBump K E r) : (Exists (u : NumFun K (Vec E)) * Both (Forall (x : Vec E) -> Has (fn (y : Vec E) => (W * from_ x y) * r y) (u x)) (IsMeasurable K (Vec E) Bump J u)) :=
-  (exists_elim (u. h. exists_intro (fn (x : Vec E) => W * u x) (both (fn (x : Vec E) => integral_is_same em complete S (integral_is_multiple em complete S W (h x)) (fn (y : Vec E) => (calc W * (from_ x y * r y) = (W * from_ x y) * r y by algebra)))
-      (measurable_multiple em complete S ce un ux W (from_value_measurable em complete S moves orders cc ce un ux uq w0 wb wc w1 br h)))) (from_value_exists em complete S moves orders cc ce un ux uq w0 wb wc w1 br)) ;
+  (exists_elim (u. h. exists_intro (fn (x : Vec E) => W * u x) (both (fn (x : Vec E) => integral_is_same excluded_middle complete S (integral_is_multiple excluded_middle complete S W (h x)) (fn (y : Vec E) => (calc W * (from_ x y * r y) = (W * from_ x y) * r y by algebra)))
+      (measurable_multiple excluded_middle complete S ce un ux W (from_value_measurable complete S moves orders w0 wb wc w1 br h)))) (from_value_exists complete S moves orders w0 wb wc w1 br)) ;
 Schema translates_columns : AreColumnsBelow K (Vec E) Bump J (fn (x y : Vec E) => W * from_ x y) W :=
   (fn (F : NumFun K (Vec E)) (F0 : (Forall (y : Vec E) -> 0 <= F y)) (A : Scalar) (j : Has F A) =>
-    exists_elim (u. h. exists_elim (R. t. exists_intro u (exists_intro R (both (both (fn (x : Vec E) => integral_is_same em complete S ((fst h) x) (fn (y : Vec E) => (calc (W * from_ x y) * F y = F y * (W * from_ x y) by algebra)))
-          (integral_is_same em complete S (fst t) (fn (x : Vec E) => fabs_of_nonneg (integral_is_nonneg em complete S ((fst h) x) (fn (y : Vec E) => fmul_nonneg (fmul_nonneg W0 (w0 (y -_E x))) (F0 y)))))) (snd t))))
+    exists_elim (u. h. exists_elim (R. t. exists_intro u (exists_intro R (both (both (fn (x : Vec E) => integral_is_same excluded_middle complete S ((fst h) x) (fn (y : Vec E) => (calc (W * from_ x y) * F y = F y * (W * from_ x y) by algebra)))
+          (integral_is_same excluded_middle complete S (fst t) (fn (x : Vec E) => fabs_of_nonneg (integral_is_nonneg excluded_middle complete S ((fst h) x) (fn (y : Vec E) => fmul_nonneg (fmul_nonneg W0 (w0 (y -_E x))) (F0 y)))))) (snd t))))
         (snd (fst (snd h))))
-      (bounded_image_exists em K complete E J S moves orders cc ce un ux uq w w0 Cw wb wc w1 (fn (x y : Vec E) => W * from_ x y) W W0 (fn (x y : Vec E) => scaled_entry_below em complete S moves orders cc ce un ux uq w0 wb wc w1 W0 x y)
-        (fn (x : Vec E) => integrable_is_measurable em complete S (exists_intro W (scaled_row_total em complete S moves orders cc ce un ux uq w0 wb wc w1 W0 x))) F (exists_intro A j) A (integral_is_same em complete S j (fn (y : Vec E) => eq_sym (fabs_of_nonneg (F0 y)))) (fn (r : NumFun K (Vec E)) (br : IsBump K E r) => scaled_tame em complete S moves orders cc ce un ux uq w0 wb wc w1 W0 br))) ;
+      (bounded_image_exists K complete E J S moves orders w w0 Cw wb wc w1 (fn (x y : Vec E) => W * from_ x y) W W0 (fn (x y : Vec E) => scaled_entry_below complete S moves orders w0 wb wc w1 W0 x y)
+        (fn (x : Vec E) => integrable_is_measurable excluded_middle complete S (exists_intro W (scaled_row_total complete S moves orders w0 wb wc w1 W0 x))) F (exists_intro A j) A (integral_is_same excluded_middle complete S j (fn (y : Vec E) => eq_sym (fabs_of_nonneg (F0 y)))) (fn (r : NumFun K (Vec E)) (br : IsBump K E r) => scaled_tame complete S moves orders w0 wb wc w1 W0 br))) ;
 # ---- the inequality ----
 Section (X : (Pi (t : rel (ring K)) -> rel (ring K))) (ex : IsRealExponential K X) (pw : (Pi (x a : rel (ring K)) -> rel (ring K))) (p : IsPowerFunction K X pw) (c : Scalar) (c0 : 0 < c) (h : NumFun K (Vec E)) (root : (Forall (z : Vec E) -> pw (W * w z) c = h z))
   (k : (Pi (x y : Vec E) -> Scalar)) (below : (Forall (x y : Vec E) -> |k x y| <= h (y -_E x))) (rows : (Forall (x : Vec E) -> IsMeasurable K (Vec E) Bump J (k x))) (tame : (Forall (f u : NumFun K (Vec E)) (i : IsIntegrable K (Vec E) Bump J f) (v : IsKernelImage K (Vec E) Bump J k f u) -> IsMeasurable K (Vec E) Bump J u)) ;
-let constants := (fn (c : Scalar) => bump_constant_measurable em K complete E J S ce un ux c) ;
-Schema space_rows (x : Vec E) : IsRootOf em K complete X ex pw p (Vec E) Bump J S ce un ux (bump_products K E) constants c (fn (y : Vec E) => h (y -_E x)) (fn (y : Vec E) => W * from_ x y) W :=
-  (both (both (fn (y : Vec E) => fmul_nonneg W0 (w0 (y -_E x))) (scaled_row_total em complete S moves orders cc ce un ux uq w0 wb wc w1 W0 x)) (fn (y : Vec E) => root (y -_E x))) ;
+let constants := (fn (c : Scalar) => bump_constant_measurable excluded_middle K complete E J S ce un ux c) ;
+Schema space_rows (x : Vec E) : IsRootOf excluded_middle K complete X ex pw p (Vec E) Bump J S ce un ux (bump_products K E) constants c (fn (y : Vec E) => h (y -_E x)) (fn (y : Vec E) => W * from_ x y) W :=
+  (both (both (fn (y : Vec E) => fmul_nonneg W0 (w0 (y -_E x))) (scaled_row_total complete S moves orders w0 wb wc w1 W0 x)) (fn (y : Vec E) => root (y -_E x))) ;
 # See the head of the file.
-Schema young_on_space (a b A : Scalar) (b0 : 0 <= b) (a1 : a <= 1) (c1 : c <= 1) (e : c + a = 1 + b) (f : NumFun K (Vec E)) (mf : IsMeasurable K (Vec E) Bump J f) (nf : IsNormBelow em K complete X ex pw p (Vec E) Bump J S ce un ux (bump_products K E) constants a (fn (y : Vec E) => |f y|) A) :
-    (Exists (u : NumFun K (Vec E)) * Both (IsKernelImage K (Vec E) Bump J k f u) (IsNormBelow em K complete X ex pw p (Vec E) Bump J S ce un ux (bump_products K E) constants b (fn (x : Vec E) => |u x|) (pw W c * A))) :=
-  (young_for_all_exponents em K complete (Vec E) Bump J S ce un ux bump_products k (fn (x y : Vec E) => h (y -_E x)) below rows (fn (n : Nat) (x : Vec E) => fnat K n * plateau K E (fnat K n) x) (growing_plateaus em complete S) tame constants
-    X ex pw p c c0 (fn (x y : Vec E) => W * from_ x y) W W0 (fn (x : Vec E) => space_rows em complete S moves orders cc ce un ux uq w0 wb wc w1 W0 ex p c0 root below rows tame x) (translates_columns em complete S moves orders cc ce un ux uq w0 wb wc w1 W0) a b A b0 a1 c1 e f mf nf) ;
+Schema young_on_space (a b A : Scalar) (b0 : 0 <= b) (a1 : a <= 1) (c1 : c <= 1) (e : c + a = 1 + b) (f : NumFun K (Vec E)) (mf : IsMeasurable K (Vec E) Bump J f) (nf : IsNormBelow excluded_middle K complete X ex pw p (Vec E) Bump J S ce un ux (bump_products K E) constants a (fn (y : Vec E) => |f y|) A) :
+    (Exists (u : NumFun K (Vec E)) * Both (IsKernelImage K (Vec E) Bump J k f u) (IsNormBelow excluded_middle K complete X ex pw p (Vec E) Bump J S ce un ux (bump_products K E) constants b (fn (x : Vec E) => |u x|) (pw W c * A))) :=
+  (young_for_all_exponents excluded_middle K complete (Vec E) Bump J S ce un ux bump_products k (fn (x y : Vec E) => h (y -_E x)) below rows (fn (n : Nat) (x : Vec E) => fnat K n * plateau K E (fnat K n) x) (growing_plateaus complete S) tame constants
+    X ex pw p c c0 (fn (x y : Vec E) => W * from_ x y) W W0 (fn (x : Vec E) => space_rows complete S moves orders w0 wb wc w1 W0 ex p c0 root below rows tame x) (translates_columns complete S moves orders w0 wb wc w1 W0) a b A b0 a1 c1 e f mf nf) ;
 End ;
 End ;
 End ;

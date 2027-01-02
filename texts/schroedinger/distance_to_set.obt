@@ -10,21 +10,22 @@
 #
 # [WHY] The limit D makes d bounded and gives a value also for the empty set. Without a square root the definition needs only the supremum law.
 use "euclidean_length.obt" ;
+use "../common/choice_axioms.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (n : Nat) (A : (Pi (x : (el (vecs (normedPower K n)))) -> prop)) (D : (rel (ring K))) (D0 : (flt K (rzero (ring K)) D)) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (n : Nat) (A : (Pi (x : (el (vecs (normedPower K n)))) -> prop)) (D : (rel (ring K))) (D0 : (flt K (rzero (ring K)) D)) ;
 open normed_signs K ;
 let E := (normedPower K n) ;
 let Len x := ((squaredLength K n) x) ;
 # Example: u = 0. Counterexample: u = 1/2 for a point x in A.
 abbrevFm IsWithinDistance (x : Vec E) (u : Scalar) := (Both (0 <= u) (Both (u <= D) (Forall (y : Vec E) (a : A y) -> u * u <= Len (x -_E y)))) ;
 # Example: n = 1, A = {0} and D = 1: d(x) = min(|x|, 1). Counterexample: d(x) = |x| there, as it has values above 1.
-abbrevFm IsSetDistance (d : NumFun K (Vec E)) := (Forall (x : Vec E) -> IsSupremum K (u. IsWithinDistance em K complete n A D D0 x u) (d x)) ;
-let Under x u := (IsWithinDistance em K complete n A D D0 x u) ;
+abbrevFm IsSetDistance (d : NumFun K (Vec E)) := (Forall (x : Vec E) -> IsSupremum K (u. IsWithinDistance K complete n A D D0 x u) (d x)) ;
+let Under x u := (IsWithinDistance K complete n A D D0 x u) ;
 Schema zero_under_distance (x : Vec E) : Under x 0 := (both fle_refl (both (fst D0) (fn (y : Vec E) (a : A y) => fle_trans (fle_of_eq (calc 0 * 0 = 0 by algebra)) ((length_square_nonneg K n) (x -_E y))))) ;
-Schema set_distance_exists (uc : UniqueChoice (Vec E) Scalar) : (Exists (d : NumFun K (Vec E)) * IsSetDistance em K complete n A D D0 d) :=
+Schema set_distance_exists : (Exists (d : NumFun K (Vec E)) * IsSetDistance K complete n A D D0 d) :=
   (uc (fn (x : Vec E) (s : Scalar) => IsSupremum K (u. Under x u) s) (fn (x : Vec E) => exists_elim (s. h. exists_intro s (both h (fn (z : Scalar) (k : IsSupremum K (u. Under x u) z) => supremum_unique k h)))
-    (complete (fn (u : Scalar) => Under x u) (exists_intro 0 zero_under_distance) (exists_intro D (fn (u : Scalar) (h : Under x u) => fst (snd h)))))) ;
-Section (d : NumFun K (Vec E)) (i : IsSetDistance em K complete n A D D0 d) ;
+    (complete (fn (u : Scalar) => Under x u) (exists_intro 0 zero_under_distance) (exists_intro D (fn (u : Scalar) (h : Under x u) => fst (snd h)))))) where uc := (unique_choice (Vec E) Scalar) ;
+Section (d : NumFun K (Vec E)) (i : IsSetDistance K complete n A D D0 d) ;
 Schema set_distance_nonneg (x : Vec E) : 0 <= d x := ((fst (i x)) 0 zero_under_distance) ;
 Schema distance_limited (x : Vec E) : d x <= D := ((snd (i x)) D (fn (u : Scalar) (h : Under x u) => fst (snd h))) ;
 Schema distance_far_away (x : Vec E) (far : (Forall (y : Vec E) (a : A y) -> D * D <= Len (x -_E y))) : d x = D := (fle_antisym (distance_limited i) ((fst (i x)) D (both (fst D0) (both fle_refl far)))) ;

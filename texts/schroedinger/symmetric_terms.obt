@@ -11,6 +11,7 @@
 #   differences_are_symmetric    the differences of the terms are such a family
 use "degree_of_terms.obt" ;
 use "../functional_analysis/differences_of_product.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (E : NormedSpace K) (W : AbelianGroup) ;
 open normed_signs K ;
@@ -24,7 +25,7 @@ abbrevFm IsDuhamelSumFamily (P : TimeFamily K E) (V : (Pi (w : el W) -> Fun K E 
   (Forall (hs : StepsOf) (n : Nat) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) -> IsCurveIntegral K E (fn (s : Scalar) => sumOfSteps W (vecs E) (succ n) (fn (j : Nat) => (P (t - s)) ((V (hs j)) ((((T (stepsWithout W (vecs E) j hs)) n) s) x)))) 0 t (-_E ((((T hs) (succ n)) t) x)))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (W : AbelianGroup) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (W : AbelianGroup) ;
 open normed_signs K ;
 let StepsOf := (Pi (k : Nat) -> el W) ;
 let Vecs := (vecs E) ;
@@ -33,11 +34,11 @@ Schema differences_of_integral (hs : StepsOf) (t : Scalar) (n : Nat) : (Forall (
   (nat_rec (n. (Forall (r : (Pi (s : Scalar) (w : el W) -> Vec E)) (q : (Pi (w : el W) -> Vec E)) (i : (Forall (w : el W) -> IsCurveIntegral K E (fn (s : Scalar) => (r s) w) 0 t (q w))) (w : el W) -> IsCurveIntegral K E (fn (s : Scalar) => (groupDifferences W Vecs hs n (r s)) w) 0 t ((groupDifferences W Vecs hs n q) w)))
     (fn (r : (Pi (s : Scalar) (w : el W) -> Vec E)) (q : (Pi (w : el W) -> Vec E)) (i : (Forall (w : el W) -> IsCurveIntegral K E (fn (s : Scalar) => (r s) w) 0 t (q w))) (w : el W) => (i w))
     (n. f. (fn (r : (Pi (s : Scalar) (w : el W) -> Vec E)) (q : (Pi (w : el W) -> Vec E)) (i : (Forall (w : el W) -> IsCurveIntegral K E (fn (s : Scalar) => (r s) w) 0 t (q w))) (w : el W) =>
-      (f (fn (s : Scalar) (w : el W) => (r s) (gadd W w (hs n)) -_E (r s) w) (fn (w : el W) => q (gadd W w (hs n)) -_E q w) (fn (w : el W) => (integral_of_difference em complete (i (gadd W w (hs n))) (i w))) w))) n) ;
+      (f (fn (s : Scalar) (w : el W) => (r s) (gadd W w (hs n)) -_E (r s) w) (fn (w : el W) => q (gadd W w (hs n)) -_E q w) (fn (w : el W) => (integral_of_difference complete (i (gadd W w (hs n))) (i w))) w))) n) ;
 Section (P : TimeFamily K E) (V : (Pi (w : (el W)) -> Fun K E E)) (b : (rel (ring K))) ;
 Schema symmetric_family_unique (T T' : (Pi (hs : StepsOf) (n : Nat) -> TimeFamily K E)) (i : IsDuhamelSumFamily K E W P V b T) (i' : IsDuhamelSumFamily K E W P V b T') (x : Vec E) (n : Nat) : (Forall (hs : StepsOf) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) -> (((T hs) n) t) x =_E (((T' hs) n) t) x) :=
   (nat_rec (n. (Forall (hs : StepsOf) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) -> (((T hs) n) t) x =_E (((T' hs) n) t) x)) (fn (hs : StepsOf) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) => (eq_trans ((fst i) hs t x) (eq_sym ((fst i') hs t x))))
-    (n. f. (fn (hs : StepsOf) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) => (equal_from_negatives (curve_integral_unique em complete t0 ((snd i) hs n t t0 tb x) ((snd i') hs n t t0 tb x)
+    (n. f. (fn (hs : StepsOf) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) => (equal_from_negatives (curve_integral_unique excluded_middle complete t0 ((snd i) hs n t t0 tb x) ((snd i') hs n t t0 tb x)
       (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) => ((sums_equal W (fn (j : Nat) => (P (t - s)) ((V (hs j)) ((((T (stepsWithout W Vecs j hs)) n) s) x))) (fn (j : Nat) => (P (t - s)) ((V (hs j)) ((((T' (stepsWithout W Vecs j hs)) n) s) x))) (succ n))
         (fn (i0 k : Nat) (o : (Id Nat (succ n) (succ (nadd i0 k)))) => (eq_map (z. (P (t - s)) ((V (hs k)) z)) (f (stepsWithout W Vecs k hs) s s0 (fle_trans st tb)))))))))) n) ;
 Section (lP : FamilyLinear K E P) (lV : (Forall (w : (el W)) -> IsAdditiveMap (vecs E) (vecs E) (V w))) (aV : (Forall (w h : (el W)) (x : el (vecs E)) -> Id (el (vecs E)) ((V (gadd W w h)) x) (gadd (vecs E) ((V w) x) ((V h) x))))
@@ -45,24 +46,24 @@ Section (lP : FamilyLinear K E P) (lV : (Forall (w : (el W)) -> IsAdditiveMap (v
 let termAt n t x := (fn (w : el W) => (((A w) n) t) x) ;
 let Tm := (symmetricTerms K E W A) ;
 Schema symmetric_terms_unfolded (hs : StepsOf) (n : Nat) (t : Scalar) (x : Vec E) : (groupDifferences W Vecs hs n (termAt n t x)) (gzero W) =_E (((Tm hs) n) t) x := refl ;
-Schema symmetric_terms_start (hs : StepsOf) (t : Scalar) (x : Vec E) : (((Tm hs) zero) t) x =_E (P t) x := (eq_trans (eq_sym (symmetric_terms_unfolded em complete lP lV aV a hs zero t x)) ((fst (a (gzero W))) t x)) ;
+Schema symmetric_terms_start (hs : StepsOf) (t : Scalar) (x : Vec E) : (((Tm hs) zero) t) x =_E (P t) x := (eq_trans (eq_sym (symmetric_terms_unfolded complete lP lV aV a hs zero t x)) ((fst (a (gzero W))) t x)) ;
 Schema term_degree_everywhere (x : Vec E) (n : Nat) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) : HasDegreeBelow W Vecs Everywhere (succ n) (termAt n t x) :=
-  ((degree_of_terms em K complete E W Everywhere (fn (w h : el W) (o o' : (Id Nat zero zero)) => refl) P lP V (fn (w : el W) (o : (Id Nat zero zero)) => (lV w)) (fn (w h : el W) (o o' : (Id Nat zero zero)) (x : Vec E) => (aV w h x)) b A (fn (w : el W) (o : (Id Nat zero zero)) => (a w)) x n) t t0 tb) ;
+  ((degree_of_terms K complete E W Everywhere (fn (w h : el W) (o o' : (Id Nat zero zero)) => refl) P lP V (fn (w : el W) (o : (Id Nat zero zero)) => (lV w)) (fn (w h : el W) (o o' : (Id Nat zero zero)) (x : Vec E) => (aV w h x)) b A (fn (w : el W) (o : (Id Nat zero zero)) => (a w)) x n) t t0 tb) ;
 Schema moved_operators_additive (c : Scalar) (w : el W) : IsAdditiveMap Vecs Vecs (fn (x : Vec E) => (P c) ((V w) x)) := (fn (x y : Vec E) => (eq_trans (eq_map (z. (P c) z) ((lV w) x y)) ((fst (lP c)) ((V w) x) ((V w) y)))) ;
 Schema moved_operators_sum (c : Scalar) (w h : el W) (x : Vec E) : (P c) ((V (gadd W w h)) x) =_E (P c) ((V w) x) +_E (P c) ((V h) x) := (eq_trans (eq_map (z. (P c) z) (aV w h x)) ((fst (lP c)) ((V w) x) ((V h) x))) ;
 Schema integrand_difference (hs : StepsOf) (n : Nat) (t : Scalar) (tb : t <= b) (x : Vec E) (s : Scalar) (s0 : 0 <= s) (st : s <= t) : (groupDifferences W Vecs hs (succ n) (fn (w : el W) => (P (t - s)) ((V w) ((((A w) n) s) x)))) (gzero W) =_E sumOfSteps W Vecs (succ n) (fn (j : Nat) => (P (t - s)) ((V (hs j)) ((((Tm (stepsWithout W Vecs j hs)) n) s) x))) :=
-  (highest_difference W Vecs Vecs (fn (w : el W) (x : Vec E) => (P (t - s)) ((V w) x)) (fn (w : el W) => (moved_operators_additive em complete lP lV aV a)) (fn (w h : el W) (x : Vec E) => (moved_operators_sum em complete lP lV aV a)) hs n (termAt n s x) (term_degree_everywhere em complete lP lV aV a s0 (fle_trans st tb)) (gzero W)) ;
+  (highest_difference W Vecs Vecs (fn (w : el W) (x : Vec E) => (P (t - s)) ((V w) x)) (fn (w : el W) => (moved_operators_additive complete lP lV aV a)) (fn (w h : el W) (x : Vec E) => (moved_operators_sum complete lP lV aV a)) hs n (termAt n s x) (term_degree_everywhere complete lP lV aV a s0 (fle_trans st tb)) (gzero W)) ;
 let Integrand t s n x := (fn (w : el W) => (P (t - s)) ((V w) ((((A w) n) s) x))) ;
 Schema difference_of_terms_integral (hs : StepsOf) (n : Nat) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) : IsCurveIntegral K E (fn (s : Scalar) => (groupDifferences W Vecs hs (succ n) (Integrand t s n x)) (gzero W)) 0 t ((groupDifferences W Vecs hs (succ n) (fn (w : el W) => -_E ((((A w) (succ n)) t) x))) (gzero W)) :=
-  ((differences_of_integral em complete E hs t (succ n)) (fn (s : Scalar) => Integrand t s n x) (fn (w : el W) => -_E ((((A w) (succ n)) t) x)) (fn (w : el W) => ((snd (a w)) n t t0 tb x)) (gzero W)) ;
+  ((differences_of_integral complete E hs t (succ n)) (fn (s : Scalar) => Integrand t s n x) (fn (w : el W) => -_E ((((A w) (succ n)) t) x)) (fn (w : el W) => ((snd (a w)) n t t0 tb x)) (gzero W)) ;
 Schema difference_of_negated (hs : StepsOf) (n : Nat) (t : Scalar) (x : Vec E) : (groupDifferences W Vecs hs (succ n) (fn (w : el W) => -_E ((((A w) (succ n)) t) x))) (gzero W) =_E -_E ((((Tm hs) (succ n)) t) x) :=
-  (eq_trans ((differences_of_image (neg_additive E) hs (succ n)) (termAt (succ n) t x) (gzero W)) (eq_map (z. -_E z) (symmetric_terms_unfolded em complete lP lV aV a hs (succ n) t x))) ;
+  (eq_trans ((differences_of_image (neg_additive E) hs (succ n)) (termAt (succ n) t x) (gzero W)) (eq_map (z. -_E z) (symmetric_terms_unfolded complete lP lV aV a hs (succ n) t x))) ;
 Schema symmetric_step (hs : StepsOf) (n : Nat) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) : IsCurveIntegral K E (fn (s : Scalar) => sumOfSteps W Vecs (succ n) (fn (j : Nat) => (P (t - s)) ((V (hs j)) ((((Tm (stepsWithout W Vecs j hs)) n) s) x)))) 0 t (-_E ((((Tm hs) (succ n)) t) x)) :=
-  (transport (z. IsCurveIntegral K E (fn (s : Scalar) => sumOfSteps W Vecs (succ n) (fn (j : Nat) => (P (t - s)) ((V (hs j)) ((((Tm (stepsWithout W Vecs j hs)) n) s) x)))) 0 t z) (difference_of_negated em complete lP lV aV a hs n t x)
-    (curve_integral_same em
-      (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) => (integrand_difference em complete lP lV aV a tb s0 st)) (difference_of_terms_integral em complete lP lV aV a hs n t0 tb x))) ;
+  (transport (z. IsCurveIntegral K E (fn (s : Scalar) => sumOfSteps W Vecs (succ n) (fn (j : Nat) => (P (t - s)) ((V (hs j)) ((((Tm (stepsWithout W Vecs j hs)) n) s) x)))) 0 t z) (difference_of_negated complete lP lV aV a hs n t x)
+    (curve_integral_same excluded_middle
+      (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) => (integrand_difference complete lP lV aV a tb s0 st)) (difference_of_terms_integral complete lP lV aV a hs n t0 tb x))) ;
 Schema differences_are_symmetric : IsDuhamelSumFamily K E W P V b Tm :=
-  (both (fn (hs : StepsOf) (t : Scalar) (x : Vec E) => (symmetric_terms_start em complete lP lV aV a)) (fn (hs : StepsOf) (n : Nat) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) => (symmetric_step em complete lP lV aV a t0 tb))) ;
+  (both (fn (hs : StepsOf) (t : Scalar) (x : Vec E) => (symmetric_terms_start complete lP lV aV a)) (fn (hs : StepsOf) (n : Nat) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) => (symmetric_step complete lP lV aV a t0 tb))) ;
 End ;
 End ;
 End ;

@@ -15,24 +15,28 @@ use "../integration/dominated_times.obt" ;
 use "heat_square.obt" ;
 use "resolvent_kernel.obt" ;
 use "euclidean_bridge.obt" ;
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (rel (ring K)) (rel (ring K)))
+Section (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
   (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (k : (rel (ring K))) (k0 : flt K (rzero (ring K)) k) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K (rel (ring K)))) ;
+let un := (unique_choice Nat (rel (ring K))) ;
+let uc := (unique_choice (rel (ring K)) (rel (ring K))) ;
 open normed_signs K ;
 let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
-let laws := (line_integral_laws em K complete I v) ;
+let laws := (line_integral_laws excluded_middle K complete I v) ;
 Schema one_total : (Exists (g : Scalar) * Both (IsTimeIntegral K I d k (fn (t : Scalar) => 1) g) (g <= inv k)) :=
-  (exists_elim (g. j. exists_intro (inv k * g) (both (time_integral_scaled em complete v cc un uc i k0 j)
-      (fle_trans (fmul_le (fst (finv_pos k0)) (total_of_one em complete v cc un uc i j)) (fle_of_eq (calc inv k * 1 = inv k by algebra)))))
-    (time_integral_exists em K complete I v cc un uc d i 1 fzero_lt_one (fn (t : Scalar) => 1) (fn (t : Scalar) (t0 : 0 < t) => (constant_continuous K (fieldNormed K) (fieldNormed K) 1) t) 1
+  (exists_elim (g. j. exists_intro (inv k * g) (both (time_integral_scaled complete v i k0 j)
+      (fle_trans (fmul_le (fst (finv_pos k0)) (total_of_one complete v i j)) (fle_of_eq (calc inv k * 1 = inv k by algebra)))))
+    (time_integral_exists excluded_middle K complete I v cc un uc d i 1 fzero_lt_one (fn (t : Scalar) => 1) (fn (t : Scalar) (t0 : 0 < t) => (constant_continuous K (fieldNormed K) (fieldNormed K) 1) t) 1
       (fn (t : Scalar) (t0 : 0 < t) => fle_of_eq (fabs_of_nonneg (fst (fzero_lt_one K)))))) ;
 Schema rates_added (b c : Scalar) (b0 : 0 <= b) (e : c = k + b) (q : (Pi (t : Scalar) -> Scalar)) (g : Scalar) (j : IsTimeIntegral K I d k (fn (t : Scalar) => d (|b * t|) * q t) g) : IsTimeIntegral K I d c q g :=
-  (integral_is_same em complete laws j (fn (s : Scalar) => (calc d (|k * s|) * (d (|b * |s| |) * q (|s|)) = (d (|k * s|) * d (|b * |s| |)) * q (|s|) by algebra
-    = d (|c * s|) * q (|s|) by eq_trans (eq_map2 (x. y. d x * d y) (rate_size em complete v cc un uc i k0 s (fst k0)) (fabs_of_nonneg (fmul_nonneg b0 (fabs_nonneg s))))
+  (integral_is_same excluded_middle complete laws j (fn (s : Scalar) => (calc d (|k * s|) * (d (|b * |s| |) * q (|s|)) = (d (|k * s|) * d (|b * |s| |)) * q (|s|) by algebra
+    = d (|c * s|) * q (|s|) by eq_trans (eq_map2 (x. y. d x * d y) (rate_size complete v i k0 s (fst k0)) (fabs_of_nonneg (fmul_nonneg b0 (fabs_nonneg s))))
         (eq_trans (eq_sym ((snd (fst i)) (k * |s|) (b * |s|) (fmul_nonneg (fst k0) (fabs_nonneg s)) (fmul_nonneg b0 (fabs_nonneg s))))
           (eq_map (z. d z) (eq_trans (calc k * |s| + b * |s| = (k + b) * |s| by algebra) (eq_trans (eq_map (z. z * |s|) (eq_sym e))
-            (eq_sym (rate_size em complete v cc un uc i k0 s (transport (z. 0 <= z) (eq_sym e) (fadd_nonneg (fst k0) b0))))))))))) ;
+            (eq_sym (rate_size complete v i k0 s (transport (z. 0 <= z) (eq_sym e) (fadd_nonneg (fst k0) b0))))))))))) ;
 End ;
 
 Section (K : OrderedField) ;
@@ -42,7 +46,7 @@ Schema weight_removed (d1 d2 p d0 C W : Scalar) (W0 : 0 < W) (e : d1 = d2) (one 
     = inv W * (1 * (C * W)) by one = C * (inv W * W) by algebra = C * 1 by finv_left (fpos_ne_zero W0) = C by algebra) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (F : NormedSpace K) ;
+Section (K : OrderedField) (F : NormedSpace K) ;
 open normed_signs K ;
 Schema later_times_after_start (h : (Pi (t : Scalar) -> NumFun K (Vec F))) (c : ContinuousAfterStart K F h) (s : Scalar) (s0 : 0 < s) : ContinuousAfterStart K F (fn (t : Scalar) (y : Vec F) => (h (s * t)) y) :=
   (fn (t1 : Scalar) (p0 : 0 < t1) (y1 : Vec F) (e : Scalar) (e0 : 0 < e) => exists_elim (r. o. exists_elim (r'. q. exists_intro r' (both (fst q) (fn (t : Scalar) (y : Vec F) (l : |t - t1| < r') (m : |y -_F y1|_F < r') =>
@@ -51,19 +55,21 @@ Schema later_times_after_start (h : (Pi (t : Scalar) -> NumFun K (Vec F))) (c : 
 let Pair := (normedProduct K (fieldNormed K) F) ;
 Schema continuous_values (f g : NumFun K (Vec F)) (e : (Forall (x : Vec F) -> f x = g x)) (c : IsContinuousMap K F (fieldNormed K) f) : IsContinuousMap K F (fieldNormed K) g :=
   (fn (x : Vec F) (r : Scalar) (r0 : 0 < r) => exists_elim (q. k. exists_intro q (both (fst k) (fn (y : Vec F) (l : |y -_F x|_F < q) => transport (z. z < r) (eq_map2 (a. b. |a - b|) (e y) (e x)) ((snd k) y l)))) (c x r r0)) ;
-Schema after_start_joint (h : (Pi (t : Scalar) -> NumFun K (Vec F))) (c : ContinuousAfterStart K F h) : IsJointLater em K F h :=
+Schema after_start_joint (h : (Pi (t : Scalar) -> NumFun K (Vec F))) (c : ContinuousAfterStart K F h) : IsJointLater K F h :=
   (fn (p : (XYPairs Scalar (Vec F))) (p0 : 0 < fst p) (e : Scalar) (e0 : 0 < e) => exists_elim (r. k. exists_intro r (both (fst k) (fn (q : (XYPairs Scalar (Vec F))) (l : |q -_Pair p|_Pair < r) =>
       (fle_lt_trans ((snd k) (fst q) (snd q) (fle_lt_trans (first_moves_less K (fieldNormed K) F q p) l) (fle_lt_trans second_moves_less l)) (fhalf_less e0)))))
     (c (fst p) p0 (snd p) (half * e) (fhalf_of_pos e0))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (rel (ring K)) (rel (ring K)))
-  (cn : (Forall (n : Nat) -> CountableChoice (Pi (i : Nat) -> NumFun K (el (vecs (normedPower K n)))))) (ux : (Forall (n : Nat) -> UniqueChoice (el (vecs (normedPower K n))) (rel (ring K))))
+Section (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
   (a : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ja : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) -> (IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d (heatRate K t)) (a t))))
   (n : Nat) (L : NumFun K (el (vecs (normedPower K n)))) (len : IsEuclideanLength K n L)
   (b w e s : (rel (ring K))) (b0 : (fle K (rzero (ring K)) b)) (w0 : (fle K (rzero (ring K)) w)) (e0 : (fle K (rzero (ring K)) e)) (s0 : (flt K (rzero (ring K)) s))
   (o : (Id (rel (ring K)) (radd (ring K) (rmul (ring K) w w) e) (rone (ring K)))) (se : (Id (rel (ring K)) (rmul (ring K) (rmul (ring K) s s) e) (rone (ring K)))) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K (rel (ring K)))) ;
+let un := (unique_choice Nat (rel (ring K))) ;
+let uc := (unique_choice (rel (ring K)) (rel (ring K))) ;
+let ux := (fn (n : Nat) => unique_choice (el (vecs (normedPower K n))) (rel (ring K))) ;
 open normed_signs K ;
 let F := (normedPower K n) ;
 let X := (el (vecs (normedPower K n))) ;
@@ -73,98 +79,100 @@ let weight z := (inv (d (b * (w * L z)))) ;
 Schema shrinking_rate : inv s * inv s = e :=
   (calc inv s * inv s = (inv s * inv s) * 1 by algebra = (inv s * inv s) * ((s * s) * e) by sym se = ((inv s * s) * (inv s * s)) * e by algebra = (1 * (inv s * s)) * e by finv_left (fpos_ne_zero s0) = (1 * 1) * e by finv_left (fpos_ne_zero s0) = e by algebra) ;
 Schema mass_of_later (t : Scalar) (t0 : 0 < t) : inv (a t) = s * inv (a (s * s * t)) :=
-  (eq_sym (eq_trans (eq_map (z. s * inv z) (mass_scaled em complete i v cc un uc cn ux ja s0 t0))
-    (eq_trans (eq_map (z. s * z) (inverse_of_product (fpos_ne_zero s0) (fpos_ne_zero (mass_is_positive em complete i v cc un uc cn ux ja t0))))
+  (eq_sym (eq_trans (eq_map (z. s * inv z) (mass_scaled complete i v ja s0 t0))
+    (eq_trans (eq_map (z. s * z) (inverse_of_product (fpos_ne_zero s0) (fpos_ne_zero (mass_is_positive complete i v ja t0))))
       (calc s * (inv s * inv (a t)) = (inv s * s) * inv (a t) by algebra = 1 * inv (a t) by finv_left (fpos_ne_zero s0) = inv (a t) by algebra)))) ;
 Schema rate_of_later (t : Scalar) (t0 : 0 < t) (z : X) : heatRate K t * (e * (L z * L z)) = heatRate K (s * s * t) * Len z :=
-  (eq_trans (eq_trans (eq_map (r. heatRate K t * (r * (L z * L z))) (eq_sym (shrinking_rate em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se)))
+  (eq_trans (eq_trans (eq_map (r. heatRate K t * (r * (L z * L z))) (eq_sym (shrinking_rate complete i v ja len b0 w0 e0 s0 o se)))
       (calc heatRate K t * ((inv s * inv s) * (L z * L z)) = heatRate K t * ((inv s * L z) * (inv s * L z)) by algebra))
     (eq_trans (scaled_rate s0 t0) (eq_map (r. heatRate K (s * s * t) * r) (snd (len z))))) ;
 Schema later_time_positive (t : Scalar) (t0 : 0 < t) : 0 < s * s * t := (fmul_pos (fmul_pos s0 s0) t0) ;
 Schema slowed_gauss (t : Scalar) (t0 : 0 < t) (z : X) : powered K (inv (a t)) 1 n * d (heatRate K t * (e * (L z * L z))) = powered K s 1 n * (gauss (s * s * t)) z :=
-  (eq_trans (eq_map2 (x. y. powered K x 1 n * d y) (mass_of_later em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se t0) (rate_of_later em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se t0 z))
+  (eq_trans (eq_map2 (x. y. powered K x 1 n * d y) (mass_of_later complete i v ja len b0 w0 e0 s0 o se t0) (rate_of_later complete i v ja len b0 w0 e0 s0 o se t0 z))
     (eq_trans (eq_map (x. x * d (heatRate K (s * s * t) * Len z)) (powers_multiply s (inv (a (s * s * t))) n))
       (eq_trans (calc (powered K s 1 n * powered K (inv (a (s * s * t))) 1 n) * d (heatRate K (s * s * t) * Len z) = powered K s 1 n * (powered K (inv (a (s * s * t))) 1 n * d (heatRate K (s * s * t) * Len z)) by algebra)
-        (eq_map (x. powered K s 1 n * x) (eq_sym ((gauss_closed_form i (fst (heat_rate_positive (later_time_positive em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se t0))) (inv (a (s * s * t))) n) z)))))) ;
+        (eq_map (x. powered K s 1 n * x) (eq_sym ((gauss_closed_form i (fst (heat_rate_positive (later_time_positive complete i v ja len b0 w0 e0 s0 o se t0))) (inv (a (s * s * t))) n) z)))))) ;
 Schema weight_positive (z : X) : 0 < d (b * (w * L z)) := (fst ((fst (snd i)) (b * (w * L z)) (fmul_nonneg b0 (fmul_nonneg w0 (fst (len z)))))) ;
 Schema weighted_point_bound (t : Scalar) (t0 : 0 < t) (z : X) (p : Scalar) (l : p <= (gauss t) z) : d (|b * b * t|) * (weight z * p) <= powered K s 1 n * (gauss (s * s * t)) z :=
   (weight_removed
-    (weight_positive em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se z)
+    (weight_positive complete i v ja len b0 w0 e0 s0 o se z)
     (eq_map (r. d r) (eq_trans (fabs_of_nonneg (fmul_nonneg (fsquare_nonneg b) (fst t0))) (calc b * b * t = (0 + b * b) * t by algebra)))
     (eq_trans (eq_map (r. d r) (calc 0 * t = 0 by algebra)) (fst (fst i)))
-    (point_decay i t0 b0 w0 e0 (fst (len z)) fle_refl (power_nonneg (fst (finv_pos (mass_is_positive em complete i v cc un uc cn ux ja t0)))) o
+    (point_decay i t0 b0 w0 e0 (fst (len z)) fle_refl (power_nonneg (fst (finv_pos (mass_is_positive complete i v ja t0)))) o
       (fle_trans l (fle_of_eq (eq_trans ((gauss_closed_form i (fst (heat_rate_positive t0)) (inv (a t)) n) z) (eq_map (r. powered K (inv (a t)) 1 n * d (heatRate K t * r)) (eq_sym (snd (len z)))))))
-      (fle_of_eq (slowed_gauss em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se t0 z)))) ;
+      (fle_of_eq (slowed_gauss complete i v ja len b0 w0 e0 s0 o se t0 z)))) ;
 Schema late_heat_bounded (r t : Scalar) (r0 : 0 < r) (l : r <= t) (z : X) : (gauss (s * s * t)) z <= powered K (inv (a (s * s * r))) 1 n :=
   ((fn (u0 : 0 < s * s * r) (t0 : 0 < s * s * t) => (calc (gauss (s * s * t)) z = powered K (inv (a (s * s * t))) 1 n * d (heatRate K (s * s * t) * Len z) by (gauss_closed_form i (fst (heat_rate_positive t0)) (inv (a (s * s * t))) n) z
-      <= powered K (inv (a (s * s * t))) 1 n * 1 by fmul_le (power_nonneg (fst (finv_pos (mass_is_positive em complete i v cc un uc cn ux ja t0)))) (decay_le_one i (fmul_nonneg (fst (heat_rate_positive t0)) ((squared_length_nonneg i n) z)))
+      <= powered K (inv (a (s * s * t))) 1 n * 1 by fmul_le (power_nonneg (fst (finv_pos (mass_is_positive complete i v ja t0)))) (decay_le_one i (fmul_nonneg (fst (heat_rate_positive t0)) ((squared_length_nonneg i n) z)))
       = powered K (inv (a (s * s * t))) 1 n by algebra
-      <= powered K (inv (a (s * s * r))) 1 n by powers_ordered (fst (finv_pos (mass_is_positive em complete i v cc un uc cn ux ja t0)))
-          (inverse_falls (mass_is_positive em complete i v cc un uc cn ux ja u0) (mass_rises em complete i v cc un uc cn ux ja u0 (fmul_le (fst (fmul_pos s0 s0)) l))) n))
-    (later_time_positive em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se r0) (later_time_positive em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se (flt_le_trans r0 l))) ;
+      <= powered K (inv (a (s * s * r))) 1 n by powers_ordered (fst (finv_pos (mass_is_positive complete i v ja t0)))
+          (inverse_falls (mass_is_positive complete i v ja u0) (mass_rises complete i v ja u0 (fmul_le (fst (fmul_pos s0 s0)) l))) n))
+    (later_time_positive complete i v ja len b0 w0 e0 s0 o se r0) (later_time_positive complete i v ja len b0 w0 e0 s0 o se (flt_le_trans r0 l))) ;
 Schema weight_continuous : IsContinuousMap K F (fieldNormed K) (fn (z : X) => weight z) :=
   (fn (z : X) => continuous_after K F (fieldNormed K) (fieldNormed K) (fn (x : Scalar) => inv x) (fn (z : X) => d (b * (w * L z))) z
-    ((inverse_later em K) (d (b * (w * L z))) (weight_positive em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se z))
-    (((fn (q : IsContinuousMap K F (fieldNormed K) (fn (z : X) => d (|(b * w) * L z|))) => continuous_values em K F (fn (z : X) => d (|(b * w) * L z|)) (fn (z : X) => d (b * (w * L z))) (fn (z : X) => eq_map (r. d r) (eq_trans (fabs_of_nonneg (fmul_nonneg (fmul_nonneg b0 w0) (fst (len z)))) (calc (b * w) * L z = b * (w * L z) by algebra))) q)
-      (fn (z : X) => continuous_after ((slope_is_continuous (fmul_nonneg b0 w0) (rate_size_slope em complete i (fmul_nonneg b0 w0))) (L z)) ((root_length_continuous em len) z))) z)) ;
+    ((inverse_later K) (d (b * (w * L z))) (weight_positive complete i v ja len b0 w0 e0 s0 o se z))
+    (((fn (q : IsContinuousMap K F (fieldNormed K) (fn (z : X) => d (|(b * w) * L z|))) => continuous_values K F (fn (z : X) => d (|(b * w) * L z|)) (fn (z : X) => d (b * (w * L z))) (fn (z : X) => eq_map (r. d r) (eq_trans (fabs_of_nonneg (fmul_nonneg (fmul_nonneg b0 w0) (fst (len z)))) (calc (b * w) * L z = b * (w * L z) by algebra))) q)
+      (fn (z : X) => continuous_after ((slope_is_continuous (fmul_nonneg b0 w0) (rate_size_slope excluded_middle complete i (fmul_nonneg b0 w0))) (L z)) ((root_length_continuous len) z))) z)) ;
 Schema late_heat_after_start (rt : (Pi (t : Scalar) -> Scalar)) (ir : IsRootFunction K rt) : ContinuousAfterStart K F (fn (t : Scalar) (z : X) => powered K s 1 n * (gauss (s * s * t)) z) :=
-  (later_times_after_start em
-    (gauss_joint complete i v cc un uc cn ux ja ir (time_joint em K F (fn (t : Scalar) => powered K s 1 n) (fn (t : Scalar) (t0 : 0 < t) => (constant_continuous K (fieldNormed K) (fieldNormed K) (powered K s 1 n)) t))) (fmul_pos s0 s0)) ;
+  (later_times_after_start
+    (gauss_joint complete i v ja ir (time_joint K F (fn (t : Scalar) => powered K s 1 n) (fn (t : Scalar) (t0 : 0 < t) => (constant_continuous K (fieldNormed K) (fieldNormed K) (powered K s 1 n)) t))) (fmul_pos s0 s0)) ;
 Schema late_heat_nonneg (t : Scalar) (t0 : 0 < t) (z : X) : 0 <= powered K s 1 n * (gauss (s * s * t)) z :=
-  (fmul_nonneg (power_nonneg (fst s0)) ((fst (heat_is_unit em complete i v cc un uc cn ux ja n (later_time_positive em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se t0))) z)) ;
+  (fmul_nonneg (power_nonneg (fst s0)) ((fst (heat_is_unit complete i v ja n (later_time_positive complete i v ja len b0 w0 e0 s0 o se t0))) z)) ;
 Schema late_heat_after (r : Scalar) (r0 : 0 < r) (t : Scalar) (l : r <= t) (z : X) : powered K s 1 n * (gauss (s * s * t)) z <= powered K s 1 n * powered K (inv (a (s * s * r))) 1 n :=
-  (fmul_le (power_nonneg (fst s0)) (late_heat_bounded em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se r0 l z)) ;
+  (fmul_le (power_nonneg (fst s0)) (late_heat_bounded complete i v ja len b0 w0 e0 s0 o se r0 l z)) ;
 Schema late_heat_bounded_after : BoundedAfter K F (fn (t : Scalar) (z : X) => powered K s 1 n * (gauss (s * s * t)) z) :=
   (fn (r : Scalar) (r0 : 0 < r) => exists_intro (powered K s 1 n * powered K (inv (a (s * s * r))) 1 n) (fn (t : Scalar) (l : r <= t) (z : X) =>
-    fle_trans (fle_of_eq (fabs_of_nonneg (late_heat_nonneg em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se (flt_le_trans r0 l) z)))
-      (late_heat_after em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se r0 l z))) ;
+    fle_trans (fle_of_eq (fabs_of_nonneg (late_heat_nonneg complete i v ja len b0 w0 e0 s0 o se (flt_le_trans r0 l) z)))
+      (late_heat_after complete i v ja len b0 w0 e0 s0 o se r0 l z))) ;
 let Whole := (powerIntegral K I n) ;
 let BumpF := (fn (f : NumFun K (el (vecs (normedPower K n)))) => (IsBump K (normedPower K n) f)) ;
 Schema late_heat_total (t : Scalar) (t0 : 0 < t) : IntegralIs K X BumpF Whole (fn (z : X) => powered K s 1 n * (gauss (s * s * t)) z) (powered K s 1 n * 1) :=
-  (integral_is_multiple em complete (power_integral (line_integral_laws em complete v) n) (powered K s 1 n)
-    (snd (snd (snd (heat_is_unit em complete i v cc un uc cn ux ja n (later_time_positive em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se t0)))))) ;
+  (integral_is_multiple excluded_middle complete (power_integral (line_integral_laws excluded_middle complete v) n) (powered K s 1 n)
+    (snd (snd (snd (heat_is_unit complete i v ja n (later_time_positive complete i v ja len b0 w0 e0 s0 o se t0)))))) ;
 Section (h : (Pi (t : (rel (ring K))) -> NumFun K (el (vecs (normedPower K n))))) (hc : ContinuousAfterStart K (normedPower K n) h)
   (hb : (Forall (t : (rel (ring K))) (t0 : 0 < t) (z : (el (vecs (normedPower K n)))) -> Both (0 <= (h t) z) ((h t) z <= (powerWeight K (gaussWeight K d (a t) (heatRate K t)) n) z))) ;
 let slowed t := (fn (z : X) => d (|b * b * t|) * (weight z * (h t) z)) ;
 Schema slowed_nonneg (t : Scalar) (t0 : 0 < t) (z : X) : 0 <= (slowed t) z :=
-  (fmul_nonneg (decay_nonneg i (fabs_nonneg (b * b * t))) (fmul_nonneg (fst (finv_pos (weight_positive em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se z))) (fst (hb t t0 z)))) ;
+  (fmul_nonneg (decay_nonneg i (fabs_nonneg (b * b * t))) (fmul_nonneg (fst (finv_pos (weight_positive complete i v ja len b0 w0 e0 s0 o se z))) (fst (hb t t0 z)))) ;
 Schema slowed_below_late (t : Scalar) (t0 : 0 < t) (z : X) : (slowed t) z <= powered K s 1 n * (gauss (s * s * t)) z :=
-  (weighted_point_bound em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se t0 (snd (hb t t0 z))) ;
+  (weighted_point_bound complete i v ja len b0 w0 e0 s0 o se t0 (snd (hb t t0 z))) ;
 Schema slowed_bounded_after : BoundedAfter K F (fn (t : Scalar) => slowed t) :=
   (fn (r : Scalar) (r0 : 0 < r) => exists_intro (powered K s 1 n * powered K (inv (a (s * s * r))) 1 n) (fn (t : Scalar) (l : r <= t) (z : X) =>
-    fle_trans (fle_of_eq (fabs_of_nonneg (slowed_nonneg em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se hc hb (flt_le_trans r0 l) z)))
-      (fle_trans (slowed_below_late em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se hc hb (flt_le_trans r0 l) z) (late_heat_after em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se r0 l z)))) ;
+    fle_trans (fle_of_eq (fabs_of_nonneg (slowed_nonneg complete i v ja len b0 w0 e0 s0 o se hc hb (flt_le_trans r0 l) z)))
+      (fle_trans (slowed_below_late complete i v ja len b0 w0 e0 s0 o se hc hb (flt_le_trans r0 l) z) (late_heat_after complete i v ja len b0 w0 e0 s0 o se r0 l z)))) ;
 Schema slowed_after_start : ContinuousAfterStart K F (fn (t : Scalar) => slowed t) :=
   (joint_after_start (product_joint
-    (time_joint em K F (fn (t : Scalar) => d (|b * b * t|)) (fn (t : Scalar) (t0 : 0 < t) => (slope_is_continuous (fsquare_nonneg b) (rate_size_slope em complete i (fsquare_nonneg b))) t))
-    (product_joint (place_joint em (weight_continuous em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se)) (after_start_joint em hc)))) ;
-Section (up : UniqueChoice (rel (ring K)) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) (uq : UniqueChoice (XYPairs (rel (ring K)) (el (vecs (normedPower K n)))) (rel (ring K)))
-  (cp : CountableChoice (Pi (i : Nat) -> NumFun K (XYPairs (rel (ring K)) (el (vecs (normedPower K n)))))) (rt : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ir : IsRootFunction K rt)
+    (time_joint K F (fn (t : Scalar) => d (|b * b * t|)) (fn (t : Scalar) (t0 : 0 < t) => (slope_is_continuous (fsquare_nonneg b) (rate_size_slope excluded_middle complete i (fsquare_nonneg b))) t))
+    (product_joint (place_joint (weight_continuous complete i v ja len b0 w0 e0 s0 o se)) (after_start_joint hc)))) ;
+Section (rt : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ir : IsRootFunction K rt)
   (k : (rel (ring K))) (k0 : flt K (rzero (ring K)) k) ;
+let up := (unique_choice (rel (ring K)) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) ;
+let uq := (unique_choice (XYPairs (rel (ring K)) (el (vecs (normedPower K n)))) (rel (ring K))) ;
+let cp := (countable_choice (Pi (i : Nat) -> NumFun K (XYPairs (rel (ring K)) (el (vecs (normedPower K n)))))) ;
 Schema weighted_time_total : (Exists (A : NumFun K X) (R : Scalar) * Both (Both (IntegralIs K X BumpF Whole A R) (R <= powered K s 1 n * inv k))
     (Exists (N : (Pi (y : X) -> prop)) * Both (IsNull K X BumpF Whole N) (Forall (y : X) (z : Not (N y)) -> IsTimeIntegral K I d (k + b * b) (fn (t : Scalar) => weight y * (h t) y) (A y)))) :=
   (exists_elim (g. q. (exists_elim (A. m. (exists_elim (R. r. (exists_elim (N. u. (exists_intro A (exists_intro R (both (both (fst (fst r)) (fle_trans (snd (fst r)) (fmul_le (power_nonneg (fst s0)) (snd q))))
-      (exists_intro N (both (fst u) (fn (y : X) (z : Not (N y)) => rates_added em complete v cc un uc i k0 (fsquare_nonneg b) refl ((snd u) y z))))))))
+      (exists_intro N (both (fst u) (fn (y : X) (z : Not (N y)) => rates_added complete v i k0 (fsquare_nonneg b) refl ((snd u) y z))))))))
       (snd r))) m))
-    (dominated_with_time em complete v (power_integral (line_integral_laws em complete v)) up uq cp cc un uc (ux n) i k0 k0
-      (fn (t : Scalar) (t0 : 0 < t) (z : X) => slowed_nonneg em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se hc hb t0 z)
-      (later_pairs_measurable em complete v (power_integral (line_integral_laws em complete v) n) uq cp un uc i k0 (slowed_after_start em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se hc hb) (slowed_bounded_after em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se hc hb))
-      (fn (t : Scalar) (t0 : 0 < t) (z : X) => late_heat_nonneg em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se t0 z)
-      (later_pairs_measurable em complete v (power_integral (line_integral_laws em complete v) n) uq cp un uc i k0
-        (late_heat_after_start em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se ir) (late_heat_bounded_after em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se)) (fn (t : Scalar) (t0 : 0 < t) => late_heat_total em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se t0)
-      (time_integral_multiple em complete v cc un uc i k0 (powered K s 1 n) (fst q))
-      (fn (t : Scalar) (t0 : 0 < t) (z : X) => fmul_le (decay_nonneg i (fst (fmul_pos k0 t0))) (slowed_below_late em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se hc hb t0 z)))))
-    (one_total em complete v cc un uc i k0)) ;
+    (dominated_with_time excluded_middle complete v (power_integral (line_integral_laws excluded_middle complete v)) up uq cp cc un uc (ux n) i k0 k0
+      (fn (t : Scalar) (t0 : 0 < t) (z : X) => slowed_nonneg complete i v ja len b0 w0 e0 s0 o se hc hb t0 z)
+      (later_pairs_measurable excluded_middle complete v (power_integral (line_integral_laws excluded_middle complete v) n) uq cp un uc i k0 (slowed_after_start complete i v ja len b0 w0 e0 s0 o se hc hb) (slowed_bounded_after complete i v ja len b0 w0 e0 s0 o se hc hb))
+      (fn (t : Scalar) (t0 : 0 < t) (z : X) => late_heat_nonneg complete i v ja len b0 w0 e0 s0 o se t0 z)
+      (later_pairs_measurable excluded_middle complete v (power_integral (line_integral_laws excluded_middle complete v) n) uq cp un uc i k0
+        (late_heat_after_start complete i v ja len b0 w0 e0 s0 o se ir) (late_heat_bounded_after complete i v ja len b0 w0 e0 s0 o se)) (fn (t : Scalar) (t0 : 0 < t) => late_heat_total complete i v ja len b0 w0 e0 s0 o se t0)
+      (time_integral_multiple excluded_middle complete v cc un uc i k0 (powered K s 1 n) (fst q))
+      (fn (t : Scalar) (t0 : 0 < t) (z : X) => fmul_le (decay_nonneg i (fst (fmul_pos k0 t0))) (slowed_below_late complete i v ja len b0 w0 e0 s0 o se hc hb t0 z)))))
+    (one_total complete v i k0)) ;
 # the same for a function G that is given: then e^(a|z|) G(z) has an integral
 Schema weighted_time_total_of (G : NumFun K X) (N0 : (Pi (y : X) -> prop)) (n0 : IsNull K X BumpF Whole N0) (j : (Forall (y : X) (z : Not (N0 y)) -> IsTimeIntegral K I d (k + b * b) (fn (t : Scalar) => (h t) y) (G y))) :
   (Exists (R : Scalar) * Both (IntegralIs K X BumpF Whole (fn (y : X) => weight y * G y) R) (R <= powered K s 1 n * inv k)) :=
-  (exists_elim (A. m. (exists_elim (R. r. (exists_elim (N. u. exists_intro R (both (integral_is_same_outside em complete (power_integral (line_integral_laws em complete v) n)
-        (null_or (power_integral (line_integral_laws em complete v) n) (fst u) n0) (fst (fst r))
-        (fn (y : X) (z : Not (Or (N y) (N0 y))) => time_integral_unique em complete v cc un uc i (flt_le_trans k0 (fle_add_nonneg (fsquare_nonneg b)))
+  (exists_elim (A. m. (exists_elim (R. r. (exists_elim (N. u. exists_intro R (both (integral_is_same_outside excluded_middle complete (power_integral (line_integral_laws excluded_middle complete v) n)
+        (null_or (power_integral (line_integral_laws excluded_middle complete v) n) (fst u) n0) (fst (fst r))
+        (fn (y : X) (z : Not (Or (N y) (N0 y))) => time_integral_unique excluded_middle complete v cc un uc i (flt_le_trans k0 (fle_add_nonneg (fsquare_nonneg b)))
           ((snd u) y (fn (x : N y) => z (or_left x)))
-          (time_integral_multiple em complete v cc un uc i (flt_le_trans k0 (fle_add_nonneg (fsquare_nonneg b))) (weight y) (j y (fn (x : N0 y) => z (or_right x))))))
+          (time_integral_multiple excluded_middle complete v cc un uc i (flt_le_trans k0 (fle_add_nonneg (fsquare_nonneg b))) (weight y) (j y (fn (x : N0 y) => z (or_right x))))))
       (snd (fst r)))) (snd r))) m))
-    (weighted_time_total em complete i v cc un uc cn ux ja len b0 w0 e0 s0 o se hc hb up uq cp ir k0)) ;
+    (weighted_time_total complete i v ja len b0 w0 e0 s0 o se hc hb ir k0)) ;
 End ;
 End ;
 End ;

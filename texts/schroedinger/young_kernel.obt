@@ -11,43 +11,39 @@ use "heat_moment.obt";
 use "average_exists.obt";
 use "heat_hilbert.obt";
 use "kernel_function.obt";
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../integration/the_complex_numbers.obt" ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (hE : HilbertSpace E) (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E)))))) (join : (Pi (s t : (rel (ring (cf_reals (field_of E))))) -> (rel (cf_ring (field_of E))))) (p : (HasRealParts (field_of E) rpart ipart join))
+Section (E : InnerProductSpace) (hE : HilbertSpace E) (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E)))))) (join : (Pi (s t : (rel (ring (cf_reals (field_of E))))) -> (rel (cf_ring (field_of E))))) (p : (HasRealParts (field_of E) rpart ipart join))
   (F : NormedSpace (cf_reals (field_of E))) (I : (Pi (f : (NumFun (cf_reals (field_of E)) (el (vecs F)))) -> (rel (ring (cf_reals (field_of E)))))) (w : BumpIntegral (cf_reals (field_of E)) F I)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals (field_of E)) (el (vecs F)))) (un : UniqueChoice Nat (rel (ring (cf_reals (field_of E))))) (uc : UniqueChoice (el (vecs F)) (rel (ring (cf_reals (field_of E)))))
   (n : (Map (vectors E) (Rx E))) (nq : NormOf E n) (V : (Pi (x : (el (vecs F))) -> Operator E)) (a : IsAction (cf_reals (field_of E)) (normedFrom E n nq) (x. y. rpart (ip E x y)) F V) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun (cf_reals (field_of E)) (el (vecs F)))) ;
+let un := (unique_choice Nat (rel (ring (cf_reals (field_of E))))) ;
+let uc := (unique_choice (el (vecs F)) (rel (ring (cf_reals (field_of E))))) ;
 open inner_signs E ;
 let H := (normedFrom E n nq) ;
 let X := (el (vecs F)) ;
 let Bump := (fn (f : (NumFun Reals X)) => (IsBump Reals F f)) ;
 let form := (real_part_form E rpart ipart join p n nq) ;
 Schema action_values_real (f k : Vec) : IsMeasurable Reals X Bump I (fn (x : X) => rpart (inner ((V x) f) k)) :=
-  (continuous_measurable em Reals (fst hE) F (fn (x : X) => rpart (inner ((V x) f) k)) (n f *_R n k) (fn (x : X) => (action_value_bounded Reals H (x. y. rpart (inner x y)) F form V a f k x)) I w cc un uc ((snd (snd a)) f k)) ;
+  (continuous_measurable excluded_middle Reals (fst hE) F (fn (x : X) => rpart (inner ((V x) f) k)) (n f *_R n k) (fn (x : X) => (action_value_bounded Reals H (x. y. rpart (inner x y)) F form V a f k x)) I w cc un uc ((snd (snd a)) f k)) ;
 Schema action_values_imaginary (f k : Vec) : IsMeasurable Reals X Bump I (fn (x : X) => ipart (inner ((V x) f) k)) :=
-  (exists_elim (c. h. (measurable_same em Reals (fst hE) X Bump I w (fn (x : X) => rpart (inner ((V x) f) (c \Scaling k))) (action_values_real em E hE rpart ipart join p F I w cc un uc n nq V a f (c \Scaling k))
+  (exists_elim (c. h. (measurable_same excluded_middle Reals (fst hE) X Bump I w (fn (x : X) => rpart (inner ((V x) f) (c \Scaling k))) (action_values_real E hE rpart ipart join p F I w n nq V a f (c \Scaling k))
       (fn (x : X) => ipart (inner ((V x) f) k)) (fn (x : X) => (eq_sym Real (ipart (inner ((V x) f) k)) (rpart (inner ((V x) f) (c \Scaling k))) (h ((V x) f) k)))))
     (imaginary_as_real E rpart ipart join p)) ;
-Schema action_average_exists (uv : UniqueChoice Vec Complex) (uw : UniqueChoice Vec Vec) (q : NumFun Reals X) (q0 : (Forall (x : X) -> 0_R <=_R q x)) (tot : IntegralIs Reals X Bump I q 1_R) : (Exists (P : Operator E) * IsAverageOf Reals H (x. y. rpart (inner x y)) X Bump I q V P) :=
-  (exists_elim (P. b. (exists_intro (P. IsAverageOf Reals H (x. y. rpart (inner x y)) X Bump I q V P) P (average_real_part em E hE X Bump I w rpart ipart join p cc un uc (bump_products Reals F) q q0 tot n nq V (fn (x : X) (f : Vec) => ((snd (fst (snd a))) x f)) (fn (f k : Vec) => (action_values_real em E hE rpart ipart join p F I w cc un uc n nq V a f k)) (fn (f k : Vec) => (action_values_imaginary em E hE rpart ipart join p F I w cc un uc n nq V a f k)) P b))) (average_exists em E hE X Bump I w rpart ipart join p cc un uc (bump_products Reals F) q q0 tot n nq V (fn (x : X) (f : Vec) => ((snd (fst (snd a))) x f)) (fn (f k : Vec) => (action_values_real em E hE rpart ipart join p F I w cc un uc n nq V a f k)) (fn (f k : Vec) => (action_values_imaginary em E hE rpart ipart join p F I w cc un uc n nq V a f k)) uv uw)) ;
+Schema action_average_exists (q : NumFun Reals X) (q0 : (Forall (x : X) -> 0_R <=_R q x)) (tot : IntegralIs Reals X Bump I q 1_R) : (Exists (P : Operator E) * IsAverageOf Reals H (x. y. rpart (inner x y)) X Bump I q V P) :=
+  (exists_elim (P. b. (exists_intro (P. IsAverageOf Reals H (x. y. rpart (inner x y)) X Bump I q V P) P (average_real_part E hE X Bump I w rpart ipart join p (bump_products Reals F) q q0 tot n nq V (fn (x : X) (f : Vec) => ((snd (fst (snd a))) x f)) (fn (f k : Vec) => (action_values_real E hE rpart ipart join p F I w n nq V a f k)) (fn (f k : Vec) => (action_values_imaginary E hE rpart ipart join p F I w n nq V a f k)) P b))) (average_exists E hE X Bump I w rpart ipart join p (bump_products Reals F) q q0 tot n nq V (fn (x : X) (f : Vec) => ((snd (fst (snd a))) x f)) (fn (f k : Vec) => (action_values_real E hE rpart ipart join p F I w n nq V a f k)) (fn (f k : Vec) => (action_values_imaginary E hE rpart ipart join p F I w n nq V a f k)))) ;
 End ;
 
-Section (em : ExcludedMiddle)
-  (Z : ComplexField)
-  (complete : (SupremumLaw (cf_reals Z)))
-  (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
-  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
-  (p : (HasRealParts Z rpart ipart join))
-  (E : NormedSpace (cf_reals Z))
+Section ;
+open the_complex_numbers ;
+Section (E : NormedSpace (cf_reals Z))
   (J : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z)))))
   (w : BumpIntegral (cf_reals Z) E J)
   (iv : TranslationInvariant (cf_reals Z) E J)
   (orders : (Forall (f : NumFun (cf_reals Z) (XYPairs (el (vecs E)) (el (vecs E)))) (R : (rel (ring (cf_reals Z)))) (j : (IntegralIs (cf_reals Z) (XYPairs (el (vecs E)) (el (vecs E))) (fn (f : NumFun (cf_reals Z) (XYPairs (el (vecs E)) (el (vecs E)))) => (IsBump (cf_reals Z) (normedProduct (cf_reals Z) E E) f)) (fn (f : NumFun (cf_reals Z) (XYPairs (el (vecs E)) (el (vecs E)))) => (iterated (cf_reals Z) (el (vecs E)) (el (vecs E)) J J f)) f R)) ->
         (HasIteratedIntegral (cf_reals Z) (el (vecs E)) (el (vecs E)) (fn (f : NumFun (cf_reals Z) (el (vecs E))) => (IsBump (cf_reals Z) E f)) J (fn (f : NumFun (cf_reals Z) (el (vecs E))) => (IsBump (cf_reals Z) E f)) J (swapped (cf_reals Z) (el (vecs E)) (el (vecs E)) f) R)))
-  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (XYPairs (el (vecs E)) (el (vecs E)))))))
-  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E))))))
-  (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
-  (ux : (UniqueChoice (el (vecs E)) (rel (ring (cf_reals Z)))))
-  (uq : (UniqueChoice (XYPairs (el (vecs E)) (el (vecs E))) (rel (ring (cf_reals Z)))))
   (G : AbelianGroup)
   (m : (Scaling (additive (cf_ring Z)) G))
   (B : (Form G (additive (cf_ring Z))))
@@ -60,9 +56,7 @@ Section (em : ExcludedMiddle)
   (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
   (V : (Pi (c : (el (vecs E))) -> (Map G G)))
   (jV : (AreTranslations Z E J rpart ipart G R V))
-  (cn : (CountableChoice Nat))
-  (cv : (CountableChoice (el G)))
-  (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (uv : UniqueChoice (el G) (rel (cf_ring Z))) (uw : UniqueChoice (el G) (el G)) ;
+  (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) ;
 let K := (cf_reals Z) ;
 let X := (el (vecs E)) ;
 let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) ;
@@ -82,8 +76,9 @@ let h0 := (fst unit) ;
 let cont := (fst (snd (snd unit))) ;
 let tot := (snd (snd (snd unit))) ;
 Schema young_inequality : (Q u) <= (k * k) * (Q v) :=
-  (exists_elim (Ch. hb. (exists_elim (rho. jr. (exists_elim (P. aP. (young_bound em Z complete rpart ipart join p E J w iv orders cc cp un ux uq wt h0 Ch hb cont tot G m B Q R s q l n nq V jV rho jr P aP cn cv (x. y. D x y) k db f h fin hin v u rf rh j1 j2))
-        (action_average_exists em Space hE rpart ipart join p E J w cp un ux n nq V (translations_action em Z complete rpart ipart join p E J w iv cp un ux G m B Q R s q l V jV n nq) uv uw wt h0 tot)))
-      ((fst (snd (fst s))) (fn (x : X) => ((cf_real Z) (wt x))) (weight_in em Z complete rpart ipart join p E J w cp un ux wt h0 Ch hb cont tot)))) (fst (snd unit))) ;
+  (exists_elim (Ch. hb. (exists_elim (rho. jr. (exists_elim (P. aP. (young_bound E J w iv orders wt h0 Ch hb cont tot G m B Q R s q l n nq V jV rho jr P aP (x. y. D x y) k db f h fin hin v u rf rh j1 j2))
+        (action_average_exists Space hE rpart ipart join p E J w n nq V (translations_action E J w iv G m B Q R s q l V jV n nq) wt h0 tot)))
+      ((fst (snd (fst s))) (fn (x : X) => ((cf_real Z) (wt x))) (weight_in E J w wt h0 Ch hb cont tot)))) (fst (snd unit))) ;
+End ;
 End ;
 End ;

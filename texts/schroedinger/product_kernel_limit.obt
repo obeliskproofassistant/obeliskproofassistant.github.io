@@ -9,6 +9,7 @@
 use "product_kernel_bound.obt" ;
 use "product_formula.obt" ;
 use "lie_trotter.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -68,7 +69,7 @@ abbrevTerm rowDrift (r : Scalar) (x : Vec F) : Scalar := (M * (inv (d r) * (inv 
 abbrevTerm endRate (kk : (Pi (t : Scalar) (x : Vec F) -> Vec E)) (r : Scalar) (x y : Vec F) : Scalar := rowDrift K E F M d V rho r x * (|(kk r) y|_E + r * rowDrift K E F M d V rho r y) + |(kk r) x|_E * rowDrift K E F M d V rho r y ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (P : TimeFamily K E) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E))))
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (D : (Pi (x : (el (vecs E))) -> prop)) (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (P : TimeFamily K E) (F : NormedSpace K) (V : (Pi (x : (el (vecs F))) -> Fun K E E)) (rho : (Pi (s : (rel (ring K))) -> (el (vecs E))))
   (kc : IsRowCone K E (x. y. g x y) D) (kv : IsRowAction K E (x. y. g x y) D F V) (kh : AreHeatRows K E D P F V rho) (i : IsDecay K M d) ;
 open normed_signs K ;
 let row s z := ((V (-_F z)) (rho s)) ;
@@ -82,36 +83,36 @@ Schema first_sample (h : Scalar) : s + fnat K zero * h = s := (calc s + 0 * h = 
 Section (h : Scalar) (h0 : 0 <= h) (n : Nat) (e : fnat K (succ n) * h = u) ;
 let RowOf A z := (productRow K E (A h) (P h) (row z x) n) ;
 Schema steps_gap_moved : g (Stepped A h n) (row s y) - g (Stepped A' h n) (row s y) = g (RowOf A s -_E RowOf A' s) (row (h + s) y) :=
-  (eq_trans (eq_map2 (v. z. g v (row s y) - g z (row s y)) (iterate_is_row em complete kc kv kh i (P h) (A h) (row s x) n) (iterate_is_row em complete kc kv kh i (P h) (A' h) (row s x) n))
+  (eq_trans (eq_map2 (v. z. g v (row s y) - g z (row s y)) (iterate_is_row complete kc kv kh i (P h) (A h) (row s x) n) (iterate_is_row complete kc kv kh i (P h) (A' h) (row s x) n))
     (eq_trans (eq_sym (form_left_gap (fst kc) ((P h) (RowOf A s)) ((P h) (RowOf A' s)) (row s y)))
       (eq_trans (eq_map (v. g v (row s y)) (eq_sym (linear_sub (lP h) (RowOf A s) (RowOf A' s))))
         (eq_trans (yP h h0 (RowOf A s -_E RowOf A' s) (row s y)) (eq_map (v. g (RowOf A s -_E RowOf A' s) v) (heat_row_moves kc kv kh yP x h0 s0 y)))))) ;
 Schema step_growth_nonneg : 0 <= inv (d h) := (fst (growth_positive i h0)) ;
 Schema first_row_gap : |g (RowOf A (s + fnat K zero * h) -_E RowOf A' (s + fnat K zero * h)) (row (h + s) y)| <= powered K (inv (d h)) (h * inv (d h)) n * sampledSum K B s h n :=
-  (row_gap_paired kc kv kh yP s0 h0 (step_growth_nonneg em complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total h0 e) (fmul_nonneg h0 (step_growth_nonneg em complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total h0 e))
+  (row_gap_paired kc kv kh yP s0 h0 (step_growth_nonneg complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total h0 e) (fmul_nonneg h0 (step_growth_nonneg complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total h0 e))
     (fst (fA h h0)) (fst (fA' h h0)) (lP h) lN (fst (snd (fA h h0))) (fst (snd (fA' h h0))) (kP h h0) kN (snd (snd (fA h h0))) (snd (snd (fA' h h0))) (near h h0) (fadd_pos_right h0 s0) (end_time e total) wt) ;
 Schema stepped_rows_near : |g (Stepped A h n) (row s y) - g (Stepped A' h n) (row s y)| <= inv (d u) * (h * sampledSum K B s h n) :=
-  (fle_trans (fle_of_eq (eq_map (z. |z|) (steps_gap_moved em complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total h0 e)))
-    (fle_trans (transport (z. |g (RowOf A z -_E RowOf A' z) (row (h + s) y)| <= powered K (inv (d h)) (h * inv (d h)) n * sampledSum K B s h n) (first_sample em complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total h) (first_row_gap em complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total h0 e))
+  (fle_trans (fle_of_eq (eq_map (z. |z|) (steps_gap_moved complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total h0 e)))
+    (fle_trans (transport (z. |g (RowOf A z -_E RowOf A' z) (row (h + s) y)| <= powered K (inv (d h)) (h * inv (d h)) n * sampledSum K B s h n) (first_sample complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total h) (first_row_gap complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total h0 e))
       (fle_of_eq (eq_trans (eq_map (z. z * sampledSum K B s h n) (eq_trans (step_growth_power i h0 n) (eq_map (z. h * inv (d z)) e))) (calc (h * inv (d u)) * sampledSum K B s h n = inv (d u) * (h * sampledSum K B s h n) by algebra))))) ;
 End ;
 Section (S S' : TimeFamily K E) (pf : (Forall (x : Vec E) -> ProductFormula K E (splitStep K E P A) S t x)) (pf' : (Forall (x : Vec E) -> ProductFormula K E (splitStep K E P A') S' t x)) (C : Scalar) (cB : CurveContinuous K (fieldNormed K) B 0 t) (bn : (Forall (s : Scalar) (s0 : 0 <= s) (l : s <= t) -> 0 <= B s)) (iB : IsCurveIntegral K (fieldNormed K) B 0 t C) ;
 Schema time_below_total : u <= t := (fle_trans (fle_eq (calc 0 + u = u by algebra) (calc (s + s) + u = u + (s + s) by algebra) (fle_add u (fadd_nonneg (fst s0) (fst s0)))) (fle_of_eq total)) ;
 Schema total_rate_nonneg : 0 <= C :=
-  (exists_elim (G. f. fle_trans (rate_primitive_grows em complete cB (fst f) bn (fle_refl 0) (fle_trans u0 (time_below_total em complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total pf pf' cB bn iB)) (fle_refl t)) (fle_of_eq (eq_sym (snd f)))) iB) ;
+  (exists_elim (G. f. fle_trans (rate_primitive_grows excluded_middle complete cB (fst f) bn (fle_refl 0) (fle_trans u0 (time_below_total complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total pf pf' cB bn iB)) (fle_refl t)) (fle_of_eq (eq_sym (snd f)))) iB) ;
 Schema semigroups_near_by (e : Scalar) (e0 : 0 < e) : |g ((S u) (row s x)) (row s y) - g ((S' u) (row s x)) (row s y)| <= inv (d u) * (C + e) + (e * |row s y|_E + e * |row s y|_E) :=
-  (exists_elim (dd. j. exists_elim (n. k. limit_gap_split (first_moves_little (fst kc) ((fst (fst k)) u u0 (time_below_total em complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total pf pf' cB bn iB))) (first_moves_little (fst kc) ((snd (fst k)) u u0 (time_below_total em complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total pf pf' cB bn iB)))
-        (fle_trans (stepped_rows_near em complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total (step_nonneg u0) (all_steps u n))
+  (exists_elim (dd. j. exists_elim (n. k. limit_gap_split (first_moves_little (fst kc) ((fst (fst k)) u u0 (time_below_total complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total pf pf' cB bn iB))) (first_moves_little (fst kc) ((snd (fst k)) u u0 (time_below_total complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total pf pf' cB bn iB)))
+        (fle_trans (stepped_rows_near complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total (step_nonneg u0) (all_steps u n))
           (fmul_le (fst (growth_positive i u0)) ((snd j) s (stepOf K u n) (fst s0) (step_nonneg u0) (fle_lt_trans ((snd k) u (fle_refl u)) (half_of_whole_below (fst j))) n
             (fle_trans (fle_of_eq (eq_map (z. s + z) (all_steps u n))) (fle_trans (fle_eq (calc 0 + (s + u) = s + u by algebra) (calc s + (s + u) = u + (s + s) by algebra) (fle_add (s + u) (fst s0))) (fle_of_eq total)))))))
-      (holds_somewhere (eventually_both (eventually_both ((pf (row s x)) e e0) ((pf' (row s x)) e e0)) (steps_get_small em complete u (fmul_pos (fhalf_pos K) (fst j))))))
-    (samples_below_total em complete (fle_trans u0 (time_below_total em complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total pf pf' cB bn iB)) cB bn iB e0)) ;
+      (holds_somewhere (eventually_both (eventually_both ((pf (row s x)) e e0) ((pf' (row s x)) e e0)) (steps_get_small complete u (fmul_pos (fhalf_pos K) (fst j))))))
+    (samples_below_total excluded_middle complete (fle_trans u0 (time_below_total complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total pf pf' cB bn iB)) cB bn iB e0)) ;
 # See the head of the file.
 Schema semigroups_near : |g ((S u) (row s x)) (row s y) - g ((S' u) (row s x)) (row s y)| <= inv (d t) * C :=
-  (fle_trans (fle_with_room (fn (e : Scalar) (e0 : 0 < e) => exists_elim (e1. j. fle_trans (semigroups_near_by em complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total pf pf' cB bn iB (fst j))
+  (fle_trans (fle_with_room (fn (e : Scalar) (e0 : 0 < e) => exists_elim (e1. j. fle_trans (semigroups_near_by complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total pf pf' cB bn iB (fst j))
       (fle_trans (fle_of_eq (room_gathered (inv (d u)) C e1 (|row s y|_E))) (fle_add_both fle_refl (snd (snd j)))))
       (small_factor K (inv (d u) + (|row s y|_E + |row s y|_E)) e (fadd_nonneg (fst (growth_positive i u0)) (fadd_nonneg norm_nonneg norm_nonneg)) e0)))
-    (fmul_le_right (total_rate_nonneg em complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total pf pf' cB bn iB) (growth_below i u0 (time_below_total em complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total pf pf' cB bn iB)))) ;
+    (fmul_le_right (total_rate_nonneg complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total pf pf' cB bn iB) (growth_below i u0 (time_below_total complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 u0 total pf pf' cB bn iB)))) ;
 End ;
 End ;
 End ;
@@ -122,10 +123,10 @@ Schema row_drift_nonneg (r : Scalar) (r0 : 0 <= r) (x : Vec F) : 0 <= drifted r 
 Schema twice_half_time (r : Scalar) (r0 : 0 <= r) (u v : Vec E) : g ((S (r + r)) u) v = g ((S r) u) ((S r) v) := (eq_trans (eq_map (z. g z v) ((snd sS) r r r0 r0 u)) (yS r r0 ((S r) u) v)) ;
 # See the head of the file.
 Schema start_near_kernel (r s : Scalar) (s0 : 0 < s) (l : s <= r) (x y : Vec F) : |g ((S ((r - s) + (r - s))) (row s x)) (row s y) - g ((kk r) x) ((kk r) y)| <= s * endgap r x y :=
-  (fle_trans (fle_of_eq (eq_map (z. |z - g ((kk r) x) ((kk r) y)|) (twice_half_time em complete kc kv kh i fam sS yS M0 (fsub_nonneg l) (row s x) (row s y))))
-    (pair_gap_bound (fst kc) (row_drift_nonneg em complete kc kv kh i fam sS yS M0 (fle_trans (fst s0) l) x) (row_drift_nonneg em complete kc kv kh i fam sS yS M0 (fle_trans (fst s0) l) y) (fst s0) l (fam r (flt_le_trans s0 l) x s s0 l) (fam r (flt_le_trans s0 l) y s s0 l))) ;
+  (fle_trans (fle_of_eq (eq_map (z. |z - g ((kk r) x) ((kk r) y)|) (twice_half_time complete kc kv kh i fam sS yS M0 (fsub_nonneg l) (row s x) (row s y))))
+    (pair_gap_bound (fst kc) (row_drift_nonneg complete kc kv kh i fam sS yS M0 (fle_trans (fst s0) l) x) (row_drift_nonneg complete kc kv kh i fam sS yS M0 (fle_trans (fst s0) l) y) (fst s0) l (fam r (flt_le_trans s0 l) x s s0 l) (fam r (flt_le_trans s0 l) y s s0 l))) ;
 Schema end_rate_nonneg (r : Scalar) (r0 : 0 <= r) (x y : Vec F) : 0 <= endgap r x y :=
-  (fadd_nonneg (fmul_nonneg (row_drift_nonneg em complete kc kv kh i fam sS yS M0 r0 x) (fadd_nonneg norm_nonneg (fmul_nonneg r0 (row_drift_nonneg em complete kc kv kh i fam sS yS M0 r0 y)))) (fmul_nonneg norm_nonneg (row_drift_nonneg em complete kc kv kh i fam sS yS M0 r0 y))) ;
+  (fadd_nonneg (fmul_nonneg (row_drift_nonneg complete kc kv kh i fam sS yS M0 r0 x) (fadd_nonneg norm_nonneg (fmul_nonneg r0 (row_drift_nonneg complete kc kv kh i fam sS yS M0 r0 y)))) (fmul_nonneg norm_nonneg (row_drift_nonneg complete kc kv kh i fam sS yS M0 r0 y))) ;
 End ;
 Section (yP : IsSymmetricFamily K E (x. y. g x y) D P) (lP : FamilyLinear K E P) (kP : (Forall (h : Scalar) (h0 : 0 <= h) -> KeepsCone K E D (P h))) (A A' : TimeFamily K E) (N : Fun K E E) (fA : IsFactorFamily K E D d A) (fA' : IsFactorFamily K E D d A') (near : AreNearFactors K E D d A A' N) (lN : IsLinear K E E N) (kN : KeepsCone K E D N)
   (x y : Vec F) (t : Scalar) (t0 : 0 < t) (B : (Pi (s : Scalar) -> Scalar)) (wt : IsWeightBelow K E (x. y. g x y) F V rho N t x y B) (M0 : 0 <= M)
@@ -136,15 +137,15 @@ let endgap' := (endRate K E F M d V rho kk' (half * t) x y) ;
 let Kern z := (g ((z (half * t)) x) ((z (half * t)) y)) ;
 Schema kernels_near_by (e s : Scalar) (s0 : 0 < s) (l : s <= half * t) (m : s * (endgap + endgap') <= half * e) : |Kern kk - Kern kk'| <= inv (d t) * C + e :=
   (fle_trans (limit_gap_split
-      (fle_trans (start_near_kernel em complete kc kv kh i fam sS yS M0 s0 l x y) (fle_trans (fmul_le (fst s0) (fle_add_nonneg endgap (end_rate_nonneg em complete kc kv kh i fam' sS' yS' M0 (half_total_nonneg t0) x y))) m))
-      (fle_trans (start_near_kernel em complete kc kv kh i fam' sS' yS' M0 s0 l x y) (fle_trans (fmul_le (fst s0) (fle_trans (fle_of_eq (calc endgap' = 0 + endgap' by algebra)) (fle_add endgap' (end_rate_nonneg em complete kc kv kh i fam sS yS M0 (half_total_nonneg t0) x y)))) m))
-      (semigroups_near em complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 (fadd_nonneg (fsub_nonneg l) (fsub_nonneg l)) (time_halves t s) pf pf' cB bn iB))
+      (fle_trans (start_near_kernel complete kc kv kh i fam sS yS M0 s0 l x y) (fle_trans (fmul_le (fst s0) (fle_add_nonneg endgap (end_rate_nonneg complete kc kv kh i fam' sS' yS' M0 (half_total_nonneg t0) x y))) m))
+      (fle_trans (start_near_kernel complete kc kv kh i fam' sS' yS' M0 s0 l x y) (fle_trans (fmul_le (fst s0) (fle_trans (fle_of_eq (calc endgap' = 0 + endgap' by algebra)) (fle_add endgap' (end_rate_nonneg complete kc kv kh i fam sS yS M0 (half_total_nonneg t0) x y)))) m))
+      (semigroups_near complete kc kv kh i yP lP kP fA fA' near lN kN wt s0 (fadd_nonneg (fsub_nonneg l) (fsub_nonneg l)) (time_halves t s) pf pf' cB bn iB))
     (fle_add_both fle_refl (fle_of_eq (fhalf_sum e)))) ;
 # See the head of the file.
 Schema product_kernels_near : |Kern kk - Kern kk'| <= inv (d t) * C :=
-  (fle_with_room (fn (e : Scalar) (e0 : 0 < e) => exists_elim (e1. j. exists_elim (s. k. kernels_near_by em complete kc kv kh i yP lP kP fA fA' near lN kN t0 wt M0 fam fam' sS sS' yS yS' pf pf' cB bn iB (fst k) (fst (snd k))
-        (fle_trans (fmul_le_right (fadd_nonneg (end_rate_nonneg em complete kc kv kh i fam sS yS M0 (half_total_nonneg t0) x y) (end_rate_nonneg em complete kc kv kh i fam' sS' yS' M0 (half_total_nonneg t0) x y)) (snd (snd k))) (snd (snd j))))
+  (fle_with_room (fn (e : Scalar) (e0 : 0 < e) => exists_elim (e1. j. exists_elim (s. k. kernels_near_by complete kc kv kh i yP lP kP fA fA' near lN kN t0 wt M0 fam fam' sS sS' yS yS' pf pf' cB bn iB (fst k) (fst (snd k))
+        (fle_trans (fmul_le_right (fadd_nonneg (end_rate_nonneg complete kc kv kh i fam sS yS M0 (half_total_nonneg t0) x y) (end_rate_nonneg complete kc kv kh i fam' sS' yS' M0 (half_total_nonneg t0) x y)) (snd (snd k))) (snd (snd j))))
       (smaller_of_two (fmul_pos (fhalf_pos K) t0) (fst j)))
-    (small_factor K (endgap + endgap') (half * e) (fadd_nonneg (end_rate_nonneg em complete kc kv kh i fam sS yS M0 (half_total_nonneg t0) x y) (end_rate_nonneg em complete kc kv kh i fam' sS' yS' M0 (half_total_nonneg t0) x y)) (fmul_pos fhalf_pos e0)))) ;
+    (small_factor K (endgap + endgap') (half * e) (fadd_nonneg (end_rate_nonneg complete kc kv kh i fam sS yS M0 (half_total_nonneg t0) x y) (end_rate_nonneg complete kc kv kh i fam' sS' yS' M0 (half_total_nonneg t0) x y)) (fmul_pos fhalf_pos e0)))) ;
 End ;
 End ;

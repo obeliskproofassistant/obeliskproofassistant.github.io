@@ -8,14 +8,17 @@
 # [WHY] The bounds themselves hold for any value of these integrals, so only the existence was open. For d >= 2 and z = 0 the first one is infinite.
 use "singular_time_integral.obt" ;
 use "resolvent_gap.obt" ;
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (rel (ring K)) (rel (ring K)))
-  (cn : (Forall (n : Nat) -> CountableChoice (Pi (i : Nat) -> NumFun K (el (vecs (normedPower K n)))))) (ux : (Forall (n : Nat) -> UniqueChoice (el (vecs (normedPower K n))) (rel (ring K))))
+Section (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
   (a : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ja : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) -> (IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d (heatRate K t)) (a t))))
   (L : NumFun K (el (vecs (normedPower K (succ 0))))) (len : IsEuclideanLength K (succ 0) L)
   (rt : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ir : IsRootFunction K rt) (A : (rel (ring K))) (jA : IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (fn (y : (rel (ring K))) => d (rmul (ring K) y y)) A)
   (c : (rel (ring K))) (c0 : flt K (rzero (ring K)) c) (C : (rel (ring K))) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K (rel (ring K)))) ;
+let un := (unique_choice Nat (rel (ring K))) ;
+let uc := (unique_choice (rel (ring K)) (rel (ring K))) ;
 open normed_signs K ;
 let F := (normedPower K (succ zero)) ;
 let X := (el (vecs (normedPower K (succ zero)))) ;
@@ -23,13 +26,13 @@ let Len := (squaredLength K (succ zero)) ;
 let gauss t := (powerWeight K (gaussWeight K d (a t) (heatRate K t)) (succ zero)) ;
 let quad := ((1 + 1) * (1 + 1)) ;
 let unroot t := (rt t * inv t) ;
-Schema unroot_later : ContinuousLater K (fn (t : Scalar) => unroot t) := (later_product (root_later em complete v cc un uc i ir jA c0) (inverse_later em K)) ;
+Schema unroot_later : ContinuousLater K (fn (t : Scalar) => unroot t) := (later_product (root_later complete v i ir jA c0) (inverse_later K)) ;
 Schema unroot_nonneg (t : Scalar) (t0 : 0 < t) : 0 <= unroot t := (fmul_nonneg (fst (ir t (fst t0))) (fst (finv_pos t0))) ;
 Schema root_grows (s t : Scalar) (s0 : 0 < s) (l : s <= t) : rt s <= rt t :=
   ((fn (t0 : 0 < t) => fle_trans (fle_abs (rt s)) (fabs_le_of_square (fst (ir t (fst t0))) (fle_trans (fle_of_eq (snd (ir s (fst s0)))) (fle_trans l (fle_of_eq (eq_sym (snd (ir t (fst t0))))))))) (flt_le_trans s0 l)) ;
 Schema unroot_falls (s t : Scalar) (s0 : 0 < s) (l : s <= t) : unroot t <= unroot s :=
-  (fle_trans (fle_of_eq (eq_sym (inverse_of_root em complete i v cc un uc cn ux ja ir (succ zero) (flt_le_trans s0 l)))) (fle_trans (inverse_falls (root_later_positive em complete v cc un uc i ir jA c0 s0) (root_grows em complete i v cc un uc cn ux ja len ir jA c0 C s0 l))
-    (fle_of_eq (inverse_of_root em complete i v cc un uc cn ux ja ir (succ zero) s0)))) ;
+  (fle_trans (fle_of_eq (eq_sym (inverse_of_root complete i v ja ir (succ zero) (flt_le_trans s0 l)))) (fle_trans (inverse_falls (root_later_positive complete v i ir jA c0 s0) (root_grows complete i v ja len ir jA c0 C s0 l))
+    (fle_of_eq (inverse_of_root complete i v ja ir (succ zero) s0)))) ;
 Schema root_four_times (t : Scalar) (t0 : 0 < t) : rt (quad * t) = (1 + 1) * rt t :=
   ((fn (q0 : 0 <= quad * t) => fsquare_cancel (fst (ir (quad * t) q0)) (fmul_nonneg (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K))) (fst (ir t (fst t0))))
       (eq_trans (snd (ir (quad * t) q0)) (eq_sym (calc ((1 + 1) * rt t) * ((1 + 1) * rt t) = quad * (rt t * rt t) by algebra = quad * t by snd (ir t (fst t0)))))) (fst (fmul_pos (quad_positive K) t0))) ;
@@ -38,46 +41,46 @@ Schema doubled_twice (r w : Scalar) : ((1 + 1) * r) * w + ((1 + 1) * r) * w = r 
 Schema inverse_by_parts (p t u w : Scalar) (e : u * t = 1) (e' : w * (p * t) = 1) : p * w = u :=
   (eq_trans (eq_trans (calc p * w = (p * w) * 1 by algebra) (eq_map (z. (p * w) * z) (eq_sym e))) (eq_trans (calc (p * w) * (u * t) = u * (w * (p * t)) by algebra) (eq_trans (eq_map (z. u * z) e') (calc u * 1 = u by algebra)))) ;
 Schema unroot_four_times (t : Scalar) (t0 : 0 < t) : unroot (quad * t) = half * unroot t :=
-  (half_of_doubled em complete i v cc un uc cn ux ja len ir jA c0 C (eq_trans (eq_map (y. y * inv (quad * t) + y * inv (quad * t)) (root_four_times em complete i v cc un uc cn ux ja len ir jA c0 C t0)) (eq_trans (doubled_twice em complete i v cc un uc cn ux ja len ir jA c0 C (rt t) (inv (quad * t)))
-    (eq_map (z. rt t * z) (inverse_by_parts em complete i v cc un uc cn ux ja len ir jA c0 C (finv_left (fpos_ne_zero t0)) (finv_left (fpos_ne_zero (fmul_pos (quad_positive K) t0)))))))) ;
+  (half_of_doubled complete i v ja len ir jA c0 C (eq_trans (eq_map (y. y * inv (quad * t) + y * inv (quad * t)) (root_four_times complete i v ja len ir jA c0 C t0)) (eq_trans (doubled_twice complete i v ja len ir jA c0 C (rt t) (inv (quad * t)))
+    (eq_map (z. rt t * z) (inverse_by_parts complete i v ja len ir jA c0 C (finv_left (fpos_ne_zero t0)) (finv_left (fpos_ne_zero (fmul_pos (quad_positive K) t0)))))))) ;
 Schema time_by_unroot (t : Scalar) (t0 : 0 < t) : t * unroot t = rt t := (calc t * (rt t * inv t) = rt t * (inv t * t) by algebra = rt t * 1 by finv_left (fpos_ne_zero t0) = rt t by algebra) ;
 Schema unroot_small (t : Scalar) (t0 : 0 < t) : t * unroot t <= 1 * (1 + t) :=
-  (fle_trans (fle_of_eq (time_by_unroot em complete i v cc un uc cn ux ja len ir jA c0 C t0)) (fle_trans (root_at_most em complete v cc un uc i ir (fst t0)) (fle_of_eq (calc 1 + t = 1 * (1 + t) by algebra)))) ;
+  (fle_trans (fle_of_eq (time_by_unroot complete i v ja len ir jA c0 C t0)) (fle_trans (root_at_most complete v i ir (fst t0)) (fle_of_eq (calc 1 + t = 1 * (1 + t) by algebra)))) ;
 Schema unroot_integral_exists : (Exists (g : Scalar) * IsTimeIntegral K I d 1 (fn (t : Scalar) => unroot t) g) :=
-  (singular_integral_exists em complete v cc un uc i (unroot_later em complete i v cc un uc cn ux ja len ir jA c0 C) (fn (t : Scalar) (t0 : 0 < t) => unroot_nonneg em complete i v cc un uc cn ux ja len ir jA c0 C t0)
-    (fn (s t : Scalar) (s0 : 0 < s) (l : s <= t) => unroot_falls em complete i v cc un uc cn ux ja len ir jA c0 C s0 l) (fn (t : Scalar) (t0 : 0 < t) => unroot_four_times em complete i v cc un uc cn ux ja len ir jA c0 C t0) (fst (fzero_lt_one K)) (fn (t : Scalar) (t0 : 0 < t) => unroot_small em complete i v cc un uc cn ux ja len ir jA c0 C t0)) ;
+  (singular_integral_exists complete v i (unroot_later complete i v ja len ir jA c0 C) (fn (t : Scalar) (t0 : 0 < t) => unroot_nonneg complete i v ja len ir jA c0 C t0)
+    (fn (s t : Scalar) (s0 : 0 < s) (l : s <= t) => unroot_falls complete i v ja len ir jA c0 C s0 l) (fn (t : Scalar) (t0 : 0 < t) => unroot_four_times complete i v ja len ir jA c0 C t0) (fst (fzero_lt_one K)) (fn (t : Scalar) (t0 : 0 < t) => unroot_small complete i v ja len ir jA c0 C t0)) ;
 Schema unroot_of_scaled (t : Scalar) (t0 : 0 < t) : (inv (rt c) * c) * unroot (c * t) = unroot t :=
-  (eq_trans (eq_map2 (y. z. (inv (rt c) * c) * (y * z)) (root_of_scaled_time em complete v cc un uc i ir jA c0 (fst t0)) (inverse_of_product (fpos_ne_zero c0) (fpos_ne_zero t0)))
-    (calc (inv (rt c) * c) * ((rt c * rt t) * (inv c * inv t)) = ((inv (rt c) * rt c) * (inv c * c)) * (rt t * inv t) by algebra = (1 * (inv c * c)) * (rt t * inv t) by finv_left (fpos_ne_zero (root_later_positive em complete v cc un uc i ir jA c0 c0))
+  (eq_trans (eq_map2 (y. z. (inv (rt c) * c) * (y * z)) (root_of_scaled_time complete v i ir jA c0 (fst t0)) (inverse_of_product (fpos_ne_zero c0) (fpos_ne_zero t0)))
+    (calc (inv (rt c) * c) * ((rt c * rt t) * (inv c * inv t)) = ((inv (rt c) * rt c) * (inv c * c)) * (rt t * inv t) by algebra = (1 * (inv c * c)) * (rt t * inv t) by finv_left (fpos_ne_zero (root_later_positive complete v i ir jA c0 c0))
       = (1 * 1) * (rt t * inv t) by finv_left (fpos_ne_zero c0) = rt t * inv t by algebra)) ;
 Section (z : (el (vecs (normedPower K (succ zero))))) (z0 : (Id (rel (ring K)) ((squaredLength K (succ zero)) z) (rzero (ring K)))) ;
 Schema gauss_at_origin (t : Scalar) (t0 : 0 < t) : (gauss t) z = inv (a 1) * unroot t :=
   (eq_trans ((gauss_closed_form i (fst (heat_rate_positive t0)) (inv (a t)) (succ zero)) z)
-    (eq_trans (eq_map2 (y. s. (y * 1) * d s) (inverse_mass_by_root em complete i v cc un uc cn ux ja ir (succ zero) t0) (eq_trans (eq_map (s. heatRate K t * s) z0) (calc heatRate K t * 0 = 0 by algebra)))
+    (eq_trans (eq_map2 (y. s. (y * 1) * d s) (inverse_mass_by_root complete i v ja ir (succ zero) t0) (eq_trans (eq_map (s. heatRate K t * s) z0) (calc heatRate K t * 0 = 0 by algebra)))
       (calc ((rt t * inv t) * inv (a 1) * 1) * d 0 = ((rt t * inv t) * inv (a 1) * 1) * 1 by (fst (fst i)) = inv (a 1) * (rt t * inv t) by algebra))) ;
 Schema line_gauss_integral_exists : (Exists (g : Scalar) * IsTimeIntegral K I d c (fn (t : Scalar) => (gauss t) z) g) :=
-  (exists_elim (g. j. exists_intro (inv (a 1) * ((inv (rt c) * c) * (inv c * g))) (time_integral_rewritten em complete v cc un uc i c0
-      (fn (t : Scalar) (t0 : 0 < t) => eq_trans (eq_map (y. inv (a 1) * y) (unroot_of_scaled em complete i v cc un uc cn ux ja len ir jA c0 C t0)) (eq_sym (gauss_at_origin em complete i v cc un uc cn ux ja len ir jA c0 C z0 t0)))
-      (time_integral_multiple em complete v cc un uc i c0 (inv (a 1)) (time_integral_multiple em complete v cc un uc i c0 (inv (rt c) * c) (time_integral_scaled em complete v cc un uc i c0 j)))))
-    (unroot_integral_exists em complete i v cc un uc cn ux ja len ir jA c0 C)) ;
+  (exists_elim (g. j. exists_intro (inv (a 1) * ((inv (rt c) * c) * (inv c * g))) (time_integral_rewritten complete v i c0
+      (fn (t : Scalar) (t0 : 0 < t) => eq_trans (eq_map (y. inv (a 1) * y) (unroot_of_scaled complete i v ja len ir jA c0 C t0)) (eq_sym (gauss_at_origin complete i v ja len ir jA c0 C z0 t0)))
+      (time_integral_multiple excluded_middle complete v cc un uc i c0 (inv (a 1)) (time_integral_multiple excluded_middle complete v cc un uc i c0 (inv (rt c) * c) (time_integral_scaled complete v i c0 j)))))
+    (unroot_integral_exists complete i v ja len ir jA c0 C)) ;
 let bracket t z := ((t * (1 + half * L z) + C * (t * rt t)) * (gauss t) z) ;
 let tame t := (inv (a 1) * ((1 + half * L z) * rt t + C * t)) ;
 Schema bracket_at_origin (t : Scalar) (t0 : 0 < t) : tame t = bracket t z :=
-  (eq_sym (eq_trans (eq_map (y. (t * (1 + half * L z) + C * (t * rt t)) * y) (gauss_at_origin em complete i v cc un uc cn ux ja len ir jA c0 C z0 t0))
+  (eq_sym (eq_trans (eq_map (y. (t * (1 + half * L z) + C * (t * rt t)) * y) (gauss_at_origin complete i v ja len ir jA c0 C z0 t0))
     (calc (t * (1 + half * L z) + C * (t * rt t)) * (inv (a 1) * (rt t * inv t)) = inv (a 1) * ((1 + half * L z) * (t * (rt t * inv t)) + C * ((rt t * rt t) * (inv t * t))) by algebra
-      = inv (a 1) * ((1 + half * L z) * rt t + C * ((rt t * rt t) * (inv t * t))) by time_by_unroot em complete i v cc un uc cn ux ja len ir jA c0 C t0 = inv (a 1) * ((1 + half * L z) * rt t + C * (t * (inv t * t))) by snd (ir t (fst t0))
+      = inv (a 1) * ((1 + half * L z) * rt t + C * ((rt t * rt t) * (inv t * t))) by time_by_unroot complete i v ja len ir jA c0 C t0 = inv (a 1) * ((1 + half * L z) * rt t + C * (t * (inv t * t))) by snd (ir t (fst t0))
       = inv (a 1) * ((1 + half * L z) * rt t + C * (t * 1)) by finv_left (fpos_ne_zero t0) = inv (a 1) * ((1 + half * L z) * rt t + C * t) by algebra))) ;
 Schema tame_bounded (t : Scalar) (t0 : 0 < t) (C0 : 0 <= C) : |tame t| <= (inv (a 1) * ((1 + half * L z) + C)) * powered K (1 + t) 1 (succ zero) :=
   ((fn (m0 : 0 <= inv (a 1)) (b0 : 0 <= 1 + half * L z) => fle_trans (fle_of_eq (fabs_of_nonneg (fmul_nonneg m0 (fadd_nonneg (fmul_nonneg b0 (fst (ir t (fst t0)))) (fmul_nonneg C0 (fst t0))))))
-      (fle_trans (fmul_le m0 (fle_add_both (fmul_le b0 (root_at_most em complete v cc un uc i ir (fst t0))) (fmul_le C0 (fle_trans (fle_add_nonneg t (fst (fzero_lt_one K))) (fle_of_eq K (t + 1) (1 + t) gcomm)))))
+      (fle_trans (fmul_le m0 (fle_add_both (fmul_le b0 (root_at_most complete v i ir (fst t0))) (fmul_le C0 (fle_trans (fle_add_nonneg t (fst (fzero_lt_one K))) (fle_of_eq K (t + 1) (1 + t) gcomm)))))
         (fle_of_eq (calc inv (a 1) * ((1 + half * L z) * (1 + t) + C * (1 + t)) = (inv (a 1) * ((1 + half * L z) + C)) * ((1 + t) * 1) by algebra))))
-    (fst (finv_pos (mass_is_positive em complete i v cc un uc cn ux ja (fzero_lt_one K)))) (fadd_nonneg (fst (fzero_lt_one K)) (fmul_nonneg (fst (fhalf_pos K)) (fst (len z))))) ;
+    (fst (finv_pos (mass_is_positive complete i v ja (fzero_lt_one K)))) (fadd_nonneg (fst (fzero_lt_one K)) (fmul_nonneg (fst (fhalf_pos K)) (fst (len z))))) ;
 Schema line_bracket_integral_exists (C0 : 0 <= C) : (Exists (W : Scalar) * IsTimeIntegral K I d c (fn (t : Scalar) => bracket t z) W) :=
-  (exists_elim (W. j. exists_intro W (time_integral_rewritten em complete v cc un uc i c0 (fn (t : Scalar) (t0 : 0 < t) => bracket_at_origin em complete i v cc un uc cn ux ja len ir jA c0 C z0 t0) j))
-    (growing_time_integral em K complete I v cc un uc d i c c0 (fn (t : Scalar) => tame t)
-      (later_product (later_constant (inv (a 1))) (later_sum (later_product (later_constant (1 + half * L z)) (root_later em complete v cc un uc i ir jA c0)) (later_product (later_constant C) (later_itself K))))
+  (exists_elim (W. j. exists_intro W (time_integral_rewritten complete v i c0 (fn (t : Scalar) (t0 : 0 < t) => bracket_at_origin complete i v ja len ir jA c0 C z0 t0) j))
+    (growing_time_integral K complete I v d i c c0 (fn (t : Scalar) => tame t)
+      (later_product (later_constant (inv (a 1))) (later_sum (later_product (later_constant (1 + half * L z)) (root_later complete v i ir jA c0)) (later_product (later_constant C) (later_itself K))))
       (inv (a 1) * ((1 + half * L z) + C))
-      (fmul_nonneg (fst (finv_pos (mass_is_positive em complete i v cc un uc cn ux ja (fzero_lt_one K)))) (fadd_nonneg (fadd_nonneg (fst (fzero_lt_one K)) (fmul_nonneg (fst (fhalf_pos K)) (fst (len z)))) C0)) (succ zero)
-      (fn (t : Scalar) (t0 : 0 < t) => tame_bounded em complete i v cc un uc cn ux ja len ir jA c0 z0 t0 C0))) ;
+      (fmul_nonneg (fst (finv_pos (mass_is_positive complete i v ja (fzero_lt_one K)))) (fadd_nonneg (fadd_nonneg (fst (fzero_lt_one K)) (fmul_nonneg (fst (fhalf_pos K)) (fst (len z)))) C0)) (succ zero)
+      (fn (t : Scalar) (t0 : 0 < t) => tame_bounded complete i v ja len ir jA c0 z0 t0 C0))) ;
 End ;
 End ;

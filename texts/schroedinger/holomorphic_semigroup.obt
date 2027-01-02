@@ -14,6 +14,8 @@
 # [WHY] The books define e^(-zA) by the spectral theorem. Here the factor T(s/2) maps into the domain of A^2 (smoothing_semigroup.obt), and there complex_times.obt applies.
 use "complex_times.obt";
 use "../functional_analysis/stone_converse.obt";
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -30,24 +32,26 @@ Schema quadratic_small (v r x e r1 : Scalar) (k0 : 0 <= (1 + 1 + (1 + 1)) * (v *
 Schema without_one (a b : Scalar) (h : a <= 1 * b) : a <= b := (transport Scalar (z. a <= z) (1 * b) b (calc 1 * b = b by algebra) h) ;
 Schema twice_divided (r z y v : Scalar) (r0 : 0 < r) (h : r * z <= y) (k : r * y <= v) : z <= inv r * (inv r * v) :=
   (fle_trans K z (inv r * y) (inv r * (inv r * v)) (divide_bound K r z y r0 h) (fmul_le K y (inv r * v) (inv r) (fst (finv_pos K r r0)) (divide_bound K r y v r0 k))) ;
-Schema chosen_operator (E : NormedSpace K) (uv : UniqueChoice (Vec E) (Vec E)) (H(w : Vec E)(y : Vec E) : prop) (ex : (Forall (w : Vec E) -> (Exists (y : Vec E) * H w y))) (only : (Forall (w y z : Vec E) (a : H w y) (b : H w z) -> y =_E z)) : (Exists (Q : Fun K E E) * (Forall (w : Vec E) -> H w (Q w))) :=
-  (uv (fn (w y : Vec E) => H w y) (fn (w : Vec E) => (exists_elim (y. a. (exists_intro (y. Both (H w y) (Forall (z : Vec E) (k : H w z) -> z =_E y)) y (both (H w y) (Forall (z : Vec E) (k : H w z) -> z =_E y) a (fn (z : Vec E) (k : H w z) => only w z y k a)))) (ex w)))) ;
+Schema chosen_operator (E : NormedSpace K) (H(w : Vec E)(y : Vec E) : prop) (ex : (Forall (w : Vec E) -> (Exists (y : Vec E) * H w y))) (only : (Forall (w y z : Vec E) (a : H w y) (b : H w z) -> y =_E z)) : (Exists (Q : Fun K E E) * (Forall (w : Vec E) -> H w (Q w))) :=
+  (uv (fn (w y : Vec E) => H w y) (fn (w : Vec E) => (exists_elim (y. a. (exists_intro (y. Both (H w y) (Forall (z : Vec E) (k : H w z) -> z =_E y)) y (both (H w y) (Forall (z : Vec E) (k : H w z) -> z =_E y) a (fn (z : Vec E) (k : H w z) => only w z y k a)))) (ex w)))) where uv := (unique_choice (Vec E) (Vec E)) ;
 End ;
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (ba : IsBanach K E) (cc : CountableChoice (Path K E)) (uc : UniqueChoice (Sigma (t : (rel (ring K))) * (el (vecs E))) (el (vecs E)))
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (ba : IsBanach K E) 
   (G(x : (el (vecs E)))(y : (el (vecs E))) : prop) (B : Fun K E E) (m : IsLinear K E E B) (b : BoundedBy K E E B (rone (ring K))) (keep : (Forall (x y : (el (vecs E))) (r : G x y) -> G (B x) (B y))) ;
+let cc := (countable_choice (Path K E)) ;
+let uc := (unique_choice (Sigma (t : (rel (ring K))) * (el (vecs E))) (el (vecs E))) ;
 open normed_signs K ;
 Schema kept_graph_commutes (S : TimeFamily K E) (g : IsGeneratedBy K E (x. y. G x y) S) (t : Scalar) (t0 : 0 <= t) (x : Vec E) : B ((S t) x) =_E (S t) (B x) :=
-  (exists_elim (J. j. (semigroup_commutes K E B m 1 (fst (fzero_lt_one K)) b (x. y. G x y) J j keep S (generated_is_limit em K E complete ba uc (x. y. G x y) J j (generated_domain_dense em K E complete ba cc uc (x. y. G x y) S g) S g) t t0 x))
-    (generated_has_steps em K E complete ba cc uc (x. y. G x y) S g)) ;
+  (exists_elim (J. j. (semigroup_commutes K E B m 1 (fst (fzero_lt_one K)) b (x. y. G x y) J j keep S (generated_is_limit excluded_middle K E complete ba uc (x. y. G x y) J j (generated_domain_dense excluded_middle K E complete ba cc uc (x. y. G x y) S g) S g) t t0 x))
+    (generated_has_steps excluded_middle K E complete ba cc uc (x. y. G x y) S g)) ;
 Section (U : TimeFamily K E) (u : IsContractionGroup K E U) (g : IsGeneratedBy K E (x. y. G x y) U) ;
 # B U(-t) x = U(-t) U(t) B U(-t) x = U(-t) B U(t) U(-t) x = U(-t) B x
 Schema group_kept_backward (t : Scalar) (t0 : 0 <= t) (x : Vec E) : B ((U (-t)) x) =_E (U (-t)) (B x) :=
   (eq_trans (Vec E) (B ((U (-t)) x)) ((U (-t)) ((U t) (B ((U (-t)) x)))) ((U (-t)) (B x)) (eq_sym (Vec E) ((U (-t)) ((U t) (B ((U (-t)) x)))) (B ((U (-t)) x)) (back_and_forth K E U u t (B ((U (-t)) x))))
     (eq_map (Vec E) (Vec E) (v. (U (-t)) v) ((U t) (B ((U (-t)) x))) (B x) (eq_trans (Vec E) ((U t) (B ((U (-t)) x))) (B ((U t) ((U (-t)) x))) (B x)
-      (eq_sym (Vec E) (B ((U t) ((U (-t)) x))) ((U t) (B ((U (-t)) x))) (kept_graph_commutes em K complete E ba cc uc (x. y. G x y) B m b keep U g t t0 ((U (-t)) x))) (eq_map (Vec E) (Vec E) (v. B v) ((U t) ((U (-t)) x)) x (forth_and_back K E U u t x))))) ;
+      (eq_sym (Vec E) (B ((U t) ((U (-t)) x))) ((U t) (B ((U (-t)) x))) (kept_graph_commutes K complete E ba (x. y. G x y) B m b keep U g t t0 ((U (-t)) x))) (eq_map (Vec E) (Vec E) (v. B v) ((U t) ((U (-t)) x)) x (forth_and_back K E U u t x))))) ;
 Schema group_kept_commutes (t : Scalar) (x : Vec E) : B ((U t) x) =_E (U t) (B x) :=
-  (or_elim (0 <= t) (0 <= -t) (B ((U t) x) =_E (U t) (B x)) (t0. kept_graph_commutes em K complete E ba cc uc (x. y. G x y) B m b keep U g t t0 x)
-    (t0. (transport Scalar (r. B ((U r) x) =_E (U r) (B x)) (-(-t)) t (opposite_twice K E t) (group_kept_backward em K complete E ba cc uc (x. y. G x y) B m b keep U u g (-t) t0 x))) (either_sign K E t)) ;
+  (or_elim (0 <= t) (0 <= -t) (B ((U t) x) =_E (U t) (B x)) (t0. kept_graph_commutes K complete E ba (x. y. G x y) B m b keep U g t t0 x)
+    (t0. (transport Scalar (r. B ((U r) x) =_E (U r) (B x)) (-(-t)) t (opposite_twice K E t) (group_kept_backward K complete E ba (x. y. G x y) B m b keep U u g (-t) t0 x))) (either_sign K E t)) ;
 End ;
 End ;
 
@@ -92,20 +96,22 @@ Schema imaginary_size_twice (x : Vec) : n (i \Scaling (i \Scaling x)) =_R n x :=
 
 # ---- both families commute ----
 
-Section (em : ExcludedMiddle) (hs : HilbertSpace E) (cc : CountableChoice (Path Reals N)) (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec) (d : DenseDomain E G) ;
+Section (hs : HilbertSpace E) (d : DenseDomain E G) ;
+let cc := (countable_choice (Path Reals N)) ;
+let uc := (unique_choice (Sigma (t : Real) * Vec) Vec) ;
 let P := (fn (s t : Real) (x : Vec) => (T s) ((U (-_R t)) x)) ;
 Schema semigroup_keeps_turned (r : Real) (r0 : 0_R <=_R r) (x y : Vec) (a : G x (i \Scaling y)) : G ((T r) x) (i \Scaling ((T r) y)) :=
   (relation_same_value E G ((T r) x) ((T r) (i \Scaling y)) (i \Scaling ((T r) y)) ((snd (semigroup_operator E n nq one G sG i u T U sT g r r0)) i y) (generated_keeps_graph Reals N (x. y. G x y) T (fst sT) r r0 x (i \Scaling y) a)) ;
 Schema times_commute (r t : Real) (r0 : 0_R <=_R r) (x : Vec) : (T r) ((U t) x) = (U t) ((T r) x) :=
-  (group_kept_commutes em Reals (fst hs) N (hilbert_is_banach E n nq hs) cc uc (x. y. G x (i \Scaling y)) (T r) ((fst (fst sT)) r) ((fst (snd (snd (fst sT)))) r r0) (fn (x y : Vec) (a : G x (i \Scaling y)) => semigroup_keeps_turned E n nq one G sG i u T U sT g em hs cc uc d r r0 x y a)
-    U (snd (fst g)) (group_is_generated E one G sG i u n nq em hs uc d U g) t x) ;
+  (group_kept_commutes Reals (fst hs) N (hilbert_is_banach E n nq hs) (x. y. G x (i \Scaling y)) (T r) ((fst (fst sT)) r) ((fst (snd (snd (fst sT)))) r r0) (fn (x y : Vec) (a : G x (i \Scaling y)) => semigroup_keeps_turned E n nq one G sG i u T U sT g hs d r r0 x y a)
+    U (snd (fst g)) (group_is_generated E one G sG i u n nq excluded_middle hs uc d U g) t x) ;
 Schema semigroup_law (r t : Real) (r0 : 0_R <=_R r) (t0 : 0_R <=_R t) (x : Vec) : (T (r +_R t)) x = (T r) ((T t) x) := ((snd (fst (snd (fst sT)))) r t r0 t0 x) ;
 Schema opposite_group_law (r t : Real) (x : Vec) : (U (-_R (r +_R t))) x = (U (-_R r)) ((U (-_R t)) x) := (reversed_adds Reals N U (snd (fst g)) r t x) ;
 # e^(-(z + w)A) = e^(-zA) e^(-wA)
 Schema complex_time_law (s s' t t' : Real) (s0 : 0_R <=_R s) (s'0 : 0_R <=_R s') (x : Vec) : P (s +_R s') (t +_R t') x = P s t (P s' t' x) :=
   (eq_trans Vec (P (s +_R s') (t +_R t') x) ((T s) ((T s') ((U (-_R t)) ((U (-_R t')) x)))) (P s t (P s' t' x))
-    (eq_trans Vec (P (s +_R s') (t +_R t') x) ((T (s +_R s')) ((U (-_R t)) ((U (-_R t')) x))) ((T s) ((T s') ((U (-_R t)) ((U (-_R t')) x)))) (eq_map Vec Vec (v. (T (s +_R s')) v) ((U (-_R (t +_R t'))) x) ((U (-_R t)) ((U (-_R t')) x)) (opposite_group_law E n nq one G sG i u T U sT g em hs cc uc d t t' x)) (semigroup_law E n nq one G sG i u T U sT g em hs cc uc d s s' s0 s'0 ((U (-_R t)) ((U (-_R t')) x))))
-    (eq_map Vec Vec (v. (T s) v) ((T s') ((U (-_R t)) ((U (-_R t')) x))) ((U (-_R t)) ((T s') ((U (-_R t')) x))) (times_commute E n nq one G sG i u T U sT g em hs cc uc d s' (-_R t) s'0 ((U (-_R t')) x)))) ;
+    (eq_trans Vec (P (s +_R s') (t +_R t') x) ((T (s +_R s')) ((U (-_R t)) ((U (-_R t')) x))) ((T s) ((T s') ((U (-_R t)) ((U (-_R t')) x)))) (eq_map Vec Vec (v. (T (s +_R s')) v) ((U (-_R (t +_R t'))) x) ((U (-_R t)) ((U (-_R t')) x)) (opposite_group_law E n nq one G sG i u T U sT g hs d t t' x)) (semigroup_law E n nq one G sG i u T U sT g hs d s s' s0 s'0 ((U (-_R t)) ((U (-_R t')) x))))
+    (eq_map Vec Vec (v. (T s) v) ((T s') ((U (-_R t)) ((U (-_R t')) x))) ((U (-_R t)) ((T s') ((U (-_R t')) x))) (times_commute E n nq one G sG i u T U sT g hs d s' (-_R t) s'0 ((U (-_R t')) x)))) ;
 Schema complex_time_contraction (s t : Real) (s0 : 0_R <=_R s) (x : Vec) : n (P s t x) <=_R n x :=
   (fle_trans Reals (n (P s t x)) (n ((U (-_R t)) x)) (n x) (without_one Reals (n (P s t x)) (n ((U (-_R t)) x)) ((fst (snd (snd (fst sT)))) s s0 ((U (-_R t)) x))) (without_one Reals (n ((U (-_R t)) x)) (n x) ((fst (snd (snd (snd (snd (fst g)))))) (-_R t) x))) ;
 Schema complex_time_start (s : Real) (x : Vec) : P s 0_R x = (T s) x := (eq_map Vec Vec (v. (T s) v) ((U (-_R 0_R)) x) x (reversed_start Reals N U (snd (fst g)) x)) ;
@@ -120,49 +126,49 @@ Schema domain_twice (v : Vec) : (Exists (y : Vec) * (Exists (z : Vec) * Both (G 
         (exists_intro (z. Both (G ((T r) ((T r) v)) ((T r) y1)) (Both (G ((T r) y1) z) (n z <=_R finv Reals r *_R (finv Reals r *_R n v)))) z
           (both (G ((T r) ((T r) v)) ((T r) y1)) (Both (G ((T r) y1) z) (n z <=_R finv Reals r *_R (finv Reals r *_R n v))) (generated_keeps_graph Reals N (x. y. G x y) T (fst sT) r (fst r0) ((T r) v) y1 (fst a))
             (both (G ((T r) y1) z) (n z <=_R finv Reals r *_R (finv Reals r *_R n v)) (fst b) (twice_divided Reals r (n z) (n y1) (n v) r0 (snd b) (snd a)))))))
-      (smoothing_everywhere em E hs n nq cc uc G T sT r r0 y1)))
-    (smoothing_everywhere em E hs n nq cc uc G T sT r r0 v)) ;
+      (smoothing_everywhere E hs n nq G T sT r r0 y1)))
+    (smoothing_everywhere E hs n nq G T sT r r0 v)) ;
 Section (x y z : Vec) (gx : G x y) (gy : G y z) (R0 Z a b : Real) (zZ : n z <=_R Z) (aR : fabs Reals a <=_R R0) (bR : fabs Reals b <=_R R0) (a0 : 0_R <=_R r2 +_R a) ;
 let four := (1_R +_R 1_R +_R (1_R +_R 1_R)) ;
 Schema step_from_domain : IsNear Reals N (four *_R (R0 *_R (R0 *_R Z))) ((T (r2 +_R a)) ((U (-_R b)) x)) ((T r2) x - complex a \Scaling ((T r2) y) - complex b \Scaling ((T r2) (i \Scaling y))) :=
-  (complex_step_near em Reals (fst hs) N R0 Z T (fst (fst sT)) (fst (snd (fst sT))) (fst (snd (snd (fst sT)))) V (reversed_group Reals N U (snd (fst g))) x y z (i \Scaling y) (i \Scaling z) (i \Scaling (i \Scaling z))
+  (complex_step_near Reals (fst hs) N R0 Z T (fst (fst sT)) (fst (snd (fst sT))) (fst (snd (snd (fst sT)))) V (reversed_group Reals N U (snd (fst g))) x y z (i \Scaling y) (i \Scaling z) (i \Scaling (i \Scaling z))
     (semigroup_slope E n nq one G sG i u T U sT g x y gx) (semigroup_slope E n nq one G sG i u T U sT g y z gy) (turned_slope E n nq one G sG i u T U sT g x y gx) (turned_slope E n nq one G sG i u T U sT g (i \Scaling y) (i \Scaling z) (imaginary_kept E n nq one G sG i u T U sT g y z gy)) (semigroup_slope E n nq one G sG i u T U sT g (i \Scaling y) (i \Scaling z) (imaginary_kept E n nq one G sG i u T U sT g y z gy))
     zZ (transport Real (p. p <=_R Z) (n z) (n (i \Scaling z)) (eq_sym Real (n (i \Scaling z)) (n z) (imaginary_size E n nq one G sG i u T U sT g z)) zZ) (transport Real (p. p <=_R Z) (n z) (n (i \Scaling (i \Scaling z))) (eq_sym Real (n (i \Scaling (i \Scaling z))) (n z) (imaginary_size_twice E n nq one G sG i u T U sT g z)) zZ)
-    r2 a b (double_time_nonneg E n nq one G sG i u T U sT g em hs cc uc d r r0) a0 aR bR) ;
+    r2 a b (double_time_nonneg E n nq one G sG i u T U sT g hs d r r0) a0 aR bR) ;
 End ;
 # ---- all vectors ----
 
 Section (t : Real) (w : Vec) ;
 let v := ((U (-_R t)) w) ;
 let x := ((T r) ((T r) ((U (-_R t)) w))) ;
-Schema double_step_joined : x = (T r2) v := (eq_sym Vec ((T r2) v) x (semigroup_law E n nq one G sG i u T U sT g em hs cc uc d r r (fst r0) (fst r0) v)) ;
+Schema double_step_joined : x = (T r2) v := (eq_sym Vec ((T r2) v) x (semigroup_law E n nq one G sG i u T U sT g hs d r r (fst r0) (fst r0) v)) ;
 Schema base_joined : (T r2) x = P (r2 +_R r2) t w :=
-  (eq_trans Vec ((T r2) x) ((T r2) ((T r2) v)) (P (r2 +_R r2) t w) (eq_map Vec Vec (p. (T r2) p) x ((T r2) v) (double_step_joined E n nq one G sG i u T U sT g em hs cc uc d r r0 t w)) (eq_sym Vec ((T (r2 +_R r2)) v) ((T r2) ((T r2) v)) (semigroup_law E n nq one G sG i u T U sT g em hs cc uc d r2 r2 (double_time_nonneg E n nq one G sG i u T U sT g em hs cc uc d r r0) (double_time_nonneg E n nq one G sG i u T U sT g em hs cc uc d r r0) v))) ;
+  (eq_trans Vec ((T r2) x) ((T r2) ((T r2) v)) (P (r2 +_R r2) t w) (eq_map Vec Vec (p. (T r2) p) x ((T r2) v) (double_step_joined E n nq one G sG i u T U sT g hs d r r0 t w)) (eq_sym Vec ((T (r2 +_R r2)) v) ((T r2) ((T r2) v)) (semigroup_law E n nq one G sG i u T U sT g hs d r2 r2 (double_time_nonneg E n nq one G sG i u T U sT g hs d r r0) (double_time_nonneg E n nq one G sG i u T U sT g hs d r r0) v))) ;
 Schema moved_joined (a b : Real) (a0 : 0_R <=_R r2 +_R a) : (T (r2 +_R a)) ((U (-_R b)) x) = P (r2 +_R a +_R r2) (b +_R t) w :=
-  (eq_trans Vec ((T (r2 +_R a)) ((U (-_R b)) x)) (P (r2 +_R a) b (P r2 t w)) (P (r2 +_R a +_R r2) (b +_R t) w) (eq_map Vec Vec (p. (T (r2 +_R a)) ((U (-_R b)) p)) x ((T r2) v) (double_step_joined E n nq one G sG i u T U sT g em hs cc uc d r r0 t w))
-    (eq_sym Vec (P (r2 +_R a +_R r2) (b +_R t) w) (P (r2 +_R a) b (P r2 t w)) (complex_time_law E n nq one G sG i u T U sT g em hs cc uc d (r2 +_R a) r2 b t a0 (double_time_nonneg E n nq one G sG i u T U sT g em hs cc uc d r r0) w))) ;
+  (eq_trans Vec ((T (r2 +_R a)) ((U (-_R b)) x)) (P (r2 +_R a) b (P r2 t w)) (P (r2 +_R a +_R r2) (b +_R t) w) (eq_map Vec Vec (p. (T (r2 +_R a)) ((U (-_R b)) p)) x ((T r2) v) (double_step_joined E n nq one G sG i u T U sT g hs d r r0 t w))
+    (eq_sym Vec (P (r2 +_R a +_R r2) (b +_R t) w) (P (r2 +_R a) b (P r2 t w)) (complex_time_law E n nq one G sG i u T U sT g hs d (r2 +_R a) r2 b t a0 (double_time_nonneg E n nq one G sG i u T U sT g hs d r r0) w))) ;
 Section (y : Vec) (gx : G x y) ;
-Schema value_in_domain : G (P (r2 +_R r2) t w) ((T r2) y) := (transport Vec (p. G p ((T r2) y)) ((T r2) x) (P (r2 +_R r2) t w) (base_joined E n nq one G sG i u T U sT g em hs cc uc d r r0 t w) (generated_keeps_graph Reals N (x. y. G x y) T (fst sT) r2 (double_time_nonneg E n nq one G sG i u T U sT g em hs cc uc d r r0) x y gx)) ;
+Schema value_in_domain : G (P (r2 +_R r2) t w) ((T r2) y) := (transport Vec (p. G p ((T r2) y)) ((T r2) x) (P (r2 +_R r2) t w) (base_joined E n nq one G sG i u T U sT g hs d r r0 t w) (generated_keeps_graph Reals N (x. y. G x y) T (fst sT) r2 (double_time_nonneg E n nq one G sG i u T U sT g hs d r r0) x y gx)) ;
 Section (y' : Vec) (gy' : G (P (r2 +_R r2) t w) y') ;
-Schema value_same : (T r2) y = y' := (generated_value_single em Reals N (fst hs) (hilbert_is_banach E n nq hs) cc uc (x. y. G x y) T (fst sT) (P (r2 +_R r2) t w) ((T r2) y) y' (value_in_domain E n nq one G sG i u T U sT g em hs cc uc d r r0 t w y gx) gy') ;
-Schema imaginary_value_same : (T r2) (i \Scaling y) = i \Scaling y' := (eq_trans Vec ((T r2) (i \Scaling y)) (i \Scaling ((T r2) y)) (i \Scaling y') ((snd (semigroup_operator E n nq one G sG i u T U sT g r2 (double_time_nonneg E n nq one G sG i u T U sT g em hs cc uc d r r0))) i y) (eq_map Vec Vec (p. i \Scaling p) ((T r2) y) y' (value_same E n nq one G sG i u T U sT g em hs cc uc d r r0 t w y gx y' gy'))) ;
+Schema value_same : (T r2) y = y' := (generated_value_single excluded_middle Reals N (fst hs) (hilbert_is_banach E n nq hs) cc uc (x. y. G x y) T (fst sT) (P (r2 +_R r2) t w) ((T r2) y) y' (value_in_domain E n nq one G sG i u T U sT g hs d r r0 t w y gx) gy') ;
+Schema imaginary_value_same : (T r2) (i \Scaling y) = i \Scaling y' := (eq_trans Vec ((T r2) (i \Scaling y)) (i \Scaling ((T r2) y)) (i \Scaling y') ((snd (semigroup_operator E n nq one G sG i u T U sT g r2 (double_time_nonneg E n nq one G sG i u T U sT g hs d r r0))) i y) (eq_map Vec Vec (p. i \Scaling p) ((T r2) y) y' (value_same E n nq one G sG i u T U sT g hs d r r0 t w y gx y' gy'))) ;
 Schema linear_part_same (a b : Real) : (T r2) x - complex a \Scaling ((T r2) y) - complex b \Scaling ((T r2) (i \Scaling y)) = P (r2 +_R r2) t w - complex a \Scaling y' - complex b \Scaling (i \Scaling y') :=
   (eq_map2 Vec Vec Vec (p. q. p - q) ((T r2) x - complex a \Scaling ((T r2) y)) (P (r2 +_R r2) t w - complex a \Scaling y') (complex b \Scaling ((T r2) (i \Scaling y))) (complex b \Scaling (i \Scaling y'))
-    (eq_map2 Vec Vec Vec (p. q. p - q) ((T r2) x) (P (r2 +_R r2) t w) (complex a \Scaling ((T r2) y)) (complex a \Scaling y') (base_joined E n nq one G sG i u T U sT g em hs cc uc d r r0 t w) (eq_map Vec Vec (p. complex a \Scaling p) ((T r2) y) y' (value_same E n nq one G sG i u T U sT g em hs cc uc d r r0 t w y gx y' gy')))
-    (eq_map Vec Vec (p. complex b \Scaling p) ((T r2) (i \Scaling y)) (i \Scaling y') (imaginary_value_same E n nq one G sG i u T U sT g em hs cc uc d r r0 t w y gx y' gy'))) ;
+    (eq_map2 Vec Vec Vec (p. q. p - q) ((T r2) x) (P (r2 +_R r2) t w) (complex a \Scaling ((T r2) y)) (complex a \Scaling y') (base_joined E n nq one G sG i u T U sT g hs d r r0 t w) (eq_map Vec Vec (p. complex a \Scaling p) ((T r2) y) y' (value_same E n nq one G sG i u T U sT g hs d r r0 t w y gx y' gy')))
+    (eq_map Vec Vec (p. complex b \Scaling p) ((T r2) (i \Scaling y)) (i \Scaling y') (imaginary_value_same E n nq one G sG i u T U sT g hs d r r0 t w y gx y' gy'))) ;
 Section (z : Vec) (gy : G y z) (R0 Z a b : Real) (zZ : n z <=_R Z) (aR : fabs Reals a <=_R R0) (bR : fabs Reals b <=_R R0) (a0 : 0_R <=_R r2 +_R a) ;
 Schema step_from_all : IsNear Reals N ((1_R +_R 1_R +_R (1_R +_R 1_R)) *_R (R0 *_R (R0 *_R Z))) (P (r2 +_R a +_R r2) (b +_R t) w) (P (r2 +_R r2) t w - complex a \Scaling y' - complex b \Scaling (i \Scaling y')) :=
   (near_replaced Reals N ((1_R +_R 1_R +_R (1_R +_R 1_R)) *_R (R0 *_R (R0 *_R Z))) ((T (r2 +_R a)) ((U (-_R b)) x)) (P (r2 +_R a +_R r2) (b +_R t) w) ((T r2) x - complex a \Scaling ((T r2) y) - complex b \Scaling ((T r2) (i \Scaling y))) (P (r2 +_R r2) t w - complex a \Scaling y' - complex b \Scaling (i \Scaling y'))
-    (moved_joined E n nq one G sG i u T U sT g em hs cc uc d r r0 t w a b a0) (linear_part_same E n nq one G sG i u T U sT g em hs cc uc d r r0 t w y gx y' gy' a b) (step_from_domain E n nq one G sG i u T U sT g em hs cc uc d r r0 x y z gx gy R0 Z a b zZ aR bR a0)) ;
+    (moved_joined E n nq one G sG i u T U sT g hs d r r0 t w a b a0) (linear_part_same E n nq one G sG i u T U sT g hs d r r0 t w y gx y' gy' a b) (step_from_domain E n nq one G sG i u T U sT g hs d r r0 x y z gx gy R0 Z a b zZ aR bR a0)) ;
 End ;
 End ;
 End ;
 Schema turned_size : finv Reals r *_R (finv Reals r *_R n v) <=_R finv Reals r *_R (finv Reals r *_R n w) :=
   (fmul_le Reals (finv Reals r *_R n v) (finv Reals r *_R n w) (finv Reals r) (fst (finv_pos Reals r r0)) (fmul_le Reals (n v) (n w) (finv Reals r) (fst (finv_pos Reals r r0)) (without_one Reals (n v) (n w) ((fst (snd (snd (snd (snd (fst g)))))) (-_R t) w)))) ;
-Schema quarters_in_domain : (Exists (y : Vec) * G (P (r2 +_R r2) t w) y) := (exists_elim (y. a. (exists_elim (z. b. (exists_intro (y. G (P (r2 +_R r2) t w) y) ((T r2) y) (value_in_domain E n nq one G sG i u T U sT g em hs cc uc d r r0 t w y (fst b)))) a)) (domain_twice E n nq one G sG i u T U sT g em hs cc uc d r r0 v)) ;
+Schema quarters_in_domain : (Exists (y : Vec) * G (P (r2 +_R r2) t w) y) := (exists_elim (y. a. (exists_elim (z. b. (exists_intro (y. G (P (r2 +_R r2) t w) y) ((T r2) y) (value_in_domain E n nq one G sG i u T U sT g hs d r r0 t w y (fst b)))) a)) (domain_twice E n nq one G sG i u T U sT g hs d r r0 v)) ;
 Schema quarters_derivative (y' : Vec) (gy' : G (P (r2 +_R r2) t w) y') (R0 a b : Real) (aR : fabs Reals a <=_R R0) (bR : fabs Reals b <=_R R0) (a0 : 0_R <=_R r2 +_R a) :
   IsNear Reals N ((1_R +_R 1_R +_R (1_R +_R 1_R)) *_R (R0 *_R (R0 *_R (finv Reals r *_R (finv Reals r *_R n w))))) (P (r2 +_R a +_R r2) (b +_R t) w) (P (r2 +_R r2) t w - complex a \Scaling y' - complex b \Scaling (i \Scaling y')) :=
-  (exists_elim (y. a1. (exists_elim (z. b1. (step_from_all E n nq one G sG i u T U sT g em hs cc uc d r r0 t w y (fst b1) y' gy' z (fst (snd b1)) R0 (finv Reals r *_R (finv Reals r *_R n w)) a b (fle_trans Reals (n z) (finv Reals r *_R (finv Reals r *_R n v)) (finv Reals r *_R (finv Reals r *_R n w)) (snd (snd b1)) (turned_size E n nq one G sG i u T U sT g em hs cc uc d r r0 t w)) aR bR a0)) a1)) (domain_twice E n nq one G sG i u T U sT g em hs cc uc d r r0 v)) ;
+  (exists_elim (y. a1. (exists_elim (z. b1. (step_from_all E n nq one G sG i u T U sT g hs d r r0 t w y (fst b1) y' gy' z (fst (snd b1)) R0 (finv Reals r *_R (finv Reals r *_R n w)) a b (fle_trans Reals (n z) (finv Reals r *_R (finv Reals r *_R n v)) (finv Reals r *_R (finv Reals r *_R n w)) (snd (snd b1)) (turned_size E n nq one G sG i u T U sT g hs d r r0 t w)) aR bR a0)) a1)) (domain_twice E n nq one G sG i u T U sT g hs d r r0 v)) ;
 End ;
 End ;
 # ---- the derivative ----
@@ -173,13 +179,13 @@ let q2 := (q +_R q) ;
 let four := (1_R +_R 1_R +_R (1_R +_R 1_R)) ;
 Schema time_quarter_positive : pos E q := (fhalf_of_pos Reals (fhalf Reals *_R s) (fhalf_of_pos Reals s s0)) ;
 Schema two_quarters : q2 =_R fhalf Reals *_R s := (fhalf_sum Reals (fhalf Reals *_R s)) ;
-Schema four_quarters_whole : q2 +_R q2 =_R s := (eq_trans Real (q2 +_R q2) (fhalf Reals *_R s +_R fhalf Reals *_R s) s (eq_map Real Real (p. p +_R p) q2 (fhalf Reals *_R s) (two_quarters E n nq one G sG i u T U sT g em hs cc uc d s s0 t)) (fhalf_sum Reals s)) ;
+Schema four_quarters_whole : q2 +_R q2 =_R s := (eq_trans Real (q2 +_R q2) (fhalf Reals *_R s +_R fhalf Reals *_R s) s (eq_map Real Real (p. p +_R p) q2 (fhalf Reals *_R s) (two_quarters E n nq one G sG i u T U sT g hs d s s0 t)) (fhalf_sum Reals s)) ;
 # e^(-zA) w is in the domain of A for Re z > 0
-Schema complex_time_in_domain (w : Vec) : (Exists (y : Vec) * G (P s t w) y) := (transport Real (p. (Exists (y : Vec) * G (P p t w) y)) (q2 +_R q2) s (four_quarters_whole E n nq one G sG i u T U sT g em hs cc uc d s s0 t) (quarters_in_domain E n nq one G sG i u T U sT g em hs cc uc d q (time_quarter_positive E n nq one G sG i u T U sT g em hs cc uc d s s0 t) t w)) ;
+Schema complex_time_in_domain (w : Vec) : (Exists (y : Vec) * G (P s t w) y) := (transport Real (p. (Exists (y : Vec) * G (P p t w) y)) (q2 +_R q2) s (four_quarters_whole E n nq one G sG i u T U sT g hs d s s0 t) (quarters_in_domain E n nq one G sG i u T U sT g hs d q (time_quarter_positive E n nq one G sG i u T U sT g hs d s s0 t) t w)) ;
 Schema complex_time_value_small (w y : Vec) (h : G (P s t w) y) : n y <=_R finv Reals s *_R n w :=
-  (exists_elim (z. a. (transport Vec (p. n p <=_R finv Reals s *_R n w) z y (generated_value_single em Reals N (fst hs) (hilbert_is_banach E n nq hs) cc uc (x. y. G x y) T (fst sT) (P s t w) z y (fst a) h)
+  (exists_elim (z. a. (transport Vec (p. n p <=_R finv Reals s *_R n w) z y (generated_value_single excluded_middle Reals N (fst hs) (hilbert_is_banach E n nq hs) cc uc (x. y. G x y) T (fst sT) (P s t w) z y (fst a) h)
       (divide_bound Reals s (n z) (n w) s0 (fle_trans Reals (s *_R n z) (n ((U (-_R t)) w)) (n w) (snd a) (without_one Reals (n ((U (-_R t)) w)) (n w) ((fst (snd (snd (snd (snd (fst g)))))) (-_R t) w))))))
-    (smoothing_everywhere em E hs n nq cc uc G T sT s s0 ((U (-_R t)) w))) ;
+    (smoothing_everywhere E hs n nq G T sT s s0 ((U (-_R t)) w))) ;
 Schema scaling_by_parts (a b : Real) (p y : Vec) : p - complex a \Scaling y - complex b \Scaling (i \Scaling y) = p - fromParts E i a b \Scaling y :=
   (eq_trans Vec (p - complex a \Scaling y - complex b \Scaling (i \Scaling y)) (p - (complex a \Scaling y + complex b \Scaling (i \Scaling y))) (p - fromParts E i a b \Scaling y) (calc p - complex a \Scaling y - complex b \Scaling (i \Scaling y) = p - (complex a \Scaling y + complex b \Scaling (i \Scaling y)) by algebra)
     (eq_map Vec Vec (c. p - c) (complex a \Scaling y + complex b \Scaling (i \Scaling y)) (fromParts E i a b \Scaling y)
@@ -189,19 +195,19 @@ Schema complex_time_derivative (w y : Vec) (h : G (P s t w) y) (R0 a b : Real) (
   IsNear Reals N (four *_R (R0 *_R (R0 *_R (finv Reals q *_R (finv Reals q *_R n w))))) (P (s +_R a) (t +_R b) w) (P s t w - fromParts E i a b \Scaling y) :=
   proof
     let bound := (four *_R (R0 *_R (R0 *_R (finv Reals q *_R (finv Reals q *_R n w)))))
-    have e1 : q2 +_R a +_R q2 =_R s +_R a by eq_trans Real (q2 +_R a +_R q2) ((q2 +_R q2) +_R a) (s +_R a) (middle_last Reals q2 a) (eq_map Real Real (p. p +_R a) (q2 +_R q2) s (four_quarters_whole E n nq one G sG i u T U sT g em hs cc uc d s s0 t))
-    have h' : G (P (q2 +_R q2) t w) y by transport Real (p. G (P p t w) y) s (q2 +_R q2) (eq_sym Real (q2 +_R q2) s (four_quarters_whole E n nq one G sG i u T U sT g em hs cc uc d s s0 t)) h
-    have a1 : 0_R <=_R q2 +_R a by transport Real (p. 0_R <=_R p +_R a) (fhalf Reals *_R s) q2 (eq_sym Real q2 (fhalf Reals *_R s) (two_quarters E n nq one G sG i u T U sT g em hs cc uc d s s0 t)) a0
-    have c : IsNear Reals N bound (P (q2 +_R a +_R q2) (b +_R t) w) (P (q2 +_R q2) t w - complex a \Scaling y - complex b \Scaling (i \Scaling y)) by quarters_derivative E n nq one G sG i u T U sT g em hs cc uc d q (time_quarter_positive E n nq one G sG i u T U sT g em hs cc uc d s s0 t) t w y h' R0 a b aR bR a1
+    have e1 : q2 +_R a +_R q2 =_R s +_R a by eq_trans Real (q2 +_R a +_R q2) ((q2 +_R q2) +_R a) (s +_R a) (middle_last Reals q2 a) (eq_map Real Real (p. p +_R a) (q2 +_R q2) s (four_quarters_whole E n nq one G sG i u T U sT g hs d s s0 t))
+    have h' : G (P (q2 +_R q2) t w) y by transport Real (p. G (P p t w) y) s (q2 +_R q2) (eq_sym Real (q2 +_R q2) s (four_quarters_whole E n nq one G sG i u T U sT g hs d s s0 t)) h
+    have a1 : 0_R <=_R q2 +_R a by transport Real (p. 0_R <=_R p +_R a) (fhalf Reals *_R s) q2 (eq_sym Real q2 (fhalf Reals *_R s) (two_quarters E n nq one G sG i u T U sT g hs d s s0 t)) a0
+    have c : IsNear Reals N bound (P (q2 +_R a +_R q2) (b +_R t) w) (P (q2 +_R q2) t w - complex a \Scaling y - complex b \Scaling (i \Scaling y)) by quarters_derivative E n nq one G sG i u T U sT g hs d q (time_quarter_positive E n nq one G sG i u T U sT g hs d s s0 t) t w y h' R0 a b aR bR a1
     have left : P (q2 +_R a +_R q2) (b +_R t) w = P (s +_R a) (t +_R b) w by eq_map2 Real Real Vec (p. r. P p r w) (q2 +_R a +_R q2) (s +_R a) (b +_R t) (t +_R b) e1 (gcomm R b t)
-    have right : P (q2 +_R q2) t w - complex a \Scaling y - complex b \Scaling (i \Scaling y) = P s t w - fromParts E i a b \Scaling y by eq_trans Vec (P (q2 +_R q2) t w - complex a \Scaling y - complex b \Scaling (i \Scaling y)) (P (q2 +_R q2) t w - fromParts E i a b \Scaling y) (P s t w - fromParts E i a b \Scaling y) (scaling_by_parts E n nq one G sG i u T U sT g em hs cc uc d s s0 t a b (P (q2 +_R q2) t w) y) (eq_map Real Vec (p. P p t w - fromParts E i a b \Scaling y) (q2 +_R q2) s (four_quarters_whole E n nq one G sG i u T U sT g em hs cc uc d s s0 t))
+    have right : P (q2 +_R q2) t w - complex a \Scaling y - complex b \Scaling (i \Scaling y) = P s t w - fromParts E i a b \Scaling y by eq_trans Vec (P (q2 +_R q2) t w - complex a \Scaling y - complex b \Scaling (i \Scaling y)) (P (q2 +_R q2) t w - fromParts E i a b \Scaling y) (P s t w - fromParts E i a b \Scaling y) (scaling_by_parts E n nq one G sG i u T U sT g hs d s s0 t a b (P (q2 +_R q2) t w) y) (eq_map Real Vec (p. P p t w - fromParts E i a b \Scaling y) (q2 +_R q2) s (four_quarters_whole E n nq one G sG i u T U sT g hs d s s0 t))
     show IsNear Reals N bound (P (s +_R a) (t +_R b) w) (P s t w - fromParts E i a b \Scaling y) by near_replaced Reals N bound (P (q2 +_R a +_R q2) (b +_R t) w) (P (s +_R a) (t +_R b) w) (P (q2 +_R q2) t w - complex a \Scaling y - complex b \Scaling (i \Scaling y)) (P s t w - fromParts E i a b \Scaling y) left right c
   qed ;
 # with 4 (1/q)^2 r1 <= e and r <= s/2
 Schema small_complex_step (e r1 r : Real) (r1e : four *_R (finv Reals q *_R finv Reals q) *_R r1 <=_R e) (l1 : r <=_R r1) (l2 : r <=_R fhalf Reals *_R s) (R0 a b : Real) (l : R0 <=_R r) (aR : fabs Reals a <=_R R0) (bR : fabs Reals b <=_R R0) (w y : Vec) (h : G (P s t w) y) :
   IsNear Reals N (e *_R (R0 *_R n w)) (P (s +_R a) (t +_R b) w) (P s t w - fromParts E i a b \Scaling y) :=
   (near_less Reals N (four *_R (R0 *_R (R0 *_R (finv Reals q *_R (finv Reals q *_R n w))))) (e *_R (R0 *_R n w)) (quadratic_small Reals (finv Reals q) R0 (n w) e r1 (four_squares_nonneg Reals (finv Reals q)) (fle_trans Reals 0_R (fabs Reals a) R0 (fabs_nonneg Reals a) aR) (snd (nq w)) (fle_trans Reals R0 r r1 l l1) r1e) (P (s +_R a) (t +_R b) w) (P s t w - fromParts E i a b \Scaling y)
-    (complex_time_derivative E n nq one G sG i u T U sT g em hs cc uc d s s0 t w y h R0 a b aR bR (size_covers_part Reals a (fhalf Reals *_R s) (fle_trans Reals (fabs Reals a) R0 (fhalf Reals *_R s) aR (fle_trans Reals R0 r (fhalf Reals *_R s) l l2))))) ;
+    (complex_time_derivative E n nq one G sG i u T U sT g hs d s s0 t w y h R0 a b aR bR (size_covers_part Reals a (fhalf Reals *_R s) (fle_trans Reals (fabs Reals a) R0 (fhalf Reals *_R s) aR (fle_trans Reals R0 r (fhalf Reals *_R s) l l2))))) ;
 Schema small_radius (e : Real) (e0 : pos E e) : (Exists (r1 : Real) * (Exists (r : Real) * Both (four *_R (finv Reals q *_R finv Reals q) *_R r1 <=_R e) (Both (pos E r) (Both (r <=_R r1) (r <=_R fhalf Reals *_R s))))) :=
   (radius_exists Reals (finv Reals q) (fhalf Reals *_R s) e (fhalf_of_pos Reals s s0) e0) ;
 # ---- the operator A e^(-zA) ----
@@ -210,39 +216,39 @@ Schema time_operator_linear : IsLinearOperator E (P s t) :=
   (both (Forall (x y : Vec) -> P s t (x + y) = P s t x + P s t y) (Forall (c : Complex) (x : Vec) -> P s t (c \Scaling x) = c \Scaling (P s t x))
     (fn (x y : Vec) => (eq_trans Vec (P s t (x + y)) ((T s) ((U (-_R t)) x + (U (-_R t)) y)) (P s t x + P s t y) (eq_map Vec Vec (v. (T s) v) ((U (-_R t)) (x + y)) ((U (-_R t)) x + (U (-_R t)) y) ((fst ((fst (fst g)) (-_R t))) x y)) ((fst (semigroup_operator E n nq one G sG i u T U sT g s (fst s0))) ((U (-_R t)) x) ((U (-_R t)) y))))
     (fn (c : Complex) (x : Vec) => (eq_trans Vec (P s t (c \Scaling x)) ((T s) (c \Scaling ((U (-_R t)) x))) (c \Scaling (P s t x)) (eq_map Vec Vec (v. (T s) v) ((U (-_R t)) (c \Scaling x)) (c \Scaling ((U (-_R t)) x)) ((snd ((fst (fst g)) (-_R t))) c x)) ((snd (semigroup_operator E n nq one G sG i u T U sT g s (fst s0))) c ((U (-_R t)) x))))) ;
-Schema graph_value_unique (w y y' : Vec) (a : G w y) (b : G w y') : y = y' := (generated_value_single em Reals N (fst hs) (hilbert_is_banach E n nq hs) cc uc (x. y. G x y) T (fst sT) w y y' a b) ;
+Schema graph_value_unique (w y y' : Vec) (a : G w y) (b : G w y') : y = y' := (generated_value_single excluded_middle Reals N (fst hs) (hilbert_is_banach E n nq hs) cc uc (x. y. G x y) T (fst sT) w y y' a b) ;
 Schema value_operator_exists : (Exists (Q : Operator E) * (Forall (w : Vec) -> G (P s t w) (Q w))) :=
-  (chosen_operator Reals N (choice_for_vectors em Reals N (fst hs) (hilbert_is_banach E n nq hs) cc uc) (w. y. G (P s t w) y) (fn (w : Vec) => complex_time_in_domain E n nq one G sG i u T U sT g em hs cc uc d s s0 t w) (fn (w y z : Vec) (a : G (P s t w) y) (b : G (P s t w) z) => graph_value_unique E n nq one G sG i u T U sT g em hs cc uc d s s0 t (P s t w) y z a b)) ;
+  (chosen_operator Reals N (w. y. G (P s t w) y) (fn (w : Vec) => complex_time_in_domain E n nq one G sG i u T U sT g hs d s s0 t w) (fn (w y z : Vec) (a : G (P s t w) y) (b : G (P s t w) z) => graph_value_unique E n nq one G sG i u T U sT g hs d s s0 t (P s t w) y z a b)) ;
 Section (Q : Operator E) (a : (Forall (w : Vec) -> G (P s t w) (Q w))) ;
 let D := (fn (w : Vec) => - (Q w)) ;
 Schema value_operator_adds (x y : Vec) : Q (x + y) = Q x + Q y :=
-  (graph_value_unique E n nq one G sG i u T U sT g em hs cc uc d s s0 t (P s t (x + y)) (Q (x + y)) (Q x + Q y) (a (x + y)) (transport Vec (v. G v (Q x + Q y)) (P s t x + P s t y) (P s t (x + y)) (eq_sym Vec (P s t (x + y)) (P s t x + P s t y) ((fst (time_operator_linear E n nq one G sG i u T U sT g em hs cc uc d s s0 t)) x y)) (graph_keeps_sums E G (selfadjoint_graph_linear E G sG) (P s t x) (P s t y) (Q x) (Q y) (a x) (a y)))) ;
+  (graph_value_unique E n nq one G sG i u T U sT g hs d s s0 t (P s t (x + y)) (Q (x + y)) (Q x + Q y) (a (x + y)) (transport Vec (v. G v (Q x + Q y)) (P s t x + P s t y) (P s t (x + y)) (eq_sym Vec (P s t (x + y)) (P s t x + P s t y) ((fst (time_operator_linear E n nq one G sG i u T U sT g hs d s s0 t)) x y)) (graph_keeps_sums E G (selfadjoint_graph_linear E G sG) (P s t x) (P s t y) (Q x) (Q y) (a x) (a y)))) ;
 Schema value_operator_scales (c : Complex) (x : Vec) : Q (c \Scaling x) = c \Scaling Q x :=
-  (graph_value_unique E n nq one G sG i u T U sT g em hs cc uc d s s0 t (P s t (c \Scaling x)) (Q (c \Scaling x)) (c \Scaling Q x) (a (c \Scaling x)) (transport Vec (v. G v (c \Scaling Q x)) (c \Scaling (P s t x)) (P s t (c \Scaling x)) (eq_sym Vec (P s t (c \Scaling x)) (c \Scaling (P s t x)) ((snd (time_operator_linear E n nq one G sG i u T U sT g em hs cc uc d s s0 t)) c x)) ((snd (snd (selfadjoint_graph_linear E G sG))) c (P s t x) (Q x) (a x)))) ;
+  (graph_value_unique E n nq one G sG i u T U sT g hs d s s0 t (P s t (c \Scaling x)) (Q (c \Scaling x)) (c \Scaling Q x) (a (c \Scaling x)) (transport Vec (v. G v (c \Scaling Q x)) (c \Scaling (P s t x)) (P s t (c \Scaling x)) (eq_sym Vec (P s t (c \Scaling x)) (c \Scaling (P s t x)) ((snd (time_operator_linear E n nq one G sG i u T U sT g hs d s s0 t)) c x)) ((snd (snd (selfadjoint_graph_linear E G sG))) c (P s t x) (Q x) (a x)))) ;
 Schema scaled_opposite (c : Complex) (y : Vec) : c \Scaling (- y) = - (c \Scaling y) := (group_hom_neg (vectors E) (vectors E) (r. c \Scaling r) (r. t. scale_sum_of_vectors E c r t) y) ;
 Schema derivative_linear : IsLinearOperator E D :=
   (both (Forall (x y : Vec) -> - (Q (x + y)) = - (Q x) + (- (Q y))) (Forall (c : Complex) (x : Vec) -> - (Q (c \Scaling x)) = c \Scaling (- (Q x)))
-    (fn (x y : Vec) => (eq_trans Vec (- (Q (x + y))) (- (Q x + Q y)) (- (Q x) + (- (Q y))) (eq_map Vec Vec (v. - v) (Q (x + y)) (Q x + Q y) (value_operator_adds E n nq one G sG i u T U sT g em hs cc uc d s s0 t Q a x y)) (calc - (Q x + Q y) = - (Q x) + (- (Q y)) by algebra)))
-    (fn (c : Complex) (x : Vec) => (eq_trans Vec (- (Q (c \Scaling x))) (- (c \Scaling Q x)) (c \Scaling (- (Q x))) (eq_map Vec Vec (v. - v) (Q (c \Scaling x)) (c \Scaling Q x) (value_operator_scales E n nq one G sG i u T U sT g em hs cc uc d s s0 t Q a c x)) (eq_sym Vec (c \Scaling (- (Q x))) (- (c \Scaling Q x)) (scaled_opposite E n nq one G sG i u T U sT g em hs cc uc d s s0 t Q a c (Q x)))))) ;
+    (fn (x y : Vec) => (eq_trans Vec (- (Q (x + y))) (- (Q x + Q y)) (- (Q x) + (- (Q y))) (eq_map Vec Vec (v. - v) (Q (x + y)) (Q x + Q y) (value_operator_adds E n nq one G sG i u T U sT g hs d s s0 t Q a x y)) (calc - (Q x + Q y) = - (Q x) + (- (Q y)) by algebra)))
+    (fn (c : Complex) (x : Vec) => (eq_trans Vec (- (Q (c \Scaling x))) (- (c \Scaling Q x)) (c \Scaling (- (Q x))) (eq_map Vec Vec (v. - v) (Q (c \Scaling x)) (c \Scaling Q x) (value_operator_scales E n nq one G sG i u T U sT g hs d s s0 t Q a c x)) (eq_sym Vec (c \Scaling (- (Q x))) (- (c \Scaling Q x)) (scaled_opposite E n nq one G sG i u T U sT g hs d s s0 t Q a c (Q x)))))) ;
 Schema derivative_bounded : BoundedBy Reals N N D (finv Reals s) :=
-  (fn (w : Vec) => (transport Real (z. z <=_R finv Reals s *_R n w) (n (Q w)) (n (- (Q w))) (eq_sym Real (n (- (Q w))) (n (Q w)) (norm_neg Reals N (Q w))) (complex_time_value_small E n nq one G sG i u T U sT g em hs cc uc d s s0 t w (Q w) (a w)))) ;
-Schema derivative_term (c : Complex) (p y : Vec) : p - c \Scaling y = p + c \Scaling (- y) := (eq_map Vec Vec (v. p + v) (- (c \Scaling y)) (c \Scaling (- y)) (eq_sym Vec (c \Scaling (- y)) (- (c \Scaling y)) (scaled_opposite E n nq one G sG i u T U sT g em hs cc uc d s s0 t Q a c y))) ;
+  (fn (w : Vec) => (transport Real (z. z <=_R finv Reals s *_R n w) (n (Q w)) (n (- (Q w))) (eq_sym Real (n (- (Q w))) (n (Q w)) (norm_neg Reals N (Q w))) (complex_time_value_small E n nq one G sG i u T U sT g hs d s s0 t w (Q w) (a w)))) ;
+Schema derivative_term (c : Complex) (p y : Vec) : p - c \Scaling y = p + c \Scaling (- y) := (eq_map Vec Vec (v. p + v) (- (c \Scaling y)) (c \Scaling (- y)) (eq_sym Vec (c \Scaling (- y)) (- (c \Scaling y)) (scaled_opposite E n nq one G sG i u T U sT g hs d s s0 t Q a c y))) ;
 Schema derivative_step (e r1 r : Real) (r1e : four *_R (finv Reals q *_R finv Reals q) *_R r1 <=_R e) (l1 : r <=_R r1) (l2 : r <=_R fhalf Reals *_R s) (R0 a1 b1 : Real) (l : R0 <=_R r) (aR : fabs Reals a1 <=_R R0) (bR : fabs Reals b1 <=_R R0) (w : Vec) :
   IsNear Reals N (e *_R (R0 *_R n w)) (P (s +_R a1) (t +_R b1) w) (P s t w + fromParts E i a1 b1 \Scaling (- (Q w))) :=
-  (transport Vec (v. IsNear Reals N (e *_R (R0 *_R n w)) (P (s +_R a1) (t +_R b1) w) v) (P s t w - fromParts E i a1 b1 \Scaling (Q w)) (P s t w + fromParts E i a1 b1 \Scaling (- (Q w))) (derivative_term E n nq one G sG i u T U sT g em hs cc uc d s s0 t Q a (fromParts E i a1 b1) (P s t w) (Q w))
-    (small_complex_step E n nq one G sG i u T U sT g em hs cc uc d s s0 t e r1 r r1e l1 l2 R0 a1 b1 l aR bR w (Q w) (a w))) ;
+  (transport Vec (v. IsNear Reals N (e *_R (R0 *_R n w)) (P (s +_R a1) (t +_R b1) w) v) (P s t w - fromParts E i a1 b1 \Scaling (Q w)) (P s t w + fromParts E i a1 b1 \Scaling (- (Q w))) (derivative_term E n nq one G sG i u T U sT g hs d s s0 t Q a (fromParts E i a1 b1) (P s t w) (Q w))
+    (small_complex_step E n nq one G sG i u T U sT g hs d s s0 t e r1 r r1e l1 l2 R0 a1 b1 l aR bR w (Q w) (a w))) ;
 Schema derivative_exists : HasComplexDerivative E n nq i (fn (s t : Real) => complexTime E T U s t) s t D :=
   (fn (e : Real) (e0 : pos E e) => (exists_elim (r1. x1. (exists_elim (r. x2. (exists_intro
       (r. Both (pos E r) (Forall (R0 a b : Real) (l : R0 <=_R r) (aR : fabs Reals a <=_R R0) (bR : fabs Reals b <=_R R0) (x : Vec) -> IsNear Reals N (e *_R (R0 *_R n x)) (P (s +_R a) (t +_R b) x) (P s t x + fromParts E i a b \Scaling (- (Q x))))) r
       (both (pos E r) (Forall (R0 a b : Real) (l : R0 <=_R r) (aR : fabs Reals a <=_R R0) (bR : fabs Reals b <=_R R0) (x : Vec) -> IsNear Reals N (e *_R (R0 *_R n x)) (P (s +_R a) (t +_R b) x) (P s t x + fromParts E i a b \Scaling (- (Q x)))) (fst (snd x2))
-        (fn (R0 a1 b1 : Real) (l : R0 <=_R r) (aR : fabs Reals a1 <=_R R0) (bR : fabs Reals b1 <=_R R0) (x : Vec) => derivative_step E n nq one G sG i u T U sT g em hs cc uc d s s0 t Q a e r1 r (fst x2) (fst (snd (snd x2))) (snd (snd (snd x2))) R0 a1 b1 l aR bR x)))) x1)) (small_radius E n nq one G sG i u T U sT g em hs cc uc d s s0 t e e0))) ;
+        (fn (R0 a1 b1 : Real) (l : R0 <=_R r) (aR : fabs Reals a1 <=_R R0) (bR : fabs Reals b1 <=_R R0) (x : Vec) => derivative_step E n nq one G sG i u T U sT g hs d s s0 t Q a e r1 r (fst x2) (fst (snd (snd x2))) (snd (snd (snd x2))) R0 a1 b1 l aR bR x)))) x1)) (small_radius E n nq one G sG i u T U sT g hs d s s0 t e e0))) ;
 End ;
 End ;
 # z -> e^(-zA) is holomorphic for Re z > 0, in the operator norm
 Schema complex_semigroup_holomorphic : IsHolomorphicOnRight E n nq i (fn (s t : Real) => complexTime E T U s t) :=
   (fn (s t : Real) (s0 : pos E s) => (exists_elim (Q. a. (exists_intro (D. Both (IsLinearOperator E D) (Both (BoundedBy Reals N N D (finv Reals s)) (HasComplexDerivative E n nq i (fn (s t : Real) => complexTime E T U s t) s t D))) (fn (w : Vec) => - (Q w))
-      (both (IsLinearOperator E (fn (w : Vec) => - (Q w))) (Both (BoundedBy Reals N N (fn (w : Vec) => - (Q w)) (finv Reals s)) (HasComplexDerivative E n nq i (fn (s t : Real) => complexTime E T U s t) s t (fn (w : Vec) => - (Q w)))) (derivative_linear E n nq one G sG i u T U sT g em hs cc uc d s s0 t Q a)
-        (both (BoundedBy Reals N N (fn (w : Vec) => - (Q w)) (finv Reals s)) (HasComplexDerivative E n nq i (fn (s t : Real) => complexTime E T U s t) s t (fn (w : Vec) => - (Q w))) (derivative_bounded E n nq one G sG i u T U sT g em hs cc uc d s s0 t Q a) (derivative_exists E n nq one G sG i u T U sT g em hs cc uc d s s0 t Q a))))) (value_operator_exists E n nq one G sG i u T U sT g em hs cc uc d s s0 t))) ;
+      (both (IsLinearOperator E (fn (w : Vec) => - (Q w))) (Both (BoundedBy Reals N N (fn (w : Vec) => - (Q w)) (finv Reals s)) (HasComplexDerivative E n nq i (fn (s t : Real) => complexTime E T U s t) s t (fn (w : Vec) => - (Q w)))) (derivative_linear E n nq one G sG i u T U sT g hs d s s0 t Q a)
+        (both (BoundedBy Reals N N (fn (w : Vec) => - (Q w)) (finv Reals s)) (HasComplexDerivative E n nq i (fn (s t : Real) => complexTime E T U s t) s t (fn (w : Vec) => - (Q w))) (derivative_bounded E n nq one G sG i u T U sT g hs d s s0 t Q a) (derivative_exists E n nq one G sG i u T U sT g hs d s s0 t Q a))))) (value_operator_exists E n nq one G sG i u T U sT g hs d s s0 t))) ;
 End ;
 End ;
 End ;

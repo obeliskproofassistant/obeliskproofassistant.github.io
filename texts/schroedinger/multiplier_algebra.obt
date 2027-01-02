@@ -10,13 +10,21 @@
 #   multiplier_below                   U' x - U x is in the cone of the functions >= 0 for x in it, if u <= u' outside of T
 #   multiplier_norm                    |U x| <= C |x|, if |u| <= C outside of T
 use "coupled_potential.obt" ;
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../integration/the_complex_numbers.obt" ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
-  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
-  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
+Section ;
+open the_complex_numbers ;
+Section (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) 
+  (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
   (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R)) 
-  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X)))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z))))) (pr : (SimpleProducts (cf_reals Z) X L)) (q : (SpaceLaws Z G m B Q))
+  (pr : (SimpleProducts (cf_reals Z) X L)) (q : (SpaceLaws Z G m B Q))
   (co : (Forall (c : (rel (ring (cf_reals Z)))) -> (IsMeasurable (cf_reals Z) X L I (fn (x : X) => c)))) (T : (Pi (x : X) -> prop)) (T0 : (IsNull (cf_reals Z) X L I T)) ;
+let cc := (countable_choice (Pi (n : Nat) -> (NumFun (cf_reals Z) X))) ;
+let un := (unique_choice Nat (rel (ring (cf_reals Z)))) ;
+let uc := (unique_choice X (rel (ring (cf_reals Z)))) ;
 open l2_signs Z X L I rpart ipart ;
 open normed_signs (cf_reals Z) ;
 open complex_signs Z ;
@@ -28,38 +36,39 @@ let ScaleIn c f a := ((fst ((fst (snd (snd l))) c)) f a) ;
 let Mul u := (mulReal Z X u) ;
 # Example: u the function 2 and U x = 2 x. Counterexample: u the function 1 and U x = 2 x.
 abbrevFm IsMultiplierBy (u : (NumFun (cf_reals Z) X)) (U : (Map G G)) := Both (IsMeasurable (cf_reals Z) X L I u) (Both (Exists (c : (rel (ring (cf_reals Z)))) * (BoundedOutside (cf_reals Z) X u c T)) (MapsVectors (ComplexFun Z X) (IsL2 Z X L I rpart ipart) G R (mulReal Z X u) U)) ;
-let Is u U := (IsMultiplierBy em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q co T T0 u U) ;
-Schema multiplier_in (u : (NumFun K X)) (U : (Map G G)) (h : Is u U) (f : Fun) (a : (InL2 f)) : (InL2 ((Mul u) f)) := (exists_elim (c. b. (l2_multiplied_in em complete w p T0 cc un uc pr (fst h) b a)) (fst (snd h))) ;
+let Is u U := (IsMultiplierBy X L I w l G m B Q R s pr q co T T0 u U) ;
+Schema multiplier_in (u : (NumFun K X)) (U : (Map G G)) (h : Is u U) (f : Fun) (a : (InL2 f)) : (InL2 ((Mul u) f)) := (exists_elim (c. b. (l2_multiplied_in excluded_middle complete w p T0 cc un uc pr (fst h) b a)) (fst (snd h))) ;
 Schema multiplier_number (c : Scalar) : Is (fn (x : X) => c) (fn (v : (el G)) => real c v) :=
-  (both (co c) (both (exists_intro (|c|) (fn (x : X) (t : (Not (T x))) => (fle_refl (|c|)))) (number_maps em complete w p l s cc un uc pr q c))) ;
+  (both (co c) (both (exists_intro (|c|) (fn (x : X) (t : (Not (T x))) => (fle_refl (|c|)))) (number_maps w l s pr q c))) ;
 Schema multiplier_sum (u u' : (NumFun K X)) (U U' : (Map G G)) (h : Is u U) (h' : Is u' U') (c : Scalar) : Is (fn (x : X) => u' x + c * u x) (fn (v : (el G)) => (gadd G (U' v) (real c (U v)))) :=
-  (exists_elim (b. j. (exists_elim (b'. j'. (both (coupled_measurable em complete w p l s cc un uc pr q T0 (fst h) j (snd (snd h)) (fst h') j' (snd (snd h')) c)
-      (both (exists_intro (b' + |c| * b) (coupled_bounded em complete w p l s cc un uc pr q T0 (fst h) j (snd (snd h)) (fst h') j' (snd (snd h')) c)) (coupled_maps em complete w p l s cc un uc pr q T0 (fst h) j (snd (snd h)) (fst h') j' (snd (snd h')) c)))) (fst (snd h')))) (fst (snd h))) ;
+  (exists_elim (b. j. (exists_elim (b'. j'. (both (coupled_measurable w l s pr q T0 (fst h) j (snd (snd h)) (fst h') j' (snd (snd h')) c)
+      (both (exists_intro (b' + |c| * b) (coupled_bounded w l s pr q T0 (fst h) j (snd (snd h)) (fst h') j' (snd (snd h')) c)) (coupled_maps w l s pr q T0 (fst h) j (snd (snd h)) (fst h') j' (snd (snd h')) c)))) (fst (snd h')))) (fst (snd h))) ;
 Schema multiplier_as (u u' : (NumFun K X)) (U : (Map G G)) (h : Is u U) (e : (Forall (x : X) -> u x = u' x)) : Is u' U :=
   ((fn (mu : (IsMeasurable K X L I u')) => (exists_elim (b. j. ((fn (bu : (BoundedOutside K X u' b T)) => (both mu (both (exists_intro b bu)
-      (fn (f : Fun) (a : (InL2 f)) (v : (el G)) (r : (R f v)) => (class_of_same em complete w p l s (multiplier_in h a) (l2_multiplied_in em complete w p T0 cc un uc pr mu bu a)
+      (fn (f : Fun) (a : (InL2 f)) (v : (el G)) (r : (R f v)) => (class_of_same w l s (multiplier_in h a) (l2_multiplied_in excluded_middle complete w p T0 cc un uc pr mu bu a)
         (same_everywhere w (fn (x : X) => (eq_map (z. complex z *_Z (f x)) (e x)))) ((snd (snd h)) f a v r))))))
       (fn (x : X) (t : (Not (T x))) => (fle_trans (fle_of_eq (eq_map (z. |z|) (eq_sym (e x)))) (j x t))))) (fst (snd h))))
-    (measurable_same em complete w (fst h) e)) ;
+    (measurable_same excluded_middle complete w (fst h) e)) ;
 Schema multiplier_only (u : (NumFun K X)) (U U' : (Map G G)) (h : Is u U) (h' : Is u U') (v : (el G)) : (Id (el G) (U v) (U' v)) :=
   (exists_elim (f. r. (related_same_vector (fst l) Gr (fst s) (multiplier_in h (fst r)) (multiplier_in h (fst r)) ((snd (snd h)) f (fst r) v (snd r)) ((snd (snd h')) f (fst r) v (snd r))
       (same_everywhere w (fn (x : X) => refl)))) ((fst (fst s)) v)) ;
 Schema multiplier_product (u u' : (NumFun K X)) (U U' : (Map G G)) (h : Is u U) (h' : Is u' U') : Is (fn (x : X) => u x * u' x) (fn (v : (el G)) => U (U' v)) :=
   ((fn (mu : (IsMeasurable K X L I (fn (x : X) => u x * u' x))) => (exists_elim (b. j. (exists_elim (b'. j'. ((fn (bu : (BoundedOutside K X (fn (x : X) => u x * u' x) (b * b') T)) => (both mu (both (exists_intro (b * b') bu)
-      (fn (f : Fun) (a : (InL2 f)) (v : (el G)) (r : (R f v)) => (class_of_same em complete w p l s (multiplier_in h (multiplier_in h' a)) (l2_multiplied_in em complete w p T0 cc un uc pr mu bu a)
+      (fn (f : Fun) (a : (InL2 f)) (v : (el G)) (r : (R f v)) => (class_of_same w l s (multiplier_in h (multiplier_in h' a)) (l2_multiplied_in excluded_middle complete w p T0 cc un uc pr mu bu a)
         (same_everywhere w (fn (x : X) => real_product_times)) ((snd (snd h)) ((Mul u') f) (multiplier_in h' a) (U' v) ((snd (snd h')) f a v r)))))))
       (fn (x : X) (t : (Not (T x))) => (fle_trans (fle_of_eq fabs_mul) (fle_trans (fmul_le (fabs_nonneg (u x)) (j' x t)) (fmul_le_right (fle_trans (fabs_nonneg (u' x)) (j' x t)) (j x t))))))) (fst (snd h')))) (fst (snd h))))
-    (measurable_product em complete w cc un uc pr (fst h) (fst h'))) ;
-Schema multiplier_is_symmetric (u : (NumFun K X)) (U : (Map G G)) (h : Is u U) : SymmetricOperator Space U := (exists_elim (b. j. (multiplier_operator_symmetric em complete w p T0 cc un uc pr (fst h) j l s q (snd (snd h)))) (fst (snd h))) ;
-Schema multiplier_is_linear (u : (NumFun K X)) (U : (Map G G)) (h : Is u U) : (IsLinearOperator Space U) := (exists_elim (b. j. (multiplier_operator_linear em complete w p T0 cc un uc pr (fst h) j l s q (snd (snd h)))) (fst (snd h))) ;
+    (measurable_product excluded_middle complete w cc un uc pr (fst h) (fst h'))) ;
+Schema multiplier_is_symmetric (u : (NumFun K X)) (U : (Map G G)) (h : Is u U) : SymmetricOperator Space U := (exists_elim (b. j. (multiplier_operator_symmetric excluded_middle complete w p T0 cc un uc pr (fst h) j l s q (snd (snd h)))) (fst (snd h))) ;
+Schema multiplier_is_linear (u : (NumFun K X)) (U : (Map G G)) (h : Is u U) : (IsLinearOperator Space U) := (exists_elim (b. j. (multiplier_operator_linear excluded_middle complete w p T0 cc un uc pr (fst h) j l s q (snd (snd h)))) (fst (snd h))) ;
 Schema multiplier_norm (u : (NumFun K X)) (U : (Map G G)) (h : Is u U) (C : Scalar) (C0 : 0 <= C) (b : (BoundedOutside K X u C T)) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) : (BoundedBy K (normedFrom Space n nq) (normedFrom Space n nq) U C) :=
-  (norm_bound_of_squares Space n nq U C C0 (snd (multiplier_operator_bounded em complete w p T0 cc un uc pr (fst h) b l s q (snd (snd h))))) ;
+  (norm_bound_of_squares Space n nq U C C0 (snd (multiplier_operator_bounded excluded_middle complete w p T0 cc un uc pr (fst h) b l s q (snd (snd h))))) ;
 Section (u u' : (NumFun (cf_reals Z) X)) (U U' : (Map G G)) (h : Is u U) (h' : Is u' U') (o : (Forall (x : X) (t : (Not (T x))) -> u x <= u' x)) ;
 Schema class_multiplier_below (k : (el G)) (z : (IsNonnegClass Z X L I rpart ipart G R k)) : (IsNonnegClass Z X L I rpart ipart G R (gadd G (U' k) (gneg G (U k)))) :=
-  (nonneg_class_gap em complete w p l s T0 o (fn (f : Fun) (a : (InL2 f)) => (multiplier_in h' a)) (fn (f : Fun) (a : (InL2 f)) => (multiplier_in h a)) (snd (snd h')) (snd (snd h)) z) ;
+  (nonneg_class_gap w l s T0 o (fn (f : Fun) (a : (InL2 f)) => (multiplier_in h' a)) (fn (f : Fun) (a : (InL2 f)) => (multiplier_in h a)) (snd (snd h')) (snd (snd h)) z) ;
 Schema multiplier_below (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) (e : (rel (cf_ring Z))) (x : (el G)) (z : (NumberCone Space rpart n nq (fn (x : (el G)) => (IsNonnegClass Z X L I rpart ipart G R x)) e x)) :
     (NumberCone Space rpart n nq (fn (x : (el G)) => (IsNonnegClass Z X L I rpart ipart G R x)) e (gadd G (U' x) (gneg G (U x)))) :=
   (cone_gap_of_symmetric Space rpart ipart join p n nq (fn (x : (el G)) => (IsNonnegClass Z X L I rpart ipart G R x)) e U' U (multiplier_is_symmetric h') (multiplier_is_symmetric h)
     (fn (k : (el G)) (z : (IsNonnegClass Z X L I rpart ipart G R k)) => (class_multiplier_below h h' o z)) x z) ;
+End ;
 End ;
 End ;

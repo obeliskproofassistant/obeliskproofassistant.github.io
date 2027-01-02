@@ -12,6 +12,7 @@
 #   evolution_start_uniform     if u tends to f uniformly for t -> 0, then f is uniformly continuous
 # Premises on the weights: w_t >= 0 has the integral 1 and its moment, the integral of |z| w_t(z), tends to 0 for t -> 0.
 use "uniform_kernel.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -54,7 +55,7 @@ Schema growth_at_start (C q : Scalar) (C0 : 0 <= C) (q0 : 0 < q) : HoldsAtStart 
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (F : NormedSpace K) ;
+Section (K : OrderedField) (F : NormedSpace K) ;
 open normed_signs K ;
 # a function that is near to uniformly continuous functions within each e > 0 is uniformly continuous
 Schema continuous_of_uniform (f : NumFun K (Vec F)) (u : UniformlyContinuous K F (fieldNormed K) f) : IsContinuousMap K F (fieldNormed K) f := (fn (a : Vec F) (e : Scalar) (e0 : 0 < e) => (exists_elim (d. hd. (exists_intro d (both (fst hd) ((snd hd) a)))) (u e e0))) ;
@@ -67,7 +68,7 @@ Schema uniform_from_near (f : NumFun K (Vec F)) (h : (Forall (e : Scalar) (e0 : 
     (h (half * (half * (half * e))) (fhalf_of_pos (fhalf_of_pos (fhalf_of_pos e0)))))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (S : BumpIntegral K F J)
+Section (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (S : BumpIntegral K F J)
   (moves : (Forall (f : NumFun K (el (vecs F))) (R : (rel (ring K))) (j : (IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) J f R)) (c : (el (vecs F))) -> (IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) J (fn (x : (el (vecs F))) => f (gadd (vecs F) x c)) R)))
   (M : (rel (ring K))) (M0 : (fle K (rzero (ring K)) M)) (dm : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K M dm)
   (w : (Pi (t : (rel (ring K))) -> NumFun K (el (vecs F)))) (w0 : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) (z : (el (vecs F))) -> (fle K (rzero (ring K)) ((w t) z))))
@@ -79,53 +80,53 @@ let Bump := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
 let Has := (fn (f : NumFun K (Vec F)) (R : Scalar) => IntegralIs K (Vec F) Bump J f R) ;
 # See the head of the file.
 # Example: F the line, p(t, x, y) the kernel of the heat flow, f(y) = y^2 and u(x) = x^2 + 2 t. Counterexample: u = f.
-abbrevFm IsEvolutionValue (t : Scalar) (f u : NumFun K (Vec F)) := (IsKernelValue em K complete F J S moves (fn (x y : Vec F) => p t x y) f u) ;
+abbrevFm IsEvolutionValue (t : Scalar) (f u : NumFun K (Vec F)) := (IsKernelValue K complete F J S moves (fn (x y : Vec F) => p t x y) f u) ;
 Schema evolution_row_near (t : Scalar) (t0 : 0 < t) (x y : Vec F) : |p t x y - (w t) (y -_F x)| <= (inv (dm t) - 1) * (w t) (y -_F x) :=
   (near_from_bounds (w0 t t0 (y -_F x)) (fst (bd t t0 x y)) (snd (bd t t0 x y)) (excess_nonneg M0 i (fst t0))) ;
 Schema evolution_row_below (t : Scalar) (t0 : 0 < t) (x y : Vec F) : |p t x y| <= inv (dm t) * (w t) (y -_F x) :=
   (fle_eq (eq_sym (fabs_of_nonneg (fle_trans (fmul_nonneg (fst (fst ((fst (snd i)) t (fst t0)))) (w0 t t0 (y -_F x))) (fst (bd t t0 x y))))) refl (snd (bd t t0 x y))) ;
 Section (f : NumFun K (el (vecs F))) (C : (rel (ring K))) (bf : (Forall (x : (el (vecs F))) -> (fle K (fabs K (f x)) C))) (C0 : (fle K (rzero (ring K)) C)) ;
-Schema evolution_value_bounded (t : Scalar) (t0 : 0 < t) (u : NumFun K (Vec F)) (h : IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (x : Vec F) : |u x| <= C * inv (dm t) :=
-  (kernel_value_bounded (w0 t t0) (w1 t t0) 0 (fn (x y : Vec F) => evolution_row_below em complete S moves M0 i w0 w1 bd t0 x y) bf C0 h) ;
-Schema evolution_value_exists (cc : CountableChoice (Pi (n : Nat) -> NumFun K (Vec F))) (un : UniqueChoice Nat Scalar) (ux : UniqueChoice (Vec F) Scalar) (t : Scalar) (t0 : 0 < t) (pm : (Forall (x : Vec F) -> IsMeasurable K (Vec F) Bump J (fn (y : Vec F) => p t x y))) (mf : IsMeasurable K (Vec F) Bump J f) : (Exists (u : NumFun K (Vec F)) * IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd t f u) :=
-  (kernel_value_exists (w0 t t0) (w1 t t0) 0 (fn (x y : Vec F) => evolution_row_below em complete S moves M0 i w0 w1 bd t0 x y) bf C0 cc un ux pm mf) ;
+Schema evolution_value_bounded (t : Scalar) (t0 : 0 < t) (u : NumFun K (Vec F)) (h : IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (x : Vec F) : |u x| <= C * inv (dm t) :=
+  (kernel_value_bounded (w0 t t0) (w1 t t0) 0 (fn (x y : Vec F) => evolution_row_below complete S moves M0 i w0 w1 bd t0 x y) bf C0 h) ;
+Schema evolution_value_exists (t : Scalar) (t0 : 0 < t) (pm : (Forall (x : Vec F) -> IsMeasurable K (Vec F) Bump J (fn (y : Vec F) => p t x y))) (mf : IsMeasurable K (Vec F) Bump J f) : (Exists (u : NumFun K (Vec F)) * IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f u) :=
+  (kernel_value_exists (w0 t t0) (w1 t t0) 0 (fn (x y : Vec F) => evolution_row_below complete S moves M0 i w0 w1 bd t0 x y) bf C0 pm mf) ;
 End ;
-Schema evolution_gap (t : Scalar) (t0 : 0 < t) (f g : NumFun K (Vec F)) (e : Scalar) (e0 : 0 <= e) (l : (Forall (x : Vec F) -> |g x - f x| <= e)) (u v : NumFun K (Vec F)) (hu : IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (hv : IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd t g v) (x : Vec F) : |v x - u x| <= e * inv (dm t) :=
-  (evolution_value_bounded em K complete F J S moves M M0 dm i w w0 w1 p bd (fn (y : Vec F) => g y - f y) e l e0 t t0 (fn (x : Vec F) => v x - u x)
-    (fn (x : Vec F) => (integral_is_same em complete S (integral_is_difference em complete S (hv x) (hu x)) (fn (y : Vec F) => (calc p t x y * g y - p t x y * f y = p t x y * (g y - f y) by algebra)))) x) ;
+Schema evolution_gap (t : Scalar) (t0 : 0 < t) (f g : NumFun K (Vec F)) (e : Scalar) (e0 : 0 <= e) (l : (Forall (x : Vec F) -> |g x - f x| <= e)) (u v : NumFun K (Vec F)) (hu : IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (hv : IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t g v) (x : Vec F) : |v x - u x| <= e * inv (dm t) :=
+  (evolution_value_bounded K complete F J S moves M M0 dm i w w0 w1 p bd (fn (y : Vec F) => g y - f y) e l e0 t t0 (fn (x : Vec F) => v x - u x)
+    (fn (x : Vec F) => (integral_is_same excluded_middle complete S (integral_is_difference excluded_middle complete S (hv x) (hu x)) (fn (y : Vec F) => (calc p t x y * g y - p t x y * f y = p t x y * (g y - f y) by algebra)))) x) ;
 Section (f : NumFun K (el (vecs F))) ;
 # The law of semigroups for the start f: the value at the time s + t is the value at the time s for the start at the time t.
 # Example: the heat flow and each bounded measurable f. Counterexample: p(t, x, y) = 2 w_t(y - x) and f = 1, where the values are 2 and not 4.
-abbrevFm IsSplitAlong := (Forall (s t : Scalar) (s0 : 0 < s) (t0 : 0 < t) (g u : NumFun K (Vec F)) (h : IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd t f g) (k : IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd (s + t) f u) -> IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd s g u) ;
+abbrevFm IsSplitAlong := (Forall (s t : Scalar) (s0 : 0 < s) (t0 : 0 < t) (g u : NumFun K (Vec F)) (h : IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f g) (k : IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd (s + t) f u) -> IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd s g u) ;
 # U(0) = f, and U(t) is the value at the time t for the start f
 # Example: the heat flow on the line, f(x) = x^2 and U(t)(x) = x^2 + 2 t. Counterexample: U(t) = f for all t.
-abbrevFm IsEvolution (U : (Pi (t : Scalar) -> NumFun K (Vec F))) := Both (Forall (x : Vec F) -> (U 0) x = f x) (Forall (t : Scalar) (t0 : 0 < t) -> IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd t f (U t)) ;
-Schema evolution_value_at (t : Scalar) (u : NumFun K (Vec F)) (h : IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (x : Vec F) : Has (fn (y : Vec F) => p t x y * f y) (u x) := (h x) ;
-Schema split_from_points (h : (Forall (s t : Scalar) (s0 : 0 < s) (t0 : 0 < t) (g u : NumFun K (Vec F)) (a : (Forall (y : Vec F) -> Has (fn (z : Vec F) => p t y z * f z) (g y))) (b : (Forall (x : Vec F) -> Has (fn (z : Vec F) => p (s + t) x z * f z) (u x))) (x : Vec F) -> Has (fn (y : Vec F) => p s x y * g y) (u x))) : IsSplitAlong em K complete F J S moves M M0 dm i w w0 w1 p bd f :=
-  (fn (s t : Scalar) (s0 : 0 < s) (t0 : 0 < t) (g u : NumFun K (Vec F)) (a : IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd t f g) (b : IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd (s + t) f u) (x : Vec F) => (h s t s0 t0 g u a b x)) ;
-Schema evolution_from_points (U : (Pi (t : Scalar) -> NumFun K (Vec F))) (a : (Forall (x : Vec F) -> (U 0) x = f x)) (b : (Forall (t : Scalar) (t0 : 0 < t) (x : Vec F) -> Has (fn (z : Vec F) => p t x z * f z) ((U t) x))) : IsEvolution em K complete F J S moves M M0 dm i w w0 w1 p bd f U := (both a (fn (t : Scalar) (t0 : 0 < t) (x : Vec F) => (b t t0 x))) ;
+abbrevFm IsEvolution (U : (Pi (t : Scalar) -> NumFun K (Vec F))) := Both (Forall (x : Vec F) -> (U 0) x = f x) (Forall (t : Scalar) (t0 : 0 < t) -> IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f (U t)) ;
+Schema evolution_value_at (t : Scalar) (u : NumFun K (Vec F)) (h : IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (x : Vec F) : Has (fn (y : Vec F) => p t x y * f y) (u x) := (h x) ;
+Schema split_from_points (h : (Forall (s t : Scalar) (s0 : 0 < s) (t0 : 0 < t) (g u : NumFun K (Vec F)) (a : (Forall (y : Vec F) -> Has (fn (z : Vec F) => p t y z * f z) (g y))) (b : (Forall (x : Vec F) -> Has (fn (z : Vec F) => p (s + t) x z * f z) (u x))) (x : Vec F) -> Has (fn (y : Vec F) => p s x y * g y) (u x))) : IsSplitAlong K complete F J S moves M M0 dm i w w0 w1 p bd f :=
+  (fn (s t : Scalar) (s0 : 0 < s) (t0 : 0 < t) (g u : NumFun K (Vec F)) (a : IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f g) (b : IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd (s + t) f u) (x : Vec F) => (h s t s0 t0 g u a b x)) ;
+Schema evolution_from_points (U : (Pi (t : Scalar) -> NumFun K (Vec F))) (a : (Forall (x : Vec F) -> (U 0) x = f x)) (b : (Forall (t : Scalar) (t0 : 0 < t) (x : Vec F) -> Has (fn (z : Vec F) => p t x z * f z) ((U t) x))) : IsEvolution K complete F J S moves M M0 dm i w w0 w1 p bd f U := (both a (fn (t : Scalar) (t0 : 0 < t) (x : Vec F) => (b t t0 x))) ;
 End ;
 Section (f : NumFun K (el (vecs F))) (C : (rel (ring K))) (bf : (Forall (x : (el (vecs F))) -> (fle K (fabs K (f x)) C))) (C0 : (fle K (rzero (ring K)) C)) ;
-Schema evolution_earlier_bounded (s t : Scalar) (s0 : 0 < s) (l : s <= t) (u : NumFun K (Vec F)) (h : IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd s f u) (x : Vec F) : |u x| <= C * inv (dm t) :=
+Schema evolution_earlier_bounded (s t : Scalar) (s0 : 0 < s) (l : s <= t) (u : NumFun K (Vec F)) (h : IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd s f u) (x : Vec F) : |u x| <= C * inv (dm t) :=
   (fle_trans (evolution_value_bounded bf C0 s0 h) (fmul_le C0 (growth_below i (fst s0) l))) ;
 Schema evolution_bound_nonneg (t : Scalar) (t0 : 0 < t) : 0 <= C * inv (dm t) := (fmul_nonneg C0 (fst (growth_positive i (fst t0)))) ;
-Section (law : IsSplitAlong em K complete F J S moves M M0 dm i w w0 w1 p bd f) (ex : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) -> (Exists (g : NumFun K (el (vecs F))) * IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd t f g))) ;
-Schema evolution_from_earlier (t : Scalar) (t0 : 0 < t) (s : Scalar) (s0 : 0 < s) (st : s < t) (u : NumFun K (Vec F)) (h : IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd t f u) : (Exists (g : NumFun K (Vec F)) * Both (Forall (x : Vec F) -> |g x| <= C * inv (dm t)) (IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd s g u)) :=
+Section (law : IsSplitAlong K complete F J S moves M M0 dm i w w0 w1 p bd f) (ex : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) -> (Exists (g : NumFun K (el (vecs F))) * IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f g))) ;
+Schema evolution_from_earlier (t : Scalar) (t0 : 0 < t) (s : Scalar) (s0 : 0 < s) (st : s < t) (u : NumFun K (Vec F)) (h : IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f u) : (Exists (g : NumFun K (Vec F)) * Both (Forall (x : Vec F) -> |g x| <= C * inv (dm t)) (IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd s g u)) :=
   (exists_elim (g. hg. (exists_intro g (both (fn (x : Vec F) => evolution_earlier_bounded bf C0 (fsub_pos st) (earlier_below (fst s0)) hg)
-      (law s (t - s) s0 (fsub_pos st) g u hg (transport (r. IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd r f u) (calc t = s + (t - s) by algebra) h)))))
+      (law s (t - s) s0 (fsub_pos st) g u hg (transport (r. IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd r f u) (calc t = s + (t - s) by algebra) h)))))
     (ex (t - s) (fsub_pos st))) ;
-Schema evolution_moves_little (t : Scalar) (t0 : 0 < t) (u : NumFun K (Vec F)) (e a : Scalar) (e0 : 0 < e) (a0 : 0 < a) (k : a * (C * inv (dm t)) <= half * e) (h : IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (s : Scalar) (s0 : 0 < s) (st : s < t) (g1 : (C * inv (dm t)) * (inv (dm s) - 1) <= half * (half * e)) :
+Schema evolution_moves_little (t : Scalar) (t0 : 0 < t) (u : NumFun K (Vec F)) (e a : Scalar) (e0 : 0 < e) (a0 : 0 < a) (k : a * (C * inv (dm t)) <= half * e) (h : IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (s : Scalar) (s0 : 0 < s) (st : s < t) (g1 : (C * inv (dm t)) * (inv (dm s) - 1) <= half * (half * e)) :
     (Exists (d : Scalar) * Both (0 < d) (Forall (x y : Vec F) (l : |x -_F y|_F < d) -> |u x - u y| <= e)) :=
   (exists_elim (g. hg. (exists_elim (d. hd. (exists_intro d (both (fst hd) (fn (x y : Vec F) (l : |x -_F y|_F < d) =>
-      (fle_trans (kernel_step_small (w0 s s0) (w1 s s0) (fn (x y : Vec F) => evolution_row_near em complete S moves M0 i w0 w1 bd s0) (evolution_bound_nonneg em complete S moves M0 i w0 w1 bd bf C0 t0) (fst hg) (snd hg) hd l)
+      (fle_trans (kernel_step_small (w0 s s0) (w1 s s0) (fn (x y : Vec F) => evolution_row_near complete S moves M0 i w0 w1 bd s0) (evolution_bound_nonneg complete S moves M0 i w0 w1 bd bf C0 t0) (fst hg) (snd hg) hd l)
         (step_parts_below g1 k))))))
-      (translated_mean_near em K complete F J S moves (w s) 1 (w1 s s0) a a0)))
+      (translated_mean_near excluded_middle K complete F J S moves (w s) 1 (w1 s s0) a a0)))
     (evolution_from_earlier bf C0 law ex t0 s0 st h)) ;
-Schema evolution_value_uniform (t : Scalar) (t0 : 0 < t) (u : NumFun K (Vec F)) (h : IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd t f u) : UniformlyContinuous K F (fieldNormed K) u :=
+Schema evolution_value_uniform (t : Scalar) (t0 : 0 < t) (u : NumFun K (Vec F)) (h : IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f u) : UniformlyContinuous K F (fieldNormed K) u :=
   (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (a. ha. (exists_elim (s. hs. (exists_elim (d. hd. (exists_intro d (both (fst hd) (fn (x y : Vec F) (l : |y -_F x|_F < d) => (fle_lt_trans ((snd hd) y x l) (fhalf_less e0))))))
           (evolution_moves_little bf C0 law ex t0 (fhalf_of_pos e0) (fst ha) (snd (snd ha)) h (fst hs) (fst (snd hs)) (snd (snd hs)))))
-        (point_at_start (growth_at_start M0 i (evolution_bound_nonneg em complete S moves M0 i w0 w1 bd bf C0 t0) (fhalf_of_pos (fhalf_of_pos (fhalf_of_pos e0)))) t0)))
-      (small_factor K (C * inv (dm t)) (half * (half * e)) (evolution_bound_nonneg em complete S moves M0 i w0 w1 bd bf C0 t0) (fhalf_of_pos (fhalf_of_pos e0))))) ;
+        (point_at_start (growth_at_start M0 i (evolution_bound_nonneg complete S moves M0 i w0 w1 bd bf C0 t0) (fhalf_of_pos (fhalf_of_pos (fhalf_of_pos e0)))) t0)))
+      (small_factor K (C * inv (dm t)) (half * (half * e)) (evolution_bound_nonneg complete S moves M0 i w0 w1 bd bf C0 t0) (fhalf_of_pos (fhalf_of_pos e0))))) ;
 End ;
 End ;
 Section (sm : (Forall (e : (rel (ring K))) (e0 : (flt K (rzero (ring K)) e)) -> (HoldsAtStart K (fn (t : (rel (ring K))) => (Exists (m : (rel (ring K))) * Both (IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) J (fn (z : (el (vecs F))) => (rmul (ring K) (norm F z) ((w t) z))) m) (fle K m e)))))) ;
@@ -135,22 +136,22 @@ Schema moment_at_start (N q : Scalar) (N0 : 0 <= N) (q0 : 0 < q) : HoldsAtStart 
     (small_factor K N q N0 q0)) ;
 Section (f : NumFun K (el (vecs F))) (C : (rel (ring K))) (bf : (Forall (x : (el (vecs F))) -> (fle K (fabs K (f x)) C))) (C0 : (fle K (rzero (ring K)) C)) ;
 Schema evolution_near_at (e d : Scalar) (e0 : 0 < e) (d0 : 0 < d) (u1 : UniformlyWithin K F (fieldNormed K) f (half * (half * e)) d) (t : Scalar) (t0 : 0 < t) (g : C * (inv (dm t) - 1) <= half * (half * e))
-    (h : (Exists (m : Scalar) * Both (Has (fn (z : Vec F) => |z|_F * (w t) z) m) ((C + C) * inv d * m <= half * (half * e)))) (u : NumFun K (Vec F)) (v : IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (x : Vec F) : |u x - f x| <= e :=
-  (exists_elim (m. hm. (fle_trans (kernel_near_function (w0 t t0) (w1 t t0) (fn (x y : Vec F) => evolution_row_near em complete S moves M0 i w0 w1 bd t0) bf C0 (fhalf_of_pos e0) d0 u1 (fst hm) v)
+    (h : (Exists (m : Scalar) * Both (Has (fn (z : Vec F) => |z|_F * (w t) z) m) ((C + C) * inv d * m <= half * (half * e)))) (u : NumFun K (Vec F)) (v : IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (x : Vec F) : |u x - f x| <= e :=
+  (exists_elim (m. hm. (fle_trans (kernel_near_function (w0 t t0) (w1 t t0) (fn (x y : Vec F) => evolution_row_near complete S moves M0 i w0 w1 bd t0) bf C0 (fhalf_of_pos e0) d0 u1 (fst hm) v)
       (quarter_parts_below e0 g (snd hm)))) h) ;
-Schema evolution_near_start (u1 : UniformlyContinuous K F (fieldNormed K) f) (e : Scalar) (e0 : 0 < e) : HoldsAtStart K (fn (t : Scalar) => (Forall (u : NumFun K (Vec F)) (v : IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (x : Vec F) -> |u x - f x| <= e)) :=
+Schema evolution_near_start (u1 : UniformlyContinuous K F (fieldNormed K) f) (e : Scalar) (e0 : 0 < e) : HoldsAtStart K (fn (t : Scalar) => (Forall (u : NumFun K (Vec F)) (v : IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (x : Vec F) -> |u x - f x| <= e)) :=
   (exists_elim (d. hd. (both_at_start
       (growth_at_start M0 i C0 (fhalf_of_pos (fhalf_of_pos e0)))
-      (moment_at_start em complete S moves M0 i w0 w1 bd sm (fmul_nonneg (fadd_nonneg C0 C0) (fst (finv_pos (fst hd)))) (fhalf_of_pos (fhalf_of_pos e0)))
-      (fn (t : Scalar) (t0 : 0 < t) (g : C * (inv (dm t) - 1) <= half * (half * e)) (h : (Exists (m : Scalar) * Both (Has (fn (z : Vec F) => |z|_F * (w t) z) m) ((C + C) * inv d * m <= half * (half * e)))) (u : NumFun K (Vec F)) (v : IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (x : Vec F) =>
+      (moment_at_start complete S moves M0 i w0 w1 bd sm (fmul_nonneg (fadd_nonneg C0 C0) (fst (finv_pos (fst hd)))) (fhalf_of_pos (fhalf_of_pos e0)))
+      (fn (t : Scalar) (t0 : 0 < t) (g : C * (inv (dm t) - 1) <= half * (half * e)) (h : (Exists (m : Scalar) * Both (Has (fn (z : Vec F) => |z|_F * (w t) z) m) ((C + C) * inv d * m <= half * (half * e)))) (u : NumFun K (Vec F)) (v : IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (x : Vec F) =>
         (evolution_near_at sm bf C0 e0 (fst hd) (snd hd) t0 g h v))))
     (u1 (half * (half * e)) (fhalf_of_pos (fhalf_of_pos e0)))) ;
-Section (law : IsSplitAlong em K complete F J S moves M M0 dm i w w0 w1 p bd f) (U : (Pi (t : (rel (ring K))) -> NumFun K (el (vecs F)))) (hU : IsEvolution em K complete F J S moves M M0 dm i w w0 w1 p bd f U) ;
-Schema evolution_step_later (s t T a c : Scalar) (a0 : 0 <= a) (near : (Forall (t : Scalar) (t0 : 0 < t) (l : t < c) (u : NumFun K (Vec F)) (v : IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (x : Vec F) -> |u x - f x| <= a)) (s0 : 0 < s) (st : s < t) (tT : t <= T) (l : t - s < c) (x : Vec F) : |(U t) x - (U s) x| <= a * inv (dm T) :=
+Section (law : IsSplitAlong K complete F J S moves M M0 dm i w w0 w1 p bd f) (U : (Pi (t : (rel (ring K))) -> NumFun K (el (vecs F)))) (hU : IsEvolution K complete F J S moves M M0 dm i w w0 w1 p bd f U) ;
+Schema evolution_step_later (s t T a c : Scalar) (a0 : 0 <= a) (near : (Forall (t : Scalar) (t0 : 0 < t) (l : t < c) (u : NumFun K (Vec F)) (v : IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (x : Vec F) -> |u x - f x| <= a)) (s0 : 0 < s) (st : s < t) (tT : t <= T) (l : t - s < c) (x : Vec F) : |(U t) x - (U s) x| <= a * inv (dm T) :=
   (fle_trans (evolution_gap s0 a0 (near (t - s) (fsub_pos st) l (U (t - s)) ((snd hU) (t - s) (fsub_pos st))) ((snd hU) s s0)
-      (law s (t - s) s0 (fsub_pos st) (U (t - s)) (U t) ((snd hU) (t - s) (fsub_pos st)) (transport (r. IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd r f (U t)) (calc t = s + (t - s) by algebra) ((snd hU) t (flt_le_trans s0 (fst st))))))
+      (law s (t - s) s0 (fsub_pos st) (U (t - s)) (U t) ((snd hU) (t - s) (fsub_pos st)) (transport (r. IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd r f (U t)) (calc t = s + (t - s) by algebra) ((snd hU) t (flt_le_trans s0 (fst st))))))
     (fmul_le a0 (growth_below i (fst s0) (fst (flt_le_trans st tT))))) ;
-Schema evolution_step_first (t T a c : Scalar) (a0 : 0 <= a) (near : (Forall (t : Scalar) (t0 : 0 < t) (l : t < c) (u : NumFun K (Vec F)) (v : IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (x : Vec F) -> |u x - f x| <= a)) (t0 : 0 < t) (tT : t <= T) (l : t < c) (x : Vec F) : |(U t) x - (U 0) x| <= a * inv (dm T) :=
+Schema evolution_step_first (t T a c : Scalar) (a0 : 0 <= a) (near : (Forall (t : Scalar) (t0 : 0 < t) (l : t < c) (u : NumFun K (Vec F)) (v : IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (x : Vec F) -> |u x - f x| <= a)) (t0 : 0 < t) (tT : t <= T) (l : t < c) (x : Vec F) : |(U t) x - (U 0) x| <= a * inv (dm T) :=
   (fle_trans (fle_eq (eq_map (z. |(U t) x - z|) (eq_sym ((fst hU) x))) refl (near t t0 l (U t) ((snd hU) t t0) x))
     (fle_eq K (a * 1) a (a * inv (dm T)) (a * inv (dm T)) (calc a * 1 = a by algebra) refl (fmul_le a0 (growth_at_least_one i (fst (flt_le_trans t0 tT)))))) ;
 # U is continuous in t for the largest value as norm, uniformly on each bounded set of times.
@@ -164,27 +165,27 @@ Schema evolution_continuous (u1 : UniformlyContinuous K F (fieldNormed K) f) (T 
           (earlier_or_same s0)))
         (k. (transport (z. |(U z) x - (U s) x| <= e) k (fle_trans (fle_of_eq (eq_trans (eq_map (z. |z|) (calc (U s) x - (U s) x = 0 by algebra)) (fabs_zero K))) (fst e0))))
         (earlier_or_same st))))))
-    (evolution_near_start em complete S moves M0 i w0 w1 bd sm bf C0 u1 (fst ha))))
+    (evolution_near_start complete S moves M0 i w0 w1 bd sm bf C0 u1 (fst ha))))
     (small_factor K (inv (dm T)) e (fst (growth_positive i T0)) e0)) ;
 End ;
 End ;
 End ;
 # The converse. Its premise says that some value of the semigroup is near to f for all small t; av says that the averages of f with the weights exist.
 Section (f : NumFun K (el (vecs F))) (C : (rel (ring K))) (bf : (Forall (x : (el (vecs F))) -> (fle K (fabs K (f x)) C))) (C0 : (fle K (rzero (ring K)) C))
-  (av : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) -> (Exists (v : NumFun K (el (vecs F))) * IsMovingAverage em K complete F J S moves (w t) f v))) ;
-Schema average_near_start (e t : Scalar) (t0 : 0 < t) (g : C * (inv (dm t) - 1) <= half * e) (u v : NumFun K (Vec F)) (hu : IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (l : (Forall (x : Vec F) -> |u x - f x| <= half * e)) (hv : IsMovingAverage em K complete F J S moves (w t) f v) (x : Vec F) : |f x - v x| <= e :=
+  (av : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) -> (Exists (v : NumFun K (el (vecs F))) * IsMovingAverage K complete F J S moves (w t) f v))) ;
+Schema average_near_start (e t : Scalar) (t0 : 0 < t) (g : C * (inv (dm t) - 1) <= half * e) (u v : NumFun K (Vec F)) (hu : IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (l : (Forall (x : Vec F) -> |u x - f x| <= half * e)) (hv : IsMovingAverage K complete F J S moves (w t) f v) (x : Vec F) : |f x - v x| <= e :=
   (fle_trans (gap_through_middle (fle_eq abs_swap_change refl (l x))
-      (kernel_value_near (w0 t t0) (w1 t t0) bf (fn (x y : Vec F) => evolution_row_near em complete S moves M0 i w0 w1 bd t0 x y) hu hv x))
+      (kernel_value_near (w0 t t0) (w1 t t0) bf (fn (x y : Vec F) => evolution_row_near complete S moves M0 i w0 w1 bd t0 x y) hu hv x))
     (fle_eq K (half * e + C * (inv (dm t) - 1)) (half * e + C * (inv (dm t) - 1)) (half * e + half * e) e refl fhalf_sum (fle_add_both fle_refl g))) ;
-Schema function_near_averages (near : (Forall (e : Scalar) (e0 : 0 < e) -> HoldsAtStart K (fn (t : Scalar) => (Exists (u : NumFun K (Vec F)) * Both (IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (Forall (x : Vec F) -> |u x - f x| <= e))))) (e : Scalar) (e0 : 0 < e) : (Exists (v : NumFun K (Vec F)) * Both (UniformlyContinuous K F (fieldNormed K) v) (Forall (x : Vec F) -> |f x - v x| <= e)) :=
+Schema function_near_averages (near : (Forall (e : Scalar) (e0 : 0 < e) -> HoldsAtStart K (fn (t : Scalar) => (Exists (u : NumFun K (Vec F)) * Both (IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (Forall (x : Vec F) -> |u x - f x| <= e))))) (e : Scalar) (e0 : 0 < e) : (Exists (v : NumFun K (Vec F)) * Both (UniformlyContinuous K F (fieldNormed K) v) (Forall (x : Vec F) -> |f x - v x| <= e)) :=
   (exists_elim (t. ht. (exists_elim (v. hv. (exists_intro v (both (moving_average_uniform (w0 t (fst ht)) (w1 t (fst ht)) bf hv)
         (exists_elim (u. hu. (fn (x : Vec F) => average_near_start bf C0 av (fst ht) (fst (snd (snd ht))) (fst hu) (snd hu) hv)) (snd (snd (snd ht)))))))
       (av t (fst ht))))
     (point_at_start
-      (both_at_start K (fn (t : Scalar) => C * (inv (dm t) - 1) <= half * e) (fn (t : Scalar) => (Exists (u : NumFun K (Vec F)) * Both (IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (Forall (x : Vec F) -> |u x - f x| <= half * e)))
-        (fn (t : Scalar) => Both (C * (inv (dm t) - 1) <= half * e) (Exists (u : NumFun K (Vec F)) * Both (IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (Forall (x : Vec F) -> |u x - f x| <= half * e)))
-        (growth_at_start M0 i C0 (fhalf_of_pos e0)) (near (half * e) (fhalf_of_pos e0)) (fn (t : Scalar) (t0 : 0 < t) (a : C * (inv (dm t) - 1) <= half * e) (b : (Exists (u : NumFun K (Vec F)) * Both (IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (Forall (x : Vec F) -> |u x - f x| <= half * e))) => (both a b))) (fzero_lt_one K))) ;
-Schema evolution_start_uniform (near : (Forall (e : Scalar) (e0 : 0 < e) -> HoldsAtStart K (fn (t : Scalar) => (Exists (u : NumFun K (Vec F)) * Both (IsEvolutionValue em K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (Forall (x : Vec F) -> |u x - f x| <= e))))) : UniformlyContinuous K F (fieldNormed K) f :=
-  (uniform_from_near em (fn (e : Scalar) (e0 : 0 < e) => function_near_averages bf C0 av near e0)) ;
+      (both_at_start K (fn (t : Scalar) => C * (inv (dm t) - 1) <= half * e) (fn (t : Scalar) => (Exists (u : NumFun K (Vec F)) * Both (IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (Forall (x : Vec F) -> |u x - f x| <= half * e)))
+        (fn (t : Scalar) => Both (C * (inv (dm t) - 1) <= half * e) (Exists (u : NumFun K (Vec F)) * Both (IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (Forall (x : Vec F) -> |u x - f x| <= half * e)))
+        (growth_at_start M0 i C0 (fhalf_of_pos e0)) (near (half * e) (fhalf_of_pos e0)) (fn (t : Scalar) (t0 : 0 < t) (a : C * (inv (dm t) - 1) <= half * e) (b : (Exists (u : NumFun K (Vec F)) * Both (IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (Forall (x : Vec F) -> |u x - f x| <= half * e))) => (both a b))) (fzero_lt_one K))) ;
+Schema evolution_start_uniform (near : (Forall (e : Scalar) (e0 : 0 < e) -> HoldsAtStart K (fn (t : Scalar) => (Exists (u : NumFun K (Vec F)) * Both (IsEvolutionValue K complete F J S moves M M0 dm i w w0 w1 p bd t f u) (Forall (x : Vec F) -> |u x - f x| <= e))))) : UniformlyContinuous K F (fieldNormed K) f :=
+  (uniform_from_near (fn (e : Scalar) (e0 : 0 < e) => function_near_averages bf C0 av near e0)) ;
 End ;
 End ;

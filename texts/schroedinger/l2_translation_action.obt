@@ -11,6 +11,9 @@
 # Letters and premises: as in l2_translation_group.obt.
 use "unitary_action.obt";
 use "l2_translation_group.obt";
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../integration/the_complex_numbers.obt" ;
 
 Section (Z : ComplexField) (E : NormedSpace (cf_reals Z)) (I : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z))))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
   (G : AbelianGroup) (R : (Pi (f : (ComplexFun Z (el (vecs E)))) (v : (el G)) -> prop)) ;
@@ -30,12 +33,15 @@ Schema plus_none (x : Vec E) : x +_E 0_E =_E x := (calc x +_E 0_E =_E x by algeb
 Schema plus_twice (x y z : Vec E) : x +_E (y +_E z) =_E (x +_E y) +_E z := (calc x +_E (y +_E z) =_E (x +_E y) +_E z by algebra) ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
-  (E : NormedSpace (cf_reals Z)) (I : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) E I) (inv : TranslationInvariant (cf_reals Z) E I)
-  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E)))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice (el (vecs E)) (rel (ring (cf_reals Z)))))
+Section ;
+open the_complex_numbers ;
+Section (E : NormedSpace (cf_reals Z)) (I : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) E I) (inv : TranslationInvariant (cf_reals Z) E I)
   (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs E)))) (v : (el G)) -> prop))
   (s : (IsL2Space Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
   (l : (L2Laws Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I rpart ipart)) ;
+let cc := (countable_choice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E))))) ;
+let un := (unique_choice Nat (rel (ring (cf_reals Z)))) ;
+let uc := (unique_choice (el (vecs E)) (rel (ring (cf_reals Z)))) ;
 let K := (cf_reals Z) ;
 let X := (el (vecs E)) ;
 let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) ;
@@ -47,73 +53,74 @@ let psi y := (fn (x : (el (vecs E))) => (x +_E (gneg (vecs E) y))) ;
 let P y := (pullBy Z (el (vecs E)) (chi y)) ;
 let Gr := (fst (snd l)) ;
 Schema all_shifted_in (y : X) (f : Fun) (b : (InL2 f)) : (InL2 ((P y) f)) :=
-  (l2_pulled_in em Z complete X Bump I w rpart ipart join p (chi y) (psi y) (inv y) (inv (gneg (vecs E) y)) (fn (x : X) => (translated_back K E y x)) f b) ;
+  (l2_pulled_in excluded_middle Z complete X Bump I w rpart ipart join p (chi y) (psi y) (inv y) (inv (gneg (vecs E) y)) (fn (x : X) => (translated_back K E y x)) f b) ;
 # two operators for the same map agree
 Schema all_one_shift (y : X) (V W : (Map G G)) (jV : (MapsVectors Fun InL2 G R (P y) V)) (jW : (MapsVectors Fun InL2 G R (P y) W)) (v : (el G)) : (Id (el G) (V v) (W v)) :=
   (exists_elim (f. b. (related_same_vector Z Fun InL2 Same (fst l) Sum Zero Neg Scale Gr G m R (fst s) ((P y) f) ((P y) f)
-      (all_shifted_in em Z complete rpart ipart join p E I w inv cc un uc G m B Q R s q l y f (fst b)) (all_shifted_in em Z complete rpart ipart join p E I w inv cc un uc G m B Q R s q l y f (fst b)) (V v) (W v)
+      (all_shifted_in E I w inv G m B Q R s q l y f (fst b)) (all_shifted_in E I w inv G m B Q R s q l y f (fst b)) (V v) (W v)
       ((((jV f) (fst b)) v) (snd b)) ((((jW f) (fst b)) v) (snd b))
       (same_everywhere Z X Bump I w ((P y) f) ((P y) f) (fn (x : X) => (refl (((P y) f) x))))))
     ((fst (fst s)) v)) ;
 # z is the value of the operator of x -> x + y a on the vector v, for p = (y, v).
-Schema all_shift_exists (uv : (UniqueChoice (el G) (el G))) (y : X) : (Exists (V : (Map G G)) * (MapsVectors Fun InL2 G R (P y) V)) :=
-  (pulled_operator_exists em Z complete X Bump I w rpart ipart join p (chi y) (psi y) (inv y) (inv (gneg (vecs E) y)) (fn (x : X) => (translated_back K E y x)) l G m B Q R s uv) ;
+Schema all_shift_exists (y : X) : (Exists (V : (Map G G)) * (MapsVectors Fun InL2 G R (P y) V)) :=
+  (pulled_operator_exists excluded_middle Z complete X Bump I w rpart ipart join p (chi y) (psi y) (inv y) (inv (gneg (vecs E) y)) (fn (x : X) => (translated_back K E y x)) l G m B Q R s uv) where uv := (unique_choice (el G) (el G)) ;
 let Value := (fn (t : (Sigma (y : X) * (el G))) (z : (el G)) => (Forall (V : (Map G G)) (j : (MapsVectors Fun InL2 G R (P (fst t)) V)) -> (Id (el G) z (V (snd t))))) ;
-Schema all_shift_value (uv : (UniqueChoice (el G) (el G))) (t : (Sigma (y : X) * (el G))) : (Exists (z : (el G)) * (Both ((Value t) z) (Forall (z' : (el G)) (k : ((Value t) z')) -> (Id (el G) z' z)))) :=
+Schema all_shift_value (t : (Sigma (y : X) * (el G))) : (Exists (z : (el G)) * (Both ((Value t) z) (Forall (z' : (el G)) (k : ((Value t) z')) -> (Id (el G) z' z)))) :=
   (exists_elim (V. j. (exists_intro (z. (Both ((Value t) z) (Forall (z' : (el G)) (k : ((Value t) z')) -> (Id (el G) z' z)))) (V (snd t))
       (both ((Value t) (V (snd t))) (Forall (z' : (el G)) (k : ((Value t) z')) -> (Id (el G) z' (V (snd t))))
-        (fn (W : (Map G G)) (i : (MapsVectors Fun InL2 G R (P (fst t)) W)) => (all_one_shift em Z complete rpart ipart join p E I w inv cc un uc G m B Q R s q l (fst t) V W j i (snd t)))
+        (fn (W : (Map G G)) (i : (MapsVectors Fun InL2 G R (P (fst t)) W)) => (all_one_shift E I w inv G m B Q R s q l (fst t) V W j i (snd t)))
         (fn (z' : (el G)) (k : ((Value t) z')) => (k V j)))))
-    (all_shift_exists em Z complete rpart ipart join p E I w inv cc un uc G m B Q R s q l uv (fst t))) ;
-Schema translations_exist (uv : (UniqueChoice (el G) (el G))) (ut : (UniqueChoice (Sigma (y : X) * (el G)) (el G))) : (Exists (U : (Pi (y : X) -> (Map G G))) * (AreTranslations Z E I rpart ipart G R U)) :=
+    (all_shift_exists E I w inv G m B Q R s q l (fst t))) ;
+Schema translations_exist : (Exists (U : (Pi (y : X) -> (Map G G))) * (AreTranslations Z E I rpart ipart G R U)) :=
   (exists_elim (F. h. (exists_intro (U. (AreTranslations Z E I rpart ipart G R U)) (fn (y : X) (v : (el G)) => (F (pair (y. (el G)) y v)))
       (fn (y : X) (f : Fun) (b : (InL2 f)) (v : (el G)) (r : ((R f) v)) => (exists_elim (V. j. (transport (el G) (z. ((R ((P y) f)) z)) (V v) (F (pair (y. (el G)) y v))
           (eq_sym (el G) (F (pair (y. (el G)) y v)) (V v) ((h (pair (y. (el G)) y v)) V j)) ((((j f) b) v) r)))
-        (all_shift_exists em Z complete rpart ipart join p E I w inv cc un uc G m B Q R s q l uv y)))))
-    ((ut Value) (fn (t : (Sigma (y : X) * (el G))) => (all_shift_value em Z complete rpart ipart join p E I w inv cc un uc G m B Q R s q l uv t)))) ;
+        (all_shift_exists E I w inv G m B Q R s q l y)))))
+    ((ut Value) (fn (t : (Sigma (y : X) * (el G))) => (all_shift_value E I w inv G m B Q R s q l t)))) where ut := (unique_choice (Sigma (y : X) * (el G)) (el G)) ;
 Section (U : (Pi (y : X) -> (Map G G))) (jU : (AreTranslations Z E I rpart ipart G R U)) ;
 Schema each_translation_unitary (y : X) : (Both (IsLinearOperator Space (U y)) (IsUnitaryOperator Space (U y))) :=
   (both (IsLinearOperator Space (U y)) (IsUnitaryOperator Space (U y))
-    (pulled_operator_linear em Z complete X Bump I w rpart ipart join p (chi y) (psi y) (inv y) (inv (gneg (vecs E) y)) (fn (x : X) => (translated_back K E y x)) l G m B Q R s q (U y) (jU y))
-    (pulled_operator_unitary em Z complete X Bump I w rpart ipart join p (chi y) (psi y) (inv y) (inv (gneg (vecs E) y)) (fn (x : X) => (translated_back K E y x)) l G m B Q R s q (U y) (jU y) (fn (x : X) => (back_translated K E y x)))) ;
+    (pulled_operator_linear excluded_middle Z complete X Bump I w rpart ipart join p (chi y) (psi y) (inv y) (inv (gneg (vecs E) y)) (fn (x : X) => (translated_back K E y x)) l G m B Q R s q (U y) (jU y))
+    (pulled_operator_unitary excluded_middle Z complete X Bump I w rpart ipart join p (chi y) (psi y) (inv y) (inv (gneg (vecs E) y)) (fn (x : X) => (translated_back K E y x)) l G m B Q R s q (U y) (jU y) (fn (x : X) => (back_translated K E y x)))) ;
 Schema translation_by_zero (v : (el G)) : (Id (el G) ((U (gzero (vecs E))) v) v) :=
-  (exists_elim (f. b. (related_same_vector Z Fun InL2 Same (fst l) Sum Zero Neg Scale Gr G m R (fst s) ((P (gzero (vecs E))) f) f (all_shifted_in em Z complete rpart ipart join p E I w inv cc un uc G m B Q R s q l (gzero (vecs E)) f (fst b)) (fst b) ((U (gzero (vecs E))) v) v
+  (exists_elim (f. b. (related_same_vector Z Fun InL2 Same (fst l) Sum Zero Neg Scale Gr G m R (fst s) ((P (gzero (vecs E))) f) f (all_shifted_in E I w inv G m B Q R s q l (gzero (vecs E)) f (fst b)) (fst b) ((U (gzero (vecs E))) v) v
       ((((jU (gzero (vecs E)) f) (fst b)) v) (snd b)) (snd b)
       (same_everywhere Z X Bump I w ((P (gzero (vecs E))) f) f (fn (x : X) => (eq_map X Number (z. (f z)) (x +_E (gzero (vecs E))) x (plus_none K E x))))))
     ((fst (fst s)) v)) ;
 Schema translation_by_sum (y z : X) (v : (el G)) : (Id (el G) ((U (gadd (vecs E) y z)) v) ((U y) ((U z) v))) :=
-  (exists_elim (f. b. (related_same_vector Z Fun InL2 Same (fst l) Sum Zero Neg Scale Gr G m R (fst s) ((P (gadd (vecs E) y z)) f) ((P y) ((P z) f)) (all_shifted_in em Z complete rpart ipart join p E I w inv cc un uc G m B Q R s q l (gadd (vecs E) y z) f (fst b))
-      (all_shifted_in em Z complete rpart ipart join p E I w inv cc un uc G m B Q R s q l y ((P z) f) (all_shifted_in em Z complete rpart ipart join p E I w inv cc un uc G m B Q R s q l z f (fst b))) ((U (gadd (vecs E) y z)) v) ((U y) ((U z) v))
-      ((((jU (gadd (vecs E) y z) f) (fst b)) v) (snd b)) ((((jU y ((P z) f)) (all_shifted_in em Z complete rpart ipart join p E I w inv cc un uc G m B Q R s q l z f (fst b))) ((U z) v)) ((((jU z f) (fst b)) v) (snd b)))
+  (exists_elim (f. b. (related_same_vector Z Fun InL2 Same (fst l) Sum Zero Neg Scale Gr G m R (fst s) ((P (gadd (vecs E) y z)) f) ((P y) ((P z) f)) (all_shifted_in E I w inv G m B Q R s q l (gadd (vecs E) y z) f (fst b))
+      (all_shifted_in E I w inv G m B Q R s q l y ((P z) f) (all_shifted_in E I w inv G m B Q R s q l z f (fst b))) ((U (gadd (vecs E) y z)) v) ((U y) ((U z) v))
+      ((((jU (gadd (vecs E) y z) f) (fst b)) v) (snd b)) ((((jU y ((P z) f)) (all_shifted_in E I w inv G m B Q R s q l z f (fst b))) ((U z) v)) ((((jU z f) (fst b)) v) (snd b)))
       (same_everywhere Z X Bump I w ((P (gadd (vecs E) y z)) f) ((P y) ((P z) f)) (fn (x : X) => (eq_map X Number (z. (f z)) (x +_E (gadd (vecs E) y z)) ((x +_E y) +_E z) (plus_twice K E x y z))))))
     ((fst (fst s)) v)) ;
 Schema translations_act_unitarily : (IsUnitaryAction Space E U) :=
   (both (Forall (y : X) -> (Both (IsLinearOperator Space (U y)) (IsUnitaryOperator Space (U y))))
     (Both (Forall (v : (el G)) -> (Id (el G) ((U (gzero (vecs E))) v) v)) (Forall (y z : X) (v : (el G)) -> (Id (el G) ((U (gadd (vecs E) y z)) v) ((U y) ((U z) v)))))
-    (fn (y : X) => (each_translation_unitary em Z complete rpart ipart join p E I w inv cc un uc G m B Q R s q l U jU y))
+    (fn (y : X) => (each_translation_unitary E I w inv G m B Q R s q l U jU y))
     (both (Forall (v : (el G)) -> (Id (el G) ((U (gzero (vecs E))) v) v)) (Forall (y z : X) (v : (el G)) -> (Id (el G) ((U (gadd (vecs E) y z)) v) ((U y) ((U z) v))))
-      (fn (v : (el G)) => (translation_by_zero em Z complete rpart ipart join p E I w inv cc un uc G m B Q R s q l U jU v)) (fn (y z : X) (v : (el G)) => (translation_by_sum em Z complete rpart ipart join p E I w inv cc un uc G m B Q R s q l U jU y z v)))) ;
+      (fn (v : (el G)) => (translation_by_zero E I w inv G m B Q R s q l U jU v)) (fn (y z : X) (v : (el G)) => (translation_by_sum E I w inv G m B Q R s q l U jU y z v)))) ;
 Section (r : Fun) (b : (HasSimpleParts Z X Bump rpart ipart r)) (v : (el G)) (i : ((R r) v)) ;
-let in2 := (simple_parts_in_l2 em Z complete X Bump I w rpart ipart join p (bump_products K E) r b) ;
+let in2 := (simple_parts_in_l2 excluded_middle Z complete X Bump I w rpart ipart join p (bump_products K E) r b) ;
 Schema all_translation_near (e : Real) (y : X) (n : (PartsNear Z X Bump I rpart ipart r ((P y) r) e)) : (fle K (dsq Space v ((U y) v)) e) :=
-  (l2_vectors_near em Z complete X Bump I w rpart ipart join p cc un uc (bump_products K E) l G m B Q R s r in2 v i ((P y) r) (all_shifted_in em Z complete rpart ipart join p E I w inv cc un uc G m B Q R s q l y r in2) ((U y) v) ((((jU y r) in2) v) i) e n) ;
+  (l2_vectors_near excluded_middle Z complete X Bump I w rpart ipart join p cc un uc (bump_products K E) l G m B Q R s r in2 v i ((P y) r) (all_shifted_in E I w inv G m B Q R s q l y r in2) ((U y) v) ((((jU y r) in2) v) i) e n) ;
 # U(y) v -> v for y -> 0, if v is the class of a function with bumps as real and imaginary parts
 Schema translations_still_near : (StillNear Space E U v) :=
   (fn (e : Real) (e0 : (Positive K e)) => (exists_elim (d1. h1. (exists_elim (d2. h2. (exists_elim
       (d. k. (exists_intro (r. (Both (Positive K r) (Forall (y : X) (l : (flt K (norm E y) r)) -> (fle K (dsq Space v ((U y) v)) e)))) d
         (both (Positive K d) (Forall (y : X) (l : (flt K (norm E y) d)) -> (fle K (dsq Space v ((U y) v)) e)) (fst k)
-          (fn (y : X) (t : (flt K (norm E y) d)) => (all_translation_near em Z complete rpart ipart join p E I w inv cc un uc G m B Q R s q l U jU r b v i e y (parts_from_halves em Z complete rpart ipart join p E I w inv cc un uc G m B Q R s q l (gzero (vecs E)) (fn (y : Real) => (U (scaled E y (gzero (vecs E))))) (translations_along Z E I rpart ipart G R U jU (gzero (vecs E))) r ((P y) r) e
+          (fn (y : X) (t : (flt K (norm E y) d)) => (all_translation_near E I w inv G m B Q R s q l U jU r b v i e y (parts_from_halves Z complete rpart ipart join p E I w inv G m B Q R s q l (gzero (vecs E)) (fn (y : Real) => (U (scaled E y (gzero (vecs E))))) (translations_along Z E I rpart ipart G R U jU (gzero (vecs E))) r ((P y) r) e
             ((snd h1) y (flt_le_trans K (norm E y) d d1 t (fst (snd k)))) ((snd h2) y (flt_le_trans K (norm E y) d d2 t (snd (snd k))))))))))
       (smaller_above K d1 d2 (rzero (ring K)) (fst h1) (fst h2))))
-      (shift_square_near em K complete E I w (fn (x : X) => (ipart (r x))) (snd b) (rmul (ring K) (fhalf K) e) (fhalf_of_pos K e e0))))
-      (shift_square_near em K complete E I w (fn (x : X) => (rpart (r x))) (fst b) (rmul (ring K) (fhalf K) e) (fhalf_of_pos K e e0)))) ;
+      (shift_square_near excluded_middle K complete E I w (fn (x : X) => (ipart (r x))) (snd b) (rmul (ring K) (fhalf K) e) (fhalf_of_pos K e e0))))
+      (shift_square_near excluded_middle K complete E I w (fn (x : X) => (rpart (r x))) (fst b) (rmul (ring K) (fhalf K) e) (fhalf_of_pos K e e0)))) ;
 End ;
 Schema still_near_dense (v : (el G)) (e : Real) (e0 : (Positive K e)) : (Exists (u : (el G)) * (Both (fle K (dsq Space v u) e) (StillNear Space E U u))) :=
   (exists_elim (r. h. (exists_elim (u. k. (exists_intro (u. (Both (fle K (dsq Space v u) e) (StillNear Space E U u))) u
-      (both (fle K (dsq Space v u) e) (StillNear Space E U u) (snd k) (translations_still_near em Z complete rpart ipart join p E I w inv cc un uc G m B Q R s q l U jU r (fst (fst k)) u (snd (fst k)))))) h))
-    (l2_simple_vectors_dense em Z complete X Bump I w rpart ipart join p cc un uc (bump_products K E) l G m B Q R s v e e0)) ;
+      (both (fle K (dsq Space v u) e) (StillNear Space E U u) (snd k) (translations_still_near E I w inv G m B Q R s q l U jU r (fst (fst k)) u (snd (fst k)))))) h))
+    (l2_simple_vectors_dense excluded_middle Z complete X Bump I w rpart ipart join p cc un uc (bump_products K E) l G m B Q R s v e e0)) ;
 # The translations are an action of E on L^2.
 Schema translations_action (n : (Map (vectors Space) (Rx Space))) (nq : (NormOf Space n)) : (IsAction K (normedFrom Space n nq) (x. y. (rpart (ip Space x y))) E U) :=
-  (unitary_action Space rpart ipart join p n nq E U (translations_act_unitarily em Z complete rpart ipart join p E I w inv cc un uc G m B Q R s q l U jU) (fn (v : (el G)) (e : Real) (e0 : (Positive K e)) => (still_near_dense em Z complete rpart ipart join p E I w inv cc un uc G m B Q R s q l U jU v e e0))) ;
+  (unitary_action Space rpart ipart join p n nq E U (translations_act_unitarily E I w inv G m B Q R s q l U jU) (fn (v : (el G)) (e : Real) (e0 : (Positive K e)) => (still_near_dense E I w inv G m B Q R s q l U jU v e e0))) ;
+End ;
 End ;
 End ;

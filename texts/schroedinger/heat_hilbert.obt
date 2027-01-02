@@ -12,6 +12,8 @@ use "average_exists.obt";
 use "heat_semigroup.obt";
 use "semigroup_generator.obt";
 use "../integration/continuous_measurable.obt";
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (G : AbelianGroup) ;
 open group_signs G ;
@@ -72,66 +74,67 @@ Schema imaginary_as_real : (Exists (c : Complex) * (Forall (x y : Vec) -> ipart 
     (join_imag_part (field_of E) rpart ipart join p)) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (hE : HilbertSpace E)
+Section (E : InnerProductSpace) (hE : HilbertSpace E)
     (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (RealField E))))) (join : (Pi (s t : (rel (ring (RealField E)))) -> (rel (cf_ring (field_of E))))) (p : (HasRealParts (field_of E) rpart ipart join))
     (d : (Pi (t : (rel (ring (RealField E)))) -> (rel (ring (RealField E))))) (i : IsDecay (RealField E) (rone (ring (RealField E))) d)
-    (I : (Pi (f : NumFun (RealField E) (rel (ring (RealField E)))) -> (rel (ring (RealField E))))) (v : GivesLineValues (RealField E) I) (cc : CountableChoice (Pi (n : Nat) -> NumFun (RealField E) (XYPairs (rel (ring (RealField E))) (rel (ring (RealField E))))))
-    (cl : CountableChoice (Pi (n : Nat) -> NumFun (RealField E) (rel (ring (RealField E))))) (un : UniqueChoice Nat (rel (ring (RealField E)))) (ux : UniqueChoice (rel (ring (RealField E))) (rel (ring (RealField E)))) (uq : UniqueChoice (XYPairs (rel (ring (RealField E))) (rel (ring (RealField E)))) (rel (ring (RealField E))))
-    (up : UniqueChoice (rel (ring (RealField E))) (PairOf (RealField E) (normedProduct (RealField E) (fieldNormed (RealField E)) (fieldNormed (RealField E))) (fieldNormed (RealField E))))
+    (I : (Pi (f : NumFun (RealField E) (rel (ring (RealField E)))) -> (rel (ring (RealField E))))) (v : GivesLineValues (RealField E) I)
     (n : (Map (vectors E) (Rx E))) (nq : NormOf E n) (U : (Pi (y : (el (Rx E))) -> Operator E)) (gr : IsIsometricGroup (RealField E) (normedFrom E n nq) U)
     (cx : (Forall (y : (el (Rx E))) (c : (el (Cx E))) (f : Vector E) -> (Id (Vector E) ((U y) (smul E c f)) (smul E c ((U y) f))))) ;
+let cl := (countable_choice (Pi (n : Nat) -> NumFun (RealField E) (rel (ring (RealField E))))) ;
+let un := (unique_choice Nat (rel (ring (RealField E)))) ;
+let ux := (unique_choice (rel (ring (RealField E))) (rel (ring (RealField E)))) ;
 open inner_signs E ;
 let H := (normedFrom E n nq) ;
 let form := (real_part_form E rpart ipart join p n nq) ;
 let Bump := (fn (f : NumFun Reals Real) => (IsBump Reals (fieldNormed Reals) f)) ;
-let w1 := (line_integral_laws em Reals (fst hE) I v) ;
+let w1 := (line_integral_laws excluded_middle Reals (fst hE) I v) ;
 Schema matrix_real (f k : Vec) : IsMeasurable Reals Real Bump I (fn (y : Real) => rpart (inner ((U y) f) k)) :=
-  (continuous_measurable em Reals (fst hE) (fieldNormed Reals) (fn (y : Real) => rpart (inner ((U y) f) k)) (n f *_R n k) (fn (y : Real) => (orbit_bounded Reals H (x. y. rpart (inner x y)) form U gr f k y)) I w1 cl un ux
+  (continuous_measurable excluded_middle Reals (fst hE) (fieldNormed Reals) (fn (y : Real) => rpart (inner ((U y) f) k)) (n f *_R n k) (fn (y : Real) => (orbit_bounded Reals H (x. y. rpart (inner x y)) form U gr f k y)) I w1 cl un ux
     (group_orbit_continuous Reals H (x. y. rpart (inner x y)) form U gr f k)) ;
 Schema matrix_imaginary (f k : Vec) : IsMeasurable Reals Real Bump I (fn (y : Real) => ipart (inner ((U y) f) k)) :=
-  (exists_elim (c. h. (measurable_same em Reals (fst hE) Real Bump I w1 (fn (y : Real) => rpart (inner ((U y) f) (c \Scaling k))) (matrix_real em E hE rpart ipart join p d i I v cc cl un ux uq up n nq U gr cx f (c \Scaling k))
+  (exists_elim (c. h. (measurable_same excluded_middle Reals (fst hE) Real Bump I w1 (fn (y : Real) => rpart (inner ((U y) f) (c \Scaling k))) (matrix_real E hE rpart ipart join p d i I v n nq U gr cx f (c \Scaling k))
       (fn (y : Real) => ipart (inner ((U y) f) k)) (fn (y : Real) => (eq_sym Real (ipart (inner ((U y) f) k)) (rpart (inner ((U y) f) (c \Scaling k))) (h ((U y) f) k)))))
     (imaginary_as_real E rpart ipart join p)) ;
 Schema group_keeps_norm (y : Real) (f : Vec) : n ((U y) f) <=_R n f := (fle_of_eq Reals (n ((U y) f)) (n f) ((fst (snd (snd (snd gr)))) y f)) ;
-Section (uv : UniqueChoice Vec Complex) (uw : UniqueChoice Vec Vec) ;
+Section ;
 Schema weighted_average_exists (k A : Real) (k0 : pos E k) (j : IntegralIs Reals Real Bump I (bell Reals d k) A) : (Exists (P : Operator E) * IsAverageOf Reals H (x. y. rpart (inner x y)) Real Bump I (fn (y : Real) => finv Reals A *_R (bell Reals d k) y) U P) :=
   (exists_elim (P. a. (exists_intro (P. IsAverageOf Reals H (x. y. rpart (inner x y)) Real Bump I (fn (y : Real) => finv Reals A *_R (bell Reals d k) y) U P) P
-      (average_real_part em E hE Real Bump I w1 rpart ipart join p cl un ux (bump_products Reals (fieldNormed Reals)) (fn (y : Real) => finv Reals A *_R (bell Reals d k) y)
-        (fn (y : Real) => (weight_nonneg em Reals (fst hE) d i I v cc cl un ux uq up H (x. y. rpart (inner x y)) form U gr k A k0 j y)) (weight_total em Reals (fst hE) d i I v cc cl un ux uq up H (x. y. rpart (inner x y)) form U gr k A k0 j) n nq U
-        (fn (y : Real) (f : Vec) => (group_keeps_norm em E hE rpart ipart join p d i I v cc cl un ux uq up n nq U gr cx y f)) (fn (f k : Vec) => (matrix_real em E hE rpart ipart join p d i I v cc cl un ux uq up n nq U gr cx f k)) (fn (f k : Vec) => (matrix_imaginary em E hE rpart ipart join p d i I v cc cl un ux uq up n nq U gr cx f k)) P a)))
-    (average_exists em E hE Real Bump I w1 rpart ipart join p cl un ux (bump_products Reals (fieldNormed Reals)) (fn (y : Real) => finv Reals A *_R (bell Reals d k) y)
-        (fn (y : Real) => (weight_nonneg em Reals (fst hE) d i I v cc cl un ux uq up H (x. y. rpart (inner x y)) form U gr k A k0 j y)) (weight_total em Reals (fst hE) d i I v cc cl un ux uq up H (x. y. rpart (inner x y)) form U gr k A k0 j) n nq U
-        (fn (y : Real) (f : Vec) => (group_keeps_norm em E hE rpart ipart join p d i I v cc cl un ux uq up n nq U gr cx y f)) (fn (f k : Vec) => (matrix_real em E hE rpart ipart join p d i I v cc cl un ux uq up n nq U gr cx f k)) (fn (f k : Vec) => (matrix_imaginary em E hE rpart ipart join p d i I v cc cl un ux uq up n nq U gr cx f k)) uv uw)) ;
+      (average_real_part E hE Real Bump I w1 rpart ipart join p (bump_products Reals (fieldNormed Reals)) (fn (y : Real) => finv Reals A *_R (bell Reals d k) y)
+        (fn (y : Real) => (weight_nonneg Reals (fst hE) d i I v H (x. y. rpart (inner x y)) form U gr k A k0 j y)) (weight_total Reals (fst hE) d i I v H (x. y. rpart (inner x y)) form U gr k A k0 j) n nq U
+        (fn (y : Real) (f : Vec) => (group_keeps_norm E hE rpart ipart join p d i I v n nq U gr cx y f)) (fn (f k : Vec) => (matrix_real E hE rpart ipart join p d i I v n nq U gr cx f k)) (fn (f k : Vec) => (matrix_imaginary E hE rpart ipart join p d i I v n nq U gr cx f k)) P a)))
+    (average_exists E hE Real Bump I w1 rpart ipart join p (bump_products Reals (fieldNormed Reals)) (fn (y : Real) => finv Reals A *_R (bell Reals d k) y)
+        (fn (y : Real) => (weight_nonneg Reals (fst hE) d i I v H (x. y. rpart (inner x y)) form U gr k A k0 j y)) (weight_total Reals (fst hE) d i I v H (x. y. rpart (inner x y)) form U gr k A k0 j) n nq U
+        (fn (y : Real) (f : Vec) => (group_keeps_norm E hE rpart ipart join p d i I v n nq U gr cx y f)) (fn (f k : Vec) => (matrix_real E hE rpart ipart join p d i I v n nq U gr cx f k)) (fn (f k : Vec) => (matrix_imaginary E hE rpart ipart join p d i I v n nq U gr cx f k)))) ;
 Schema gauss_average_exists (k : Real) (k0 : pos E k) : (Exists (P : Operator E) * IsGaussAverage Reals H (x. y. rpart (inner x y)) d I U k P) :=
   (exists_elim (A. j. (exists_elim (P. a. (exists_intro (P. IsGaussAverage Reals H (x. y. rpart (inner x y)) d I U k P) P
         (fn (B : Real) (l : IntegralIs Reals Real Bump I (bell Reals d k) B) => (transport Real (B. IsAverageOf Reals H (x. y. rpart (inner x y)) Real Bump I (fn (y : Real) => finv Reals B *_R (bell Reals d k) y) U P) A B
-          (integral_determined em Reals (fst hE) Real Bump I w1 (bell Reals d k) A B j l) a))))
-      (weighted_average_exists em E hE rpart ipart join p d i I v cc cl un ux uq up n nq U gr cx uv uw k A k0 j)))
-    (bell_integrable em Reals (fst hE) d i I v cl un ux k k0)) ;
-Schema hilbert_heat_exists (ut : UniqueChoice (Sigma (t : Real) * Vec) Vec) : (Exists (T : (Pi (t : Real) -> Operator E)) * IsHeatFamily Reals H (x. y. rpart (inner x y)) d I U T) :=
-  (heat_family_exists em Reals (fst hE) d i I v cc cl un ux uq up H (x. y. rpart (inner x y)) form U gr ut (fn (k : Real) (k0 : pos E k) => (gauss_average_exists em E hE rpart ipart join p d i I v cc cl un ux uq up n nq U gr cx uv uw k k0))) ;
+          (integral_determined excluded_middle Reals (fst hE) Real Bump I w1 (bell Reals d k) A B j l) a))))
+      (weighted_average_exists E hE rpart ipart join p d i I v n nq U gr cx k A k0 j)))
+    (bell_integrable excluded_middle Reals (fst hE) d i I v cl un ux k k0)) ;
+Schema hilbert_heat_exists : (Exists (T : (Pi (t : Real) -> Operator E)) * IsHeatFamily Reals H (x. y. rpart (inner x y)) d I U T) :=
+  (heat_family_exists Reals (fst hE) d i I v H (x. y. rpart (inner x y)) form U gr (fn (k : Real) (k0 : pos E k) => (gauss_average_exists E hE rpart ipart join p d i I v n nq U gr cx k k0))) ;
 End ;
 Section (T : (Pi (t : (el (Rx E))) -> Operator E)) (h : IsHeatFamily (RealField E) (normedFrom E n nq) (x. y. rpart (ip E x y)) d I U T) ;
 Schema heat_keeps_multiples (t : Real) (c : Complex) (f : Vec) : (T t) (c \Scaling f) = c \Scaling ((T t) f) :=
   (or_elim (pos E t) (Not (pos E t)) ((T t) (c \Scaling f) = c \Scaling ((T t) f))
-    (t0. (heat_with_total em Reals (fst hE) d i I v cc cl un ux uq up H (x. y. rpart (inner x y)) form U gr T h t t0 ((T t) (c \Scaling f) = c \Scaling ((T t) f)) (fn (A : Real) (j : IntegralIs Reals Real Bump I (bell Reals d (finv Reals t)) A) =>
-      (average_commutes em Reals (fst hE) H (x. y. rpart (inner x y)) form Real Bump I w1 (fn (y : Real) => finv Reals A *_R (bell Reals d (finv Reals t)) y) U (T t) (((fst h) t t0) A j)
+    (t0. (heat_with_total Reals (fst hE) d i I v H (x. y. rpart (inner x y)) form U gr T h t t0 ((T t) (c \Scaling f) = c \Scaling ((T t) f)) (fn (A : Real) (j : IntegralIs Reals Real Bump I (bell Reals d (finv Reals t)) A) =>
+      (average_commutes Reals (fst hE) H (x. y. rpart (inner x y)) form Real Bump I w1 (fn (y : Real) => finv Reals A *_R (bell Reals d (finv Reals t)) y) U (T t) (((fst h) t t0) A j)
         (fn (x : Vec) => c \Scaling x) (fn (x : Vec) => conj c \Scaling x) (fn (x y : Vec) => (real_adjoint E rpart ipart join p c x y)) (fn (y : Real) (f : Vec) => cx y c f) f))))
     (m. (eq_trans Vec ((T t) (c \Scaling f)) (c \Scaling f) (c \Scaling ((T t) f)) ((snd h) t m (c \Scaling f)) (eq_map Vec Vec (z. c \Scaling z) f ((T t) f) (eq_sym Vec ((T t) f) f ((snd h) t m f)))))
-    (em (pos E t))) ;
+    (excluded_middle (pos E t))) ;
 Schema heat_operators_symmetric (t : Real) (t0 : 0_R <=_R t) : SymmetricOperator E (T t) :=
-  (symmetric_from_real E rpart ipart join p (T t) (fn (c : Complex) (f : Vec) => (heat_keeps_multiples em E hE rpart ipart join p d i I v cc cl un ux uq up n nq U gr cx T h t c f))
-    (fn (f k : Vec) => (heat_symmetric em Reals (fst hE) d i I v cc cl un ux uq up H (x. y. rpart (inner x y)) form U gr T h t f k))) ;
-let laws1 := (heat_linear em Reals (fst hE) d i I v cc cl un ux uq up H (x. y. rpart (inner x y)) form U gr T h) ;
-let laws2 := (heat_semigroup em Reals (fst hE) d i I v cc cl un ux uq up H (x. y. rpart (inner x y)) form U gr T h) ;
-let laws3 := (heat_contraction em Reals (fst hE) d i I v cc cl un ux uq up H (x. y. rpart (inner x y)) form U gr T h) ;
-let laws4 := (heat_continuous em Reals (fst hE) d i I v cc cl un ux uq up H (x. y. rpart (inner x y)) form U gr T h) ;
-let laws5 := (fn (t : Real) (t0 : 0_R <=_R t) => (heat_operators_symmetric em E hE rpart ipart join p d i I v cc cl un ux uq up n nq U gr cx T h t t0)) ;
-Schema heat_generates : IsSymmetricSemigroup E n nq (slopeGraph E n nq T) T := (slope_generates E n nq T em hE laws1 laws2 laws3 laws4 laws5) ;
+  (symmetric_from_real E rpart ipart join p (T t) (fn (c : Complex) (f : Vec) => (heat_keeps_multiples E hE rpart ipart join p d i I v n nq U gr cx T h t c f))
+    (fn (f k : Vec) => (heat_symmetric Reals (fst hE) d i I v H (x. y. rpart (inner x y)) form U gr T h t f k))) ;
+let laws1 := (heat_linear Reals (fst hE) d i I v H (x. y. rpart (inner x y)) form U gr T h) ;
+let laws2 := (heat_semigroup Reals (fst hE) d i I v H (x. y. rpart (inner x y)) form U gr T h) ;
+let laws3 := (heat_contraction Reals (fst hE) d i I v H (x. y. rpart (inner x y)) form U gr T h) ;
+let laws4 := (heat_continuous Reals (fst hE) d i I v H (x. y. rpart (inner x y)) form U gr T h) ;
+let laws5 := (fn (t : Real) (t0 : 0_R <=_R t) => (heat_operators_symmetric E hE rpart ipart join p d i I v n nq U gr cx T h t t0)) ;
+Schema heat_generates : IsSymmetricSemigroup E n nq (slopeGraph E n nq T) T := (slope_generates E n nq T hE laws1 laws2 laws3 laws4 laws5) ;
 Schema heat_generator_positive : PositiveGraph E (slopeGraph E n nq T) := (slope_positive E n nq T laws3 laws5) ;
-Section (cp : CountableChoice (Path Reals H)) (ut : UniqueChoice (Sigma (t : Real) * Vec) Vec) ;
-Schema heat_generator_selfadjoint : SelfAdjointGraph E (slopeGraph E n nq T) := (slope_selfadjoint E n nq T em hE laws1 laws2 laws3 laws4 laws5 cp ut) ;
-Schema heat_generator_dense : DenseDomain E (slopeGraph E n nq T) := (slope_domain_dense E n nq T em hE laws1 laws2 laws3 laws4 laws5 cp ut) ;
+Section ;
+Schema heat_generator_selfadjoint : SelfAdjointGraph E (slopeGraph E n nq T) := (slope_selfadjoint E n nq T hE laws1 laws2 laws3 laws4 laws5) ;
+Schema heat_generator_dense : DenseDomain E (slopeGraph E n nq T) := (slope_domain_dense E n nq T hE laws1 laws2 laws3 laws4 laws5) ;
 End ;
 End ;
 End ;

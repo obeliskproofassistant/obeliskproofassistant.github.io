@@ -18,6 +18,9 @@
 use "l2_potentials_converge.obt";
 use "orbit_spectrum.obt";
 use "operator_orbit_spectrum.obt";
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../integration/the_complex_numbers.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -25,43 +28,48 @@ Schema limit_at_most (v : (Pi (k : Nat) -> Scalar)) (a M : Scalar) (h : (TendsTo
   (tends_le K (fn (k : Nat) => |v k|) (fn (k : Nat) => M) (|a|) M (tends_abs K v a h) (tends_constant K M) b) ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) ;
+Section ;
+open the_complex_numbers ;
+Section (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) ;
 open l2_signs Z X L I rpart ipart ;
 let K := (cf_reals Z) ;
 let Mul V := (mulReal Z X V) ;
 let Pull chi := (pullBy Z X chi) ;
-Section (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K X)))) (un : (UniqueChoice Nat Real)) (uc : (UniqueChoice X Real)) (pr : (SimpleProducts K X L))
+Section (pr : (SimpleProducts K X L))
     (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring K)))) (R : (Pi (f : Fun) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R)) ;
+let cc := (countable_choice (Pi (n : Nat) -> (NumFun K X))) ;
+let un := (unique_choice Nat Real) ;
+let uc := (unique_choice X Real) ;
 
 # |W v| <= M |v| for the multiplication W by a function V with |V| <= M
 Section (V : (NumFun K X)) (T : (Pi (x : X) -> prop)) (null : (IsNull K X L I T)) (mV : (IsMeasurable K X L I V)) (M : Real) (b : (BoundedOutside K X V M T))
     (q : (SpaceLaws Z G m B Q)) (W : (Map G G)) (jW : (MapsVectors Fun InL2 G R (Mul V) W)) (M0 : (fle K (rzero (ring K)) M)) (n : (Map G (additive (ring K)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) ;
 Schema multiplication_bounded : (BoundedBy K (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) W M) :=
-  (norm_bound_of_squares (mkInnerProductSpace Z G m B Q q) n nq W M M0 (snd (multiplier_operator_bounded em Z complete X L I w rpart ipart join p V T null cc un uc pr mV M b l G m B Q R s q W jW))) ;
+  (norm_bound_of_squares (mkInnerProductSpace Z G m B Q q) n nq W M M0 (snd (multiplier_operator_bounded excluded_middle Z complete X L I w rpart ipart join p V T null cc un uc pr mV M b l G m B Q R s q W jW))) ;
 End ;
 # functions that are equal outside of a null set have the same vector
 Schema vector_of_same (f : Fun) (a : (InL2 f)) (g : Fun) (a' : (InL2 g)) (e : ((Same f) g)) (v : (el G)) (i : ((R f) v)) : ((R g) v) :=
-  (exists_elim (u. j. (transport (el G) (y. ((R g) y)) u v (l2_vectors_equal Z X L I rpart ipart l G m B Q R s g a' u j f a v i (functions_same_flip em Z complete X L I w rpart ipart join p f g e)) j))
-    (function_has_class em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s g a')) ;
+  (exists_elim (u. j. (transport (el G) (y. ((R g) y)) u v (l2_vectors_equal Z X L I rpart ipart l G m B Q R s g a' u j f a v i (functions_same_flip excluded_middle Z complete X L I w rpart ipart join p f g e)) j))
+    (function_has_class excluded_middle Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s g a')) ;
 
 # the function V(chi(x)) f(psi(chi(x))) is (V o chi) f
 Section (V : (NumFun K X)) (mV : (IsMeasurable K X L I V)) (M : Real) (T : (Pi (x : X) -> prop)) (null : (IsNull K X L I T)) (b : (Forall (x : X) -> (fle K (fabs K (V x)) M)))
     (chi psi : (Pi (x : X) -> X)) (bc : (PullsBack K X X L I L I chi)) (bp : (PullsBack K X X L I L I psi)) (e : (Forall (x : X) -> (Id X (psi (chi x)) x))) (e' : (Forall (x : X) -> (Id X (chi (psi x)) x)))
     (W : (Map G G)) (jW : (MapsVectors Fun InL2 G R (Mul V) W)) (U : (Map G G)) (jU : (MapsVectors Fun InL2 G R (Pull chi) U)) (U' : (Map G G)) (jU' : (MapsVectors Fun InL2 G R (Pull psi) U')) ;
 let Moved := (fn (x : X) => (V (chi x))) ;
-Schema moved_potential_measurable : (IsMeasurable K X L I Moved) := (pulled_measurable em K complete X X L I L I w w chi bc psi bp e V mV) ;
+Schema moved_potential_measurable : (IsMeasurable K X L I Moved) := (pulled_measurable excluded_middle K complete X X L I L I w w chi bc psi bp e V mV) ;
 Schema moved_operator_maps : (MapsVectors Fun InL2 G R (Mul Moved) (fn (v : (el G)) => (U (W (U' v))))) :=
   (fn (f : Fun) (a : (InL2 f)) (v : (el G)) (i : ((R f) v)) =>
     ((fn (a1 : (InL2 ((Pull psi) f))) =>
       ((fn (a2 : (InL2 ((Mul V) ((Pull psi) f)))) =>
-        (vector_of_same em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s
-          ((Pull chi) ((Mul V) ((Pull psi) f))) (l2_pulled_in em Z complete X L I w rpart ipart join p chi psi bc bp e ((Mul V) ((Pull psi) f)) a2)
-          ((Mul Moved) f) (l2_multiplied_in em Z complete X L I w rpart ipart join p Moved T null cc un uc pr (moved_potential_measurable em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V mV M T null b chi psi bc bp e e' W jW U jU U' jU') M (fn (x : X) (n : (Not (T x))) => (b (chi x))) f a)
+        (vector_of_same X L I w pr l G m B Q R s
+          ((Pull chi) ((Mul V) ((Pull psi) f))) (l2_pulled_in excluded_middle Z complete X L I w rpart ipart join p chi psi bc bp e ((Mul V) ((Pull psi) f)) a2)
+          ((Mul Moved) f) (l2_multiplied_in excluded_middle Z complete X L I w rpart ipart join p Moved T null cc un uc pr (moved_potential_measurable X L I w pr l G m B Q R s V mV M T null b chi psi bc bp e e' W jW U jU U' jU') M (fn (x : X) (n : (Not (T x))) => (b (chi x))) f a)
           (same_everywhere Z X L I w ((Pull chi) ((Mul V) ((Pull psi) f))) ((Mul Moved) f)
             (fn (x : X) => (eq_map X Number (y. (rmul (cf_ring Z) ((cf_real Z) (V (chi x))) (f y))) (psi (chi x)) x (e x))))
           (U (W (U' v))) (jU ((Mul V) ((Pull psi) f)) a2 (W (U' v)) (jW ((Pull psi) f) a1 (U' v) (jU' f a v i)))))
-        (l2_multiplied_in em Z complete X L I w rpart ipart join p V T null cc un uc pr mV M (fn (x : X) (n : (Not (T x))) => (b x)) ((Pull psi) f) a1)))
-      (l2_pulled_in em Z complete X L I w rpart ipart join p psi chi bp bc e' f a))) ;
+        (l2_multiplied_in excluded_middle Z complete X L I w rpart ipart join p V T null cc un uc pr mV M (fn (x : X) (n : (Not (T x))) => (b x)) ((Pull psi) f) a1)))
+      (l2_pulled_in excluded_middle Z complete X L I w rpart ipart join p psi chi bp bc e' f a))) ;
 End ;
 
 # ---- a sequence of maps chi_k ----
@@ -72,45 +80,45 @@ Section (V : (NumFun K X)) (mV : (IsMeasurable K X L I V)) (M : Real) (T : (Pi (
     (W : (Map G G)) (jW : (MapsVectors Fun InL2 G R (Mul V) W)) (W' : (Map G G)) (jW' : (MapsVectors Fun InL2 G R (Mul V') W'))
     (U : (Pi (k : Nat) -> (Map G G))) (jU : (Forall (k : Nat) -> (MapsVectors Fun InL2 G R (Pull (chi k)) (U k)))) (U' : (Pi (k : Nat) -> (Map G G))) (jU' : (Forall (k : Nat) -> (MapsVectors Fun InL2 G R (Pull (psi k)) (U' k)))) ;
 Schema limit_potential_measurable : (IsMeasurable K X L I V') :=
-  (measurable_limit em K complete X L I w cc un uc (fn (k : Nat) (x : X) => (V ((chi k) x)))
-    (fn (k : Nat) => (pulled_measurable em K complete X X L I L I w w (chi k) (bc k) (psi k) (bp k) (e k) V mV)) T null V' t) ;
+  (measurable_limit excluded_middle K complete X L I w cc un uc (fn (k : Nat) (x : X) => (V ((chi k) x)))
+    (fn (k : Nat) => (pulled_measurable excluded_middle K complete X X L I L I w w (chi k) (bc k) (psi k) (bp k) (e k) V mV)) T null V' t) ;
 Schema limit_potential_bounded : (BoundedOutside K X V' M T) :=
   (fn (x : X) (o : (Not (T x))) => (limit_at_most K (fn (k : Nat) => (V ((chi k) x))) (V' x) M (t x o) (fn (k : Nat) => (b ((chi k) x))))) ;
 Section (q : (SpaceLaws Z G m B Q)) (n : (Map G (additive (ring K)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) ;
 let Space := (mkInnerProductSpace Z G m B Q q) ;
 Schema moved_potentials_converge (v : (el G)) : (HasLimit K (normedFrom Space n nq) (fn (k : Nat) => ((U k) (W ((U' k) v)))) (W' v)) :=
-  (potentials_converge em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s (fn (k : Nat) (x : X) => (V ((chi k) x))) V' T null
-    (fn (k : Nat) => (pulled_measurable em K complete X X L I L I w w (chi k) (bc k) (psi k) (bp k) (e k) V mV)) (limit_potential_measurable em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU') M
-    (fn (k : Nat) (x : X) (o : (Not (T x))) => (b ((chi k) x))) (limit_potential_bounded em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU') t
+  (potentials_converge X L I w pr l G m B Q R s (fn (k : Nat) (x : X) => (V ((chi k) x))) V' T null
+    (fn (k : Nat) => (pulled_measurable excluded_middle K complete X X L I L I w w (chi k) (bc k) (psi k) (bp k) (e k) V mV)) (limit_potential_measurable X L I w pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU') M
+    (fn (k : Nat) (x : X) (o : (Not (T x))) => (b ((chi k) x))) (limit_potential_bounded X L I w pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU') t
     (fn (k : Nat) (v : (el G)) => ((U k) (W ((U' k) v))))
-    (fn (k : Nat) => (moved_operator_maps em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V mV M T null b (chi k) (psi k) (bc k) (bp k) (e k) (e' k) W jW (U k) (jU k) (U' k) (jU' k)))
+    (fn (k : Nat) => (moved_operator_maps X L I w pr l G m B Q R s V mV M T null b (chi k) (psi k) (bc k) (bp k) (e k) (e' k) W jW (U k) (jU k) (U' k) (jU' k)))
     W' jW' q n nq v) ;
 Schema moves_are_unitary (k : Nat) : (IsUnitaryPair Space (U k) (U' k)) :=
   (both (IsLinearOperator Space (U k)) (Both (IsUnitaryOperator Space (U k)) (IsAdjoint Space (U k) (U' k)))
-    (pulled_operator_linear em Z complete X L I w rpart ipart join p (chi k) (psi k) (bc k) (bp k) (e k) l G m B Q R s q (U k) (jU k))
+    (pulled_operator_linear excluded_middle Z complete X L I w rpart ipart join p (chi k) (psi k) (bc k) (bp k) (e k) l G m B Q R s q (U k) (jU k))
     (both (IsUnitaryOperator Space (U k)) (IsAdjoint Space (U k) (U' k))
-      (pulled_operator_unitary em Z complete X L I w rpart ipart join p (chi k) (psi k) (bc k) (bp k) (e k) l G m B Q R s q (U k) (jU k) (e' k))
-      (pulled_operator_inverse em Z complete X L I w rpart ipart join p (chi k) (psi k) (bc k) (bp k) (e k) l G m B Q R s q (U k) (jU k) (e' k) (U' k) (jU' k)))) ;
+      (pulled_operator_unitary excluded_middle Z complete X L I w rpart ipart join p (chi k) (psi k) (bc k) (bp k) (e k) l G m B Q R s q (U k) (jU k) (e' k))
+      (pulled_operator_inverse excluded_middle Z complete X L I w rpart ipart join p (chi k) (psi k) (bc k) (bp k) (e k) l G m B Q R s q (U k) (jU k) (e' k) (U' k) (jU' k)))) ;
 # The spectrum of A + V' is contained in that of A + V, where A need not be >= 0.
-Schema l2_operator_orbit_spectrum (h : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (ux : (UniqueChoice (el G) (el G))) (A : (Relation (mkInnerProductSpace Z G m B Q q))) (sA : (SelfAdjointGraph (mkInnerProductSpace Z G m B Q q) A))
+Schema l2_operator_orbit_spectrum (h : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (A : (Relation (mkInnerProductSpace Z G m B Q q))) (sA : (SelfAdjointGraph (mkInnerProductSpace Z G m B Q q) A))
     (keeps : (Forall (k : Nat) (x z : (el G)) (g : (A x z)) -> (A ((U k) x) ((U k) z)))) (z : Number) (j : (InGraphSpectrum (mkInnerProductSpace Z G m B Q q) (SumWith (mkInnerProductSpace Z G m B Q q) A W') z)) : (InGraphSpectrum (mkInnerProductSpace Z G m B Q q) (SumWith (mkInnerProductSpace Z G m B Q q) A W) z) :=
-  (operator_orbit_spectrum em Space h ux A sA W W' (multiplier_operator_symmetric em Z complete X L I w rpart ipart join p V' T null cc un uc pr (limit_potential_measurable em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU') M (limit_potential_bounded em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU') l G m B Q R s q W' jW')
-    n nq U U' (fn (k : Nat) => (moves_are_unitary em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU' q n nq k)) keeps (fn (v : (el G)) => (moved_potentials_converge em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU' q n nq v)) z j) ;
-Section (h : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (up : (UniqueChoice (Sigma (t : Real) * (el G)) (el G)))
+  (operator_orbit_spectrum Space h A sA W W' (multiplier_operator_symmetric excluded_middle Z complete X L I w rpart ipart join p V' T null cc un uc pr (limit_potential_measurable X L I w pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU') M (limit_potential_bounded X L I w pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU') l G m B Q R s q W' jW')
+    n nq U U' (fn (k : Nat) => (moves_are_unitary X L I w pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU' q n nq k)) keeps (fn (v : (el G)) => (moved_potentials_converge X L I w pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU' q n nq v)) z j) ;
+Section (h : (HilbertSpace (mkInnerProductSpace Z G m B Q q)))
     (A : (Relation (mkInnerProductSpace Z G m B Q q))) (sA : (SelfAdjointGraph (mkInnerProductSpace Z G m B Q q) A)) (dA : (DenseDomain (mkInnerProductSpace Z G m B Q q) A)) (pA : (PositiveGraph (mkInnerProductSpace Z G m B Q q) A))
     (M0 : (fle K (rzero (ring K)) M)) (d : (Pi (t : Real) -> Real)) (i : (IsDecay K M d)) (S S' : (Pi (t : Real) -> (Map G G)))
     (gS : (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) A W) d S))
     (gS' : (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) A W') d S'))
     (keeps : (Forall (k : Nat) (x z : (el G)) (g : (A x z)) -> (A ((U k) x) ((U k) z))))
-    (cp : (CountableChoice (Path K (normedFrom (mkInnerProductSpace Z G m B Q q) n nq)))) (uv : (UniqueChoice Real (el G))) (ux : (UniqueChoice (el G) (el G)))
     (r : Real) (r0 : (fle K (rzero (ring K)) r)) ;
 Schema l2_orbit_spectrum (z : Number) (j : (InSpectrumOf Space (S' r) z)) : (InSpectrumOf Space (S r) z) :=
-  (orbit_spectrum em Space h n nq up A sA dA pA M M0 d i
-    W (multiplier_operator_symmetric em Z complete X L I w rpart ipart join p V T null cc un uc pr mV M (fn (x : X) (o : (Not (T x))) => (b x)) l G m B Q R s q W jW)
-    (multiplication_bounded em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V T null mV M (fn (x : X) (o : (Not (T x))) => (b x)) q W jW M0 n nq)
-    W' (multiplier_operator_symmetric em Z complete X L I w rpart ipart join p V' T null cc un uc pr (limit_potential_measurable em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU') M (limit_potential_bounded em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU') l G m B Q R s q W' jW')
-    (multiplication_bounded em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V' T null (limit_potential_measurable em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU') M (limit_potential_bounded em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU') q W' jW' M0 n nq)
-    S S' gS gS' U U' (fn (k : Nat) => (moves_are_unitary em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU' q n nq k)) keeps (fn (v : (el G)) => (moved_potentials_converge em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU' q n nq v)) cp uv r r0 ux z j) ;
+  (orbit_spectrum Space h n nq A sA dA pA M M0 d i
+    W (multiplier_operator_symmetric excluded_middle Z complete X L I w rpart ipart join p V T null cc un uc pr mV M (fn (x : X) (o : (Not (T x))) => (b x)) l G m B Q R s q W jW)
+    (multiplication_bounded X L I w pr l G m B Q R s V T null mV M (fn (x : X) (o : (Not (T x))) => (b x)) q W jW M0 n nq)
+    W' (multiplier_operator_symmetric excluded_middle Z complete X L I w rpart ipart join p V' T null cc un uc pr (limit_potential_measurable X L I w pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU') M (limit_potential_bounded X L I w pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU') l G m B Q R s q W' jW')
+    (multiplication_bounded X L I w pr l G m B Q R s V' T null (limit_potential_measurable X L I w pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU') M (limit_potential_bounded X L I w pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU') q W' jW' M0 n nq)
+    S S' gS gS' U U' (fn (k : Nat) => (moves_are_unitary X L I w pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU' q n nq k)) keeps (fn (v : (el G)) => (moved_potentials_converge X L I w pr l G m B Q R s V mV M T null b chi psi bc bp e e' V' t W jW W' jW' U jU U' jU' q n nq v)) r r0 z j) ;
+End ;
 End ;
 End ;
 End ;
@@ -119,53 +127,59 @@ End ;
 
 # ---- the translations of K^n ----
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) (J : (Pi (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) -> (rel (ring (cf_reals Z))))) (v : (GivesLineValues (cf_reals Z) J)) (a : Nat) ;
+Section ;
+open the_complex_numbers ;
+Section (a : Nat) ;
 let K := (cf_reals Z) ;
 open power_signs K J a ;
 open l2_signs Z Points Simple Power rpart ipart ;
 let x +_P c := (gadd (vecs (normedPower K a)) x c) ;
 let -_P c := (gneg (vecs (normedPower K a)) c) ;
-Section (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K Points)))) (un : (UniqueChoice Nat Real)) (uc : (UniqueChoice Points Real))
-    (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring K)))) (R : (Pi (f : Fun) (v : (el G)) -> prop)) (s : (IsL2Space Z Points Simple Power rpart ipart G m B Q R))
-    (V : (NumFun K Points)) (mV : (IsMeasurable K Points Simple Power V)) (M : Real) (T : (Pi (x : Points) -> prop)) (null : (IsNull K Points Simple Power T)) (b : (Forall (x : Points) -> (fle K (fabs K (V x)) M)))
-    (c : (Pi (k : Nat) -> Points)) (V' : (NumFun K Points)) (t : (Forall (x : Points) (o : (Not (T x))) -> (TendsTo K (fn (k : Nat) => (V (x +_P (c k)))) (V' x))))
-    (W : (Map G G)) (jW : (MapsVectors Fun InL2 G R (mulReal Z Points V) W)) (W' : (Map G G)) (jW' : (MapsVectors Fun InL2 G R (mulReal Z Points V') W'))
-    (U : (Pi (k : Nat) -> (Map G G))) (jU : (Forall (k : Nat) -> (MapsVectors Fun InL2 G R (pullBy Z Points (fn (x : Points) => (x +_P (c k)))) (U k))))
-    (U' : (Pi (k : Nat) -> (Map G G))) (jU' : (Forall (k : Nat) -> (MapsVectors Fun InL2 G R (pullBy Z Points (fn (x : Points) => (x +_P (-_P (c k))))) (U' k))))
-    (q : (SpaceLaws Z G m B Q)) (n : (Map G (additive (ring K)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) (h : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (up : (UniqueChoice (Sigma (t : Real) * (el G)) (el G)))
-    (A : (Relation (mkInnerProductSpace Z G m B Q q))) (sA : (SelfAdjointGraph (mkInnerProductSpace Z G m B Q q) A)) (dA : (DenseDomain (mkInnerProductSpace Z G m B Q q) A)) (pA : (PositiveGraph (mkInnerProductSpace Z G m B Q q) A))
-    (M0 : (fle K (rzero (ring K)) M)) (d : (Pi (t : Real) -> Real)) (i : (IsDecay K M d)) (S S' : (Pi (t : Real) -> (Map G G)))
-    (gS : (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) A W) d S))
-    (gS' : (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) A W') d S'))
-    (keeps : (Forall (k : Nat) (x z : (el G)) (g : (A x z)) -> (A ((U k) x) ((U k) z))))
-    (cp : (CountableChoice (Path K (normedFrom (mkInnerProductSpace Z G m B Q q) n nq)))) (uv : (UniqueChoice Real (el G))) (ux : (UniqueChoice (el G) (el G)))
-    (r : Real) (r0 : (fle K (rzero (ring K)) r)) ;
-# V(. + c_k) -> V' outside of a null set: the spectrum of e^(-r(A + V')) is contained in that of e^(-r(A + V))
-Schema translation_orbit_spectrum (z : Number) (j : (InSpectrumOf (mkInnerProductSpace Z G m B Q q) (S' r) z)) : (InSpectrumOf (mkInnerProductSpace Z G m B Q q) (S r) z) :=
-  (l2_orbit_spectrum em Z complete Points Simple Power (power_simple_integral em Z complete rpart ipart join p J v a) rpart ipart join p cc un uc (bump_products K (normedPower K a))
-    (power_l2_laws em Z complete rpart ipart join p J v a cc un uc) G m B Q R s V mV M T null b
-    (fn (k : Nat) (x : Points) => (x +_P (c k))) (fn (k : Nat) (x : Points) => (x +_P (-_P (c k))))
-    (fn (k : Nat) => ((power_translated em K complete J v a) (c k))) (fn (k : Nat) => ((power_translated em K complete J v a) (-_P (c k))))
-    (fn (k : Nat) (x : Points) => (translated_back K (normedPower K a) (c k) x)) (fn (k : Nat) (x : Points) => (back_translated K (normedPower K a) (c k) x))
-    V' t W jW W' jW' U jU U' jU' q n nq h up A sA dA pA M0 d i S S' gS gS' keeps cp uv ux r r0 z j) ;
-End ;
-Section (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K Points)))) (un : (UniqueChoice Nat Real)) (uc : (UniqueChoice Points Real))
-    (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring K)))) (R : (Pi (f : Fun) (v : (el G)) -> prop)) (s : (IsL2Space Z Points Simple Power rpart ipart G m B Q R))
+Section (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring K)))) (R : (Pi (f : Fun) (v : (el G)) -> prop)) (s : (IsL2Space Z Points Simple Power rpart ipart G m B Q R))
     (V : (NumFun K Points)) (mV : (IsMeasurable K Points Simple Power V)) (M : Real) (T : (Pi (x : Points) -> prop)) (null : (IsNull K Points Simple Power T)) (b : (Forall (x : Points) -> (fle K (fabs K (V x)) M)))
     (c : (Pi (k : Nat) -> Points)) (V' : (NumFun K Points)) (t : (Forall (x : Points) (o : (Not (T x))) -> (TendsTo K (fn (k : Nat) => (V (x +_P (c k)))) (V' x))))
     (W : (Map G G)) (jW : (MapsVectors Fun InL2 G R (mulReal Z Points V) W)) (W' : (Map G G)) (jW' : (MapsVectors Fun InL2 G R (mulReal Z Points V') W'))
     (U : (Pi (k : Nat) -> (Map G G))) (jU : (Forall (k : Nat) -> (MapsVectors Fun InL2 G R (pullBy Z Points (fn (x : Points) => (x +_P (c k)))) (U k))))
     (U' : (Pi (k : Nat) -> (Map G G))) (jU' : (Forall (k : Nat) -> (MapsVectors Fun InL2 G R (pullBy Z Points (fn (x : Points) => (x +_P (-_P (c k))))) (U' k))))
     (q : (SpaceLaws Z G m B Q)) (n : (Map G (additive (ring K)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) (h : (HilbertSpace (mkInnerProductSpace Z G m B Q q)))
-    (ux : (UniqueChoice (el G) (el G))) (A : (Relation (mkInnerProductSpace Z G m B Q q))) (sA : (SelfAdjointGraph (mkInnerProductSpace Z G m B Q q) A))
+    (A : (Relation (mkInnerProductSpace Z G m B Q q))) (sA : (SelfAdjointGraph (mkInnerProductSpace Z G m B Q q) A)) (dA : (DenseDomain (mkInnerProductSpace Z G m B Q q) A)) (pA : (PositiveGraph (mkInnerProductSpace Z G m B Q q) A))
+    (M0 : (fle K (rzero (ring K)) M)) (d : (Pi (t : Real) -> Real)) (i : (IsDecay K M d)) (S S' : (Pi (t : Real) -> (Map G G)))
+    (gS : (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) A W) d S))
+    (gS' : (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) A W') d S'))
+    (keeps : (Forall (k : Nat) (x z : (el G)) (g : (A x z)) -> (A ((U k) x) ((U k) z))))
+    (r : Real) (r0 : (fle K (rzero (ring K)) r)) ;
+let cc := (countable_choice (Pi (n : Nat) -> (NumFun K Points))) ;
+let un := (unique_choice Nat Real) ;
+let uc := (unique_choice Points Real) ;
+# V(. + c_k) -> V' outside of a null set: the spectrum of e^(-r(A + V')) is contained in that of e^(-r(A + V))
+Schema translation_orbit_spectrum (z : Number) (j : (InSpectrumOf (mkInnerProductSpace Z G m B Q q) (S' r) z)) : (InSpectrumOf (mkInnerProductSpace Z G m B Q q) (S r) z) :=
+  (l2_orbit_spectrum Points Simple Power (power_simple_integral excluded_middle Z complete rpart ipart join p J v a) (bump_products K (normedPower K a))
+    (power_l2_laws excluded_middle Z complete rpart ipart join p J v a cc un uc) G m B Q R s V mV M T null b
+    (fn (k : Nat) (x : Points) => (x +_P (c k))) (fn (k : Nat) (x : Points) => (x +_P (-_P (c k))))
+    (fn (k : Nat) => ((power_translated excluded_middle K complete J v a) (c k))) (fn (k : Nat) => ((power_translated excluded_middle K complete J v a) (-_P (c k))))
+    (fn (k : Nat) (x : Points) => (translated_back K (normedPower K a) (c k) x)) (fn (k : Nat) (x : Points) => (back_translated K (normedPower K a) (c k) x))
+    V' t W jW W' jW' U jU U' jU' q n nq h A sA dA pA M0 d i S S' gS gS' keeps r r0 z j) ;
+End ;
+Section (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring K)))) (R : (Pi (f : Fun) (v : (el G)) -> prop)) (s : (IsL2Space Z Points Simple Power rpart ipart G m B Q R))
+    (V : (NumFun K Points)) (mV : (IsMeasurable K Points Simple Power V)) (M : Real) (T : (Pi (x : Points) -> prop)) (null : (IsNull K Points Simple Power T)) (b : (Forall (x : Points) -> (fle K (fabs K (V x)) M)))
+    (c : (Pi (k : Nat) -> Points)) (V' : (NumFun K Points)) (t : (Forall (x : Points) (o : (Not (T x))) -> (TendsTo K (fn (k : Nat) => (V (x +_P (c k)))) (V' x))))
+    (W : (Map G G)) (jW : (MapsVectors Fun InL2 G R (mulReal Z Points V) W)) (W' : (Map G G)) (jW' : (MapsVectors Fun InL2 G R (mulReal Z Points V') W'))
+    (U : (Pi (k : Nat) -> (Map G G))) (jU : (Forall (k : Nat) -> (MapsVectors Fun InL2 G R (pullBy Z Points (fn (x : Points) => (x +_P (c k)))) (U k))))
+    (U' : (Pi (k : Nat) -> (Map G G))) (jU' : (Forall (k : Nat) -> (MapsVectors Fun InL2 G R (pullBy Z Points (fn (x : Points) => (x +_P (-_P (c k))))) (U' k))))
+    (q : (SpaceLaws Z G m B Q)) (n : (Map G (additive (ring K)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) (h : (HilbertSpace (mkInnerProductSpace Z G m B Q q)))
+    (A : (Relation (mkInnerProductSpace Z G m B Q q))) (sA : (SelfAdjointGraph (mkInnerProductSpace Z G m B Q q) A))
     (keeps : (Forall (k : Nat) (x z : (el G)) (g : (A x z)) -> (A ((U k) x) ((U k) z)))) ;
+let cc := (countable_choice (Pi (n : Nat) -> (NumFun K Points))) ;
+let un := (unique_choice Nat Real) ;
+let uc := (unique_choice Points Real) ;
 # The same for the spectrum of A + V itself, where A need not be >= 0
 Schema translation_operator_orbit_spectrum (z : Number) (j : (InGraphSpectrum (mkInnerProductSpace Z G m B Q q) (SumWith (mkInnerProductSpace Z G m B Q q) A W') z)) : (InGraphSpectrum (mkInnerProductSpace Z G m B Q q) (SumWith (mkInnerProductSpace Z G m B Q q) A W) z) :=
-  (l2_operator_orbit_spectrum em Z complete Points Simple Power (power_simple_integral em Z complete rpart ipart join p J v a) rpart ipart join p cc un uc (bump_products K (normedPower K a))
-    (power_l2_laws em Z complete rpart ipart join p J v a cc un uc) G m B Q R s V mV M T null b
+  (l2_operator_orbit_spectrum Points Simple Power (power_simple_integral excluded_middle Z complete rpart ipart join p J v a) (bump_products K (normedPower K a))
+    (power_l2_laws excluded_middle Z complete rpart ipart join p J v a cc un uc) G m B Q R s V mV M T null b
     (fn (k : Nat) (x : Points) => (x +_P (c k))) (fn (k : Nat) (x : Points) => (x +_P (-_P (c k))))
-    (fn (k : Nat) => ((power_translated em K complete J v a) (c k))) (fn (k : Nat) => ((power_translated em K complete J v a) (-_P (c k))))
+    (fn (k : Nat) => ((power_translated excluded_middle K complete J v a) (c k))) (fn (k : Nat) => ((power_translated excluded_middle K complete J v a) (-_P (c k))))
     (fn (k : Nat) (x : Points) => (translated_back K (normedPower K a) (c k) x)) (fn (k : Nat) (x : Points) => (back_translated K (normedPower K a) (c k) x))
-    V' t W jW W' jW' U jU U' jU' q n nq h ux A sA keeps z j) ;
+    V' t W jW W' jW' U jU U' jU' q n nq h A sA keeps z j) ;
+End ;
 End ;
 End ;

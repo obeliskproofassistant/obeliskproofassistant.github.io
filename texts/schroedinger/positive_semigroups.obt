@@ -15,6 +15,7 @@ use "duhamel.obt" ;
 use "damped_integral.obt" ;
 use "../functional_analysis/integral_into.obt" ;
 use "../functional_analysis/positive_differences.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (complete : SupremumLaw K) (W : AbelianGroup) (D : (Pi (w : el W) -> prop)) (s : (Forall (w h : el W) (d : D w) (e : D h) -> D (gadd W w h))) ;
 open normed_signs K ;
@@ -28,17 +29,17 @@ Schema positive_of_limit (n : Nat) : (Forall (q : (Pi (k : Nat) (w : el W) -> Sc
       (fn (a : el W) (d : D a) => i (fn (k : Nat) (w : el W) => (q k) (gadd W w a) - (q k) w) (fn (w : el W) => c (gadd W w a) - c w) (fn (k : Nat) => (snd (h k)) a d) (fn (w : el W) (e : D w) => tends_difference (l (gadd W w a) (s w a e d)) (l w e)))))) n) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (N : (Pi (k : (el (vecs E))) -> prop)) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (N : (Pi (k : (el (vecs E))) -> prop)) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let Dual := (fn (x : Vec E) => DualCone K E (x. y. g x y) ig N x) ;
 Schema fixed_pairing_linear (y : Vec E) : IsLinear K E (fieldNormed K) (fn (x : Vec E) => g x y) := (both (fn (x x' : Vec E) => ((fst (snd ig)) x x' y)) (fn (c : Scalar) (x : Vec E) => (form_left_multiple ig c x y))) ;
 Schema fixed_pairing_bounded (y : Vec E) : BoundedBy K E (fieldNormed K) (fn (x : Vec E) => g x y) (|y|_E) := (fn (x : Vec E) => (fle_trans (form_abs_below ig x y) (fle_of_eq (calc |x|_E * |y|_E = |y|_E * |x|_E by algebra)))) ;
 Schema number_integral_nonneg (f : (Pi (s : Scalar) -> Scalar)) (t : Scalar) (t0 : 0 <= t) (f0 : (Forall (s : Scalar) (s0 : 0 <= s) (st : s <= t) -> 0 <= f s)) (x : Scalar) (i : IsCurveIntegral K (fieldNormed K) f 0 t x) : 0 <= x :=
-  (exists_elim (F. j. (transport (z. 0 <= z) (eq_sym (snd j)) (fle_trans (norm_nonneg (t \Scaling_Line 0 -_Line 0 \Scaling_Line 0)) (primitive_below_primitive em complete t0 (primitive_constant K (fieldNormed K) 0 0 t) (fst j)
+  (exists_elim (F. j. (transport (z. 0 <= z) (eq_sym (snd j)) (fle_trans (norm_nonneg (t \Scaling_Line 0 -_Line 0 \Scaling_Line 0)) (primitive_below_primitive complete t0 (primitive_constant K (fieldNormed K) 0 0 t) (fst j)
     (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) => (fle_trans (fle_of_eq fabs_zero) (f0 s s0 st))))))) i) ;
 Schema dual_of_integral (u : Path K E) (t : Scalar) (t0 : 0 <= t) (c : (Forall (s : Scalar) (s0 : 0 <= s) (st : s <= t) -> Dual (u s))) (x : Vec E) (i : IsCurveIntegral K E u 0 t x) : Dual x :=
-  (fn (k : Vec E) (a : N k) => (number_integral_nonneg em complete ig N t0 (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) => (c s s0 st k a)) (curve_integral_into (fixed_pairing_linear em complete ig N k) (norm_nonneg k) (fixed_pairing_bounded em complete ig N) i))) ;
+  (fn (k : Vec E) (a : N k) => (number_integral_nonneg complete ig N t0 (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) => (c s s0 st k a)) (curve_integral_into (fixed_pairing_linear complete ig N k) (norm_nonneg k) (fixed_pairing_bounded complete ig N) i))) ;
 Schema dual_sum (x y : Vec E) (c : Dual x) (d : Dual y) : Dual (x +_E y) := (fn (k : Vec E) (a : N k) => (transport (z. 0 <= z) (eq_sym ((fst (snd ig)) x y k)) (fadd_nonneg (c k a) (d k a)))) ;
 Schema dual_of_zero : Dual 0_E := (fn (k : Vec E) (a : N k) => (fle_of_eq (eq_sym (form_zero_left ig k)))) ;
 Section (W : AbelianGroup) (D : (Pi (w : el W) -> prop)) (s : HasSums W (vecs E) D) ;
@@ -48,11 +49,11 @@ Schema positive_of_integral (t : Scalar) (t0 : 0 <= t) (n : Nat) : (Forall (r : 
   (nat_rec (n. (Forall (r : (Pi (s : Scalar) (w : el W) -> Vec E)) (q : (Pi (w : el W) -> Vec E)) (h : (Forall (s : Scalar) (s0 : 0 <= s) (st : s <= t) -> HasPositiveDifferences W Vecs D Dual n (r s)))
       (i : (Forall (w : el W) (d : D w) -> IsCurveIntegral K E (fn (s : Scalar) => (r s) w) 0 t (q w))) -> HasPositiveDifferences W Vecs D Dual n q))
     (fn (r : (Pi (s : Scalar) (w : el W) -> Vec E)) (q : (Pi (w : el W) -> Vec E)) (h : (Forall (s : Scalar) (s0 : 0 <= s) (st : s <= t) -> HasPositiveDifferences W Vecs D Dual zero (r s))) (i : (Forall (w : el W) (d : D w) -> IsCurveIntegral K E (fn (s : Scalar) => (r s) w) 0 t (q w))) (w : el W) (d : D w) =>
-      (dual_of_integral em complete t0 (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) => (h s s0 st) w d) (i w d)))
+      (dual_of_integral complete t0 (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) => (h s s0 st) w d) (i w d)))
     (n. o. (fn (r : (Pi (s : Scalar) (w : el W) -> Vec E)) (q : (Pi (w : el W) -> Vec E)) (h : (Forall (s : Scalar) (s0 : 0 <= s) (st : s <= t) -> HasPositiveDifferences W Vecs D Dual (succ n) (r s))) (i : (Forall (w : el W) (d : D w) -> IsCurveIntegral K E (fn (s : Scalar) => (r s) w) 0 t (q w))) =>
-      (both (fn (w : el W) (d : D w) => (dual_of_integral em complete t0 (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) => (fst (h s s0 st)) w d) (i w d)))
+      (both (fn (w : el W) (d : D w) => (dual_of_integral complete t0 (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) => (fst (h s s0 st)) w d) (i w d)))
         (fn (a : el W) (d : D a) => (o (fn (s : Scalar) (w : el W) => (r s) (gadd W w a) -_E (r s) w) (fn (w : el W) => q (gadd W w a) -_E q w) (fn (c : Scalar) (c0 : 0 <= c) (ct : c <= t) => (snd (h c c0 ct)) a d)
-          (fn (w : el W) (e : D w) => integral_of_difference em complete (i (gadd W w a) (s w a e d)) (i w e)))))))
+          (fn (w : el W) (e : D w) => integral_of_difference complete (i (gadd W w a) (s w a e d)) (i w e)))))))
     n) ;
 Schema split_step (L L' : Fun K E E) (l : IsAdditiveMap Vecs Vecs L) (x y : Vec E) : (L' y -_E L y) +_E L (y -_E x) =_E L' y -_E L x :=
   (eq_trans (eq_map (z. (L' y -_E L y) +_E z) (group_hom_sub (x. y. (l x y)) y x)) (calc (L' y -_E L y) +_E (L y -_E L x) =_E L' y -_E L x by algebra)) ;
@@ -67,9 +68,9 @@ Schema positive_applied (n : Nat) : (Forall (M : (Pi (w : el W) -> Fun K E E)) (
     (n. i. (fn (M : (Pi (w : el W) -> Fun K E E)) (q : (Pi (w : el W) -> Vec E)) (lM : (Forall (w : el W) (d : D w) -> IsAdditiveMap Vecs Vecs (M w))) (m : (Forall (x : Vec E) (c : Dual x) -> HasPositiveDifferences W Vecs D Dual (succ n) (fn (w : el W) => (M w) x))) (h : HasPositiveDifferences W Vecs D Dual (succ n) q) =>
       (both (fn (w : el W) (d : D w) => (fst (m (q w) ((fst h) w d))) w d)
         (fn (a : el W) (d : D a) => ((positive_if_same Dual s n) (fn (w : el W) => ((M (gadd W w a)) (q (gadd W w a)) -_E (M w) (q (gadd W w a))) +_E (M w) (q (gadd W w a) -_E q w)) (fn (w : el W) => (M (gadd W w a)) (q (gadd W w a)) -_E (M w) (q w))
-          (fn (w : el W) (e : D w) => (split_step em complete ig N s (lM w e)))
-          ((positive_sum s (fn (x y : Vec E) (c : Dual x) (d : Dual y) => (dual_sum em complete c d)) n) (fn (w : el W) => (M (gadd W w a)) (q (gadd W w a)) -_E (M w) (q (gadd W w a))) (fn (w : el W) => (M w) (q (gadd W w a) -_E q w))
-            (i (fn (w : el W) (x : Vec E) => (M (gadd W w a)) x -_E (M w) x) (fn (w : el W) => q (gadd W w a)) (fn (w : el W) (e : D w) => (additive_gap em complete ig N s (lM w e) (lM (gadd W w a) (s w a e d)))) (fn (x : Vec E) (c : Dual x) => (snd (m x c)) a d)
+          (fn (w : el W) (e : D w) => (split_step complete ig N s (lM w e)))
+          ((positive_sum s (fn (x y : Vec E) (c : Dual x) (d : Dual y) => (dual_sum complete c d)) n) (fn (w : el W) => (M (gadd W w a)) (q (gadd W w a)) -_E (M w) (q (gadd W w a))) (fn (w : el W) => (M w) (q (gadd W w a) -_E q w))
+            (i (fn (w : el W) (x : Vec E) => (M (gadd W w a)) x -_E (M w) x) (fn (w : el W) => q (gadd W w a)) (fn (w : el W) (e : D w) => (additive_gap complete ig N s (lM w e) (lM (gadd W w a) (s w a e d)))) (fn (x : Vec E) (c : Dual x) => (snd (m x c)) a d)
               ((positive_shifted Dual s d n) q ((positive_lower D Dual n) q h)))
             (i M (fn (w : el W) => q (gadd W w a) -_E q w) lM (fn (x : Vec E) (c : Dual x) => ((positive_lower D Dual n) (fn (w : el W) => (M w) x) (m x c))) ((snd h) a d)))))))) n) ;
 Section (S : (Pi (w : el W) -> TimeFamily K E)) (lS : (Forall (w : el W) (d : D w) (t : (rel (ring K))) -> IsAdditiveMap (vecs E) (vecs E) ((S w) t))) (kS : (Forall (w : el W) (d : D w) (t : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) (x : (el (vecs E))) (c : DualCone K E (x. y. g x y) ig N x) -> DualCone K E (x. y. g x y) ig N (((S w) t) x)))
@@ -77,15 +78,15 @@ Section (S : (Pi (w : el W) -> TimeFamily K E)) (lS : (Forall (w : el W) (d : D 
   (duh : (Forall (w h : el W) (d : D w) (e : D h) (t : (rel (ring K))) (t0 : (fle K (rzero (ring K)) t)) (x : (el (vecs E))) -> IsCurveIntegral K E (duhamelCurve K E (S w) (V h) (S (gadd W w h)) t x) (rzero (ring K)) t (gadd (vecs E) (((S w) t) x) (gneg (vecs E) (((S (gadd W w h)) t) x))))) ;
 Schema duhamel_turned (w h : el W) (d : D w) (e : D h) (t : Scalar) (t0 : 0 <= t) (x : Vec E) : IsCurveIntegral K E (fn (c : Scalar) => ((S w) (t - c)) (-_E ((V h) (((S (gadd W w h)) c) x)))) 0 t (((S (gadd W w h)) t) x -_E ((S w) t) x) :=
   (transport (z. IsCurveIntegral K E (fn (c : Scalar) => ((S w) (t - c)) (-_E ((V h) (((S (gadd W w h)) c) x)))) 0 t z) (calc -_E (((S w) t) x -_E ((S (gadd W w h)) t) x) =_E ((S (gadd W w h)) t) x -_E ((S w) t) x by algebra)
-    (curve_integral_same em (fn (c : Scalar) (c0 : 0 <= c) (ct : c <= t) => (eq_sym (group_hom_neg (x. y. (lS w d (t - c) x y)) ((V h) (((S (gadd W w h)) c) x))))) (integral_through em (minus_linear em) (fst (fzero_lt_one K)) (minus_bounded em E) (duh w h d e t t0 x)))) ;
+    (curve_integral_same excluded_middle (fn (c : Scalar) (c0 : 0 <= c) (ct : c <= t) => (eq_sym (group_hom_neg (x. y. (lS w d (t - c) x y)) ((V h) (((S (gadd W w h)) c) x))))) (integral_through excluded_middle (minus_linear excluded_middle) (fst (fzero_lt_one K)) (minus_bounded excluded_middle E) (duh w h d e t t0 x)))) ;
 Schema positive_semigroup (n : Nat) : (Forall (t : Scalar) (t0 : 0 <= t) (x : Vec E) (c : Dual x) -> HasPositiveDifferences W Vecs D Dual n (fn (w : el W) => ((S w) t) x)) :=
   (nat_rec (n. (Forall (t : Scalar) (t0 : 0 <= t) (x : Vec E) (c : Dual x) -> HasPositiveDifferences W Vecs D Dual n (fn (w : el W) => ((S w) t) x)))
     (fn (t : Scalar) (t0 : 0 <= t) (x : Vec E) (c : Dual x) (w : el W) (d : D w) => (kS w d t t0 x c))
     (n. i. (fn (t : Scalar) (t0 : 0 <= t) (x : Vec E) (c : Dual x) => (both (fn (w : el W) (d : D w) => (kS w d t t0 x c))
-      (fn (a : el W) (d : D a) => ((positive_of_integral em complete ig N s t0 n) (fn (r : Scalar) (w : el W) => ((S w) (t - r)) (-_E ((V a) (((S (gadd W w a)) r) x)))) (fn (w : el W) => ((S (gadd W w a)) t) x -_E ((S w) t) x)
-        (fn (r : Scalar) (r0 : 0 <= r) (rt : r <= t) => ((positive_applied em complete ig N s n) (fn (w : el W) => (S w) (t - r)) (fn (w : el W) => -_E ((V a) (((S (gadd W w a)) r) x))) (fn (w : el W) (e : D w) => (lS w e (t - r))) (fn (y : Vec E) (cy : Dual y) => (i (t - r) (fsub_nonneg rt) y cy))
-          ((positive_of_image W Vecs Vecs D s Dual Dual (fn (z : Vec E) => -_E ((V a) z)) (opposite_additive em complete ig N s (lV a d)) (nV a d) n) (fn (w : el W) => ((S (gadd W w a)) r) x) ((positive_shifted Dual s d n) (fn (w : el W) => ((S w) r) x) (i r r0 x c)))))
-        (fn (w : el W) (e : D w) => (duhamel_turned em complete s lS kS lV nV duh e d t0))))))) n) ;
+      (fn (a : el W) (d : D a) => ((positive_of_integral complete ig N s t0 n) (fn (r : Scalar) (w : el W) => ((S w) (t - r)) (-_E ((V a) (((S (gadd W w a)) r) x)))) (fn (w : el W) => ((S (gadd W w a)) t) x -_E ((S w) t) x)
+        (fn (r : Scalar) (r0 : 0 <= r) (rt : r <= t) => ((positive_applied complete ig N s n) (fn (w : el W) => (S w) (t - r)) (fn (w : el W) => -_E ((V a) (((S (gadd W w a)) r) x))) (fn (w : el W) (e : D w) => (lS w e (t - r))) (fn (y : Vec E) (cy : Dual y) => (i (t - r) (fsub_nonneg rt) y cy))
+          ((positive_of_image W Vecs Vecs D s Dual Dual (fn (z : Vec E) => -_E ((V a) z)) (opposite_additive complete ig N s (lV a d)) (nV a d) n) (fn (w : el W) => ((S (gadd W w a)) r) x) ((positive_shifted Dual s d n) (fn (w : el W) => ((S w) r) x) (i r r0 x c)))))
+        (fn (w : el W) (e : D w) => (duhamel_turned complete s lS kS lV nV duh e d t0))))))) n) ;
 End ;
 End ;
 End ;

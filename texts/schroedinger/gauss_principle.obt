@@ -8,6 +8,7 @@
 # The growth condition is written u(x, t) e^(-n |x|^2) <= M, with d, which exists by decay_exists in scalar_decay.obt. As in strip_principle.obt, u is upper continuous and has the needed derivatives, no more.
 # [WHY] T is any time: on a slab of a short length z, which depends on n only, the barrier e^((n + 1 + k t) |x|^2 + C t) works, and then the slabs follow each other.
 use "power_square.obt";
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (E : NormedSpace K) (a : Family K E) (r : Nat) (B : (rel (ring K))) (u : (Pi (x : (el (vecs E))) (t : (rel (ring K))) -> (rel (ring K)))) ;
 open normed_signs K ;
@@ -45,12 +46,12 @@ Schema weighted_two_below (p q c M : Scalar) (c0 : 0 <= c) (l : |p| * c <= M) (l
 Schema natural_slabs (z : Scalar) (n : Nat) : fnat K n * z = (nat_rec (j. Scalar) 0 (j. sum. sum + z) n) :=
   (nat_rec (n. fnat K n * z = (nat_rec (j. Scalar) 0 (j. sum. sum + z) n)) (calc 0 * z = 0 by algebra)
     (n. h. (eq_trans Scalar ((fnat K n + 1) * z) (fnat K n * z + z) ((nat_rec (j. Scalar) 0 (j. sum. sum + z) n) + z) (calc (fnat K n + 1) * z = fnat K n * z + z by algebra) (eq_map Scalar Scalar (y. y + z) (fnat K n * z) (nat_rec (j. Scalar) 0 (j. sum. sum + z) n) h))) n) ;
-Schema enough_slabs (em : ExcludedMiddle) (complete : SupremumLaw K) (T z : Scalar) (z0 : 0 < z) : (Exists (n : Nat) * T <= (nat_rec (j. Scalar) 0 (j. sum. sum + z) n)) :=
+Schema enough_slabs (complete : SupremumLaw K) (T z : Scalar) (z0 : 0 < z) : (Exists (n : Nat) * T <= (nat_rec (j. Scalar) 0 (j. sum. sum + z) n)) :=
   (exists_elim (n. l. (exists_intro (n. T <= (nat_rec (j. Scalar) 0 (j. sum. sum + z) n)) n
     (fle_eq K (z * (T * inv z)) T (z * fnat K n) (nat_rec (j. Scalar) 0 (j. sum. sum + z) n)
       (eq_trans Scalar (z * (T * inv z)) ((z * inv z) * T) T (calc z * (T * inv z) = (z * inv z) * T by algebra) (eq_trans Scalar ((z * inv z) * T) (1 * T) T (eq_map Scalar Scalar (y. y * T) (z * inv z) 1 (finv_right K z (fpos_ne_zero K z z0))) (calc 1 * T = T by algebra)))
       (eq_trans Scalar (z * fnat K n) (fnat K n * z) (nat_rec (j. Scalar) 0 (j. sum. sum + z) n) (factor_order K z (fnat K n)) (natural_slabs K z n))
-      (fmul_le K (T * inv z) (fnat K n) z (fst z0) (fst l))))) (archimedean em (mkCompleteOrderedField K complete) (T * inv z))) ;
+      (fmul_le K (T * inv z) (fnat K n) z (fst z0) (fst l))))) (archimedean excluded_middle (mkCompleteOrderedField K complete) (T * inv z))) ;
 let four b := (b + b + (b + b)) ;
 let eight b := (eightTimes K b) ;
 Schema eight_nonneg (y : Scalar) (y0 : 0 <= y) : 0 <= eight y := (fadd_nonneg K (four y) (four y) (top_four_nonneg K y y0) (top_four_nonneg K y y0)) ;
@@ -63,7 +64,7 @@ Schema numbers_third (u k z T : Scalar) (k0 : 0 <= k) (l : T <= z) (s : z * k <=
 End ;
 
 Section (K : OrderedField) (E : NormedSpace K) (a : Family K E) (r : Nat) (Q : (Pi (x : (el (vecs E))) -> (rel (ring K)))) (N : (rel (ring K))) (bar : IsBarrier K E a Q N) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (n : (rel (ring K))) (n0 : fle K (rzero (ring K)) n)
-  (q : (Pi (j : Nat) -> (rel (ring K)))) (q0 : (Forall (j : Nat) -> fle K (rzero (ring K)) (q j))) (S0 : fle K (rzero (ring K)) (slopeSum K E a r q r)) (st : IsSteppedSquare K E a Q r q) (em : ExcludedMiddle) (complete : SupremumLaw K) (mx : HasMaxima K (normedProduct K E (fieldNormed K))) ;
+  (q : (Pi (j : Nat) -> (rel (ring K)))) (q0 : (Forall (j : Nat) -> fle K (rzero (ring K)) (q j))) (S0 : fle K (rzero (ring K)) (slopeSum K E a r q r)) (st : IsSteppedSquare K E a Q r q) (complete : SupremumLaw K) (mx : HasMaxima K (normedProduct K E (fieldNormed K))) ;
 open normed_signs K ;
 let four b := (b + b + (b + b)) ;
 let eight b := (eightTimes K b) ;
@@ -77,25 +78,25 @@ let Motion := (Pi (x : Vec E) (t : Scalar) -> Scalar) ;
 let upper T v := (IsUpperContinuous K P (pairPart K E a r (timeStrip K E a r T)) (onPairs K E a r (timeStrip K E a r T) v)) ;
 let g0 := (fzero_lt_one K) ;
 Schema shift_nonneg : 0 <= n + 1 := (fadd_nonneg K n 1 n0 (fst g0)) ;
-Schema double_nonneg : 0 <= A := (fadd_nonneg K (n + 1) (n + 1) (shift_nonneg K E a r Q N bar d i n n0 q q0 S0 st em complete mx) (shift_nonneg K E a r Q N bar d i n n0 q q0 S0 st em complete mx)) ;
-Schema barrier_speed_nonneg : 0 <= k := (eight_nonneg K (four (A * A)) (top_four_nonneg K (A * A) (fmul_nonneg K A A (double_nonneg K E a r Q N bar d i n n0 q q0 S0 st em complete mx) (double_nonneg K E a r Q N bar d i n n0 q q0 S0 st em complete mx)))) ;
-Schema barrier_shift_nonneg : 0 <= C := (fadd_nonneg K (A * S + A * S) 1 (fadd_nonneg K (A * S) (A * S) (fmul_nonneg K A S (double_nonneg K E a r Q N bar d i n n0 q q0 S0 st em complete mx) S0) (fmul_nonneg K A S (double_nonneg K E a r Q N bar d i n n0 q q0 S0 st em complete mx) S0)) (fst g0)) ;
-let kk := (barrier_speed_nonneg K E a r Q N bar d i n n0 q q0 S0 st em complete mx) ;
-let CC := (barrier_shift_nonneg K E a r Q N bar d i n n0 q q0 S0 st em complete mx) ;
+Schema double_nonneg : 0 <= A := (fadd_nonneg K (n + 1) (n + 1) (shift_nonneg K E a r Q N bar d i n n0 q q0 S0 st complete mx) (shift_nonneg K E a r Q N bar d i n n0 q q0 S0 st complete mx)) ;
+Schema barrier_speed_nonneg : 0 <= k := (eight_nonneg K (four (A * A)) (top_four_nonneg K (A * A) (fmul_nonneg K A A (double_nonneg K E a r Q N bar d i n n0 q q0 S0 st complete mx) (double_nonneg K E a r Q N bar d i n n0 q q0 S0 st complete mx)))) ;
+Schema barrier_shift_nonneg : 0 <= C := (fadd_nonneg K (A * S + A * S) 1 (fadd_nonneg K (A * S) (A * S) (fmul_nonneg K A S (double_nonneg K E a r Q N bar d i n n0 q q0 S0 st complete mx) S0) (fmul_nonneg K A S (double_nonneg K E a r Q N bar d i n n0 q q0 S0 st complete mx) S0)) (fst g0)) ;
+let kk := (barrier_speed_nonneg K E a r Q N bar d i n n0 q q0 S0 st complete mx) ;
+let CC := (barrier_shift_nonneg K E a r Q N bar d i n n0 q q0 S0 st complete mx) ;
 Section (z : Scalar) (small : SmallFactor K k (n + 1) z) (T : Scalar) (T0 : 0 <= T) (l : T <= z) (v : Motion) ;
 let top := ((n + 1) + k * T) ;
 Schema top_below : top <= A := (numbers_third K (n + 1) k z T kk l (snd (snd small))) ;
-Schema top_not_negative : 0 <= top := (fadd_nonneg K (n + 1) (k * T) (shift_nonneg K E a r Q N bar d i n n0 q q0 S0 st em complete mx) (fmul_nonneg K k T kk T0)) ;
+Schema top_not_negative : 0 <= top := (fadd_nonneg K (n + 1) (k * T) (shift_nonneg K E a r Q N bar d i n n0 q q0 S0 st complete mx) (fmul_nonneg K k T kk T0)) ;
 Schema phase_is_fast : IsFastPhase K E a r Q N bar d i n 1 k C n0 g0 kk CC T v q q0 S0 T0 :=
   (both (Forall (x : Vec E) -> (Exists (b : (Pi (j : Nat) -> Scalar)) * Both (HasSquareSteps K E a Q x b q) (slopeSum K E a r (fn (j : Nat) => b j * b j) r <= four (Q x)))) (Both (top * S + top * S < C) (eight (four (top * top)) <= k)) st
-    (both (top * S + top * S < C) (eight (four (top * top)) <= k) (numbers_first K A top S S0 (top_below K E a r Q N bar d i n n0 q q0 S0 st em complete mx z small T T0 l v)) (numbers_second K A top (top_not_negative K E a r Q N bar d i n n0 q q0 S0 st em complete mx z small T T0 l v) (top_below K E a r Q N bar d i n n0 q q0 S0 st em complete mx z small T T0 l v)))) ;
+    (both (top * S + top * S < C) (eight (four (top * top)) <= k) (numbers_first K A top S S0 (top_below K E a r Q N bar d i n n0 q q0 S0 st complete mx z small T T0 l v)) (numbers_second K A top (top_not_negative K E a r Q N bar d i n n0 q q0 S0 st complete mx z small T T0 l v) (top_below K E a r Q N bar d i n n0 q q0 S0 st complete mx z small T T0 l v)))) ;
 Schema short_slab (M : Scalar) (h : IsHeatWithWeight K E a r c M T v) : IsNonpositiveUntil K E a r c M T v :=
-  (fn (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l' : t <= T) => (gauss_short_time K E a r Q N bar d i n 1 k C n0 g0 kk CC T v q q0 S0 T0 (phase_is_fast K E a r Q N bar d i n n0 q q0 S0 st em complete mx z small T T0 l v) M (fst h) em complete mx (snd h) x t t0 l')) ;
+  (fn (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l' : t <= T) => (gauss_short_time K E a r Q N bar d i n 1 k C n0 g0 kk CC T v q q0 S0 T0 (phase_is_fast K E a r Q N bar d i n n0 q q0 S0 st complete mx z small T T0 l v) M (fst h) complete mx (snd h) x t t0 l')) ;
 End ;
 # u_t <= the sum of the second derivatives, u e^(-n Q) <= M, and u <= 0 for t = 0: then u <= 0 for 0 <= t <= T, for each T.
 Schema weighted_principle (M T : Scalar) (v : Motion) (h : IsHeatWithWeight K E a r c M T v) : IsNonpositiveUntil K E a r c M T v :=
-  (exists_elim (z. small. (exists_elim (j. l. ((slabs_principle K E a r c M z (fst small) (fn (T : Scalar) (T0 : 0 <= T) (l : T <= z) (v : Motion) (h : IsHeatWithWeight K E a r c M T v) => (short_slab K E a r Q N bar d i n n0 q q0 S0 st em complete mx z small T T0 l v M h)) j) T l v h))
-    (enough_slabs K em complete T z (fst small)))) (small_factor K k (n + 1) kk (fadd_pos_right K n 1 n0 (fzero_lt_one K)))) ;
+  (exists_elim (z. small. (exists_elim (j. l. ((slabs_principle K E a r c M z (fst small) (fn (T : Scalar) (T0 : 0 <= T) (l : T <= z) (v : Motion) (h : IsHeatWithWeight K E a r c M T v) => (short_slab K E a r Q N bar d i n n0 q q0 S0 st complete mx z small T T0 l v M h)) j) T l v h))
+    (enough_slabs K complete T z (fst small)))) (small_factor K k (n + 1) kk (fadd_pos_right K n 1 n0 (fzero_lt_one K)))) ;
 Schema damping_nonneg (x : Vec E) : 0 <= c x := (decay_nonneg K d i (n * Q x) (fmul_nonneg K n (Q x) n0 ((barrier_nonneg K E a Q N bar) x))) ;
 Schema damping_le_one (x : Vec E) : c x <= 1 := (decay_le_one K d i (n * Q x) (fmul_nonneg K n (Q x) n0 ((barrier_nonneg K E a Q N bar) x))) ;
 Schema weighted_heat (M T : Scalar) (v : Motion) (h : (Forall (x : Vec E) (t : Scalar) (t0 : 0 < t) (l : t <= T) -> IsHeatBelow K E a r v x t)) (g : (Forall (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) -> (v x) t * c x <= M)) (s : (Forall (x : Vec E) -> (v x) 0 <= 0)) (o : upper T v) : IsHeatWithWeight K E a r c M T v :=
@@ -106,15 +107,15 @@ Section (T M B : Scalar) (u : Motion) ;
 let w := (fn (x : Vec E) (t : Scalar) => (u x) t - B) ;
 let DS := (pairPart K E a r (timeStrip K E a r T)) ;
 Schema shifted_on_pairs (z : Vec P) : (onPairs K E a r (timeStrip K E a r T) u) z - B = (onPairs K E a r (timeStrip K E a r T) w) z := (refl ((onPairs K E a r (timeStrip K E a r T) w) z)) ;
-Schema shifted_upper (o : upper T u) : upper T w := (same_upper K P DS (fn (z : Vec P) => (onPairs K E a r (timeStrip K E a r T) u) z - B) (onPairs K E a r (timeStrip K E a r T) w) (fn (z : Vec P) => (shifted_on_pairs K E a r Q N bar d i n n0 q q0 S0 st em complete mx T M B u z)) (upper_without K P DS B (onPairs K E a r (timeStrip K E a r T) u) o)) ;
+Schema shifted_upper (o : upper T u) : upper T w := (same_upper K P DS (fn (z : Vec P) => (onPairs K E a r (timeStrip K E a r T) u) z - B) (onPairs K E a r (timeStrip K E a r T) w) (fn (z : Vec P) => (shifted_on_pairs K E a r Q N bar d i n n0 q q0 S0 st complete mx T M B u z)) (upper_without K P DS B (onPairs K E a r (timeStrip K E a r T) u) o)) ;
 Schema shifted_start (p : Scalar) (l : p <= B) : p - B <= 0 := (fle_eq K (p + (-(B))) (p - B) (B + (-(B))) 0 (refl (p - B)) (calc B + (-(B)) = 0 by algebra) (fle_add K p B (-(B)) l)) ;
 Schema unshifted (p : Scalar) (l : p - B <= 0) : p <= B := (fle_eq K (p - B + B) p (0 + B) B (calc p - B + B = p by algebra) (calc 0 + B = B by algebra) (fle_add K (p - B) 0 B l)) ;
 # The principle for any bound B at the start.
 Schema square_growth_principle (h : (Forall (x : Vec E) (t : Scalar) (t0 : 0 < t) (l : t <= T) -> IsHeatBelow K E a r u x t)) (g : (Forall (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) -> (u x) t * c x <= M)) (s : (Forall (x : Vec E) -> (u x) 0 <= B)) (o : upper T u) (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) : (u x) t <= B :=
-  (unshifted K E a r Q N bar d i n n0 q q0 S0 st em complete mx T M B u ((u x) t) ((weighted_principle K E a r Q N bar d i n n0 q q0 S0 st em complete mx (M + |B|) T w (weighted_heat K E a r Q N bar d i n n0 q q0 S0 st em complete mx (M + |B|) T w
+  (unshifted K E a r Q N bar d i n n0 q q0 S0 st complete mx T M B u ((u x) t) ((weighted_principle K E a r Q N bar d i n n0 q q0 S0 st complete mx (M + |B|) T w (weighted_heat K E a r Q N bar d i n n0 q q0 S0 st complete mx (M + |B|) T w
     (fn (x : Vec E) (t : Scalar) (t0 : 0 < t) (l : t <= T) => (heat_below_without K E a r B u x t (h x t t0 l)))
-    (fn (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) => (weighted_minus_below K ((u x) t) B (c x) M (damping_nonneg K E a r Q N bar d i n n0 q q0 S0 st em complete mx x) (damping_le_one K E a r Q N bar d i n n0 q q0 S0 st em complete mx x) (g x t t0 l)))
-    (fn (x : Vec E) => (shifted_start K E a r Q N bar d i n n0 q q0 S0 st em complete mx T M B u ((u x) 0) (s x))) (shifted_upper K E a r Q N bar d i n n0 q q0 S0 st em complete mx T M B u o))) x t t0 l)) ;
+    (fn (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) => (weighted_minus_below K ((u x) t) B (c x) M (damping_nonneg K E a r Q N bar d i n n0 q q0 S0 st complete mx x) (damping_le_one K E a r Q N bar d i n n0 q q0 S0 st complete mx x) (g x t t0 l)))
+    (fn (x : Vec E) => (shifted_start K E a r Q N bar d i n n0 q q0 S0 st complete mx T M B u ((u x) 0) (s x))) (shifted_upper K E a r Q N bar d i n n0 q q0 S0 st complete mx T M B u o))) x t t0 l)) ;
 End ;
 Section (T M : Scalar) ;
 let strip := (timeStrip K E a r T) ;
@@ -124,23 +125,23 @@ let DS := (pairPart K E a r strip) ;
 # Counterexample: u(x, t) = t on the line, as it does not solve the equation.
 abbrevFm IsGrowingSolution (u : Motion) := Both (Forall (x : Vec E) (t : Scalar) (t0 : 0 < t) (l : t <= T) -> IsHeatAt K E a r u x t)
   (Both (Forall (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) -> |(u x) t| * c x <= M) (IsContinuousPart K P DS (onPairs K E a r strip u))) ;
-Section (u v : Motion) (hu : IsGrowingSolution K E a r Q N bar d i n n0 q q0 S0 st em complete mx T M u) (hv : IsGrowingSolution K E a r Q N bar d i n n0 q q0 S0 st em complete mx T M v) (start : (Forall (x : Vec E) -> (u x) 0 = (v x) 0)) ;
+Section (u v : Motion) (hu : IsGrowingSolution K E a r Q N bar d i n n0 q q0 S0 st complete mx T M u) (hv : IsGrowingSolution K E a r Q N bar d i n n0 q q0 S0 st complete mx T M v) (start : (Forall (x : Vec E) -> (u x) 0 = (v x) 0)) ;
 let w := (fn (x : Vec E) (t : Scalar) => (u x) t - (v x) t) ;
 Schema growing_gap_upper : upper T w := (same_upper K P DS (fn (z : Vec P) => (onPairs K E a r strip u) z - (onPairs K E a r strip v) z) (onPairs K E a r strip w) (fn (z : Vec P) => (gap_on_pairs K E a r strip strip u v z))
     (continuous_minus_upper K P DS (onPairs K E a r strip u) (onPairs K E a r strip v) (snd (snd hu)) (snd (snd hv)))) ;
 Schema growing_gap_start (x : Vec E) : (u x) 0 - (v x) 0 <= 0 := (fle_of_eq K ((u x) 0 - (v x) 0) 0 (eq_trans Scalar ((u x) 0 - (v x) 0) ((v x) 0 - (v x) 0) 0 (eq_map Scalar Scalar (z. z - (v x) 0) ((u x) 0) ((v x) 0) (start x)) (calc (v x) 0 - (v x) 0 = 0 by algebra))) ;
 Schema growing_gap_below (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) : (u x) t <= (v x) t :=
-  (unshifted K E a r Q N bar d i n n0 q q0 S0 st em complete mx T M ((v x) t) u ((u x) t) ((weighted_principle K E a r Q N bar d i n n0 q q0 S0 st em complete mx (M + M) T w (weighted_heat K E a r Q N bar d i n n0 q q0 S0 st em complete mx (M + M) T w
+  (unshifted K E a r Q N bar d i n n0 q q0 S0 st complete mx T M ((v x) t) u ((u x) t) ((weighted_principle K E a r Q N bar d i n n0 q q0 S0 st complete mx (M + M) T w (weighted_heat K E a r Q N bar d i n n0 q q0 S0 st complete mx (M + M) T w
     (fn (x : Vec E) (t : Scalar) (t0 : 0 < t) (l : t <= T) => (heat_minus K E a r u v x t ((fst hu) x t t0 l) ((fst hv) x t t0 l)))
-    (fn (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) => (weighted_two_below K ((u x) t) ((v x) t) (c x) M (damping_nonneg K E a r Q N bar d i n n0 q q0 S0 st em complete mx x) ((fst (snd hu)) x t t0 l) ((fst (snd hv)) x t t0 l)))
-    (fn (x : Vec E) => (growing_gap_start K E a r Q N bar d i n n0 q q0 S0 st em complete mx T M u v hu hv start x)) (growing_gap_upper K E a r Q N bar d i n n0 q q0 S0 st em complete mx T M u v hu hv start))) x t t0 l)) ;
+    (fn (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) => (weighted_two_below K ((u x) t) ((v x) t) (c x) M (damping_nonneg K E a r Q N bar d i n n0 q q0 S0 st complete mx x) ((fst (snd hu)) x t t0 l) ((fst (snd hv)) x t t0 l)))
+    (fn (x : Vec E) => (growing_gap_start K E a r Q N bar d i n n0 q q0 S0 st complete mx T M u v hu hv start x)) (growing_gap_upper K E a r Q N bar d i n n0 q q0 S0 st complete mx T M u v hu hv start))) x t t0 l)) ;
 End ;
-Schema square_growth_unique (u v : Motion) (hu : IsGrowingSolution K E a r Q N bar d i n n0 q q0 S0 st em complete mx T M u) (hv : IsGrowingSolution K E a r Q N bar d i n n0 q q0 S0 st em complete mx T M v) (start : (Forall (x : Vec E) -> (u x) 0 = (v x) 0)) (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) : (u x) t = (v x) t :=
-  (fle_antisym K ((u x) t) ((v x) t) (growing_gap_below K E a r Q N bar d i n n0 q q0 S0 st em complete mx T M u v hu hv start x t t0 l) (growing_gap_below K E a r Q N bar d i n n0 q q0 S0 st em complete mx T M v u hv hu (fn (x : Vec E) => (eq_sym Scalar ((u x) 0) ((v x) 0) (start x))) x t t0 l)) ;
+Schema square_growth_unique (u v : Motion) (hu : IsGrowingSolution K E a r Q N bar d i n n0 q q0 S0 st complete mx T M u) (hv : IsGrowingSolution K E a r Q N bar d i n n0 q q0 S0 st complete mx T M v) (start : (Forall (x : Vec E) -> (u x) 0 = (v x) 0)) (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) : (u x) t = (v x) t :=
+  (fle_antisym K ((u x) t) ((v x) t) (growing_gap_below K E a r Q N bar d i n n0 q q0 S0 st complete mx T M u v hu hv start x t t0 l) (growing_gap_below K E a r Q N bar d i n n0 q q0 S0 st complete mx T M v u hv hu (fn (x : Vec E) => (eq_sym Scalar ((u x) 0) ((v x) 0) (start x))) x t t0 l)) ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (m : Nat) (dc : (DependentChoice (NumberedOf (Pi (x : (el (vecs (normedPower K (succ m))))) -> prop)))) (cc : CountableChoice (el (vecs (normedPower K (succ m))))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (n : (rel (ring K))) (n0 : fle K (rzero (ring K)) n) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (m : Nat) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (n : (rel (ring K))) (n0 : fle K (rzero (ring K)) n) ;
 open normed_signs K ;
 let E := (normedPower K m) ;
 let P := (normedProduct K E (fieldNormed K)) ;
@@ -151,12 +152,12 @@ let c := (fn (x : Vec E) => d (n * Q x)) ;
 let Motion := (Pi (x : Vec E) (t : Scalar) -> Scalar) ;
 let upper T v := (IsUpperContinuous K P (pairPart K E a m (timeStrip K E a m T)) (onPairs K E a m (timeStrip K E a m T) v)) ;
 Schema axis_total_nonneg : 0 <= slopeSum K E a m q m := (sum_of_nonneg K q (axis_sizes_nonneg K m) m) ;
-let S0 := (axis_total_nonneg em K complete m dc cc d i n n0) ;
-let mx := (power_has_maxima em K complete m dc cc) ;
+let S0 := (axis_total_nonneg K complete m d i n n0) ;
+let mx := (power_has_maxima K complete m) ;
 # On K^m: if u_t <= the Laplacian of u for 0 < t <= T, u(x, t) e^(-n |x|^2) <= M, and u <= B for t = 0, then u <= B for 0 <= t <= T.
 Schema gauss_maximum_principle (T M B : Scalar) (u : Motion) (h : (Forall (x : Vec E) (t : Scalar) (t0 : 0 < t) (l : t <= T) -> IsHeatBelow K E a m u x t)) (g : (Forall (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) -> (u x) t * d (n * Q x) <= M)) (s : (Forall (x : Vec E) -> (u x) 0 <= B)) (o : upper T u) (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) : (u x) t <= B :=
-  (square_growth_principle K E a m Q (fnat K m) (power_square_barrier K m) d i n n0 q (axis_sizes_nonneg K m) S0 (power_square_steps K m) em complete mx T M B u h g s o x t t0 l) ;
+  (square_growth_principle K E a m Q (fnat K m) (power_square_barrier K m) d i n n0 q (axis_sizes_nonneg K m) S0 (power_square_steps K m) complete mx T M B u h g s o x t t0 l) ;
 # Two solutions on K^m with |u|, |v| <= M e^(n |x|^2) and the same start are the same.
-Schema gauss_uniqueness (T M : Scalar) (u v : Motion) (hu : IsGrowingSolution K E a m Q (fnat K m) (power_square_barrier K m) d i n n0 q (axis_sizes_nonneg K m) S0 (power_square_steps K m) em complete mx T M u) (hv : IsGrowingSolution K E a m Q (fnat K m) (power_square_barrier K m) d i n n0 q (axis_sizes_nonneg K m) S0 (power_square_steps K m) em complete mx T M v) (start : (Forall (x : Vec E) -> (u x) 0 = (v x) 0)) (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) : (u x) t = (v x) t :=
-  (square_growth_unique K E a m Q (fnat K m) (power_square_barrier K m) d i n n0 q (axis_sizes_nonneg K m) S0 (power_square_steps K m) em complete mx T M u v hu hv start x t t0 l) ;
+Schema gauss_uniqueness (T M : Scalar) (u v : Motion) (hu : IsGrowingSolution K E a m Q (fnat K m) (power_square_barrier K m) d i n n0 q (axis_sizes_nonneg K m) S0 (power_square_steps K m) complete mx T M u) (hv : IsGrowingSolution K E a m Q (fnat K m) (power_square_barrier K m) d i n n0 q (axis_sizes_nonneg K m) S0 (power_square_steps K m) complete mx T M v) (start : (Forall (x : Vec E) -> (u x) 0 = (v x) 0)) (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) : (u x) t = (v x) t :=
+  (square_growth_unique K E a m Q (fnat K m) (power_square_barrier K m) d i n n0 q (axis_sizes_nonneg K m) S0 (power_square_steps K m) complete mx T M u v hu hv start x t t0 l) ;
 End ;

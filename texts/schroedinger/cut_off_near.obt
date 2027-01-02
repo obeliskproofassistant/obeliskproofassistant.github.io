@@ -10,6 +10,9 @@
 # Used with qualitative_continuity.obt in parameter_continuity.obt, chapter 5 of the author's thesis on Schroedinger operators (#19).
 # [WHY] The classes of functions whose parts are bumps are dense (l2_simple_dense.obt), and such a function is not changed by chi for large R1. No theorem on monotone limits is needed.
 use "qualitative_continuity.obt";
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../integration/the_complex_numbers.obt" ;
 
 Section (K : OrderedField) (H : NormedSpace K) (S : Fun K H H) (l : IsLinear K H H S) ;
 open normed_signs K ;
@@ -20,12 +23,15 @@ Schema distance_to_cut (b : BoundedBy K H H S (rone (ring K))) (x w : Vec H) (f 
         (eq_trans (Vec H) (w -_H S w) (w -_H w) 0_H (eq_map (Vec H) (Vec H) (z. w -_H z) (S w) w f) (group_neg_right (vecs H) w))) (norm_zero K H))))) ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
-  (E : NormedSpace (cf_reals Z)) (J : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) E J)
-  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E)))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (ux : (UniqueChoice (el (vecs E)) (rel (ring (cf_reals Z)))))
+Section ;
+open the_complex_numbers ;
+Section (E : NormedSpace (cf_reals Z)) (J : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) E J)
   (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs E)))) (v : (el G)) -> prop))
   (s : (IsL2Space Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q)) (l : (L2Laws Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart))
   (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) ;
+let cp := (countable_choice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E))))) ;
+let un := (unique_choice Nat (rel (ring (cf_reals Z)))) ;
+let ux := (unique_choice (el (vecs E)) (rel (ring (cf_reals Z)))) ;
 let K := (cf_reals Z) ;
 let X := (el (vecs E)) ;
 let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) ;
@@ -38,7 +44,7 @@ let Cuts r Wc := (MapsVectors (ComplexFun Z X) (IsL2 Z X Bump J rpart ipart) G R
 Schema plateau_bounded (r : Scalar) : (BoundedOutside K X (chi r) 1 (fn (x : X) => False)) :=
   (fn (x : X) (o : (Not False)) => (transport Scalar (z. z <= 1) (plateau K E r x) (|plateau K E r x|) (eq_sym Scalar (|plateau K E r x|) (plateau K E r x) (fabs_of_nonneg K (plateau K E r x) (plateau_nonneg K E r x))) (plateau_le_one K E r x))) ;
 Schema plateau_measurable (r : Scalar) (r0 : 0 <= r) : (IsMeasurable K X Bump J (chi r)) :=
-  (fst (simple_square_integrable em K complete X Bump J w (bump_products K E) (chi r) (plateau_is_bump K E r r0))) ;
+  (fst (simple_square_integrable excluded_middle K complete X Bump J w (bump_products K E) (chi r) (plateau_is_bump K E r r0))) ;
 Schema plateau_keeps_part (r : Scalar) (g : (NumFun K X)) (o : (VanishesFrom K E g r)) (x : X) : (plateau K E r x) * (g x) = g x :=
   (or_elim (|x|_E <= r) (r <= |x|_E) ((plateau K E r x) * (g x) = g x)
     (a. (eq_trans Scalar ((plateau K E r x) * (g x)) (1 * (g x)) (g x) (eq_map Scalar Scalar (z. z * (g x)) (plateau K E r x) 1 (plateau_one K E r x a)) (rone_left (ring K) (g x))))
@@ -48,23 +54,23 @@ Schema plateau_keeps_part (r : Scalar) (g : (NumFun K X)) (o : (VanishesFrom K E
     (fle_total K (|x|_E) r)) ;
 Schema plateau_fixes (r : Scalar) (f : Fun) (a : (VanishesFrom K E (fn (x : X) => rpart (f x)) r)) (b : (VanishesFrom K E (fn (x : X) => ipart (f x)) r)) (x : X) : (Id (rel (cf_ring Z)) (((mulReal Z X (chi r)) f) x) (f x)) :=
   (parts_equal Z rpart ipart join p (((mulReal Z X (chi r)) f) x) (f x)
-    (eq_trans Scalar (rpart (((mulReal Z X (chi r)) f) x)) ((plateau K E r x) * (rpart (f x))) (rpart (f x)) (real_times_real_part Z rpart ipart join p (plateau K E r x) (f x)) (plateau_keeps_part em Z complete rpart ipart join p E J w cp un ux G m B Q R s q l n nq r (fn (x : X) => rpart (f x)) a x))
-    (eq_trans Scalar (ipart (((mulReal Z X (chi r)) f) x)) ((plateau K E r x) * (ipart (f x))) (ipart (f x)) (real_times_imag_part Z rpart ipart join p (plateau K E r x) (f x)) (plateau_keeps_part em Z complete rpart ipart join p E J w cp un ux G m B Q R s q l n nq r (fn (x : X) => ipart (f x)) b x))) ;
+    (eq_trans Scalar (rpart (((mulReal Z X (chi r)) f) x)) ((plateau K E r x) * (rpart (f x))) (rpart (f x)) (real_times_real_part Z rpart ipart join p (plateau K E r x) (f x)) (plateau_keeps_part E J w G m B Q R s q l n nq r (fn (x : X) => rpart (f x)) a x))
+    (eq_trans Scalar (ipart (((mulReal Z X (chi r)) f) x)) ((plateau K E r x) * (ipart (f x))) (ipart (f x)) (real_times_imag_part Z rpart ipart join p (plateau K E r x) (f x)) (plateau_keeps_part E J w G m B Q R s q l n nq r (fn (x : X) => ipart (f x)) b x))) ;
 Section (r : (rel (ring (cf_reals Z)))) (r0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) r)) (Wc : (Map G G)) (jc : (MapsVectors (ComplexFun Z (el (vecs E))) (IsL2 Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) J rpart ipart) G R (mulReal Z (el (vecs E)) (fn (x : (el (vecs E))) => plateau (cf_reals Z) E r x)) Wc)) ;
 Schema cut_fixes_vector (f : Fun) (a : (InL2 f)) (u : (el G)) (h : (R f u)) (va : (VanishesFrom K E (fn (x : X) => rpart (f x)) r)) (vb : (VanishesFrom K E (fn (x : X) => ipart (f x)) r)) : (Id (el G) (Wc u) u) :=
   (related_same_vector Z Fun InL2 Same (fst l) (funSum Z X) (funZero Z X) (funNeg Z X) (funScale Z X) (fst (snd l)) G m R (fst s) ((mulReal Z X (chi r)) f) f
-    (l2_multiplied_in em Z complete X Bump J w rpart ipart join p (chi r) (fn (x : X) => False) (null_empty K X Bump J w) cp un ux (bump_products K E) (plateau_measurable em Z complete rpart ipart join p E J w cp un ux G m B Q R s q l n nq r r0) 1 (plateau_bounded em Z complete rpart ipart join p E J w cp un ux G m B Q R s q l n nq r) f a) a (Wc u) u
+    (l2_multiplied_in excluded_middle Z complete X Bump J w rpart ipart join p (chi r) (fn (x : X) => False) (null_empty K X Bump J w) cp un ux (bump_products K E) (plateau_measurable E J w G m B Q R s q l n nq r r0) 1 (plateau_bounded E J w G m B Q R s q l n nq r) f a) a (Wc u) u
     ((((jc f) a) u) h) h
-    (same_everywhere Z X Bump J w ((mulReal Z X (chi r)) f) f (fn (x : X) => plateau_fixes em Z complete rpart ipart join p E J w cp un ux G m B Q R s q l n nq r f va vb x))) ;
+    (same_everywhere Z X Bump J w ((mulReal Z X (chi r)) f) f (fn (x : X) => plateau_fixes E J w G m B Q R s q l n nq r f va vb x))) ;
 Schema cut_operator_linear : (IsLinear K H H Wc) :=
-  (real_linear_operator Space n nq Wc (multiplier_operator_linear em Z complete X Bump J w rpart ipart join p (chi r) (fn (x : X) => False) (null_empty K X Bump J w) cp un ux (bump_products K E) (plateau_measurable em Z complete rpart ipart join p E J w cp un ux G m B Q R s q l n nq r r0) 1 (plateau_bounded em Z complete rpart ipart join p E J w cp un ux G m B Q R s q l n nq r) l G m B Q R s q Wc jc)) ;
+  (real_linear_operator Space n nq Wc (multiplier_operator_linear excluded_middle Z complete X Bump J w rpart ipart join p (chi r) (fn (x : X) => False) (null_empty K X Bump J w) cp un ux (bump_products K E) (plateau_measurable E J w G m B Q R s q l n nq r r0) 1 (plateau_bounded E J w G m B Q R s q l n nq r) l G m B Q R s q Wc jc)) ;
 Schema cut_keeps_norm : (BoundedBy K H H Wc (rone (ring K))) :=
   (fn (v : (el G)) => (root_of_scaled_square K (n (Wc v)) (Q v) (Q (Wc v)) (n v) 1 (fst (fzero_lt_one K)) (snd (nq v)) (fst (nq (Wc v))) (fst (nq v))
-    ((snd (multiplier_operator_bounded em Z complete X Bump J w rpart ipart join p (chi r) (fn (x : X) => False) (null_empty K X Bump J w) cp un ux (bump_products K E) (plateau_measurable em Z complete rpart ipart join p E J w cp un ux G m B Q R s q l n nq r r0) 1 (plateau_bounded em Z complete rpart ipart join p E J w cp un ux G m B Q R s q l n nq r) l G m B Q R s q Wc jc)) v))) ;
+    ((snd (multiplier_operator_bounded excluded_middle Z complete X Bump J w rpart ipart join p (chi r) (fn (x : X) => False) (null_empty K X Bump J w) cp un ux (bump_products K E) (plateau_measurable E J w G m B Q R s q l n nq r r0) 1 (plateau_bounded E J w G m B Q R s q l n nq r) l G m B Q R s q Wc jc)) v))) ;
 Schema near_cut (v0 u : (el G)) (f : Fun) (a : (InL2 f)) (h : (R f u)) (va : (VanishesFrom K E (fn (x : X) => rpart (f x)) r)) (vb : (VanishesFrom K E (fn (x : X) => ipart (f x)) r)) (e : Scalar) (e0 : 0 < e)
     (c : Q (gadd G v0 (gneg G u)) <= (half * e) * (half * e)) : n (gadd G v0 (gneg G (Wc v0))) <= e :=
   (fle_trans K (n (gadd G v0 (gneg G (Wc v0)))) ((1 + 1) * n (gadd G v0 (gneg G u))) e
-    (distance_to_cut K H Wc (cut_operator_linear em Z complete rpart ipart join p E J w cp un ux G m B Q R s q l n nq r r0 Wc jc) (cut_keeps_norm em Z complete rpart ipart join p E J w cp un ux G m B Q R s q l n nq r r0 Wc jc) v0 u (cut_fixes_vector em Z complete rpart ipart join p E J w cp un ux G m B Q R s q l n nq r r0 Wc jc f a u h va vb))
+    (distance_to_cut K H Wc (cut_operator_linear E J w G m B Q R s q l n nq r r0 Wc jc) (cut_keeps_norm E J w G m B Q R s q l n nq r r0 Wc jc) v0 u (cut_fixes_vector E J w G m B Q R s q l n nq r r0 Wc jc f a u h va vb))
     (fle_eq K ((1 + 1) * n (gadd G v0 (gneg G u))) ((1 + 1) * n (gadd G v0 (gneg G u))) ((1 + 1) * (half * e)) e (refl ((1 + 1) * n (gadd G v0 (gneg G u))))
       (eq_trans Scalar ((1 + 1) * (half * e)) (half * e + half * e) e (calc (1 + 1) * (half * e) = half * e + half * e by algebra) (fhalf_sum K e))
       (fmul_le K (n (gadd G v0 (gneg G u))) (half * e) (1 + 1) (fst (ftwo_pos K))
@@ -78,10 +84,11 @@ Schema cut_off_near (v0 : (el G)) (e : Scalar) (e0 : 0 < e) : (Exists (r : Scala
       (exists_intro (r. Both (0 <= r) (Forall (Wc : (Map G G)) (jc : (Cuts r Wc)) -> n (gadd G v0 (gneg G (Wc v0))) <= e)) (r1 + r2)
         (both (0 <= r1 + r2) (Forall (Wc : (Map G G)) (jc : (Cuts (r1 + r2) Wc)) -> n (gadd G v0 (gneg G (Wc v0))) <= e) (fadd_nonneg K r1 r2 (snd (fst a)) (snd (fst b)))
           (fn (Wc : (Map G G)) (jc : (Cuts (r1 + r2) Wc)) =>
-            (near_cut em Z complete rpart ipart join p E J w cp un ux G m B Q R s q l n nq (r1 + r2) (fadd_nonneg K r1 r2 (snd (fst a)) (snd (fst b))) Wc jc v0 u f (simple_parts_in_l2 em Z complete X Bump J w rpart ipart join p (bump_products K E) f (fst (fst h))) (snd (fst h))
-              (vanishes_later em Z complete rpart ipart join p E J w cp un ux G m B Q R s q l n nq (fn (x : X) => rpart (f x)) r1 (r1 + r2) (snd (snd a)) (fle_add_nonneg K r1 r2 (snd (fst b))))
-              (vanishes_later em Z complete rpart ipart join p E J w cp un ux G m B Q R s q l n nq (fn (x : X) => ipart (f x)) r2 (r1 + r2) (snd (snd b)) (fle_eq K r2 r2 (r2 + r1) (r1 + r2) (refl r2) (calc r2 + r1 = r1 + r2 by algebra) (fle_add_nonneg K r2 r1 (snd (fst a)))))
+            (near_cut E J w G m B Q R s q l n nq (r1 + r2) (fadd_nonneg K r1 r2 (snd (fst a)) (snd (fst b))) Wc jc v0 u f (simple_parts_in_l2 excluded_middle Z complete X Bump J w rpart ipart join p (bump_products K E) f (fst (fst h))) (snd (fst h))
+              (vanishes_later E J w G m B Q R s q l n nq (fn (x : X) => rpart (f x)) r1 (r1 + r2) (snd (snd a)) (fle_add_nonneg K r1 r2 (snd (fst b))))
+              (vanishes_later E J w G m B Q R s q l n nq (fn (x : X) => ipart (f x)) r2 (r1 + r2) (snd (snd b)) (fle_eq K r2 r2 (r2 + r1) (r1 + r2) (refl r2) (calc r2 + r1 = r1 + r2 by algebra) (fle_add_nonneg K r2 r1 (snd (fst a)))))
               e e0 (snd h))))))
       b1)) (snd (fst (fst h))))) a1)) (fst (fst (fst h))))) i))
-    (l2_simple_vectors_dense em Z complete X Bump J w rpart ipart join p cp un ux (bump_products K E) l G m B Q R s v0 ((half * e) * (half * e)) (fmul_pos K (half * e) (half * e) (fhalf_of_pos K e e0) (fhalf_of_pos K e e0)))) ;
+    (l2_simple_vectors_dense excluded_middle Z complete X Bump J w rpart ipart join p cp un ux (bump_products K E) l G m B Q R s v0 ((half * e) * (half * e)) (fmul_pos K (half * e) (half * e) (fhalf_of_pos K e e0) (fhalf_of_pos K e e0)))) ;
+End ;
 End ;

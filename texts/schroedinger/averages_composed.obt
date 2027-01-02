@@ -8,30 +8,28 @@ use "law_of_kernels.obt" ;
 use "derived_averages.obt" ;
 use "two_time_convolution.obt" ;
 use "joint_products.obt" ;
+use "../common/excluded_middle.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (lv : GivesLineValues K I) (r : Nat)
-  (up : UniqueChoice (rel (ring K)) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) (uq : UniqueChoice (XYPairs (rel (ring K)) (el (vecs (normedPower K r)))) (rel (ring K)))
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs (normedPower K r))) (el (vecs (normedPower K r)))))) (un : UniqueChoice Nat (rel (ring K))) (ux : UniqueChoice (el (vecs (normedPower K r))) (rel (ring K)))
-  (uw : UniqueChoice (XYPairs (el (vecs (normedPower K r))) (el (vecs (normedPower K r)))) (rel (ring K)))
+Section (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (lv : GivesLineValues K I) (r : Nat)
   (w1 w2 W' : NumFun K (el (vecs (normedPower K r)))) (A B : (rel (ring K))) (p1 : (Forall (z : (el (vecs (normedPower K r)))) -> (fle K (rzero (ring K)) (w1 z)))) (p2 : (Forall (z : (el (vecs (normedPower K r)))) -> (fle K (rzero (ring K)) (w2 z)))) (p3 : (Forall (z : (el (vecs (normedPower K r)))) -> (fle K (rzero (ring K)) (W' z))))
   (b1 : (Forall (z : (el (vecs (normedPower K r)))) -> (fle K (fabs K (w1 z)) A))) (b2 : (Forall (z : (el (vecs (normedPower K r)))) -> (fle K (fabs K (w2 z)) B))) (c1 : IsContinuousMap K (normedPower K r) (fieldNormed K) w1) (c2 : IsContinuousMap K (normedPower K r) (fieldNormed K) w2)
   (law : IsConvolution K (normedPower K r) (powerIntegral K I r) w1 w2 W') (f : NumFun K (el (vecs (normedPower K r)))) (C : (rel (ring K))) (bf : (Forall (x : (el (vecs (normedPower K r)))) -> (fle K (fabs K (f x)) C))) (fc : IsContinuousMap K (normedPower K r) (fieldNormed K) f) ;
 open normed_signs K ;
 let F := (normedPower K r) ;
 let Whole := (powerIntegral K I r) ;
-let simple := (power_integral K I (line_integral_laws em K complete I lv) r) ;
+let simple := (power_integral K I (line_integral_laws excluded_middle K complete I lv) r) ;
 let Has := (fn (f : NumFun K (Vec (normedPower K r))) (R : Scalar) => IntegralIs K (Vec (normedPower K r)) (fn (f : NumFun K (Vec (normedPower K r))) => IsBump K (normedPower K r) f) (powerIntegral K I r) f R) ;
-let moves := (fn (f : NumFun K (el (vecs (normedPower K r)))) (R : (rel (ring K))) (j : (IntegralIs K (el (vecs (normedPower K r))) (fn (f : NumFun K (el (vecs (normedPower K r)))) => (IsBump K (normedPower K r) f)) (powerIntegral K I r) f R)) (c : (el (vecs (normedPower K r)))) => (power_integral_translated em K complete I lv r f R j c)) ;
-let Average k f v := (IsMovingAverage em K complete F Whole simple moves k f v) ;
+let moves := (fn (f : NumFun K (el (vecs (normedPower K r)))) (R : (rel (ring K))) (j : (IntegralIs K (el (vecs (normedPower K r))) (fn (f : NumFun K (el (vecs (normedPower K r)))) => (IsBump K (normedPower K r) f)) (powerIntegral K I r) f R)) (c : (el (vecs (normedPower K r)))) => (power_integral_translated excluded_middle K complete I lv r f R j c)) ;
+let Average k f v := (IsMovingAverage K complete F Whole simple moves k f v) ;
 let startFrom x := (fn (z : Vec F) => f (x +_F z)) ;
 Schema start_moved_continuous (x : Vec F) : IsContinuousMap K F (fieldNormed K) (startFrom x) :=
   (fn (a : Vec F) (e : Scalar) (e0 : 0 < e) => (exists_elim (d. hd. (norm_within_intro (fst hd) (fn (y : Vec F) (l : |y -_F a|_F < d) =>
       ((snd hd) (x +_F y) (flt_eq (norm_eq (calc y -_F a =_F (x +_F y) -_F (x +_F a) by algebra)) refl l)))))
     (fc (x +_F a) e e0))) ;
 Schema moved_average_total (v : NumFun K (Vec F)) (h : Average w2 f v) (x u : Vec F) : Has (fn (z : Vec F) => w2 (z -_F u) * f (x +_F z)) (v (x +_F u)) :=
-  (integral_is_same em complete simple (moves (fn (z : Vec F) => w2 z * f ((x +_F u) +_F z)) (v (x +_F u)) (h (x +_F u)) (-_F u))
+  (integral_is_same excluded_middle complete simple (moves (fn (z : Vec F) => w2 z * f ((x +_F u) +_F z)) (v (x +_F u)) (h (x +_F u)) (-_F u))
     (fn (z : Vec F) => (eq_map (y. w2 (z +_F (-_F u)) * f y) (calc (x +_F u) +_F (z +_F (-_F u)) =_F x +_F z by algebra)))) ;
 Schema averages_composed (v V : NumFun K (Vec F)) (h : Average w2 f v) (k : Average W' f V) : Average w1 v V :=
-  (fn (x : Vec F) => (kernel_law_on_powers em K complete I lv r up uq cc un ux w1 (fn (u z : Vec F) => w2 (z -_F u)) (startFrom x) A B C c1 (difference_jointly c2) (start_moved_continuous em complete lv up uq cc un ux uw p1 p2 p3 b1 b2 c1 c2 law bf fc)
-    b1 (fn (u z : Vec F) => b2 (z -_F u)) (fn (z : Vec F) => bf (x +_F z)) uw W' p1 (fn (u z : Vec F) => p2 (z -_F u)) p3 law (V x) (k x) (fn (u : Vec F) => v (x +_F u)) (fn (u : Vec F) => moved_average_total up uq cc un ux uw p1 p2 p3 b1 b2 c1 c2 law bf fc h x u))) ;
+  (fn (x : Vec F) => (kernel_law_on_powers K complete I lv r w1 (fn (u z : Vec F) => w2 (z -_F u)) (startFrom x) A B C c1 (difference_jointly c2) (start_moved_continuous complete lv p1 p2 p3 b1 b2 c1 c2 law bf fc)
+    b1 (fn (u z : Vec F) => b2 (z -_F u)) (fn (z : Vec F) => bf (x +_F z)) W' p1 (fn (u z : Vec F) => p2 (z -_F u)) p3 law (V x) (k x) (fn (u : Vec F) => v (x +_F u)) (fn (u : Vec F) => moved_average_total p1 p2 p3 b1 b2 c1 c2 law bf fc h x u))) ;
 End ;

@@ -7,7 +7,7 @@
 use "uniform_kernel.obt" ;
 use "../functional_analysis/vanishing_uniform.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (S : BumpIntegral K F J)
+Section (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (S : BumpIntegral K F J)
   (moves : (Forall (f : NumFun K (el (vecs F))) (R : (rel (ring K))) (j : (IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) J f R)) (c : (el (vecs F))) -> (IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) J (fn (x : (el (vecs F))) => f (gadd (vecs F) x c)) R)))
   (w : NumFun K (el (vecs F))) (w0 : (Forall (z : (el (vecs F))) -> (fle K (rzero (ring K)) (w z)))) (w1 : (IntegralIs K (el (vecs F)) (fn (f : NumFun K (el (vecs F))) => (IsBump K F f)) J w (rone (ring K))))
   (p : (Pi (x y : (el (vecs F))) -> (rel (ring K)))) (D : (rel (ring K))) (D0 : (fle K (rzero (ring K)) D)) (below : (Forall (x y : (el (vecs F))) -> (fle K (fabs K ((p x) y)) (rmul (ring K) D (w (gadd (vecs F) y (gneg (vecs F) x)))))))
@@ -15,7 +15,7 @@ Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F :
 open normed_signs K ;
 let Bump := (fn (f : NumFun K (Vec F)) => IsBump K F f) ;
 let Has := (fn (f : NumFun K (Vec F)) (R : Scalar) => IntegralIs K (Vec F) Bump J f R) ;
-Schema moment_nonneg : 0 <= m := (fle_trans fabs_nonneg (integral_size_below em complete S jm jm (fn (z : Vec F) => (fle_of_eq (fabs_of_nonneg (fmul_nonneg norm_nonneg (w0 z))))))) ;
+Schema moment_nonneg : 0 <= m := (fle_trans fabs_nonneg (integral_size_below complete S jm jm (fn (z : Vec F) => (fle_of_eq (fabs_of_nonneg (fmul_nonneg norm_nonneg (w0 z))))))) ;
 Schema bound_of_f_nonneg : 0 <= C := (fle_trans fabs_nonneg (bf 0_F)) ;
 Schema distant_step (r b : Scalar) (x z : Vec F) (l : r + inv b <= |x|_F) (k : |x +_F z|_F <= r) : inv b <= |z|_F :=
   (fle_add_cancel (fle_trans K (inv b + r) (r + inv b) (|z|_F + r) (fle_of_eq (calc inv b + r = r + inv b by algebra))
@@ -24,24 +24,24 @@ Schema distant_step (r b : Scalar) (x z : Vec F) (l : r + inv b <= |x|_F) (k : |
 Schema values_beyond_radius (a r b : Scalar) (a0 : 0 <= a) (b0 : 0 < b) (s : (Forall (y : Vec F) (l : r <= |y|_F) -> |f y| <= a)) (x z : Vec F) (l : r + inv b <= |x|_F) : |f (x +_F z)| <= a + (C * b) * |z|_F := (or_elim
   (k. (fle_trans (bf (x +_F z)) (fle_eq
     (eq_trans (calc 0 + (C * b) * inv b = C * (b * inv b) by algebra) (eq_trans (eq_map (y. C * y) (finv_right (fpos_ne_zero b0))) (calc C * 1 = C by algebra))) refl
-    (fle_add_both a0 (fmul_le (fmul_nonneg (bound_of_f_nonneg em complete S moves w0 w1 D0 below bf jm) (fst b0)) (distant_step em complete S moves w0 w1 D0 below bf jm l k))))))
-  (k. (fle_trans (s (x +_F z) (fst k)) (fle_add_nonneg (fmul_nonneg (fmul_nonneg (bound_of_f_nonneg em complete S moves w0 w1 D0 below bf jm) (fst b0)) norm_nonneg))))
+    (fle_add_both a0 (fmul_le (fmul_nonneg (bound_of_f_nonneg complete S moves w0 w1 D0 below bf jm) (fst b0)) (distant_step complete S moves w0 w1 D0 below bf jm l k))))))
+  (k. (fle_trans (s (x +_F z) (fst k)) (fle_add_nonneg (fmul_nonneg (fmul_nonneg (bound_of_f_nonneg complete S moves w0 w1 D0 below bf jm) (fst b0)) norm_nonneg))))
   (fle_or_lt (|x +_F z|_F) r)) ;
 Schema shifted_row_below (x z : Vec F) : |(p x) (z +_F x)| <= D * w z := (transport (a. |(p x) (z +_F x)| <= D * w a) (calc (z +_F x) -_F x =_F z by algebra) (below x (z +_F x))) ;
 Schema products_below (a b c e : Scalar) (e0 : 0 <= e) (h : |a| <= c) (k : |b| <= e) : |a * b| <= c * e :=
   (fle_trans (fle_of_eq fabs_mul) (fle_trans (fmul_le (fabs_nonneg a) k) (fmul_le_right e0 h))) ;
-Schema far_kernel_value (a r b : Scalar) (a0 : 0 <= a) (b0 : 0 < b) (s : (Forall (y : Vec F) (l : r <= |y|_F) -> |f y| <= a)) (u : NumFun K (Vec F)) (h : IsKernelValue em K complete F J S moves p f u) (x : Vec F) (l : r + inv b <= |x|_F) : |u x| <= D * a + (D * (C * b)) * m :=
-  (integral_size_below em complete S (moves (fn (y : Vec F) => (p x) y * f y) (u x) (h x) x)
-    (linear_total em K complete F J S moves w w0 w1 f C bf (D * a) (D * (C * b)) m jm)
-    (fn (z : Vec F) => (fle_trans (products_below em complete S moves w0 w1 D0 below bf jm (fadd_nonneg a0 (fmul_nonneg (fmul_nonneg (bound_of_f_nonneg em complete S moves w0 w1 D0 below bf jm) (fst b0)) norm_nonneg))
-        (shifted_row_below em complete S moves w0 w1 D0 below bf jm) (transport (y. |f y| <= a + (C * b) * |z|_F) (calc x +_F z =_F z +_F x by algebra) (values_beyond_radius em complete S moves w0 w1 D0 below bf jm a0 b0 s l)))
+Schema far_kernel_value (a r b : Scalar) (a0 : 0 <= a) (b0 : 0 < b) (s : (Forall (y : Vec F) (l : r <= |y|_F) -> |f y| <= a)) (u : NumFun K (Vec F)) (h : IsKernelValue K complete F J S moves p f u) (x : Vec F) (l : r + inv b <= |x|_F) : |u x| <= D * a + (D * (C * b)) * m :=
+  (integral_size_below complete S (moves (fn (y : Vec F) => (p x) y * f y) (u x) (h x) x)
+    (linear_total K complete F J S moves w w0 w1 f C bf (D * a) (D * (C * b)) m jm)
+    (fn (z : Vec F) => (fle_trans (products_below complete S moves w0 w1 D0 below bf jm (fadd_nonneg a0 (fmul_nonneg (fmul_nonneg (bound_of_f_nonneg complete S moves w0 w1 D0 below bf jm) (fst b0)) norm_nonneg))
+        (shifted_row_below complete S moves w0 w1 D0 below bf jm) (transport (y. |f y| <= a + (C * b) * |z|_F) (calc x +_F z =_F z +_F x by algebra) (values_beyond_radius complete S moves w0 w1 D0 below bf jm a0 b0 s l)))
       (fle_of_eq (eq_trans (calc (D * w z) * (a + (C * b) * |z|_F) = (D * a + (D * (C * b)) * |z|_F) * w z by algebra) (eq_map (y. (D * a + (D * (C * b)) * |z|_F) * y) (eq_sym (fabs_of_nonneg (w0 z))))))))) ;
 Schema far_sum_small (e a b : Scalar) (h : a * D <= half * e) (k : b * (D * (C * m)) <= half * e) : D * a + (D * (C * b)) * m <= e :=
   (fle_eq (calc a * D + b * (D * (C * m)) = D * a + (D * (C * b)) * m by algebra) fhalf_sum (fle_add_both h k)) ;
-Schema kernel_keeps_small_far (sf : IsSmallFar K F f) (u : NumFun K (Vec F)) (h : IsKernelValue em K complete F J S moves p f u) : IsSmallFar K F u :=
+Schema kernel_keeps_small_far (sf : IsSmallFar K F f) (u : NumFun K (Vec F)) (h : IsKernelValue K complete F J S moves p f u) : IsSmallFar K F u :=
   (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (a. ha. (exists_elim (b. hb. (exists_elim (r. hr. (exists_intro (r + inv b) (fn (x : Vec F) (l : r + inv b <= |x|_F) =>
-        (fle_trans (far_kernel_value w0 w1 D0 below bf jm (fst (fst ha)) (fst hb) hr h l) (far_sum_small em complete S moves w0 w1 D0 below bf jm (snd (snd ha)) (snd (snd hb)))))))
+        (fle_trans (far_kernel_value w0 w1 D0 below bf jm (fst (fst ha)) (fst hb) hr h l) (far_sum_small complete S moves w0 w1 D0 below bf jm (snd (snd ha)) (snd (snd hb)))))))
       (sf a (fst ha))))
-      (small_factor K (D * (C * m)) (half * e) (fmul_nonneg D0 (fmul_nonneg (bound_of_f_nonneg em complete S moves w0 w1 D0 below bf jm) (moment_nonneg em complete S moves w0 w1 D0 below bf jm))) (fhalf_of_pos e0))))
+      (small_factor K (D * (C * m)) (half * e) (fmul_nonneg D0 (fmul_nonneg (bound_of_f_nonneg complete S moves w0 w1 D0 below bf jm) (moment_nonneg complete S moves w0 w1 D0 below bf jm))) (fhalf_of_pos e0))))
     (small_factor K D (half * e) D0 (fhalf_of_pos e0)))) ;
 End ;
