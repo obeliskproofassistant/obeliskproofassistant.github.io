@@ -1,0 +1,141 @@
+# texts/schroedinger/the_square_integrable_functions.obt
+# The space L^2(K^r) over the complex numbers, its norm, its translations and its heat semigroup as constants. A file that is about them has a line `use`
+# for this file, and its theorems do not repeat them with their laws as premises. K^r are the rows of r real numbers.
+#
+#   dimension                                              the number r. Nothing is assumed about it: the theorems hold for each r
+#   l2Vectors, l2Scaling, l2Product, l2Square, IsL2Class   L^2(K^r): its vectors with +, c v, <v, w>, |v|^2, and which function has which class
+#   l2Norm                                                 the norm |v|
+#   decay                                                  the function e^(-t)
+#   l2Translation                                          the translations f(x + c)
+#   heatSteps                                              the heat semigroups along the r axes; their product familyProduct is e^(-t H), H = minus the Laplacian
+#   gaussMass, heatClass                                   the integral of a Gauss function, and the class of the heat kernel at 0
+#
+# [WHY] Constants with axioms, as in ../integration/the_complex_numbers.obt, and for the same reason. For each axiom there is a theorem that such a thing exists:
+#   l2_is_space, l2_space_laws, l2_is_complete, l2_norm_laws   l2_space_exists and class_space_facts (../integration/l2_classes.obt), l2_hilbert.obt
+#   decay_laws                                              decay_exists (../functional_analysis/scalar_decay.obt)
+#   l2_translations                                         translations_exist (l2_translation_action.obt)
+#   heat_steps_laws                                         heats_exist (l2_laplacian.obt)
+#   gauss_mass_values, heat_class_rows                      masses_exist and heat_rows_exist (heat_family.obt)
+use "../integration/the_complex_numbers.obt" ;
+use "heat_rows.obt" ;
+use "heat_average.obt" ;
+use "l2_laplacian.obt" ;
+
+# The number r of the coordinates: one number, the same in all theorems, about which nothing is assumed.
+# Example: 3 for a particle in space.
+# [WHY] A constant and not a premise of every theorem, as the d of the thesis, which is fixed once. Then l2Vectors and the others need no argument either, and
+# the type checker takes half as many steps.
+Const dimension
+  dimension : Nat ;
+End ;
+
+# The vectors of L^2(K^r): the classes of the functions with integrable square, with their sum.
+Const l2Vectors
+  l2Vectors : AbelianGroup ;
+End ;
+
+# The product c v with a complex number c.
+Const l2Scaling
+  l2Scaling : (Scaling (additive (cf_ring Complexes)) l2Vectors) ;
+End ;
+
+# The inner product <v, w>, the integral of v times the conjugate of w.
+Const l2Product
+  l2Product : (Form l2Vectors (additive (cf_ring Complexes))) ;
+End ;
+
+# The square |v|^2 of the norm.
+Const l2Square
+  l2Square : (Map l2Vectors (additive (ring (cf_reals Complexes)))) ;
+End ;
+
+# v is the class of the function f.
+# Example: v = 0 and the function f that is 0 but at one point.
+Const IsL2Class
+  IsL2Class : (Pi (f : (ComplexFun Complexes (el (vecs (normedPower (cf_reals Complexes) dimension))))) -> (Pi (v : (el l2Vectors)) -> prop)) ;
+End ;
+
+# It is the space of the classes.
+Axm l2_is_space : (IsL2Space Complexes (el (vecs (normedPower (cf_reals Complexes) dimension))) (fn (f : (NumFun (cf_reals Complexes) (el (vecs (normedPower (cf_reals Complexes) dimension))))) => (IsBump (cf_reals Complexes) (normedPower (cf_reals Complexes) dimension) f)) (powerIntegral (cf_reals Complexes) lineIntegral dimension) realPart imagPart l2Vectors (l2Scaling) (l2Product) (l2Square) (IsL2Class)) ;
+
+# The laws of an inner product.
+Axm l2_space_laws : (SpaceLaws Complexes l2Vectors (l2Scaling) (l2Product) (l2Square)) ;
+
+# It is complete.
+Axm l2_is_complete : (HilbertSpace (mkInnerProductSpace Complexes l2Vectors (l2Scaling) (l2Product) (l2Square) l2_space_laws)) ;
+
+# The norm |v|.
+Const l2Norm
+  l2Norm : (Map l2Vectors (additive (ring (cf_reals Complexes)))) ;
+End ;
+
+# It is the root of |v|^2.
+Axm l2_norm_laws : (NormOf (mkInnerProductSpace Complexes l2Vectors (l2Scaling) (l2Product) (l2Square) l2_space_laws) (l2Norm)) ;
+
+# The function e^(-t) of a real number t.
+Const decay
+  decay : (Pi (t : (rel (ring (cf_reals Complexes)))) -> (rel (ring (cf_reals Complexes)))) ;
+End ;
+
+# Its laws: IsDecay with the rate 1.
+Axm decay_laws : (IsDecay (cf_reals Complexes) (rone (ring (cf_reals Complexes))) decay) ;
+
+# The translation of a class by c: the class of f goes to that of f(x + c).
+Const l2Translation
+  l2Translation : (Pi (c : (el (vecs (normedPower (cf_reals Complexes) dimension)))) -> (Map l2Vectors l2Vectors)) ;
+End ;
+
+# This is what the translations do.
+Axm l2_translations : (AreTranslations Complexes (normedPower (cf_reals Complexes) dimension) (powerIntegral (cf_reals Complexes) lineIntegral dimension) realPart imagPart l2Vectors (IsL2Class) (l2Translation)) ;
+
+# The heat semigroup along the axis j at the time t.
+Const heatSteps
+  heatSteps : (Pi (j : Nat) -> (Pi (y : (rel (ring (cf_reals Complexes)))) -> (Map l2Vectors l2Vectors))) ;
+End ;
+
+# It is the mean of the translations along this axis with the weight of a Gauss function.
+# [WHY] The axis is doubled, because the second difference along 2 e_j gives the second derivative itself (l2_laplacian.obt).
+Axm heat_steps_laws : (IsHeatOf Complexes (normedPower (cf_reals Complexes) dimension) (powerIntegral (cf_reals Complexes) lineIntegral dimension) realPart imagPart l2Vectors (l2Scaling) (l2Product) (l2Square) (IsL2Class) l2_space_laws (l2Norm) l2_norm_laws decay lineIntegral (fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Complexes) dimension)) (axis (cf_reals Complexes) dimension j) (axis (cf_reals Complexes) dimension j))) (heatSteps)) ;
+
+# The integral of the Gauss function that belongs to the time t.
+Const gaussMass
+  gaussMass : (Pi (t : (rel (ring (cf_reals Complexes)))) -> (rel (ring (cf_reals Complexes)))) ;
+End ;
+
+# It is this integral.
+Axm gauss_mass_values : (Forall (t : (rel (ring (cf_reals Complexes)))) -> (Forall (t0 : (flt (cf_reals Complexes) (rzero (ring (cf_reals Complexes))) t)) -> (IntegralIs (cf_reals Complexes) (rel (ring (cf_reals Complexes))) (fn (f : (NumFun (cf_reals Complexes) (rel (ring (cf_reals Complexes))))) => (IsBump (cf_reals Complexes) (fieldNormed (cf_reals Complexes)) f)) lineIntegral (bell (cf_reals Complexes) decay (heatRate (cf_reals Complexes) t)) ((gaussMass) t)))) ;
+
+# The class of the heat kernel k(t, x, 0) as a function of x.
+Const heatClass
+  heatClass : (Pi (t : (rel (ring (cf_reals Complexes)))) -> (el l2Vectors)) ;
+End ;
+
+# The heat semigroup is given by this kernel.
+Axm heat_class_rows : (Forall (t : (rel (ring (cf_reals Complexes)))) -> (Forall (t0 : (flt (cf_reals Complexes) (rzero (ring (cf_reals Complexes))) t)) -> (IsHeatRow Complexes (normedPower (cf_reals Complexes) dimension) (powerIntegral (cf_reals Complexes) lineIntegral dimension) realPart imagPart l2Vectors (l2Scaling) (l2Product) (l2Square) (IsL2Class) l2_space_laws (l2Norm) l2_norm_laws (l2Translation) ((familyProduct (mkInnerProductSpace Complexes l2Vectors (l2Scaling) (l2Product) (l2Square) l2_space_laws) (l2Norm) l2_norm_laws (heatSteps) dimension) t) (powerWeight (cf_reals Complexes) (gaussWeight (cf_reals Complexes) decay ((gaussMass) t) (heatRate (cf_reals Complexes) t)) dimension) ((heatClass) t)))) ;
+
+# The short names in which the proofs speak of them.
+Notation the_square_integrable_functions ;
+  let r := (dimension) ;
+  let G := (l2Vectors) ;
+  let m := (l2Scaling) ;
+  let B := (l2Product) ;
+  let Q := (l2Square) ;
+  let R := (IsL2Class) ;
+  let s := (l2_is_space) ;
+  let q := (l2_space_laws) ;
+  let hE := (l2_is_complete) ;
+  let n := (l2Norm) ;
+  let nq := (l2_norm_laws) ;
+End ;
+Notation the_heat_semigroup ;
+  let d := (decay) ;
+  let i := (decay_laws) ;
+  let V := (l2Translation) ;
+  let jV := (l2_translations) ;
+  let D := (heatSteps) ;
+  let h := (heat_steps_laws) ;
+  let a := (gaussMass) ;
+  let ja := (gauss_mass_values) ;
+  let rho := (heatClass) ;
+  let rows := (heat_class_rows) ;
+End ;

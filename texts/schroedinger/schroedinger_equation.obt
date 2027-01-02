@@ -14,19 +14,29 @@ use "laplace_schroedinger.obt" ;
 use "heat_solution.obt" ;
 use "../common/excluded_middle.obt" ;
 use "../integration/the_complex_numbers.obt" ;
+use "the_square_integrable_functions.obt" ;
 
 Section ;
 open the_complex_numbers ;
-Section (r : Nat) ;
+Section ;
+let r := (dimension) ;
 let K := (cf_reals Z) ;
 open power_signs K J r ;
 open l2_signs Z Points Simple Power rpart ipart ;
 let x +_P c := (gadd (vecs (normedPower K r)) x c) ;
 let -_P c := (gneg (vecs (normedPower K r)) c) ;
-Section (V : (NumFun K Points)) (T : (Pi (x : Points) -> prop)) (null : (IsNull K Points Simple Power T)) (mV : (IsMeasurable K Points Simple Power V)) (M : Real) (b : (BoundedOutside K Points V M T))
-    (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring K)))) (R : (Pi (f : Fun) (v : (el G)) -> prop)) (s : (IsL2Space Z Points Simple Power rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
-    (W : (Map G G)) (jW : (MapsVectors Fun InL2 G R (mulReal Z Points V) W))
-    (h : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring K)))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
+Section (V : (NumFun K Points)) (T : (Pi (x : Points) -> prop)) (null : (IsNull K Points Simple Power T)) (mV : (IsMeasurable K Points Simple Power V)) (M : Real) (b : (BoundedOutside K Points V M T)) ;
+let G := (l2Vectors) ;
+let m := (l2Scaling) ;
+let B := (l2Product) ;
+let Q := (l2Square) ;
+let R := (IsL2Class) ;
+let s := (l2_is_space) ;
+let q := (l2_space_laws) ;
+let h := (l2_is_complete) ;
+let n := (l2Norm) ;
+let nq := (l2_norm_laws) ;
+Section (W : (Map G G)) (jW : (MapsVectors Fun InL2 G R (mulReal Z Points V) W))
     (P : (Pi (t : Real) -> (Map G G))) (hP : (IsLaplaceSemigroup Z rpart ipart r Power G m B Q R q n nq P)) (M0 : (fle K (rzero (ring K)) M)) (d : (Pi (t : Real) -> Real)) (i : (IsDecay K M d)) ;
 Section (S : (Pi (t : Real) -> (Map G G))) (gS : (IsSymmetricGrowing (mkInnerProductSpace Z G m B Q q) n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) d S)) ;
 Section ;
@@ -39,18 +49,19 @@ Schema schroedinger_solution (y : Vector Space) (u : (Pi (t : (rel (ring (RealFi
 Schema schroedinger_only_solution (y : (el G)) (u : (Pi (t : Real) -> (el G))) (f : IsSolutionFrom excluded_middle (RealField (mkInnerProductSpace Z G m B Q q)) (fst h) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) M d i (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) S (fst gS) y u) (t : Real) (t0 : (fle K (rzero (ring K)) t)) : Id (el G) (u t) ((S t) y) := (growing_solution_unique (mkInnerProductSpace Z G m B Q q) h n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) M d i S gS y u f t t0) ;
 Schema laplace_extends_laplacian : ExtendsLaplacian Z rpart ipart r G m B Q R q n nq P := (fst (snd hP)) ;
 Schema laplace_slope_on_smooth (f : (ComplexFun Z Points)) (g : (Pi (j : Nat) -> (ComplexFun Z Points))) (k : (Forall (j : Nat) -> (PartsSecondDerivative Z (normedPower K r) rpart ipart (axis K r j) f (g j))))
-  (x : (el G)) (z : (Pi (j : Nat) -> (el G))) (c : ((R f) x)) (c2 : (Forall (j : Nat) -> ((R (g j)) (z j)))) : (HasSlope0 (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) P x (gneg G (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (z j))) r))) := ((laplace_extends_laplacian null mV b s jW h hP M0 i gS) f g k x z c c2) ;
+  (x : (el G)) (z : (Pi (j : Nat) -> (el G))) (c : ((R f) x)) (c2 : (Forall (j : Nat) -> ((R (g j)) (z j)))) : (HasSlope0 (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) P x (gneg G (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (z j))) r))) := ((laplace_extends_laplacian null mV b jW hP M0 i gS) f g k x z c c2) ;
 Schema schroedinger_on_slope (x l : (el G)) (k : (slopeGraph Space n nq P) x l) : (SumWith Space (slopeGraph Space n nq P) W) x (gadd (vectors Space) l (W x)) := (sum_with_pair k) ;
 Schema schroedinger_on_smooth (f : (ComplexFun Z Points)) (g : (Pi (j : Nat) -> (ComplexFun Z Points))) (k : (Forall (j : Nat) -> (PartsSecondDerivative Z (normedPower K r) rpart ipart (axis K r j) f (g j))))
   (x : (el G)) (z : (Pi (j : Nat) -> (el G))) (c : ((R f) x)) (c2 : (Forall (j : Nat) -> ((R (g j)) (z j)))) : (SumWith Space (slopeGraph Space n nq P) W) x (gadd (vectors Space) (gneg G (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (z j))) r)) (W x)) :=
-  (schroedinger_on_slope null mV b s jW h hP M0 i gS (laplace_slope_on_smooth null mV b s jW h hP M0 i gS k c c2)) ;
+  (schroedinger_on_slope null mV b jW hP M0 i gS (laplace_slope_on_smooth null mV b jW hP M0 i gS k c c2)) ;
 Schema pairing_with_sum (l x y : (el G)) : Id Number (ip Space (gadd (vectors Space) l (W x)) y) (radd (cf_ring Z) (ip Space l y) (ip Space x (W y))) :=
   (pairing_with_part (mkInnerProductSpace Z G m B Q q) h n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) M d i S gS W (laplace_potential_symmetric null mV b s jW h hP M0 i) l x y) ;
 Schema schroedinger_weak_equation (f : (ComplexFun Z Points)) (g : (Pi (j : Nat) -> (ComplexFun Z Points))) (k : (Forall (j : Nat) -> (PartsSecondDerivative Z (normedPower K r) rpart ipart (axis K r j) f (g j))))
   (x : (el G)) (z : (Pi (j : Nat) -> (el G))) (c : ((R f) x)) (c2 : (Forall (j : Nat) -> ((R (g j)) (z j)))) (y : (el G)) (t : Real) (t0 : (flt K (rzero (ring K)) t)) :
     FallsWeakly (mkInnerProductSpace Z G m B Q q) h n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) M d i S gS x (fn (t : Real) => (S t) y) t (radd (cf_ring Z) (ip Space (gneg G (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (z j))) r)) ((S t) y)) (ip Space x (W ((S t) y)))) :=
-  (transport (w. FallsWeakly (mkInnerProductSpace Z G m B Q q) h n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) M d i S gS x (fn (t : Real) => (S t) y) t w) (pairing_with_sum null mV b s jW h hP M0 i gS (gneg G (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (z j))) r)) x ((S t) y))
-    (growing_weak_equation (mkInnerProductSpace Z G m B Q q) h n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) M d i S gS M0 (schroedinger_graph_symmetric null mV b s jW h hP M0 i gS) x (gadd (vectors Space) (gneg G (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (z j))) r)) (W x)) (schroedinger_on_smooth null mV b s jW h hP M0 i gS k c c2) y t t0)) ;
+  (transport (w. FallsWeakly (mkInnerProductSpace Z G m B Q q) h n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) M d i S gS x (fn (t : Real) => (S t) y) t w) (pairing_with_sum null mV b jW hP M0 i gS (gneg G (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (z j))) r)) x ((S t) y))
+    (growing_weak_equation (mkInnerProductSpace Z G m B Q q) h n nq (SumWith (mkInnerProductSpace Z G m B Q q) (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq P) W) M d i S gS M0 (schroedinger_graph_symmetric null mV b jW hP M0 i gS) x (gadd (vectors Space) (gneg G (nat_rec (j. (el G)) (gzero G) (j. sum. (gadd G sum (z j))) r)) (W x)) (schroedinger_on_smooth null mV b jW hP M0 i gS k c c2) y t t0)) ;
+End ;
 End ;
 End ;
 End ;

@@ -280,6 +280,8 @@ class TestSiteShellInvariants(unittest.TestCase):
         for path in self.html_files + self.js_files + self.css_files + self.test_files:
             rel = str(path.relative_to(REPO_DIR))
             text = path.read_text(encoding="utf-8")
+            if not any(map(is_prohibited_emoji, set(text))):    # [WHY] asks once for each character; the pages have a thousand million
+                continue
             for lineno, line_txt in enumerate(text.splitlines(), 1):
                 bad_chars = sorted({ch for ch in line_txt if is_prohibited_emoji(ch)})
                 if bad_chars:
