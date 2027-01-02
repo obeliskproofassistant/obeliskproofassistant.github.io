@@ -17,6 +17,7 @@
 # so neither the multiplication form nor a separable space is needed.
 use "function_domain.obt";
 use "measure_operator.obt";
+use "../common/number_steps.obt" ;
 
 Section (E : InnerProductSpace) (Phi : (Pi (h : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> Operator E)) (g : (Pi (r : (el (Rx E))) -> (el (Rx E)))) ;
 open inner_signs E ;
@@ -57,7 +58,7 @@ Schema bounded_function_graph (m : Real) (bg : (Forall (r : Real) -> fabs Reals 
     let G := (borelGraph E Phi o l g hg)
     have hb : IsBoundedBorel E g m by both (IsBorelFunction E g) (Forall (r : Real) -> fabs Reals (g r) <=_R m) hg bg
     have one : IsBoundedBorel E (fn (r : Real) => 1_R) (fabs Reals 1_R) by continuous_bounded_borel E (fn (r : Real) => 1_R) (bounded_continuous_constant E 1_R) (fabs Reals 1_R) (fn (r : Real) => fle_refl Reals (fabs Reals 1_R))
-    have v : G x ((Phi g) x) by transport Vec (y. G y ((Phi g) x)) ((Phi (fn (r : Real) => 1_R)) x) x ((fst (snd (snd o))) x) (value_where_bounded E Phi o l g hg (fn (r : Real) => 1_R) g (fabs Reals 1_R) m one hb (fn (r : Real) => one_as_factor Reals (g r)) x)
+    have v : G x ((Phi g) x) by transport Vec (y. G y ((Phi g) x)) ((Phi (fn (r : Real) => 1_R)) x) x ((fst (snd (snd o))) x) (value_where_bounded E Phi o l g hg (fn (r : Real) => 1_R) g (fabs Reals 1_R) m one hb (fn (r : Real) => ring_times_one_sym Reals (g r)) x)
     show Both (Forall (a : G x z) -> (Phi g) x = z) (Forall (a : (Phi g) x = z) -> G x z) by both (Forall (a : G x z) -> (Phi g) x = z) (Forall (a : (Phi g) x = z) -> G x z)
       (fn (a : G x z) => dsq_definite E ((Phi g) x) z (fzero_of_small Reals (dsq E ((Phi g) x) z) (square_nonneg E (vsub E ((Phi g) x) z)) (e. e0. eventually_true (dsq E ((Phi g) x) z <=_R e)
         (values_reach_graph E Phi o l g hg (fn (n : Nat) => g) (fn (n : Nat) => m) (fn (n : Nat) => hb) (fn (n : Nat) (r : Real) => fle_refl Reals (fabs Reals (g r))) (fn (r : Real) => tends_constant Reals (g r)) x z a e e0))))
@@ -67,36 +68,34 @@ End ;
 End ;
 
 # ---- an operator is determined by its functional calculus ----
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) ;
+Section (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) ;
 open inner_signs E ;
 let RealFun := (Pi (r : Real) -> Real) ;
 let same := (fn (r : Real) => r) ;
-Schema identity_is_borel : IsBorelFunction E same := (limit_is_borel E (fn (n : Nat) => (fn (r : Real) => clip Reals (fnat Reals n) r)) same (fn (n : Nat) => fst (number_cut_borel em E sup n)) (fn (r : Real) => cuts_tend em E sup r)) ;
+Schema identity_is_borel : IsBorelFunction E same := (limit_is_borel E (fn (n : Nat) => (fn (r : Real) => clip Reals (fnat Reals n) r)) same (fn (n : Nat) => fst (number_cut_borel E sup n)) (fn (r : Real) => cuts_tend E sup r)) ;
 # See the head of the file.
 Schema operator_from_calculus (A : Relation E) (sa : SelfAdjointGraph E A) (Phi : (Pi (h : RealFun) -> Operator E)) (c : IsCalculusOf E A Phi) (x z : Vec) :
-  Both (Forall (a : A x z) -> (borelGraph E Phi (fst (fst c)) (snd (snd c)) same (identity_is_borel em E sup)) x z) (Forall (a : (borelGraph E Phi (fst (fst c)) (snd (snd c)) same (identity_is_borel em E sup)) x z) -> A x z) :=
+  Both (Forall (a : A x z) -> (borelGraph E Phi (fst (fst c)) (snd (snd c)) same (identity_is_borel E sup)) x z) (Forall (a : (borelGraph E Phi (fst (fst c)) (snd (snd c)) same (identity_is_borel E sup)) x z) -> A x z) :=
   proof
     let o := (fst (fst c))
     let l := (snd (snd c))
-    let hi := (identity_is_borel em E sup)
+    let hi := (identity_is_borel E sup)
     let b := (fn (r : Real) => bellCurve Reals r)
     let s := (fn (r : Real) => bellSlope Reals r)
     let q := (fn (r : Real) => 1_R +_R (gneg R 1_R) *_R b r)
     have hb : IsBoundedBorel E b 1_R by bell_after_borel E Phi o l same hi
     have hs : IsBoundedBorel E s 1_R by slope_after_borel E Phi o l same hi
-    have h1 : (Forall (y : Vec) -> A ((Phi b) y) ((Phi s) y)) by (fn (y : Vec) => calculus_solves em E sup A sa Phi c b s 1_R hb (fn (r : Real) => bell_times_number Reals r) (fn (r u : Real) (h : fabs Reals u <=_R fabs Reals r) => smaller_times_bell Reals r u h) y)
+    have h1 : (Forall (y : Vec) -> A ((Phi b) y) ((Phi s) y)) by (fn (y : Vec) => calculus_solves E sup A sa Phi c b s 1_R hb (fn (r : Real) => bell_times_number Reals r) (fn (r u : Real) (h : fabs Reals u <=_R fabs Reals r) => smaller_times_bell Reals r u h) y)
     have one : IsBoundedBorel E (fn (r : Real) => 1_R) (fabs Reals 1_R) by continuous_bounded_borel E (fn (r : Real) => 1_R) (bounded_continuous_constant E 1_R) (fabs Reals 1_R) (fn (r : Real) => fle_refl Reals (fabs Reals 1_R))
     have h2 : (Forall (y : Vec) -> A ((Phi s) y) (vsub E y ((Phi b) y))) by (fn (y : Vec) => transport Vec (v. A ((Phi s) y) v) ((Phi q) y) (vsub E y ((Phi b) y))
       (eq_trans Vec ((Phi q) y) (vsub E ((Phi (fn (r : Real) => 1_R)) y) ((Phi b) y)) (vsub E y ((Phi b) y)) (difference_value E Phi o l same hi (fn (r : Real) => 1_R) b (fabs Reals 1_R) 1_R one hb y) (eq_map Vec Vec (t. vsub E t ((Phi b) y)) ((Phi (fn (r : Real) => 1_R)) y) y ((fst (snd (snd o))) y)))
-      (calculus_solves em E sup A sa Phi c s q 1_R hs (fn (r : Real) => slope_times_number Reals r) (fn (r u : Real) (h : fabs Reals u <=_R fabs Reals r) => smaller_times_slope Reals r u h) y))
+      (calculus_solves E sup A sa Phi c s q 1_R hs (fn (r : Real) => slope_times_number Reals r) (fn (r u : Real) (h : fabs Reals u <=_R fabs Reals r) => smaller_times_slope Reals r u h) y))
     show Both (Forall (a : A x z) -> (borelGraph E Phi o l same hi) x z) (Forall (a : (borelGraph E Phi o l same hi) x z) -> A x z) by pair_graph_only E (Phi b) (Phi s) (bell_pair_of_function E Phi o l same hi) A sa h1 h2 x z
   qed ;
 End ;
 
 # ---- Theorem 2.47 for a Borel function g ----
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i)
-  (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E))) (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E)))))
-  (uf : UniqueChoice (Sigma (x : (el (vectors E))) * (Pi (r : (el (Rx E))) -> (el (Rx E)))) (el (Rx E))) (ug : UniqueChoice (Sigma (g : (Pi (r : (el (Rx E))) -> (el (Rx E)))) * (el (vectors E))) (el (vectors E))) ;
+Section (E : InnerProductSpace) (hs : HilbertSpace E) (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 let RealFun := (Pi (r : Real) -> Real) ;
@@ -106,11 +105,11 @@ let RealSet := (Pi (r : Real) -> prop) ;
 # Counterexample: the same A and g with H x = 2 x.
 abbrevFm IsFunctionOperator (A : Relation E) (g : RealFun) (H : Relation E) := Both (Both (SelfAdjointGraph E H) (DenseDomain E H)) (Forall (Phi : (Pi (h : RealFun) -> Op)) (c : IsCalculusOf E A Phi) -> IsCalculusOf E H (functionCalculus E Phi g)) ;
 Section (A : Relation E) (sa : SelfAdjointGraph E A) (o : DenseDomain E A) (g : RealFun) (hg : IsBorelFunction E g) ;
-let F H := (IsFunctionOperator em E hs i u uc un ur cc uf ug A g H) ;
+let F H := (IsFunctionOperator E hs i u A g H) ;
 let graph Phi c := (borelGraph E Phi (fst (fst c)) (snd (snd c)) g hg) ;
 # each function operator is the graph from any calculus of A
 Schema function_operator_graph (H : Relation E) (f : F H) (Phi : (Pi (h : RealFun) -> Op)) (c : IsCalculusOf E A Phi) (x z : Vec) : Both (Forall (a : H x z) -> (borelGraph E Phi (fst (fst c)) (snd (snd c)) g hg) x z) (Forall (a : (borelGraph E Phi (fst (fst c)) (snd (snd c)) g hg) x z) -> H x z) :=
-  (operator_from_calculus em E (fst hs) H (fst (fst f)) (functionCalculus E Phi g) ((snd f) Phi c) x z) ;
+  (operator_from_calculus E (fst hs) H (fst (fst f)) (functionCalculus E Phi g) ((snd f) Phi c) x z) ;
 # the graphs from two calculi of A are equal
 Schema same_function_graph (Phi Phi' : (Pi (h : RealFun) -> Op)) (c : IsCalculusOf E A Phi) (c' : IsCalculusOf E A Phi') (x z : Vec) (a : (borelGraph E Phi (fst (fst c)) (snd (snd c)) g hg) x z) : (borelGraph E Phi' (fst (fst c')) (snd (snd c')) g hg) x z :=
   proof
@@ -118,7 +117,7 @@ Schema same_function_graph (Phi Phi' : (Pi (h : RealFun) -> Op)) (c : IsCalculus
     let s := (fn (r : Real) => bellSlope Reals (g r))
     have hb : IsBoundedBorel E b 1_R by bell_after_borel E Phi (fst (fst c)) (snd (snd c)) g hg
     have hs' : IsBoundedBorel E s 1_R by slope_after_borel E Phi (fst (fst c)) (snd (snd c)) g hg
-    obtain (F : (Pi (h : RealFun) -> Op)) where k by functional_calculus_of_selfadjoint em E hs i u uc un ur cc uf ug A sa o
+    obtain (F : (Pi (h : RealFun) -> Op)) where k by functional_calculus_of_selfadjoint E hs i u A sa o
     have eb : (Forall (y : Vec) -> (Phi b) y = (Phi' b) y) by (fn (y : Vec) => eq_trans Vec ((Phi b) y) ((F b) y) ((Phi' b) y) ((snd k) Phi c b 1_R hb y) (eq_sym Vec ((Phi' b) y) ((F b) y) ((snd k) Phi' c' b 1_R hb y)))
     have es : (Forall (y : Vec) -> (Phi s) y = (Phi' s) y) by (fn (y : Vec) => eq_trans Vec ((Phi s) y) ((F s) y) ((Phi' s) y) ((snd k) Phi c s 1_R hs' y) (eq_sym Vec ((Phi' s) y) ((F s) y) ((snd k) Phi' c' s 1_R hs' y)))
     have p : (Phi' b) z = (Phi' s) x by eq_trans Vec ((Phi' b) z) ((Phi b) z) ((Phi' s) x) (eq_sym Vec ((Phi b) z) ((Phi' b) z) (eb z)) (eq_trans Vec ((Phi b) z) ((Phi s) x) ((Phi' s) x) (fst a) (es x))
@@ -129,20 +128,20 @@ Schema same_function_graph (Phi Phi' : (Pi (h : RealFun) -> Op)) (c : IsCalculus
 Schema graph_is_function_operator (Phi : (Pi (h : RealFun) -> Op)) (c : IsCalculusOf E A Phi) : F (borelGraph E Phi (fst (fst c)) (snd (snd c)) g hg) :=
   proof
     let G := (borelGraph E Phi (fst (fst c)) (snd (snd c)) g hg)
-    obtain (C : (Pi (n : Nat) -> RealFun)) where hC by cuts_exist em E (fst hs) cc un ur g hg
+    obtain (C : (Pi (n : Nat) -> RealFun)) where hC by cuts_exist E (fst hs) g hg
     show F G by both (Both (SelfAdjointGraph E G) (DenseDomain E G)) (Forall (Phi' : (Pi (h : RealFun) -> Op)) (c' : IsCalculusOf E A Phi') -> IsCalculusOf E G (functionCalculus E Phi' g))
-      (both (SelfAdjointGraph E G) (DenseDomain E G) (borel_graph_selfadjoint E Phi (fst (fst c)) (snd (snd c)) g hg) (graph_dense_by_cuts em E (fst hs) cc un ur g hg C hC Phi (fst (fst c)) (snd (snd c))))
-      (fn (Phi' : (Pi (h : RealFun) -> Op)) (c' : IsCalculusOf E A Phi') => after_is_calculus E Phi' g (fst (fst c')) (snd (fst c')) (snd (snd c')) hg G (fn (x z : Vec) (a : G x z) => same_function_graph em E hs i u uc un ur cc uf ug A sa o g hg Phi Phi' c c' x z a))
+      (both (SelfAdjointGraph E G) (DenseDomain E G) (borel_graph_selfadjoint E Phi (fst (fst c)) (snd (snd c)) g hg) (graph_dense_by_cuts E (fst hs) g hg C hC Phi (fst (fst c)) (snd (snd c))))
+      (fn (Phi' : (Pi (h : RealFun) -> Op)) (c' : IsCalculusOf E A Phi') => after_is_calculus E Phi' g (fst (fst c')) (snd (fst c')) (snd (snd c')) hg G (fn (x z : Vec) (a : G x z) => same_function_graph E hs i u A sa o g hg Phi Phi' c c' x z a))
   qed ;
 # See the head of the file.
 Schema function_operator_exists : (Exists (H : Relation E) * Both (F H) (Forall (H' : Relation E) (f : F H') (x z : Vec) -> Both (Forall (a : H x z) -> H' x z) (Forall (a : H' x z) -> H x z))) :=
   (exists_elim (Phi. k. exists_intro (H. Both (F H) (Forall (H' : Relation E) (f : F H') (x z : Vec) -> Both (Forall (a : H x z) -> H' x z) (Forall (a : H' x z) -> H x z))) (graph Phi (fst k))
-    (both (F (graph Phi (fst k))) (Forall (H' : Relation E) (f : F H') (x z : Vec) -> Both (Forall (a : (graph Phi (fst k)) x z) -> H' x z) (Forall (a : H' x z) -> (graph Phi (fst k)) x z)) (graph_is_function_operator em E hs i u uc un ur cc uf ug A sa o g hg Phi (fst k))
-      (fn (H' : Relation E) (f : F H') (x z : Vec) => both (Forall (a : (graph Phi (fst k)) x z) -> H' x z) (Forall (a : H' x z) -> (graph Phi (fst k)) x z) (snd (function_operator_graph em E hs i u uc un ur cc uf ug A sa o g hg H' f Phi (fst k) x z)) (fst (function_operator_graph em E hs i u uc un ur cc uf ug A sa o g hg H' f Phi (fst k) x z)))))
-    (functional_calculus_of_selfadjoint em E hs i u uc un ur cc uf ug A sa o)) ;
+    (both (F (graph Phi (fst k))) (Forall (H' : Relation E) (f : F H') (x z : Vec) -> Both (Forall (a : (graph Phi (fst k)) x z) -> H' x z) (Forall (a : H' x z) -> (graph Phi (fst k)) x z)) (graph_is_function_operator E hs i u A sa o g hg Phi (fst k))
+      (fn (H' : Relation E) (f : F H') (x z : Vec) => both (Forall (a : (graph Phi (fst k)) x z) -> H' x z) (Forall (a : H' x z) -> (graph Phi (fst k)) x z) (snd (function_operator_graph E hs i u A sa o g hg H' f Phi (fst k) x z)) (fst (function_operator_graph E hs i u A sa o g hg H' f Phi (fst k) x z)))))
+    (functional_calculus_of_selfadjoint E hs i u A sa o)) ;
 # See the head of the file.
-Schema projection_of_preimage (H : Relation E) (f : F H) (Phi : (Pi (h : RealFun) -> Op)) (c : IsCalculusOf E A Phi) (W : RealSet) (Q : Op) (q : ((lineProjection em E (fst hs) cc un ur H (fst (fst f)) (functionCalculus E Phi g) ((snd f) Phi c)) W) Q) : ((lineProjection em E (fst hs) cc un ur A sa Phi c) (fn (r : Real) => W (g r))) Q :=
-  (exists_elim (h. k. line_set_projection_intro em E (fst hs) cc un ur A sa Phi c (fn (r : Real) => W (g r)) Q (fn (r : Real) => h (g r))
+Schema projection_of_preimage (H : Relation E) (f : F H) (Phi : (Pi (h : RealFun) -> Op)) (c : IsCalculusOf E A Phi) (W : RealSet) (Q : Op) (q : ((lineProjection E (fst hs) H (fst (fst f)) (functionCalculus E Phi g) ((snd f) Phi c)) W) Q) : ((lineProjection E (fst hs) A sa Phi c) (fn (r : Real) => W (g r))) Q :=
+  (exists_elim (h. k. line_set_projection_intro E (fst hs) A sa Phi c (fn (r : Real) => W (g r)) Q (fn (r : Real) => h (g r))
     (both (Forall (r : Real) (a : W (g r)) -> h (g r) =_R 1_R) (Forall (r : Real) (a : Not (W (g r))) -> h (g r) =_R 0_R) (fn (r : Real) (a : W (g r)) => (fst (fst (fst k))) (g r) a) (fn (r : Real) (a : Not (W (g r))) => (snd (fst (fst k))) (g r) a))
     (borel_after_borel E h g (snd (fst k)) hg) (snd k)) q) ;
 End ;

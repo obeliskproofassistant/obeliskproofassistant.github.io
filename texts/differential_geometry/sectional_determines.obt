@@ -33,18 +33,18 @@ abbrevTerm parabola (a b c t : Scalar) : Scalar := a + t * (b + t * c) ;
 
 Schema parabola_zero (a b c : Scalar) : parabola K a b c 0 = a :=
   calc parabola K a b c 0
-    = a + 0  by eq_map Scalar Scalar (u. a + u) (0 * (b + 0 * c)) 0 (ring_zero_mul Ring (b + 0 * c))
-    = a      by group_zero_right Group a ;
+    = a + 0  by eq_map (u. a + u) (ring_zero_mul (b + 0 * c))
+    = a      by group_zero_right ;
 
 Schema continuous_parabola (a b c : Scalar)
     : Continuous (orderSpace K) (orderSpace K) (fn (t : Scalar) => parabola K a b c t) :=
-  (continuous_sum (orderSpace K) K (fn (t : Scalar) => a) (fn (t : Scalar) => t * (b + t * c))
+  (continuous_sum
     (continuous_constant (orderSpace K) (orderSpace K) a)
-    (continuous_product (orderSpace K) K (identity (orderSpace K)) (fn (t : Scalar) => b + t * c)
+    (continuous_product
       (continuous_identity (orderSpace K))
-      (continuous_sum (orderSpace K) K (fn (t : Scalar) => b) (fn (t : Scalar) => t * c)
+      (continuous_sum
         (continuous_constant (orderSpace K) (orderSpace K) b)
-        (continuous_product (orderSpace K) K (identity (orderSpace K)) (fn (t : Scalar) => c)
+        (continuous_product
           (continuous_identity (orderSpace K))
           (continuous_constant (orderSpace K) (orderSpace K) c))))) ;
 
@@ -56,70 +56,68 @@ abbrevTerm nonzeroOf (a b c : Scalar) : Sets Scalar := (fn (t : Scalar) => Nonze
 Schema zero_not_near (a : Scalar) (h : (ball K a (|a|)) 0) : False :=
   ((snd h)
     (calc distance K a 0
-      = | -a|  by eq_map Scalar Scalar (u. |u|) (0 - a) (-a) (gzero_left Group (-a))
-      = |a|    by fabs_neg K a at | -a|)) ;
+      = | -a|  by eq_map (u. |u|) (gzero_left (-a))
+      = |a|    by fabs_neg at | -a|)) ;
 
 Schema parabola_nonzero_near (a b c : Scalar) (n : Nonzero K a) : HasBall K (nonzeroOf K a b c) 0 :=
   (exists_elim
     (e. h. (exists_intro
-        (e. Both (0 < e) (Within Scalar (ball K 0 e) (nonzeroOf K a b c)))
         e
-        (both (0 < e)
-          (Within Scalar (ball K 0 e) (nonzeroOf K a b c))
+        (both
           (fst h)
           (fn (t : Scalar) (i : (ball K 0 e) t) (z : parabola K a b c t = 0) =>
-            (zero_not_near K a
-              (transport Scalar (u. (ball K a (|a|)) u) (parabola K a b c t) 0 z (((snd h) t) i)))))))
+            (zero_not_near
+              (transport (u. (ball K a (|a|)) u) z (((snd h) t) i)))))))
     (open_has_ball K
       (preimage (orderSpace K) (orderSpace K) (fn (t : Scalar) => parabola K a b c t) (ball K a (|a|)))
-      (((continuous_parabola K a b c) (ball K a (|a|))) (ball_open K a (|a|)))
+      (((continuous_parabola a b c) (ball K a (|a|))) ball_open)
       0
-      (transport Scalar (u. (ball K a (|a|)) u) a (parabola K a b c 0)
-        (eq_sym Scalar (parabola K a b c 0) a (parabola_zero K a b c))
-        (ball_center K a (|a|) (fabs_pos K a n))))) ;
+      (transport (u. (ball K a (|a|)) u)
+        (eq_sym (parabola_zero a b c))
+        (ball_center (fabs_pos n))))) ;
 
 # A parabola with the zeros 0, d and -d, for d ≠ 0, has the coefficient q = 0.
 Schema root_factor (p q t : Scalar) (n : Nonzero K t) (h : parabola K 0 p q t = 0) : p + t * q = 0 :=
-  (fmul_zero K t (p + t * q) n
+  (fmul_zero n
     (calc t * (p + t * q)
-      = parabola K 0 p q t  by sym gzero_left Group (t * (p + t * q))
+      = parabola K 0 p q t  by sym gzero_left
       = 0                   by h)) ;
 
 Schema three_roots (p q d : Scalar) (n : Nonzero K d) (h : parabola K 0 p q d = 0) (k : parabola K 0 p q (-d) = 0)
     : q = 0 :=
-  (fmul_zero K d q n
-    (fdouble_cancel K (d * q) 0
+  (fmul_zero n
+    (fdouble_cancel
       (calc d * q + d * q
         = d * q - d * q
-            by (eq_map Scalar Scalar (u. d * q + u) (d * q) (-(d * q))
+            by (eq_map (u. d * q + u)
               (calc d * q
                 = (-d) * q
-                    by (group_cancel Group p (d * q) ((-d) * q)
+                    by (group_cancel
                       (calc p + d * q
-                        = 0             by root_factor K p q d n h
-                        = p + (-d) * q  by sym root_factor K p q (-d) (fneg_ne_zero K d n) k)) at d * q
-                = -(d * q)  by ring_neg_mul Ring d q))
+                        = 0             by root_factor n h
+                        = p + (-d) * q  by sym root_factor (fneg_ne_zero n) k)) at d * q
+                = -(d * q)  by ring_neg_mul))
         = 0 + 0  by algebra))) ;
 
 # e/2 and -e/2 are nearer to 0 than e
 Schema half_near (e : Scalar) (h : 0 < e) : (ball K 0 e) (half * e) :=
-  (flt_eq K (half * e) (distance K 0 (half * e)) (half * e + half * e) e
-    (eq_sym Scalar (distance K 0 (half * e)) (half * e)
+  (flt_eq
+    (eq_sym
       (calc distance K 0 (half * e)
-        = |half * e|  by eq_map Scalar Scalar (u. |u|) (half * e - 0) (half * e) (ring_sub_zero Ring (half * e))
-        = half * e    by fabs_of_nonneg K (half * e) (fst (fhalf_of_pos K e h))))
-    (fhalf_sum K e)
-    (fabove K (half * e) (half * e) (fhalf_of_pos K e h))) ;
+        = |half * e|  by eq_map (u. |u|) (ring_sub_zero Ring (half * e))
+        = half * e    by fabs_of_nonneg (fst (fhalf_of_pos h))))
+    fhalf_sum
+    (fabove (half * e) (fhalf_of_pos h))) ;
 
 Schema near_zero_neg (e t : Scalar) (h : (ball K 0 e) t) : (ball K 0 e) (-t) :=
-  (flt_eq K (distance K 0 t) (distance K 0 (-t)) e e
+  (flt_eq
     (calc distance K 0 t
-      = |t|                by eq_map Scalar Scalar (u. |u|) (t - 0) t (ring_sub_zero Ring t)
-      = | -t|              by sym fabs_neg K t at |t|
+      = |t|                by eq_map (u. |u|) (ring_sub_zero t)
+      = | -t|              by sym fabs_neg at |t|
       = distance K 0 (-t)
-          by (eq_map Scalar Scalar (u. |u|) (-t) (-t - 0)
-            (eq_sym Scalar (-t - 0) (-t) (ring_sub_zero Ring (-t)))))
-    (refl e)
+          by (eq_map (u. |u|)
+            (eq_sym (ring_sub_zero (-t)))))
+    refl
     h) ;
 
 # a + b t + c t^2 = 0 for each t with r + p t + q t^2 not 0. If q is not 0, then it follows that a = 0.
@@ -130,30 +128,30 @@ abbrevFm VanishesOff (r p q a b c : Scalar) :=
 
 Schema root_near (r p q a b c : Scalar) (h : VanishesOff K r p q a b c) (t : Scalar) (n : (nonzeroOf K a b c) t)
     : parabola K r p q t = 0 :=
-  (or_elim (parabola K r p q t = 0) (Nonzero K (parabola K r p q t)) (parabola K r p q t = 0) (e. e)
-    (m. false_elim (parabola K r p q t = 0) (n ((h t) m)))
-    (feq_or_ne K (parabola K r p q t) 0)) ;
+  (or_elim (e. e)
+    (m. false_elim (n ((h t) m)))
+    (feq_or_ne (parabola K r p q t) 0)) ;
 
 Schema parabola_dense (r p q a b c : Scalar) (nq : Nonzero K q) (h : VanishesOff K r p q a b c) : a = 0 :=
-  (or_elim (a = 0) (Nonzero K a) (a = 0) (e. e)
-    (n. (false_elim (a = 0)
+  (or_elim (e. e)
+    (n. (false_elim
         (exists_elim
           (e. i. (nq
-              (three_roots K p q (half * e)
-                (fpos_ne_zero K (half * e) (fhalf_of_pos K e (fst i)))
-                (transport Scalar (s. parabola K s p q (half * e) = 0) r 0
+              (three_roots
+                (fpos_ne_zero (fhalf_of_pos (fst i)))
+                (transport (s. parabola K s p q (half * e) = 0)
                   (calc r
-                    = parabola K r p q 0  by sym parabola_zero K r p q
-                    = 0                   by root_near K r p q a b c h 0 (((snd i) 0) (ball_center K 0 e (fst i))))
-                  (root_near K r p q a b c h (half * e) (((snd i) (half * e)) (half_near K e (fst i)))))
-                (transport Scalar (s. parabola K s p q (-(half * e)) = 0) r 0
+                    = parabola K r p q 0  by sym parabola_zero
+                    = 0                   by root_near h (((snd i) 0) (ball_center (fst i))))
+                  (root_near h (((snd i) (half * e)) (half_near (fst i)))))
+                (transport (s. parabola K s p q (-(half * e)) = 0)
                   (calc r
-                    = parabola K r p q 0  by sym parabola_zero K r p q
-                    = 0                   by root_near K r p q a b c h 0 (((snd i) 0) (ball_center K 0 e (fst i))))
-                  (root_near K r p q a b c h (-(half * e))
-                    (((snd i) (-(half * e))) (near_zero_neg K e (half * e) (half_near K e (fst i)))))))))
+                    = parabola K r p q 0  by sym parabola_zero
+                    = 0                   by root_near h (((snd i) 0) (ball_center (fst i))))
+                  (root_near h
+                    (((snd i) (-(half * e))) (near_zero_neg (half_near (fst i)))))))))
           (parabola_nonzero_near K a b c n))))
-    (feq_or_ne K a 0)) ;
+    (feq_or_ne a 0)) ;
 
 # ---- quadratic functions on a vector space ----
 
@@ -177,25 +175,20 @@ Schema diagonal_quadratic (V : AbelianGroup) (scale(c : Scalar)(u : el V) : el V
     : Quadratic K V scale (x. B x x) :=
   (fn (x v : el V) =>
     (exists_intro
-      (b. (Forall (t : Scalar) ->
-          B (gadd V x (scale t v)) (gadd V x (scale t v)) = parabola K (B x x) b (B v v) t))
       (B x v + B v x)
       (fn (t : Scalar) =>
         (calc B (gadd V x (scale t v)) (gadd V x (scale t v))
           = B x (gadd V x (scale t v)) + t * B v (gadd V x (scale t v))
-              by linear_on_line K V scale (z. B z (gadd V x (scale t v))) (h (gadd V x (scale t v))) x v t
+              by linear_on_line (h (gadd V x (scale t v))) x v
           = B x x + t * B x v + t * (B v x + t * B v v)
-              by (group_add_eq Group (B x (gadd V x (scale t v))) (B x x + t * B x v)
-                (t * B v (gadd V x (scale t v)))
-                (t * (B v x + t * B v v))
-                (linear_on_line K V scale (z. B x z) (k x) x v t)
-                (eq_map Scalar Scalar (u. t * u) (B v (gadd V x (scale t v))) (B v x + t * B v v)
-                  (linear_on_line K V scale (z. B v z) (k v) x v t)))
+              by (group_add_eq
+                (linear_on_line (k x) x v t)
+                (eq_map (u. t * u)
+                  (linear_on_line (k v) x v t)))
           = B x x + (t * B x v + t * (B v x + t * B v v))
-              by gassoc Group (B x x) (t * B x v) (t * (B v x + t * B v v))
+              by gassoc
           = parabola K (B x x) (B x v + B v x) (B v v) t
-              by (eq_map Scalar Scalar (u. B x x + u) (t * B x v + t * (B v x + t * B v v))
-                (t * (B x v + B v x + t * B v v))
+              by (eq_map (u. B x x + u)
                 (calc t * B x v + t * (B v x + t * B v v) = t * (B x v + B v x + t * B v v) by algebra)))))) ;
 
 # g(x) = 0 for each x with f(x) not 0.
@@ -228,14 +221,14 @@ Schema quadratic_dense (V : AbelianGroup) (scale(c : Scalar)(u : el V) : el V) (
 
 Schema quadratic_in_second (V : AbelianGroup) (scale(c : Scalar)(u : el V) : el V) (T : FieldForm K V)
     (c : CurvatureLike Ring V scale T) (x : el V) : Quadratic K V scale (y. val Ring V T x y y x) :=
-  (diagonal_quadratic K V scale (y. z. val Ring V T x y z x) (z. like_second Ring V scale T c x z x)
-    (y. like_third Ring V scale T c x y x)) ;
+  (diagonal_quadratic (z. like_second c)
+    (y. like_third c x y x)) ;
 
 Schema quadratic_in_first (V : AbelianGroup) (scale(c : Scalar)(u : el V) : el V) (T : FieldForm K V)
     (c : CurvatureLike Ring V scale T) (y : el V) : Quadratic K V scale (x. val Ring V T x y y x) :=
-  (diagonal_quadratic K V scale (x. w. val Ring V T x y y w)
-    (w. (fst (like_first Ring V scale T c y w)) y)
-    (x. (fst (skew_swap Ring V scale (z. w. val Ring V T x y z w) (like_last Ring V scale T c x y))) y)) ;
+  (diagonal_quadratic
+    (w. (fst (like_first c y w)) y)
+    (x. (fst (skew_swap (like_last c x y))) y)) ;
 
 # T(x, y, y, x) = 0 for all x and y with A(x, y, y, x) not 0.
 # Example: T = 0 and any A.
@@ -247,15 +240,15 @@ Schema vanishes_on_all_planes (V : AbelianGroup) (scale(c : Scalar)(u : el V) : 
     (cA : CurvatureLike Ring V scale A) (c : CurvatureLike Ring V scale T) (u v : el V)
     (plane : Nonzero K (val Ring V A u v v u)) (h : VanishesWhere K V A T) : VanishesOnPlanes Ring V T :=
   (fn (x y : el V) =>
-    (quadratic_dense K V scale (x. val Ring V A x v v x) (x. val Ring V T x y y x)
-      (quadratic_in_first K V scale A cA v)
-      (quadratic_in_first K V scale T c y)
+    (quadratic_dense
+      (quadratic_in_first cA v)
+      (quadratic_in_first c y)
       u
       plane
       (fn (x : el V) (n : Nonzero K (val Ring V A x v v x)) =>
-        (quadratic_dense K V scale (y. val Ring V A x y y x) (y. val Ring V T x y y x)
-          (quadratic_in_second K V scale A cA x)
-          (quadratic_in_second K V scale T c x)
+        (quadratic_dense
+          (quadratic_in_second cA x)
+          (quadratic_in_second c x)
           v
           n
           (h x)
@@ -289,11 +282,11 @@ abbrevFm SameSectional (V : AbelianGroup) (form(u : el V)(v : el V) : Scalar) (T
     sectional K V form T x y = sectional K V form T' x y) ;
 
 Schema fmul_cancel_right (r s i : Scalar) (n : Nonzero K i) (e : r * i = s * i) : r = s :=
-  (fmul_cancel K i r s n
+  (fmul_cancel n
     (calc i * r
-      = r * i  by rmul_comm Ring i r
+      = r * i  by rmul_comm
       = s * i  by e at r * i
-      = i * s  by rmul_comm Ring s i)) ;
+      = i * s  by rmul_comm)) ;
 
 # the same quotient and the same denominator Q(x, y) ≠ 0: the same numerator
 Schema agree_nondegenerate (V : AbelianGroup) (form(u : el V)(v : el V) : Scalar) (T T' : FieldForm K V)
@@ -301,10 +294,10 @@ Schema agree_nondegenerate (V : AbelianGroup) (form(u : el V)(v : el V) : Scalar
     : val Ring V (difference Ring V T T') x y y x = 0 :=
   calc val Ring V T x y y x - val Ring V T' x y y x
     = val Ring V T' x y y x - val Ring V T' x y y x
-        by (fmul_cancel_right K (val Ring V T x y y x) (val Ring V T' x y y x) (inv (areaForm Ring V form x y))
-          (finv_ne_zero K (areaForm Ring V form x y) n)
+        by (fmul_cancel_right
+          (finv_ne_zero n)
           (((h x) y) n)) at val Ring V T x y y x
-    = 0                                              by group_neg_right Group (val Ring V T' x y y x) ;
+    = 0                                              by group_neg_right ;
 
 # The forms agree on the non-degenerate planes, hence on all planes. The non-degenerate ones are those with A(x, y, y, x) ≠ 0
 # for the curvature-like form A of constant curvature 1.
@@ -315,23 +308,23 @@ Schema same_sectional_agree (V : AbelianGroup) (scale(c : Scalar)(u : el V) : el
   (exists_elim
     (u. i. (exists_elim
         (v. p. (fn (x y : el V) =>
-            (group_sub_zero Group (val Ring V T x y y x) (val Ring V T' x y y x)
+            (group_sub_zero
               (((vanishes_on_all_planes K V scale (constantCurvature Ring V form 1) (difference Ring V T T')
-                  (constant_curvature_like Ring V scale form s 1)
-                  (difference_curvature_like Ring V scale T T' c c')
+                  (constant_curvature_like s)
+                  (difference_curvature_like c c')
                   u
                   v
                   (fn (e : 1 * areaForm Ring V form u v = 0) =>
                     (p
                       (calc areaForm Ring V form u v
-                        = 1 * areaForm Ring V form u v  by sym rone_left Ring (areaForm Ring V form u v)
+                        = 1 * areaForm Ring V form u v  by sym rone_left
                         = 0                             by e)))
                   (fn (x y : el V) (n : Nonzero K (1 * areaForm Ring V form x y)) =>
-                    (agree_nondegenerate K V form T T' h x y
+                    (agree_nondegenerate h
                       (fn (e : areaForm Ring V form x y = 0) =>
                         (n
                           (calc 1 * areaForm Ring V form x y
-                            = areaForm Ring V form x y  by rone_left Ring (areaForm Ring V form x y)
+                            = areaForm Ring V form x y  by rone_left
                             = 0                         by e))))))
                  x)
                 y))))
@@ -343,8 +336,8 @@ Schema sectional_curvature_determines (V : AbelianGroup) (scale(c : Scalar)(u : 
     (form(u : el V)(v : el V) : Scalar) (s : SymmetricForm Ring V scale form) (T T' : FieldForm K V)
     (c : CurvatureLike Ring V scale T) (c' : CurvatureLike Ring V scale T') (plane : HasPlane K V form)
     (h : SameSectional K V form T T') : SameForm Ring V T T' :=
-  (curvature_determined Ring V scale (field_halving K) (field_thirding K) T T' c c'
-    (same_sectional_agree K V scale form s T T' c c' plane h)) ;
+  (curvature_determined field_halving field_thirding c c'
+    (same_sectional_agree s c c' plane h)) ;
 
 # ---- constant sectional curvature ----
 
@@ -358,23 +351,23 @@ abbrevFm ConstantSectional (V : AbelianGroup) (form(u : el V)(v : el V) : Scalar
 # (k q) / q = k
 Schema fquotient_multiple (k q : Scalar) (n : Nonzero K q) : k * q * inv q = k :=
   calc k * q * inv q
-    = k * (q * inv q)  by rmul_assoc Ring k q (inv q)
-    = k * 1            by finv_right K q n
-    = k                by ring_one_right Ring k ;
+    = k * (q * inv q)  by rmul_assoc
+    = k * 1            by finv_right n
+    = k                by ring_one_right ;
 
 # If the sectional curvature is k for each non-degenerate plane, then R(x, y, z, w) = k (<x, w><y, z> - <x, z><y, w>).
 Schema constant_sectional_tensor (V : AbelianGroup) (scale(c : Scalar)(u : el V) : el V)
     (form(u : el V)(v : el V) : Scalar) (s : SymmetricForm Ring V scale form) (T : FieldForm K V)
     (c : CurvatureLike Ring V scale T) (plane : HasPlane K V form) (k : Scalar) (h : ConstantSectional K V form T k)
     : SameForm Ring V T (constantCurvature Ring V form k) :=
-  (sectional_curvature_determines K V scale form s T (constantCurvature Ring V form k) c
-    (constant_curvature_like Ring V scale form s k)
+  (sectional_curvature_determines s c
+    (constant_curvature_like s)
     plane
     (fn (x y : el V) (n : NonDegeneratePlane K V form x y) =>
       (calc sectional K V form T x y
         = k                                                              by ((h x) y) n
         = k * areaForm Ring V form x y * inv (areaForm Ring V form x y)
-            by sym fquotient_multiple K k (areaForm Ring V form x y) n))) ;
+            by sym fquotient_multiple n))) ;
 
 # The function of four vectors that is always 0. It is the curvature tensor if each sectional curvature is 0, and only then.
 # Example: The curvature tensor of R^n.
@@ -387,7 +380,7 @@ Schema flat_from_sectional (V : AbelianGroup) (scale(c : Scalar)(u : el V) : el 
   (fn (x y z w : el V) =>
     (calc val Ring V T x y z w
       = 0 * formPlane Ring V form x y z w
-          by ((((constant_sectional_tensor K V scale form s T c plane 0 h) x) y) z) w
-      = 0                                  by ring_zero_mul Ring (formPlane Ring V form x y z w))) ;
+          by ((((constant_sectional_tensor s c plane h) x) y) z) w
+      = 0                                  by ring_zero_mul)) ;
 
 End ;

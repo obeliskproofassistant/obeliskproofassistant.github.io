@@ -12,9 +12,11 @@
 # - quotients_isometric: two quotients of E by U are the same up to a linear map that is onto and keeps the norm.
 #
 # [WHY] The theory has no quotient types. With the description by p a theorem speaks of a space Q and a map p and never of classes.
-# Premises: uc (unique choice) for M; em (excluded middle), complete (the supremum law) and cc (countable choice) for quotient_banach.
+# Used: unique choice for M; excluded middle, complete (the supremum law) and countable choice for quotient_banach.
 use "hille_yosida.obt";
 use "../common/nat_addition.obt";
+use "../common/countable_choice_axiom.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) (E Q : (NormedSpace K)) ;
 open normed_signs K ;
@@ -86,7 +88,7 @@ Schema factor_linear (F : NormedSpace K) (L : Fun K E F) (l : IsLinear K E F L) 
       ((fst (snd q)) v)))) ;
 
 Schema factor_bounded (F : NormedSpace K) (L : Fun K E F) (C : Scalar) (C0 : 0 <= C) (b : BoundedBy K E F L C) (M : Fun K Q F) (m : IsFactorOf K E Q U p q F L M) : BoundedBy K Q F M C :=
-  (fn (v : Vec Q) => (fle_with_room K (|M v|_F) (C * |v|_Q) (fn (d : Scalar) (d0 : 0 < d) => (exists_elim
+  (fn (v : Vec Q) => (fle_of_all_room K (|M v|_F) (C * |v|_Q) (fn (d : Scalar) (d0 : 0 < d) => (exists_elim
     (e. i. (exists_elim
       (x. j. (fle_trans K (|M v|_F) (C * |x|_E) (C * |v|_Q + d)
         (fle_eq K (|L x|_F) (|M v|_F) (C * |x|_E) (C * |x|_E)
@@ -103,7 +105,7 @@ Schema factor_unique (F : NormedSpace K) (L : Fun K E F) (M N : Fun K Q F) (m : 
     ((fst (snd q)) v)) ;
 
 # A linear L with the bound C that is 0 on U is M p with a linear M that has the bound C too.
-Schema factor_exists (F : NormedSpace K) (uc : UniqueChoice (Vec Q) (Vec F)) (L : Fun K E F) (l : IsLinear K E F L) (z : (Forall (x : Vec E) (u : U x) -> L x =_F 0_F)) (C : Scalar) (C0 : 0 <= C)
+Schema factor_exists (F : NormedSpace K) (L : Fun K E F) (l : IsLinear K E F L) (z : (Forall (x : Vec E) (u : U x) -> L x =_F 0_F)) (C : Scalar) (C0 : 0 <= C)
     (b : BoundedBy K E F L C) : (Exists (M : Fun K Q F) * Both (IsFactorOf K E Q U p q F L M) (Both (IsLinear K Q F M) (BoundedBy K Q F M C))) :=
   (exists_elim
     (M. m. ((fn (f : IsFactorOf K E Q U p q F L M) => (exists_intro (M. Both (IsFactorOf K E Q U p q F L M) (Both (IsLinear K Q F M) (BoundedBy K Q F M C))) M
@@ -118,7 +120,7 @@ Schema factor_exists (F : NormedSpace K) (uc : UniqueChoice (Vec Q) (Vec F)) (L 
             (fn (y' : Vec F) (k : (Exists (x : Vec E) * Both (p x =_Q v) (L x =_F y'))) => (exists_elim
               (x'. j. (eq_trans (Vec F) y' (L x') (L x) (eq_sym (Vec F) (L x') y' (snd j))
                 (zero_on_kernel K E Q U p q F L l z x' x (eq_trans (Vec Q) (p x') v (p x) (fst j) (eq_sym (Vec Q) (p x) v i))))) k)))))
-        ((fst (snd q)) v))))) ;
+        ((fst (snd q)) v))))) where uc := (unique_choice (Vec Q) (Vec F)) ;
 
 End ;
 
@@ -129,8 +131,8 @@ open normed_signs K ;
 
 Schema projection_bounded : BoundedBy K E R r 1 :=
   (fn (x : Vec E) => (fle_eq K (|r x|_R) (|r x|_R) (|x|_E) (1 * |x|_E) (refl (|r x|_R)) (calc |x|_E = 1 * |x|_E by algebra) ((fst (snd (snd (snd s)))) x))) ;
-Schema projection_factor (uc : UniqueChoice (Vec Q) (Vec R)) : (Exists (M : Fun K Q R) * Both (IsFactorOf K E Q U p q R r M) (Both (IsLinear K Q R M) (BoundedBy K Q R M 1))) :=
-  (factor_exists K E Q U p q R uc r (fst s) (fn (x : Vec E) (u : U x) => (fst ((fst (snd (snd s))) x)) u) 1 (fst (fzero_lt_one K)) (projection_bounded K E Q R U p q r s)) ;
+Schema projection_factor : (Exists (M : Fun K Q R) * Both (IsFactorOf K E Q U p q R r M) (Both (IsLinear K Q R M) (BoundedBy K Q R M 1))) :=
+  (factor_exists K E Q U p q R r (fst s) (fn (x : Vec E) (u : U x) => (fst ((fst (snd (snd s))) x)) u) 1 (fst (fzero_lt_one K)) (projection_bounded K E Q R U p q r s)) ;
 Schema bound_one (v : Vec Q) (w : Vec R) (h : |w|_R <= 1 * |v|_Q) : |w|_R <= |v|_Q :=
   (fle_eq K (|w|_R) (|w|_R) (1 * |v|_Q) (|v|_Q) (refl (|w|_R)) (calc 1 * |v|_Q = |v|_Q by algebra) h) ;
 
@@ -140,7 +142,7 @@ Section (K : OrderedField) (E Q R : (NormedSpace K)) (U : (Pi (x : el (vecs E)) 
 open normed_signs K ;
 
 # Two quotients Q and R of E by U: some linear M: Q -> R has M p = r, |M v| = |v| for all v, and is onto.
-Schema quotients_isometric (uc : UniqueChoice (Vec Q) (Vec R)) (ub : UniqueChoice (Vec R) (Vec Q))
+Schema quotients_isometric 
     : (Exists (M : Fun K Q R) * Both (IsFactorOf K E Q U p q R r M) (Both (IsLinear K Q R M) (Both (Forall (v : Vec Q) -> |M v|_R = |v|_Q) (Forall (w : Vec R) -> (Exists (v : Vec Q) * M v =_R w))))) :=
   (exists_elim
     (M. m. (exists_elim
@@ -156,8 +158,8 @@ Schema quotients_isometric (uc : UniqueChoice (Vec Q) (Vec R)) (ub : UniqueChoic
                     (refl (|M v|_R)) (bound_one K E R Q U r s p q (M v) (N (M v)) ((snd (snd n)) (M v))))))
                 ((fst (snd q)) v)))
               (fn (w : Vec R) => (exists_elim (x. i. (exists_intro (v. M v =_R w) (p x) (eq_trans (Vec R) (M (p x)) (r x) w ((fst m) x) i))) ((fst (snd s)) w))))))))
-      (projection_factor K E R Q U r s p q ub)))
-    (projection_factor K E Q R U p q r s uc)) ;
+      (projection_factor K E R Q U r s p q)))
+    (projection_factor K E Q R U p q r s)) ;
 
 End ;
 
@@ -196,7 +198,7 @@ Schema place_near_later (c : CloseFrom K Q v M) (k i : Nat) : IsNear K Q (powere
     (place_beyond K Q v M k)) ;
 
 # If the terms at these places have the limit a, so has v.
-Schema limit_from_places (em : ExcludedMiddle) (complete : SupremumLaw K) (c : CloseFrom K Q v M) (a : Vec Q) (l : HasLimit K Q (fn (k : Nat) => v (placeSum K Q v M k)) a) : HasLimit K Q v a :=
+Schema limit_from_places (complete : SupremumLaw K) (c : CloseFrom K Q v M) (a : Vec Q) (l : HasLimit K Q (fn (k : Nat) => v (placeSum K Q v M k)) a) : HasLimit K Q v a :=
   (fn (e : Scalar) (e0 : 0 < e) => ((fn (h0 : 0 < half * e) => (exists_elim
       (k. b. (exists_intro (N. (Forall (i : Nat) -> IsNear K Q e (v (nadd N i)) a)) (M (nadd k zero))
         (fn (i : Nat) => (near_less K Q (half * e + half * e) e (fle_of_eq K (half * e + half * e) e (fhalf_sum K e)) (v (nadd (M (nadd k zero)) i)) a
@@ -204,7 +206,7 @@ Schema limit_from_places (em : ExcludedMiddle) (complete : SupremumLaw K) (c : C
             (near_less K Q (powered K half 1 (nadd k zero)) (half * e) (snd (b zero)) (v (nadd (M (nadd k zero)) i)) (v (placeSum K Q v M (nadd k zero))) (place_near_later K Q v M c (nadd k zero) i))
             (fst (b zero)))))))
       (eventually_both (k. IsNear K Q (half * e) (v (placeSum K Q v M k)) a) (k. powered K half 1 k <= half * e) (l (half * e) h0)
-        (halves_vanish em K Q complete 1 (fst (fzero_lt_one K)) (half * e) h0))))
+        (halves_vanish K Q complete 1 (fst (fzero_lt_one K)) (half * e) h0))))
     (fmul_pos K half e (fhalf_pos K) e0))) ;
 
 End ;
@@ -252,8 +254,8 @@ Schema step_preimage (w : NormSequence K Q) (k : Nat) (n : IsNear K Q (powered K
 
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (E Q : (NormedSpace K)) (U : (Pi (x : el (vecs E)) -> prop)) (p : Fun K E Q) (q : IsQuotient K E Q U p) (complete : SupremumLaw K) (B : IsBanach K E)
-    (cv : CountableChoice (el (vecs E))) ;
+Section (K : OrderedField) (E Q : (NormedSpace K)) (U : (Pi (x : el (vecs E)) -> prop)) (p : Fun K E Q) (q : IsQuotient K E Q U p) (complete : SupremumLaw K) (B : IsBanach K E) ;
+let cv := (countable_choice (el (vecs E))) ;
 open normed_signs K ;
 
 Schema fast_limit_exists (w : NormSequence K Q) (n : (Forall (k : Nat) -> IsNear K Q (powered K half 1 k) (w k) (w (succ k)))) : (Exists (a : Vec Q) * HasLimit K Q w a) :=
@@ -263,17 +265,17 @@ Schema fast_limit_exists (w : NormSequence K Q) (n : (Forall (k : Nat) -> IsNear
         (a. l. (exists_intro (a. HasLimit K Q w a) (p a) (fn (e : Scalar) (e0 : 0 < e) => (eventually_map (k. IsNear K Q e (p ((addedUp K E Q U p q x z) k)) (p a)) (k. IsNear K Q e (w k) (p a))
           (k. m. (near_replaced K Q e (p ((addedUp K E Q U p q x z) k)) (w k) (p a) (p a) (added_up_over K E Q U p q w x z x0 (fn (k : Nat) => fst (h k)) k) (refl (p a)) m))
           ((projection_limit K E Q U p q (addedUp K E Q U p q x z) a l) e e0)))))
-        ((B (addedUp K E Q U p q x z)) (halving_cauchy em K E complete (1 + 1) (fadd_nonneg K 1 1 (fst (fzero_lt_one K)) (fst (fzero_lt_one K))) (addedUp K E Q U p q x z)
+        ((B (addedUp K E Q U p q x z)) (halving_cauchy K E complete (1 + 1) (fadd_nonneg K 1 1 (fst (fzero_lt_one K)) (fst (fzero_lt_one K))) (addedUp K E Q U p q x z)
           (fn (k : Nat) => (added_up_near K E Q U p q x z k (powered K half (1 + 1) k) (snd (h k))))))))
       ((cv (fn (k : Nat) (z : Vec E) => Both (p z =_Q w (succ k) -_Q w k) (|z|_E <= powered K half (1 + 1) k))) (fn (k : Nat) => step_preimage K E Q U p q w k (n k)))))
     ((fst (snd q)) (w zero))) ;
 
 # The quotient of a Banach space by a closed subspace is a Banach space.
-Schema quotient_banach (cn : CountableChoice Nat) : IsBanach K Q :=
+Schema quotient_banach : IsBanach K Q :=
   (fn (v : NormSequence K Q) (c : IsNormCauchy K Q v) => (exists_elim
     (M. m. (exists_elim
-      (a. l. (exists_intro (a. HasLimit K Q v a) a (limit_from_places K Q v M em complete m a l)))
-      (fast_limit_exists em K E Q U p q complete B cv (fn (k : Nat) => v (placeSum K Q v M k)) (fn (k : Nat) => places_near K Q v M m k))))
-    ((cn (fn (k : Nat) (N : Nat) => (Forall (i j : Nat) -> IsNear K Q (powered K half 1 k) (v (nadd N i)) (v (nadd N j))))) (fn (k : Nat) => c (powered K half 1 k) (power_pos K half (fhalf_pos K) k))))) ;
+      (a. l. (exists_intro (a. HasLimit K Q v a) a (limit_from_places K Q v M complete m a l)))
+      (fast_limit_exists K E Q U p q complete B (fn (k : Nat) => v (placeSum K Q v M k)) (fn (k : Nat) => places_near K Q v M m k))))
+    ((cn (fn (k : Nat) (N : Nat) => (Forall (i j : Nat) -> IsNear K Q (powered K half 1 k) (v (nadd N i)) (v (nadd N j))))) (fn (k : Nat) => c (powered K half 1 k) (power_pos K half (fhalf_pos K) k))))) where cn := (countable_choice Nat) ;
 
 End ;

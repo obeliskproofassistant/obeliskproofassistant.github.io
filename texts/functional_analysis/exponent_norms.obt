@@ -14,17 +14,20 @@
 # [WHY] The exponent a = 1/p: then the exponents of a product are added, and p = infinity is no case of its own in the statements.
 use "holder_inequality.obt" ;
 use "../integration/measurable_products.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) ;
 open normed_signs K ;
 Schema counting_nonneg (n : Nat) : 0 <= fnat K n := (nat_rec (n. 0 <= fnat K n) fle_refl (n. h. fadd_nonneg h (fst (fzero_lt_one K))) n) ;
 Schema positive_part_of (a : Scalar) (a0 : 0 <= a) (n : Not (a = 0)) : 0 < a := (both a0 (fn (e : 0 = a) => n (eq_sym e))) ;
 # Each a > 0 is (n + 1) s with s < 1.
 Schema share_of_exponent (a : Scalar) (a0 : 0 < a) : (Exists (n : Nat) (s : Scalar) * Both (Both (0 < s) (0 < 1 - s)) (fnat K n * s + s = a)) :=
   proof
-    obtain (n : Nat) where h : a < fnat K n by archimedean em (mkCompleteOrderedField K complete) a
+    obtain (n : Nat) where h : a < fnat K n by archimedean excluded_middle (mkCompleteOrderedField K complete) a
     let N := (fnat K n + 1)
-    have N0 : 0 < N by fadd_pos_right (counting_nonneg em complete n) fzero_lt_one
+    have N0 : 0 < N by fadd_pos_right (counting_nonneg complete n) fzero_lt_one
     have i : inv N * N = 1 by finv_left (fpos_ne_zero N0)
     have l : 0 < N - a by fsub_pos (flt_le_trans h (fle_add_nonneg (fst (fzero_lt_one K))))
     have s0 : 0 < inv N * a by fmul_pos (finv_pos N0) a0
@@ -34,78 +37,81 @@ Schema share_of_exponent (a : Scalar) (a0 : 0 < a) : (Exists (n : Nat) (s : Scal
   qed ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (Pi (t : rel (ring K)) -> rel (ring K))) (ex : IsRealExponential K X)
+Section (K : OrderedField) (complete : SupremumLaw K) (X : (Pi (t : rel (ring K)) -> rel (ring K))) (ex : IsRealExponential K X)
   (pw : (Pi (x a : rel (ring K)) -> rel (ring K))) (p : IsPowerFunction K X pw) ;
 open normed_signs K ;
 Schema power_of_one (a : Scalar) : pw 1 a = 1 :=
   (eq_trans (eq_map (z. pw z a) (eq_sym (real_exponential_at_zero (fst (fst ex)) (snd (fst ex)) (fst (snd ex))))) (eq_trans ((fst p) 0 a) (eq_trans (eq_map (z. X z) (calc a * 0 = 0 by algebra)) (real_exponential_at_zero (fst (fst ex)) (snd (fst ex)) (fst (snd ex)))))) ;
-Schema joined_exponents (a b x : Scalar) (b0 : 0 < b) (d0 : 0 < a - b) (x0 : 0 <= x) : pw x b * pw x (a - b) = pw x a := (eq_trans (eq_sym (power_sum em ex p x0 b0 d0)) (eq_map (z. pw x z) (calc b + (a - b) = a by algebra))) ;
-Section (Y : Large) (L : (Pi (f : NumFun K Y) -> prop)) (I : (Pi (f : NumFun K Y) -> Scalar)) (w : IsSimpleIntegral K Y L I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K Y)) (un : UniqueChoice Nat Scalar) (uc : UniqueChoice Y Scalar) (pr : SimpleProducts K Y L)
+Schema joined_exponents (a b x : Scalar) (b0 : 0 < b) (d0 : 0 < a - b) (x0 : 0 <= x) : pw x b * pw x (a - b) = pw x a := (eq_trans (eq_sym (power_sum ex p x0 b0 d0)) (eq_map (z. pw x z) (calc b + (a - b) = a by algebra))) ;
+Section (Y : Large) (L : (Pi (f : NumFun K Y) -> prop)) (I : (Pi (f : NumFun K Y) -> Scalar)) (w : IsSimpleIntegral K Y L I) (pr : SimpleProducts K Y L)
   (co : (Forall (c : Scalar) -> IsMeasurable K Y L I (fn (x : Y) => c))) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K Y)) ;
+let un := (unique_choice Nat Scalar) ;
+let uc := (unique_choice Y Scalar) ;
 let Meas f := (IsMeasurable K Y L I f) ;
 let Has f R := (IntegralIs K Y L I f R) ;
 # ---- powers of measurable functions ----
 Section (u : NumFun K Y) (u0 : (Forall (x : Y) -> 0 <= u x)) (mu : Meas u) ;
-Schema lowest_of_measurable (a b : Scalar) (a0 : 0 < a) (b0 : 0 < b) (e1 : a + b = 1) (n : Nat) : Meas (fn (x : Y) => lowestBound em K complete X ex pw p a b a0 b0 e1 n (u x) 1) :=
-  (nat_rec (n. Meas (fn (x : Y) => lowestBound em K complete X ex pw p a b a0 b0 e1 n (u x) 1))
-    (measurable_sum em complete w cc un uc (measurable_multiple em complete w cc un uc (a * X (b * listedNumber K zero)) mu) (co (b * X (-(a * listedNumber K zero)) * 1)))
-    (n. h. measurable_min em complete w cc un uc h (measurable_sum em complete w cc un uc (measurable_multiple em complete w cc un uc (a * X (b * listedNumber K (succ n))) mu) (co (b * X (-(a * listedNumber K (succ n))) * 1)))) n) ;
+Schema lowest_of_measurable (a b : Scalar) (a0 : 0 < a) (b0 : 0 < b) (e1 : a + b = 1) (n : Nat) : Meas (fn (x : Y) => lowestBound K complete X ex pw p a b a0 b0 e1 n (u x) 1) :=
+  (nat_rec (n. Meas (fn (x : Y) => lowestBound K complete X ex pw p a b a0 b0 e1 n (u x) 1))
+    (measurable_sum excluded_middle complete w cc un uc (measurable_multiple excluded_middle complete w cc un uc (a * X (b * listedNumber K zero)) mu) (co (b * X (-(a * listedNumber K zero)) * 1)))
+    (n. h. measurable_min excluded_middle complete w cc un uc h (measurable_sum excluded_middle complete w cc un uc (measurable_multiple excluded_middle complete w cc un uc (a * X (b * listedNumber K (succ n))) mu) (co (b * X (-(a * listedNumber K (succ n))) * 1)))) n) ;
 # For a < 1 the power is a limit of minima of affine functions.
 Schema small_power_measurable (a b : Scalar) (a0 : 0 < a) (b0 : 0 < b) (e1 : a + b = 1) : Meas (fn (x : Y) => pw (u x) a) :=
-  (measurable_limit em K complete Y L I w cc un uc (fn (n : Nat) (x : Y) => lowestBound em K complete X ex pw p a b a0 b0 e1 n (u x) 1) (fn (n : Nat) => lowest_of_measurable em complete ex p w cc un uc pr co u0 mu a0 b0 e1 n) (fn (x : Y) => False) (null_empty w)
-    (fn (x : Y) => pw (u x) a) (fn (x : Y) (t : Not False) => transport (z. TendsTo K (fn (n : Nat) => lowestBound em K complete X ex pw p a b a0 b0 e1 n (u x) 1) z)
-      (eq_trans (eq_map (z. pw (u x) a * z) (power_of_one em complete ex p b)) (calc pw (u x) a * 1 = pw (u x) a by algebra)) (lowest_tends em complete ex p a0 b0 e1 (u0 x) (fst (fzero_lt_one K))))) ;
+  (measurable_limit excluded_middle K complete Y L I w cc un uc (fn (n : Nat) (x : Y) => lowestBound K complete X ex pw p a b a0 b0 e1 n (u x) 1) (fn (n : Nat) => lowest_of_measurable complete ex p w pr co u0 mu a0 b0 e1 n) (fn (x : Y) => False) (null_empty w)
+    (fn (x : Y) => pw (u x) a) (fn (x : Y) (t : Not False) => transport (z. TendsTo K (fn (n : Nat) => lowestBound K complete X ex pw p a b a0 b0 e1 n (u x) 1) z)
+      (eq_trans (eq_map (z. pw (u x) a * z) (power_of_one complete ex p b)) (calc pw (u x) a * 1 = pw (u x) a by algebra)) (lowest_tends complete ex p a0 b0 e1 (u0 x) (fst (fzero_lt_one K))))) ;
 Schema repeated_power_measurable (s : Scalar) (s0 : 0 < s) (m : Meas (fn (x : Y) => pw (u x) s)) (n : Nat) : Meas (fn (x : Y) => pw (u x) (fnat K n * s + s)) :=
-  (nat_rec (n. Meas (fn (x : Y) => pw (u x) (fnat K n * s + s))) (measurable_same em complete w m (fn (x : Y) => eq_map (z. pw (u x) z) (calc s = 0 * s + s by algebra)))
-    (n. h. measurable_same em complete w (measurable_product em complete w cc un uc pr h m) (fn (x : Y) => eq_trans (eq_sym (power_sum em ex p (u0 x) (fadd_pos_right (fmul_nonneg (counting_nonneg em complete n) (fst s0)) s0) s0))
+  (nat_rec (n. Meas (fn (x : Y) => pw (u x) (fnat K n * s + s))) (measurable_same excluded_middle complete w m (fn (x : Y) => eq_map (z. pw (u x) z) (calc s = 0 * s + s by algebra)))
+    (n. h. measurable_same excluded_middle complete w (measurable_product excluded_middle complete w cc un uc pr h m) (fn (x : Y) => eq_trans (eq_sym (power_sum ex p (u0 x) (fadd_pos_right (fmul_nonneg (counting_nonneg complete n) (fst s0)) s0) s0))
       (eq_map (z. pw (u x) z) (calc (fnat K n * s + s) + s = (fnat K n + 1) * s + s by algebra)))) n) ;
 Schema power_measurable (a : Scalar) (a0 : 0 < a) : Meas (fn (x : Y) => pw (u x) a) :=
-  (exists_elim (n. h. exists_elim (s. k. measurable_same em complete w (repeated_power_measurable em complete ex p w cc un uc pr co u0 mu (fst (fst k)) (small_power_measurable em complete ex p w cc un uc pr co u0 mu (fst (fst k)) (snd (fst k)) (calc s + (1 - s) = 1 by algebra)) n)
-    (fn (x : Y) => eq_map (z. pw (u x) z) (snd k))) h) (share_of_exponent em complete a0)) ;
+  (exists_elim (n. h. exists_elim (s. k. measurable_same excluded_middle complete w (repeated_power_measurable complete ex p w pr co u0 mu (fst (fst k)) (small_power_measurable complete ex p w pr co u0 mu (fst (fst k)) (snd (fst k)) (calc s + (1 - s) = 1 by algebra)) n)
+    (fn (x : Y) => eq_map (z. pw (u x) z) (snd k))) h) (share_of_exponent complete a0)) ;
 End ;
 # ---- norms ----
 # N >= 0 is integrable with the integral R, and N^a = f
 # Example: N = f^(1/a). Counterexample: N = f for a = 1/2 and the characteristic function of [0, 1] times 2 as f.
 abbrevFm IsRootOf (a : Scalar) (f N : NumFun K Y) (R : Scalar) := (Both (Both (Forall (x : Y) -> 0 <= N x) (IntegralIs K Y L I N R)) (Forall (x : Y) -> pw (N x) a = f x)) ;
-let Root a f N R := (IsRootOf em K complete X ex pw p Y L I w cc un uc pr co a f N R) ;
+let Root a f N R := (IsRootOf K complete X ex pw p Y L I w pr co a f N R) ;
 # f >= 0 is measurable, and its norm in L^(1/a) is at most c; for a = 0 this says f <= c everywhere.
 # Example: a = 1/2, f the characteristic function of [0, 4] on the line and c = 2. Counterexample: the same with c = 1; f = 1 on the line for a = 1/2 and any c.
 abbrevFm IsNormBelow (a : Scalar) (f : NumFun K Y) (c : Scalar) := (Both (Both (0 <= c) (Forall (x : Y) -> 0 <= f x)) (Both (IsMeasurable K Y L I f)
-  (Or (Both (a = 0) (Forall (x : Y) -> f x <= c)) (Both (0 < a) (Exists (N : NumFun K Y) (R : Scalar) * Both (IsRootOf em K complete X ex pw p Y L I w cc un uc pr co a f N R) (pw R a <= c)))))) ;
-let Norm a f c := (IsNormBelow em K complete X ex pw p Y L I w cc un uc pr co a f c) ;
-Schema root_total_nonneg (a R : Scalar) (f N : NumFun K Y) (h : Root a f N R) : 0 <= R := (integral_is_nonneg em complete w (snd (fst h)) (fst (fst h))) ;
-Schema root_is_measurable (a R : Scalar) (f N : NumFun K Y) (h : Root a f N R) : Meas N := (integrable_is_measurable em complete w (exists_intro R (snd (fst h)))) ;
+  (Or (Both (a = 0) (Forall (x : Y) -> f x <= c)) (Both (0 < a) (Exists (N : NumFun K Y) (R : Scalar) * Both (IsRootOf K complete X ex pw p Y L I w pr co a f N R) (pw R a <= c)))))) ;
+let Norm a f c := (IsNormBelow K complete X ex pw p Y L I w pr co a f c) ;
+Schema root_total_nonneg (a R : Scalar) (f N : NumFun K Y) (h : Root a f N R) : 0 <= R := (integral_is_nonneg excluded_middle complete w (snd (fst h)) (fst (fst h))) ;
+Schema root_is_measurable (a R : Scalar) (f N : NumFun K Y) (h : Root a f N R) : Meas N := (integrable_is_measurable excluded_middle complete w (exists_intro R (snd (fst h)))) ;
 Schema norm_from_root (a R : Scalar) (f N : NumFun K Y) (a0 : 0 < a) (h : Root a f N R) : Norm a f (pw R a) :=
-  (both (both (real_power_nonneg em ex p (root_total_nonneg h) a0) (fn (x : Y) => fle_trans (real_power_nonneg em ex p ((fst (fst h)) x) a0) (fle_of_eq ((snd h) x))))
-    (both (measurable_same em complete w (power_measurable em complete ex p w cc un uc pr co (fst (fst h)) (root_is_measurable h) a0) (snd h)) (or_right (both a0 (exists_intro N (exists_intro R (both h fle_refl))))))) ;
+  (both (both (real_power_nonneg ex p (root_total_nonneg h) a0) (fn (x : Y) => fle_trans (real_power_nonneg ex p ((fst (fst h)) x) a0) (fle_of_eq ((snd h) x))))
+    (both (measurable_same excluded_middle complete w (power_measurable complete ex p w pr co (fst (fst h)) (root_is_measurable h) a0) (snd h)) (or_right (both a0 (exists_intro N (exists_intro R (both h fle_refl))))))) ;
 Schema norm_from_power (P a R : Scalar) (f : NumFun K Y) (P0 : 0 < P) (a0 : 0 < a) (e : P * a = 1) (f0 : (Forall (x : Y) -> 0 <= f x)) (j : Has (fn (x : Y) => pw (f x) P) R) : Norm a f (pw R a) :=
-  (norm_from_root em K complete X ex pw p Y L I w cc un uc pr co a R f (fn (x : Y) => pw (f x) P) a0 (both (both (fn (x : Y) => real_power_nonneg em ex p (f0 x) P0) j) (fn (x : Y) => eq_trans (power_of_power em ex p (f0 x) P0 a0) (eq_trans (eq_map (z. pw (f x) z) e) (power_one em ex p (f0 x)))))) ;
+  (norm_from_root K complete X ex pw p Y L I w pr co a R f (fn (x : Y) => pw (f x) P) a0 (both (both (fn (x : Y) => real_power_nonneg ex p (f0 x) P0) j) (fn (x : Y) => eq_trans (power_of_power ex p (f0 x) P0 a0) (eq_trans (eq_map (z. pw (f x) z) e) (power_one ex p (f0 x)))))) ;
 Schema norm_enlarged (a c d : Scalar) (f : NumFun K Y) (h : Norm a f c) (l : c <= d) : Norm a f d :=
   (both (both (fle_trans (fst (fst h)) l) (snd (fst h))) (both (fst (snd h)) (or_elim (k. or_left (both (fst k) (fn (x : Y) => fle_trans ((snd k) x) l)))
     (k. or_right (both (fst k) (exists_elim (N. n. exists_elim (R. r. exists_intro N (exists_intro R (both (fst r) (fle_trans (snd r) l)))) n) (snd k)))) (snd (snd h))))) ;
 Schema norm_same (a : Scalar) (f g : NumFun K Y) (c : Scalar) (h : Norm a f c) (e : (Forall (x : Y) -> f x = g x)) : Norm a g c :=
-  (both (both (fst (fst h)) (fn (x : Y) => fle_trans ((snd (fst h)) x) (fle_of_eq (e x)))) (both (measurable_same em complete w (fst (snd h)) e) (or_elim (k. or_left (both (fst k) (fn (x : Y) => fle_trans (fle_of_eq (eq_sym (e x))) ((snd k) x))))
+  (both (both (fst (fst h)) (fn (x : Y) => fle_trans ((snd (fst h)) x) (fle_of_eq (e x)))) (both (measurable_same excluded_middle complete w (fst (snd h)) e) (or_elim (k. or_left (both (fst k) (fn (x : Y) => fle_trans (fle_of_eq (eq_sym (e x))) ((snd k) x))))
     (k. or_right (both (fst k) (exists_elim (N. n. exists_elim (R. r. exists_intro N (exists_intro R (both (both (fst (fst r)) (fn (x : Y) => eq_trans ((snd (fst r)) x) (e x))) (snd r)))) n) (snd k)))) (snd (snd h))))) ;
 Schema bounded_function_norm (f : NumFun K Y) (c : Scalar) (c0 : 0 <= c) (f0 : (Forall (x : Y) -> 0 <= f x)) (m : Meas f) (l : (Forall (x : Y) -> f x <= c)) : Norm 0 f c := (both (both c0 f0) (both m (or_left (both refl l)))) ;
 # For a = 1 this is the integral.
 Schema norm_of_one (f : NumFun K Y) (c : Scalar) (h : Norm 1 f c) : (Exists (R : Scalar) * Both (Has f R) (R <= c)) :=
-  (or_elim (k. false_elim ((fpos_ne_zero (fzero_lt_one K)) (fst k))) (k. exists_elim (N. n. exists_elim (R. r. exists_intro R (both (integral_is_same em complete w (snd (fst (fst r))) (fn (x : Y) => eq_trans (eq_sym (power_one em ex p ((fst (fst (fst r))) x))) ((snd (fst r)) x)))
-    (fle_trans (fle_of_eq (eq_sym (power_one em ex p (root_total_nonneg (fst r))))) (snd r)))) n) (snd k)) (snd (snd h))) ;
+  (or_elim (k. false_elim ((fpos_ne_zero (fzero_lt_one K)) (fst k))) (k. exists_elim (N. n. exists_elim (R. r. exists_intro R (both (integral_is_same excluded_middle complete w (snd (fst (fst r))) (fn (x : Y) => eq_trans (eq_sym (power_one ex p ((fst (fst (fst r))) x))) ((snd (fst r)) x)))
+    (fle_trans (fle_of_eq (eq_sym (power_one ex p (root_total_nonneg (fst r))))) (snd r)))) n) (snd k)) (snd (snd h))) ;
 # ---- products ----
 # A factor below c changes the norm in L^(1/b) by c at most.
 Schema bounded_factor_root (b q c R : Scalar) (f g N : NumFun K Y) (b0 : 0 < b) (q0 : 0 < q) (e : q * b = 1) (c0 : 0 <= c) (f0 : (Forall (x : Y) -> 0 <= f x)) (mf : Meas f) (l : (Forall (x : Y) -> f x <= c)) (h : Root b g N R) :
     (Exists (S : Scalar) * Both (Root b (fn (x : Y) => f x * g x) (fn (x : Y) => pw (f x) q * N x) S) (pw S b <= c * pw R b)) :=
   proof
-    have back : (Forall (s : Scalar) (s0 : 0 <= s) -> pw (pw s q) b = s) by (fn (s : Scalar) (s0 : 0 <= s) => eq_trans (power_of_power em ex p s0 q0 b0) (eq_trans (eq_map (z. pw s z) e) (power_one em ex p s0)))
-    have n0 : (Forall (x : Y) -> 0 <= pw (f x) q * N x) by (fn (x : Y) => fmul_nonneg (real_power_nonneg em ex p (f0 x) q0) ((fst (fst h)) x))
-    have m : Meas (fn (x : Y) => pw (f x) q * N x) by measurable_product em complete w cc un uc pr (power_measurable em complete ex p w cc un uc pr co f0 mf q0) (root_is_measurable h)
-    have below : (Forall (x : Y) -> pw (f x) q * N x <= pw c q * N x) by (fn (x : Y) => fmul_le_right ((fst (fst h)) x) (power_increases em ex p (f0 x) (l x) q0))
-    have jb : Has (fn (x : Y) => pw c q * N x) (pw c q * R) by integral_is_multiple em complete w (pw c q) (snd (fst h))
+    have back : (Forall (s : Scalar) (s0 : 0 <= s) -> pw (pw s q) b = s) by (fn (s : Scalar) (s0 : 0 <= s) => eq_trans (power_of_power ex p s0 q0 b0) (eq_trans (eq_map (z. pw s z) e) (power_one ex p s0)))
+    have n0 : (Forall (x : Y) -> 0 <= pw (f x) q * N x) by (fn (x : Y) => fmul_nonneg (real_power_nonneg ex p (f0 x) q0) ((fst (fst h)) x))
+    have m : Meas (fn (x : Y) => pw (f x) q * N x) by measurable_product excluded_middle complete w cc un uc pr (power_measurable complete ex p w pr co f0 mf q0) (root_is_measurable h)
+    have below : (Forall (x : Y) -> pw (f x) q * N x <= pw c q * N x) by (fn (x : Y) => fmul_le_right ((fst (fst h)) x) (power_increases ex p (f0 x) (l x) q0))
+    have jb : Has (fn (x : Y) => pw c q * N x) (pw c q * R) by integral_is_multiple excluded_middle complete w (pw c q) (snd (fst h))
     have ib : IsIntegrable K Y L I (fn (x : Y) => pw c q * N x) by exists_intro (pw c q * R) jb
-    obtain (S : Scalar) where s : Has (fn (x : Y) => pw (f x) q * N x) S by measurable_is_integrable em complete w (null_empty w) m ib (fn (x : Y) (t : Not False) => fle_trans (fle_of_eq (fabs_of_nonneg (n0 x))) (below x))
-    have i : pw S b <= c * pw R b by fle_trans (power_increases em ex p (integral_is_nonneg em complete w s n0) (integral_is_monotone em complete w s jb below) b0)
-      (fle_of_eq (eq_trans (real_power_of_product em ex p (real_power_nonneg em ex p c0 q0) (root_total_nonneg h) b0) (eq_map (z. z * pw R b) (back c c0))))
-    have r : Root b (fn (x : Y) => f x * g x) (fn (x : Y) => pw (f x) q * N x) S by both (both n0 s) (fn (x : Y) => eq_trans (real_power_of_product em ex p (real_power_nonneg em ex p (f0 x) q0) ((fst (fst h)) x) b0) (eq_map2 (y. z. y * z) (back (f x) (f0 x)) ((snd h) x)))
+    obtain (S : Scalar) where s : Has (fn (x : Y) => pw (f x) q * N x) S by measurable_is_integrable excluded_middle complete w (null_empty w) m ib (fn (x : Y) (t : Not False) => fle_trans (fle_of_eq (fabs_of_nonneg (n0 x))) (below x))
+    have i : pw S b <= c * pw R b by fle_trans (power_increases ex p (integral_is_nonneg excluded_middle complete w s n0) (integral_is_monotone excluded_middle complete w s jb below) b0)
+      (fle_of_eq (eq_trans (real_power_of_product ex p (real_power_nonneg ex p c0 q0) (root_total_nonneg h) b0) (eq_map (z. z * pw R b) (back c c0))))
+    have r : Root b (fn (x : Y) => f x * g x) (fn (x : Y) => pw (f x) q * N x) S by both (both n0 s) (fn (x : Y) => eq_trans (real_power_of_product ex p (real_power_nonneg ex p (f0 x) q0) ((fst (fst h)) x) b0) (eq_map2 (y. z. y * z) (back (f x) (f0 x)) ((snd h) x)))
     show (Exists (S : Scalar) * Both (Root b (fn (x : Y) => f x * g x) (fn (x : Y) => pw (f x) q * N x) S) (pw S b <= c * pw R b)) by exists_intro S (both r i)
   qed ;
 Schema roots_multiplied (a b q R S : Scalar) (f g N M : NumFun K Y) (a0 : 0 < a) (b0 : 0 < b) (q0 : 0 < q) (e : q * (a + b) = 1) (h : Root a f N R) (k : Root b g M S) :
@@ -115,19 +121,19 @@ Schema roots_multiplied (a b q R S : Scalar) (f g N M : NumFun K Y) (a0 : 0 < a)
     have c0 : 0 < q * a by fmul_pos q0 a0
     have d0 : 0 < q * b by fmul_pos q0 b0
     have e1 : q * a + q * b = 1 by eq_trans (calc q * a + q * b = q * (a + b) by algebra) e
-    have back : (Forall (s c : Scalar) (l : 0 <= s) (c0 : 0 < c) -> pw (pw s (q * c)) (a + b) = pw s c) by (fn (s c : Scalar) (l : 0 <= s) (c0 : 0 < c) => eq_trans (power_of_power em ex p l (fmul_pos q0 c0) s0)
+    have back : (Forall (s c : Scalar) (l : 0 <= s) (c0 : 0 < c) -> pw (pw s (q * c)) (a + b) = pw s c) by (fn (s c : Scalar) (l : 0 <= s) (c0 : 0 < c) => eq_trans (power_of_power ex p l (fmul_pos q0 c0) s0)
       (eq_map (z. pw s z) (eq_trans (calc (q * c) * (a + b) = (q * (a + b)) * c by algebra) (eq_trans (eq_map (z. z * c) e) (calc 1 * c = c by algebra)))))
     have joint : (Forall (s t : Scalar) (l : 0 <= s) (m : 0 <= t) -> pw (pw s (q * a) * pw t (q * b)) (a + b) = pw s a * pw t b) by (fn (s t : Scalar) (l : 0 <= s) (m : 0 <= t) =>
-      eq_trans (real_power_of_product em ex p (real_power_nonneg em ex p l c0) (real_power_nonneg em ex p m d0) s0) (eq_map2 (y. z. y * z) (back s a l a0) (back t b m b0)))
-    have n0 : (Forall (x : Y) -> 0 <= pw (N x) (q * a) * pw (M x) (q * b)) by (fn (x : Y) => fmul_nonneg (real_power_nonneg em ex p ((fst (fst h)) x) c0) (real_power_nonneg em ex p ((fst (fst k)) x) d0))
-    obtain (T : Scalar) where t : Has (fn (x : Y) => pw (N x) (q * a) * pw (M x) (q * b)) T by weighted_product_integrable em complete ex p c0 d0 e1 w (fst (fst h)) (fst (fst k)) (snd (fst h)) (snd (fst k)) cc un uc
-    have l : T <= pw R (q * a) * pw S (q * b) by holder_inequality em complete ex p c0 d0 e1 w (fst (fst h)) (fst (fst k)) (snd (fst h)) (snd (fst k)) t
-    have i : pw T (a + b) <= pw R a * pw S b by fle_trans (power_increases em ex p (integral_is_nonneg em complete w t n0) l s0) (fle_of_eq (joint R S (root_total_nonneg h) (root_total_nonneg k)))
+      eq_trans (real_power_of_product ex p (real_power_nonneg ex p l c0) (real_power_nonneg ex p m d0) s0) (eq_map2 (y. z. y * z) (back s a l a0) (back t b m b0)))
+    have n0 : (Forall (x : Y) -> 0 <= pw (N x) (q * a) * pw (M x) (q * b)) by (fn (x : Y) => fmul_nonneg (real_power_nonneg ex p ((fst (fst h)) x) c0) (real_power_nonneg ex p ((fst (fst k)) x) d0))
+    obtain (T : Scalar) where t : Has (fn (x : Y) => pw (N x) (q * a) * pw (M x) (q * b)) T by weighted_product_integrable complete ex p c0 d0 e1 w (fst (fst h)) (fst (fst k)) (snd (fst h)) (snd (fst k))
+    have l : T <= pw R (q * a) * pw S (q * b) by holder_inequality complete ex p c0 d0 e1 w (fst (fst h)) (fst (fst k)) (snd (fst h)) (snd (fst k)) t
+    have i : pw T (a + b) <= pw R a * pw S b by fle_trans (power_increases ex p (integral_is_nonneg excluded_middle complete w t n0) l s0) (fle_of_eq (joint R S (root_total_nonneg h) (root_total_nonneg k)))
     have r : Root (a + b) (fn (x : Y) => f x * g x) (fn (x : Y) => pw (N x) (q * a) * pw (M x) (q * b)) T by both (both n0 t) (fn (x : Y) => eq_trans (joint (N x) (M x) ((fst (fst h)) x) ((fst (fst k)) x)) (eq_map2 (y. z. y * z) ((snd h) x) ((snd k) x)))
     show (Exists (T : Scalar) * Both (Root (a + b) (fn (x : Y) => f x * g x) (fn (x : Y) => pw (N x) (q * a) * pw (M x) (q * b)) T) (pw T (a + b) <= pw R a * pw S b)) by exists_intro T (both r i)
   qed ;
 Schema bounded_factor_norm (b c d : Scalar) (f g : NumFun K Y) (c0 : 0 <= c) (f0 : (Forall (x : Y) -> 0 <= f x)) (mf : Meas f) (l : (Forall (x : Y) -> f x <= c)) (h : Norm b g d) : Norm b (fn (x : Y) => f x * g x) (c * d) :=
-  (or_elim (k. both (both (fmul_nonneg c0 (fst (fst h))) (fn (x : Y) => fmul_nonneg (f0 x) ((snd (fst h)) x))) (both (measurable_product em complete w cc un uc pr mf (fst (snd h))) (or_left (both (fst k) (fn (x : Y) => fmul_le_both (f0 x) (l x) ((snd (fst h)) x) ((snd k) x))))))
+  (or_elim (k. both (both (fmul_nonneg c0 (fst (fst h))) (fn (x : Y) => fmul_nonneg (f0 x) ((snd (fst h)) x))) (both (measurable_product excluded_middle complete w cc un uc pr mf (fst (snd h))) (or_left (both (fst k) (fn (x : Y) => fmul_le_both (f0 x) (l x) ((snd (fst h)) x) ((snd k) x))))))
     (k. exists_elim (N. n. exists_elim (R. r. exists_elim (S. s. norm_enlarged (norm_from_root (fst k) (fst s)) (fle_trans (snd s) (fmul_le c0 (snd r)))) (bounded_factor_root (fst k) (finv_pos (fst k)) (finv_left (fpos_ne_zero (fst k))) c0 f0 mf l (fst r))) n) (snd k)) (snd (snd h))) ;
 # The inequality of Hoelder.
 Schema norms_multiplied (a b c d : Scalar) (f g : NumFun K Y) (h : Norm a f c) (k : Norm b g d) : Norm (a + b) (fn (x : Y) => f x * g x) (c * d) :=
@@ -135,16 +141,16 @@ Schema norms_multiplied (a b c d : Scalar) (f g : NumFun K Y) (h : Norm a f c) (
     (s. or_elim (t. transport (z. Norm z (fn (x : Y) => f x * g x) (c * d)) (eq_trans (calc a = a + 0 by algebra) (eq_map (z. a + z) (eq_sym (fst t)))) (transport (z. Norm a (fn (x : Y) => f x * g x) z) (calc d * c = c * d by algebra)
           (norm_same (bounded_factor_norm (fst (fst k)) (snd (fst k)) (fst (snd k)) (snd t) h) (fn (x : Y) => (calc g x * f x = f x * g x by algebra)))))
       (t. exists_elim (N. n. exists_elim (R. r. exists_elim (M. m. exists_elim (S. o. exists_elim (T. v. norm_enlarged (norm_from_root (fadd_pos_right (fst (fst s)) (fst t)) (fst v)) (fle_trans (snd v)
-            (fmul_le_both (real_power_nonneg em ex p (root_total_nonneg (fst r)) (fst s)) (snd r) (real_power_nonneg em ex p (root_total_nonneg (fst o)) (fst t)) (snd o))))
+            (fmul_le_both (real_power_nonneg ex p (root_total_nonneg (fst r)) (fst s)) (snd r) (real_power_nonneg ex p (root_total_nonneg (fst o)) (fst t)) (snd o))))
           (roots_multiplied (fst s) (fst t) (finv_pos (fadd_pos_right (fst (fst s)) (fst t))) (finv_left (fpos_ne_zero (fadd_pos_right (fst (fst s)) (fst t)))) (fst r) (fst o))) m) (snd t)) n) (snd s)) (snd (snd k))) (snd (snd h))) ;
 # The number c depends on R only, not on N.
 Schema power_split (a b R : Scalar) (b0 : 0 < b) (l : b <= a) (R0 : 0 <= R) :
     (Exists (c : Scalar) * Both (Both (0 <= c) (pw R b * c = pw R a)) (Forall (N : NumFun K Y) (n0 : (Forall (x : Y) -> 0 <= N x)) (j : Has N R) -> (Exists (f : NumFun K Y) * Both (Forall (x : Y) -> pw (N x) b * f x = pw (N x) a) (Norm (a - b) f c)))) :=
   (or_elim (e. exists_intro 1 (both (both (fst (fzero_lt_one K)) (eq_trans (calc pw R b * 1 = pw R b by algebra) (eq_map (z. pw R z) (eq_sym e)))) (fn (N : NumFun K Y) (n0 : (Forall (x : Y) -> 0 <= N x)) (j : Has N R) =>
         exists_intro (fn (x : Y) => 1) (both (fn (x : Y) => eq_trans (calc pw (N x) b * 1 = pw (N x) b by algebra) (eq_map (z. pw (N x) z) (eq_sym e)))
-        (transport (z. Norm z (fn (x : Y) => 1) 1) (eq_sym (eq_trans (eq_map (z. z - b) e) (calc b - b = 0 by algebra))) (bounded_function_norm em complete ex p w cc un uc pr co (fst (fzero_lt_one K)) (fn (x : Y) => fst (fzero_lt_one K)) (co 1) (fn (x : Y) => fle_refl)))))))
-    (e. (fn (d0 : 0 < a - b) => exists_intro (pw R (a - b)) (both (both (real_power_nonneg em ex p R0 d0) (joined_exponents em complete ex p b0 d0 R0)) (fn (N : NumFun K Y) (n0 : (Forall (x : Y) -> 0 <= N x)) (j : Has N R) =>
-        exists_intro (fn (x : Y) => pw (N x) (a - b)) (both (fn (x : Y) => joined_exponents em complete ex p b0 d0 (n0 x)) (norm_from_root em K complete X ex pw p Y L I w cc un uc pr co (a - b) R (fn (x : Y) => pw (N x) (a - b)) N d0 (both (both n0 j) (fn (x : Y) => refl)))))))
-      (positive_part_of em complete (fsub_nonneg l) (fn (z : a - b = 0) => e (eq_trans (calc a = (a - b) + b by algebra) (eq_trans (eq_map (y. y + b) z) (calc 0 + b = b by algebra)))))) (em (a = b))) ;
+        (transport (z. Norm z (fn (x : Y) => 1) 1) (eq_sym (eq_trans (eq_map (z. z - b) e) (calc b - b = 0 by algebra))) (bounded_function_norm complete ex p w pr co (fst (fzero_lt_one K)) (fn (x : Y) => fst (fzero_lt_one K)) (co 1) (fn (x : Y) => fle_refl)))))))
+    (e. (fn (d0 : 0 < a - b) => exists_intro (pw R (a - b)) (both (both (real_power_nonneg ex p R0 d0) (joined_exponents complete ex p b0 d0 R0)) (fn (N : NumFun K Y) (n0 : (Forall (x : Y) -> 0 <= N x)) (j : Has N R) =>
+        exists_intro (fn (x : Y) => pw (N x) (a - b)) (both (fn (x : Y) => joined_exponents complete ex p b0 d0 (n0 x)) (norm_from_root K complete X ex pw p Y L I w pr co (a - b) R (fn (x : Y) => pw (N x) (a - b)) N d0 (both (both n0 j) (fn (x : Y) => refl)))))))
+      (positive_part_of complete (fsub_nonneg l) (fn (z : a - b = 0) => e (eq_trans (calc a = (a - b) + b by algebra) (eq_trans (eq_map (y. y + b) z) (calc 0 + b = b by algebra)))))) (excluded_middle (a = b))) ;
 End ;
 End ;

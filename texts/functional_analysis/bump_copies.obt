@@ -10,6 +10,7 @@
 #
 # [WHY] So the span of the copies is a space of smooth functions that the derivative keeps, and no second derivative occurs in a proof.
 use "self_similar_bump.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -52,11 +53,11 @@ Schema time_after_start (p q t : Scalar) (l : p <= t) (m : t <= q) : |t - p| <= 
     (fle_add K t q (-p) m)) ;
 Schema time_before_end (p q t : Scalar) (l : p <= t) (m : t <= q) : |t - q| <= q - p :=
   (fle_trans K (|t - q|) (q - t) (q - p) (fle_of_eq K (|t - q|) (q - t)
-    (eq_trans Scalar (|t - q|) (|q - t|) (q - t) (distance_flipped K t q) (fabs_of_nonneg K (q - t) (fsub_nonneg K t q m))))
+    (eq_trans Scalar (|t - q|) (|q - t|) (q - t) (fabs_sub_comm K t q) (fabs_of_nonneg K (q - t) (fsub_nonneg K t q m))))
     (order_from_gap K p t (q - t) (q - p) l (calc t - p = q - p - (q - t) by algebra))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let RealMap := (Pi (t : Scalar) -> Scalar) ;
@@ -67,23 +68,23 @@ Schema levelled_slope (c a b : Scalar) : IsCurvePrimitive K Line (fn (t : Scalar
   (primitive_sum K Line F (fn (t : Scalar) => -c) P (fn (t : Scalar) => t * (-c)) a b ((fst hP) a b) (primitive_constant K Line (-c) a b)) ;
 Schema levelled_growth (x a b : Scalar) (l : a <= b) (n : (Forall (t : Scalar) (u : a <= t) (v : t <= b) -> |t - x| <= b - a)) : |P b + b * (-F x) -
   (P a + a * (-F x))| <= (b - a) * (Four * (b - a)) :=
-  (flat_bound em K Line complete (fn (t : Scalar) => F t + (-F x)) (fn (t : Scalar) => P t + t * (-F x)) (Four * (b - a)) a b l
-    (levelled_slope em K complete F P h hP (F x) a b)
+  (flat_bound K Line complete (fn (t : Scalar) => F t + (-F x)) (fn (t : Scalar) => P t + t * (-F x)) (Four * (b - a)) a b l
+    (levelled_slope K complete F P h hP (F x) a b)
     (fn (r : Scalar) (ar : a <= r) (rb : r <= b) => fle_trans K (|F r + (-F x)|) (Four * |r - x|) (Four * (b - a)) ((snd (snd (snd h))) r x)
       (fmul_le K (|r - x|) (b - a) Four (four_at_least_zero K) (n r ar rb)))) ;
 Schema error_forward (x y : Scalar) (l : x <= y) : |P y - P x - (y - x) * F x| <= Four * ((y - x) * (y - x)) :=
   (size_rewritten K (P y + y * (-F x) - (P x + x * (-F x))) (P y - P x - (y - x) * F x) ((y - x) * (Four * (y - x))) (Four * ((y - x) * (y - x)))
     (levelled_form K (P y) (P x) x y (F x)) (growth_factor_out K x y Four)
-    (levelled_growth em K complete F P h hP x x y l (fn (t : Scalar) (u : x <= t) (v : t <= y) => time_after_start K x y t u v))) ;
+    (levelled_growth K complete F P h hP x x y l (fn (t : Scalar) (u : x <= t) (v : t <= y) => time_after_start K x y t u v))) ;
 Schema error_backward (x y : Scalar) (l : y <= x) : |P y - P x - (y - x) * F x| <= Four * ((y - x) * (y - x)) :=
   (size_rewritten K (P y + y * (-F x) - (P x + x * (-F x))) (P y - P x - (y - x) * F x) ((x - y) * (Four * (x - y))) (Four * ((y - x) * (y - x)))
     (levelled_form K (P y) (P x) x y (F x)) (growth_factor_turned K x y Four)
     (transport Scalar (z. z <= (x - y) * (Four * (x - y))) (|P x + x * (-F x) - (P y + y * (-F x))|) (|P y + y * (-F x) - (P x + x * (-F x))|)
-      (distance_flipped K (P x + x * (-F x)) (P y + y * (-F x)))
-      (levelled_growth em K complete F P h hP x y x l (fn (t : Scalar) (u : y <= t) (v : t <= x) => time_before_end K y x t u v)))) ;
+      (fabs_sub_comm K (P x + x * (-F x)) (P y + y * (-F x)))
+      (levelled_growth K complete F P h hP x y x l (fn (t : Scalar) (u : y <= t) (v : t <= x) => time_before_end K y x t u v)))) ;
 Schema primitive_quadratic : HasQuadraticSlope K P F Four :=
-  (fn (x y : Scalar) => or_elim (x <= y) (y <= x) (|P y - P x - (y - x) * F x| <= Four * ((y - x) * (y - x))) (l. error_forward em K complete F P h hP x y l)
-    (l. error_backward em K complete F P h hP x y l) (fle_total K x y)) ;
+  (fn (x y : Scalar) => or_elim (x <= y) (y <= x) (|P y - P x - (y - x) * F x| <= Four * ((y - x) * (y - x))) (l. error_forward K complete F P h hP x y l)
+    (l. error_backward K complete F P h hP x y l) (fle_total K x y)) ;
 End ;
 let Two := (1 + 1) ;
 let Size := (Four * (Two * Two) + Four * (Two * Two)) ;
@@ -93,16 +94,16 @@ Schema self_similar_slope (F : RealMap) (h : IsHump K F) (a : Averages K F F) : 
   (fn (x : Scalar) => Two * (F (x + x + 1) - F (x + x + (-1)))) Size :=
   (exists_elim (P. i. quadratic_same K (fn (x : Scalar) => P (Two * x + 1) - P (Two * x + (-1)))
     (fn (x : Scalar) => Two * F (Two * x + 1) - Two * F (Two * x + (-1))) F (fn (x : Scalar) => Two * (F (x + x + 1) - F (x + x + (-1)))) Size
-    (fn (x : Scalar) => (calc P (Two * x + 1) - P (Two * x + (-1)) = P (x + x + 1) - P (Two * x + (-1)) by double_plus em K complete P x 1 at P
-      (Two * x + 1) = P (x + x + 1) - P (x + x + (-1)) by double_plus em K complete P x (-1) at P (Two * x + (-1)) = F x by sym (snd i) x))
+    (fn (x : Scalar) => (calc P (Two * x + 1) - P (Two * x + (-1)) = P (x + x + 1) - P (Two * x + (-1)) by double_plus K complete P x 1 at P
+      (Two * x + 1) = P (x + x + 1) - P (x + x + (-1)) by double_plus K complete P x (-1) at P (Two * x + (-1)) = F x by sym (snd i) x))
     (fn (x : Scalar) => (calc Two * F (Two * x + 1) - Two * F (Two * x + (-1)) = Two * F (x + x + 1) - Two * F
-      (Two * x + (-1)) by double_plus em K complete F x 1 at F (Two * x + 1) = Two * F (x + x + 1) - Two * F (x + x + (-1)) by double_plus em K complete F x
+      (Two * x + (-1)) by double_plus K complete F x 1 at F (Two * x + 1) = Two * F (x + x + 1) - Two * F (x + x + (-1)) by double_plus K complete F x
       (-1) at F (Two * x + (-1))
       = Two * (F (x + x + 1) - F (x + x + (-1))) by algebra))
     (quadratic_difference K (fn (x : Scalar) => P (Two * x + 1)) (fn (x : Scalar) => Two * F (Two * x + 1)) (fn (x : Scalar) => P (Two * x + (-1)))
       (fn (x : Scalar) => Two * F (Two * x + (-1))) (Four * (Two * Two)) (Four * (Two * Two))
-      (quadratic_after_line K P F Four Two 1 (primitive_quadratic em K complete F P h (fst i)))
-        (quadratic_after_line K P F Four Two (-1) (primitive_quadratic em K complete F P h (fst i))))) a) ;
+      (quadratic_after_line K P F Four Two 1 (primitive_quadratic K complete F P h (fst i)))
+        (quadratic_after_line K P F Four Two (-1) (primitive_quadratic K complete F P h (fst i))))) a) ;
 Schema copy_slope_value (F : RealMap) (s b x : Scalar) : s * (Two * (F (s * x + (-b) + (s * x + (-b)) + 1) - F
   (s * x + (-b) + (s * x + (-b)) + (-1)))) = Two * s * ((copyOf K F (s + s) (b + b + (-1))) x - (copyOf K F (s + s) (b + b + 1)) x) :=
   (calc s * (Two * (F (s * x + (-b) + (s * x + (-b)) + 1) - F (s * x + (-b) + (s * x + (-b)) + (-1)))) = s *
@@ -119,6 +120,6 @@ Schema copy_slope (F : RealMap) (h : IsHump K F) (a : Averages K F F) (s b : Sca
   (quadratic_same K (fn (x : Scalar) => F (s * x + (-b))) (fn (x : Scalar) => s *
     (Two * (F (s * x + (-b) + (s * x + (-b)) + 1) - F (s * x + (-b) + (s * x + (-b)) + (-1))))) (copyOf K F s b)
     (fn (x : Scalar) => Two * s * ((copyOf K F (s + s) (b + b + (-1))) x - (copyOf K F (s + s) (b + b + 1)) x))
-    (Size * (s * s)) (fn (x : Scalar) => refl (F (s * x + (-b)))) (fn (x : Scalar) => copy_slope_value em K complete F s b x)
-    (quadratic_after_line K F (fn (x : Scalar) => Two * (F (x + x + 1) - F (x + x + (-1)))) Size s (-b) (self_similar_slope em K complete F h a))) ;
+    (Size * (s * s)) (fn (x : Scalar) => refl (F (s * x + (-b)))) (fn (x : Scalar) => copy_slope_value K complete F s b x)
+    (quadratic_after_line K F (fn (x : Scalar) => Two * (F (x + x + 1) - F (x + x + (-1)))) Size s (-b) (self_similar_slope K complete F h a))) ;
 End ;

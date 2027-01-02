@@ -7,6 +7,7 @@
 #   signs_agree_on       two such operators agree on T f, if V f = V' f
 #   sign_meets_translation     the operator commutes with the translations in a direction that keeps the set
 use "plane_l2.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -23,7 +24,7 @@ abbrevFm BelowAxis (x : Points) := snd x < 0 ;
 abbrevFm InCorner (x : Points) := Both (LeftOfAxis K x) (BelowAxis K x) ;
 Schema parts_under_sum (a b r : Scalar) (l : |a| + |b| < r) : Both (|a| < r) (|b| < r) :=
   (both (|a| < r) (|b| < r) (fle_lt_trans K (|a|) (|a| + |b|) r (fle_add_nonneg K (|a|) (|b|) (fabs_nonneg K b)) l)
-    (fle_lt_trans K (|b|) (|a| + |b|) r (second_bound_below_sum K (|a|) (|b|) (fabs_nonneg K a)) l)) ;
+    (fle_lt_trans K (|b|) (|a| + |b|) r (fle_add_before K (|a|) (|b|) (fabs_nonneg K a)) l)) ;
 Schema stays_negative (x y : Scalar) (l : |y - x| < -x) : y < 0 :=
   (flt_of_sub_pos K y 0 (transport Scalar (z. 0 < z) (-x - (y - x)) (0 - y) (calc -x - (y - x) = 0 - y by algebra)
     (fsub_pos K (y - x) (-x) (fle_lt_trans K (y - x) (|y - x|) (-x) (fle_abs K (y - x)) l)))) ;
@@ -61,19 +62,17 @@ Schema products_of_numbers (a b c : Scalar) (e : a * c = b * c) : Id Complex (co
       ((fst (snd (complex_laws Z))) b c))) ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
+Section (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
   (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
     (p : (HasRealParts Z rpart ipart join))
   (E : NormedSpace (cf_reals Z)) (I : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) E I)
     (mv : TranslationInvariant (cf_reals Z) E I)
-  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E)))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
-    (uc : (UniqueChoice (el (vecs E)) (rel (ring (cf_reals Z)))))
   (l : (L2Laws Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I rpart ipart)) (G : AbelianGroup)
     (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z)))))
   (R : (Pi (f : (ComplexFun Z (el (vecs E)))) (v : (el G)) -> prop)) (s :
     (IsL2Space Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I rpart ipart G m B Q R))
   (q : (SpaceLaws Z G m B Q)) (T : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> el G))
-    (t : IsRealClassMap em Z complete (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I w rpart ipart join p
+    (t : IsRealClassMap Z complete (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I w rpart ipart join p
     (bump_products (cf_reals Z) E) l G m B Q R s T) ;
 open normed_signs (cf_reals Z) ;
 open complex_signs Z ;
@@ -90,29 +89,29 @@ Section (A : (Pi (x : el (vecs E)) -> prop)) (o : HasRoomInside (cf_reals Z) E A
   (j : MapsVectors (ComplexFun Z (el (vecs E))) (IsL2 Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) =>
     (IsBump (cf_reals Z) E f)) I rpart ipart) G R (mulReal Z (el (vecs E)) V) H) ;
 Schema sign_times_class (f g : NumFun K X) (b : Bump f) (b' : Bump g) (e : (Forall (x : X) -> V x * f x = g x)) : Id (el G) (H (T f)) (T g) :=
-  (multiplied_class em Z complete X Bump I w rpart ipart join p (bump_products K E) l G m B Q R s T t V H j f g b b' e
-    (sign_keeps em Z complete E I w rpart ipart join p cc un uc l G m B Q R s A o V v (numbersOf Z X f)
-    (real_function_in em Z complete X Bump I w rpart ipart join p (bump_products K E) l G m B Q R s f b))) ;
+  (multiplied_class Z complete X Bump I w rpart ipart join p (bump_products K E) l G m B Q R s T t V H j f g b b' e
+    (sign_keeps Z complete E I w rpart ipart join p l G m B Q R s A o V v (numbersOf Z X f)
+    (real_function_in Z complete X Bump I w rpart ipart join p (bump_products K E) l G m B Q R s f b))) ;
 Schema sign_meets_translation (a : X) (U : (Pi (c : Scalar) -> Map G G)) (jU : IsTranslationFamily Z E I rpart ipart G R a U)
   (k : (Forall (c : Scalar) (x : X) (h : A x) -> A (stepped a c x))) (k' : (Forall (c : Scalar) (x : X) (h : A (stepped a c x)) -> A x))
     (c : Scalar) (z : el G) : Id (el G) (H ((U c) z)) ((U c) (H z)) :=
-  (orders_agree em Z complete X Bump I w rpart ipart join p l G m B Q R s (mulReal Z X V) (pullBy Z X (fn (x : X) => stepped a c x))
-    (fn (f : Fun) (b : InL2 f) => sign_keeps em Z complete E I w rpart ipart join p cc un uc l G m B Q R s A o V v f b)
+  (orders_agree Z complete X Bump I w rpart ipart join p l G m B Q R s (mulReal Z X V) (pullBy Z X (fn (x : X) => stepped a c x))
+    (fn (f : Fun) (b : InL2 f) => sign_keeps Z complete E I w rpart ipart join p l G m B Q R s A o V v f b)
     (fn (f : Fun) (b : InL2 f) => shifted_in Z complete rpart ipart join p E I w mv G m B Q R s q l a c f b) H (U c) j (jU c)
     (fn (f : Fun) (x : X) => eq_map Scalar Number (r. rmul (cf_ring Z) ((cf_real Z) r) (f (stepped a c x))) (V x) (V (stepped a c x))
-      (eq_sym Scalar (V (stepped a c x)) (V x) (sign_after_map K E A em V v (fn (x : X) => stepped a c x) (k c) (k' c) x))) z) ;
+      (eq_sym Scalar (V (stepped a c x)) (V x) (sign_after_map K E A V v (fn (x : X) => stepped a c x) (k c) (k' c) x))) z) ;
 Section (A' : (Pi (x : el (vecs E)) -> prop)) (o' : HasRoomInside (cf_reals Z) E A') (V' : NumFun (cf_reals Z) (el (vecs E)))
   (v' : IsSignOf (cf_reals Z) E A' V') (H' : Map G G)
   (j' : MapsVectors (ComplexFun Z (el (vecs E))) (IsL2 Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) =>
     (IsBump (cf_reals Z) E f)) I rpart ipart) G R (mulReal Z (el (vecs E)) V') H') ;
 Schema signs_agree_on (f : NumFun K X) (b : Bump f) (e : (Forall (x : X) -> V x * f x = V' x * f x)) : Id (el G) (H (T f)) (H' (T f)) :=
-  (equal_values_equal_class em Z complete X Bump I w rpart ipart join p l G m B Q R s ((mulReal Z X V) (numbersOf Z X f)) ((mulReal Z X V') (numbersOf Z X f))
-    (sign_keeps em Z complete E I w rpart ipart join p cc un uc l G m B Q R s A o V v (numbersOf Z X f)
-    (real_function_in em Z complete X Bump I w rpart ipart join p (bump_products K E) l G m B Q R s f b))
-    (sign_keeps em Z complete E I w rpart ipart join p cc un uc l G m B Q R s A' o' V' v' (numbersOf Z X f)
-      (real_function_in em Z complete X Bump I w rpart ipart join p (bump_products K E) l G m B Q R s f b)) (H (T f)) (H' (T f))
-    (j (numbersOf Z X f) (real_function_in em Z complete X Bump I w rpart ipart join p (bump_products K E) l G m B Q R s f b) (T f) (t f b))
-      (j' (numbersOf Z X f) (real_function_in em Z complete X Bump I w rpart ipart join p (bump_products K E) l G m B Q R s f b) (T f) (t f b))
+  (equal_values_equal_class Z complete X Bump I w rpart ipart join p l G m B Q R s ((mulReal Z X V) (numbersOf Z X f)) ((mulReal Z X V') (numbersOf Z X f))
+    (sign_keeps Z complete E I w rpart ipart join p l G m B Q R s A o V v (numbersOf Z X f)
+    (real_function_in Z complete X Bump I w rpart ipart join p (bump_products K E) l G m B Q R s f b))
+    (sign_keeps Z complete E I w rpart ipart join p l G m B Q R s A' o' V' v' (numbersOf Z X f)
+      (real_function_in Z complete X Bump I w rpart ipart join p (bump_products K E) l G m B Q R s f b)) (H (T f)) (H' (T f))
+    (j (numbersOf Z X f) (real_function_in Z complete X Bump I w rpart ipart join p (bump_products K E) l G m B Q R s f b) (T f) (t f b))
+      (j' (numbersOf Z X f) (real_function_in Z complete X Bump I w rpart ipart join p (bump_products K E) l G m B Q R s f b) (T f) (t f b))
     (fn (x : X) => products_of_numbers Z (V x) (V' x) (f x) (e x))) ;
 End ;
 End ;

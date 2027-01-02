@@ -18,6 +18,7 @@ use "../analysis/zero_by_estimates.obt" ;
 use "functionals.obt" ;
 use "../integration/measurable.obt" ;
 use "../integration/continuous_measurable.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (E : NormedSpace K) (b : (Pi (i : Nat) -> el (vecs E))) (r : (Pi (n : Nat) -> rel (ring K))) (C : (rel (ring K))) (s : (Pi (i : Nat) -> rel (ring K))) ;
 open normed_signs K ;
@@ -46,7 +47,7 @@ Schema three_gap_parts (x y z : Scalar) : |x + y + z| <= |x| + |y| + |z| := (fle
 Schema sum_gap (C e v w u p q o : Scalar) (h : |v - p| <= C * e) (k : |w - q| <= C * e) (m : |u - o| <= C * e) (l : |p + q - o| <= C * (e + e + e)) : |v + w - u| <= C * six * e :=
   (calc |v + w - u| = |((v - p) + (w - q) + (o - u)) + (p + q - o)| by algebra <= |(v - p) + (w - q) + (o - u)| + |p + q - o| by fabs_triangle
     <= |v - p| + |w - q| + |o - u| + |p + q - o| by fle_add_both three_gap_parts fle_refl
-    <= C * e + C * e + C * e + C * (e + e + e) by fle_add_both (fle_add_both (fle_add_both h k) (fle_trans (fle_of_eq abs_swap) m)) l = C * six * e by algebra) ;
+    <= C * e + C * e + C * e + C * (e + e + e) by fle_add_both (fle_add_both (fle_add_both h k) (fle_trans (fle_of_eq fabs_sub_comm) m)) l = C * six * e by algebra) ;
 # The bound S(c, f) in the comparison of c f with the multiples r(n) b(i).
 # Example: c = 2 and |f| = 3: 2 + 4 + 1 = 7.
 abbrevTerm sizeOf (E : NormedSpace K) (c : Scalar) (f : Vec E) : Scalar := (|c| + (|f|_E + 1) + 1) ;
@@ -65,7 +66,7 @@ Schema scaled_parts (q : Scalar) (x y : Vec E) : q \Scaling_E x -_E y =_E ((q - 
       (transport (z. q \Scaling_E x -_E y =_E ((q x -_E c x) +_E z) +_E (c f -_E y)) (eq_sym r) (calc q \Scaling_E x -_E y =_E ((q x -_E c x) +_E (c x -_E c f)) +_E (c f -_E y) by algebra)))
   qed ;
 Schema first_gap_part (q : Scalar) (x : Vec E) (e : Scalar) (e0 : 0 <= e) (l : |c - q| <= e) (m : |x|_E <= |f|_E + 1) : |(q - c) x|_E <= e * (|f|_E + 1) :=
-  (calc |(q - c) x|_E = |q - c| * |x|_E by norm_scaled <= e * |x|_E by fmul_le_right norm_nonneg (fle_trans (fle_of_eq abs_swap) l) <= e * (|f|_E + 1) by fmul_le e0 m) ;
+  (calc |(q - c) x|_E = |q - c| * |x|_E by norm_scaled <= e * |x|_E by fmul_le_right norm_nonneg (fle_trans (fle_of_eq fabs_sub_comm) l) <= e * (|f|_E + 1) by fmul_le e0 m) ;
 Schema second_gap_part (x : Vec E) (e : Scalar) (h : |f -_E x|_E <= e) : |c (x -_E f)|_E <= |c| * e :=
   (calc |c (x -_E f)|_E = |c| * |x -_E f|_E by norm_scaled <= |c| * e by fmul_le fabs_nonneg (fle_trans (fle_of_eq norm_sub_flip) h)) ;
 Schema multiple_of_sample_near (q : Scalar) (x y : Vec E) (e : Scalar) (e0 : 0 <= e) (h : |f -_E x|_E <= e) (k : |c f -_E y|_E <= e) (l : |c - q| <= e) (m : |x|_E <= |f|_E + 1) : |q \Scaling_E x -_E y|_E <= sizeOf K E c f * e :=
@@ -79,23 +80,23 @@ Schema multiple_of_sample_gap (C e c q v u p o m N : Scalar) (h : |v - p| <= C *
   (calc |c * v - u| = |(c * (v - p) + (c - q) * p + (o - u)) + (q * p - o)| by algebra <= |c * (v - p) + (c - q) * p + (o - u)| + |q * p - o| by fabs_triangle
     <= |c * (v - p)| + |(c - q) * p| + |o - u| + |q * p - o| by fle_add_both three_gap_parts fle_refl
     <= |c| * (C * e) + e * (C * m) + C * e + C * (N * e) by fle_add_both (fle_add_both (fle_add_both (fle_trans (fle_of_eq (fabs_mul c (v - p))) (fmul_le fabs_nonneg h))
-      (fle_trans (fle_of_eq (fabs_mul (c - q) p)) (fle_trans (fmul_le_right fabs_nonneg l) (fmul_le e0 j)))) (fle_trans (fle_of_eq abs_swap) k)) i
+      (fle_trans (fle_of_eq (fabs_mul (c - q) p)) (fle_trans (fmul_le_right fabs_nonneg l) (fmul_le e0 j)))) (fle_trans (fle_of_eq fabs_sub_comm) k)) i
     = C * ((|c| + m + 1) + N) * e by algebra = C * (N + N) * e by eq_sym t) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (b : (Pi (i : Nat) -> el (vecs E))) (dense : IsDenseSequence K E b)
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (b : (Pi (i : Nat) -> el (vecs E))) (dense : IsDenseSequence K E b)
   (r : (Pi (n : Nat) -> rel (ring K))) (rdense : IsDenseSequence K (fieldNormed K) r) (C : (rel (ring K))) (C0 : fle K (rzero (ring K)) C) ;
 open normed_signs K ;
 Schema zero_by_small_errors (x N : Scalar) (N0 : 0 <= N) (h : (Forall (e : Scalar) (e0 : 0 < e) (e1 : e <= 1) -> |x| <= N * e)) : x = 0 :=
-  (small_is_zero em N0 (fn (e : Scalar) (e0 : 0 < e) => or_elim (l. h e e0 l) (l. fle_trans (h 1 fzero_lt_one fle_refl) (fmul_le N0 (fst l))) (fle_or_lt e 1))) ;
-Schema step_below_sample (p q t : Scalar) (h : |p - q| <= t) : p - t <= q := (fsub_exchange (fle_trans fle_abs h)) ;
+  (small_is_zero excluded_middle N0 (fn (e : Scalar) (e0 : 0 < e) => or_elim (l. h e e0 l) (l. fle_trans (h 1 fzero_lt_one fle_refl) (fmul_le N0 (fst l))) (fle_or_lt e 1))) ;
+Schema step_below_sample (p q t : Scalar) (h : |p - q| <= t) : p - t <= q := (fsub_le_swap (fle_trans fle_abs h)) ;
 Section (s : (Pi (i : Nat) -> rel (ring K))) (a : AreLinearSamples K E b r C s) ;
 Schema way_over (f : Vec E) (i j : Nat) : |b i -_E b j|_E <= |f -_E b i|_E + |f -_E b j|_E :=
   (fle_trans (norm_by_steps (b i) f (b j)) (fle_add_both (fle_of_eq norm_sub_flip) fle_refl)) ;
 Schema lower_below_upper (f : Vec E) (i j : Nat) : s i - C * |f -_E b i|_E <= s j + C * |f -_E b j|_E :=
   proof
     have t : s i - s j <= C * |f -_E b i|_E + C * |f -_E b j|_E by (calc s i - s j <= |s i - s j| by fle_abs <= C * |b i -_E b j|_E by (snd (fst a)) i j
-      <= C * (|f -_E b i|_E + |f -_E b j|_E) by fmul_le C0 (way_over em complete dense rdense C0 a f i j) = C * |f -_E b i|_E + C * |f -_E b j|_E by algebra)
+      <= C * (|f -_E b i|_E + |f -_E b j|_E) by fmul_le C0 (way_over complete dense rdense C0 a f i j) = C * |f -_E b i|_E + C * |f -_E b j|_E by algebra)
     show s i - C * |f -_E b i|_E <= s j + C * |f -_E b j|_E by (calc s i - C * |f -_E b i|_E = s i - s j + (s j - C * |f -_E b i|_E) by algebra
       <= C * |f -_E b i|_E + C * |f -_E b j|_E + (s j - C * |f -_E b i|_E) by fle_add_both t fle_refl = s j + C * |f -_E b j|_E by algebra)
   qed ;
@@ -103,39 +104,39 @@ Schema sampled_between (f : Vec E) (v : Scalar) (l : (Forall (i : Nat) -> s i - 
   (fn (i : Nat) => fabs_le (calc v - s i <= s i + C * |f -_E b i|_E - s i by fle_add_both (u i) fle_refl = C * |f -_E b i|_E by algebra)
     (calc -(v - s i) = s i - C * |f -_E b i|_E - v + C * |f -_E b i|_E by algebra <= v - v + C * |f -_E b i|_E by fle_add_both (fle_add_both (l i) fle_refl) fle_refl = C * |f -_E b i|_E by algebra)) ;
 Schema sampled_exists (f : Vec E) : (Exists (v : Scalar) * IsSampledValue K E b r C s f v) :=
-  (exists_elim (v. h. exists_intro v (sampled_between em complete dense rdense C0 a (fn (i : Nat) => (fst h) (s i - C * |f -_E b i|_E) (exists_intro i refl))
-      (fn (j : Nat) => (snd h) (s j + C * |f -_E b j|_E) (fn (t : Scalar) (k : (Exists (i : Nat) * t = s i - C * |f -_E b i|_E)) => exists_elim (i. e. fle_trans (fle_of_eq e) (lower_below_upper em complete dense rdense C0 a f i j)) k))))
+  (exists_elim (v. h. exists_intro v (sampled_between complete dense rdense C0 a (fn (i : Nat) => (fst h) (s i - C * |f -_E b i|_E) (exists_intro i refl))
+      (fn (j : Nat) => (snd h) (s j + C * |f -_E b j|_E) (fn (t : Scalar) (k : (Exists (i : Nat) * t = s i - C * |f -_E b i|_E)) => exists_elim (i. e. fle_trans (fle_of_eq e) (lower_below_upper complete dense rdense C0 a f i j)) k))))
     (complete (fn (t : Scalar) => (Exists (i : Nat) * t = s i - C * |f -_E b i|_E)) (exists_intro (s zero - C * |f -_E b zero|_E) (exists_intro zero refl))
-      (exists_intro (s zero + C * |f -_E b zero|_E) (fn (t : Scalar) (k : (Exists (i : Nat) * t = s i - C * |f -_E b i|_E)) => exists_elim (i. e. fle_trans (fle_of_eq e) (lower_below_upper em complete dense rdense C0 a f i zero)) k)))) ;
+      (exists_intro (s zero + C * |f -_E b zero|_E) (fn (t : Scalar) (k : (Exists (i : Nat) * t = s i - C * |f -_E b i|_E)) => exists_elim (i. e. fle_trans (fle_of_eq e) (lower_below_upper complete dense rdense C0 a f i zero)) k)))) ;
 Schema sample_norm (f : Vec E) (i : Nat) (e : Scalar) (l : |f -_E b i|_E <= e) : |b i|_E <= e + |f|_E :=
   (calc |b i|_E <= |f|_E + |f -_E b i|_E by norm_from_difference <= |f|_E + e by fle_add_both fle_refl l = e + |f|_E by algebra) ;
-Schema sample_below (f : Vec E) (i : Nat) (e : Scalar) (l : |f -_E b i|_E <= e) (e1 : e <= 1) : |b i|_E <= |f|_E + 1 := (fle_trans (sample_norm em complete dense rdense C0 a l) (calc e + |f|_E <= 1 + |f|_E by fle_add_both e1 fle_refl = |f|_E + 1 by algebra)) ;
+Schema sample_below (f : Vec E) (i : Nat) (e : Scalar) (l : |f -_E b i|_E <= e) (e1 : e <= 1) : |b i|_E <= |f|_E + 1 := (fle_trans (sample_norm complete dense rdense C0 a l) (calc e + |f|_E <= 1 + |f|_E by fle_add_both e1 fle_refl = |f|_E + 1 by algebra)) ;
 Schema sampled_near (f : Vec E) (v : Scalar) (h : IsSampledValue K E b r C s f v) (i : Nat) (e : Scalar) (l : |f -_E b i|_E <= e) : |v - s i| <= C * e := (fle_trans (h i) (fmul_le C0 l)) ;
 Schema sampled_unique (f : Vec E) (v w : Scalar) (h : IsSampledValue K E b r C s f v) (k : IsSampledValue K E b r C s f w) : v = w :=
   proof
-    have z : v - w = 0 by (small_is_zero em (fadd_nonneg C0 C0) (fn (e : Scalar) (e0 : 0 < e) => exists_elim (i. l. calc |v - w| = |(v - s i) + (-(w - s i))| by algebra <= |v - s i| + | -(w - s i)| by fabs_triangle
-      <= C * e + C * e by fle_add_both (sampled_near em complete dense rdense C0 a h l) (fle_trans (fle_of_eq fabs_neg) (sampled_near em complete dense rdense C0 a k l)) = (C + C) * e by algebra) (dense f e e0)))
+    have z : v - w = 0 by (small_is_zero excluded_middle (fadd_nonneg C0 C0) (fn (e : Scalar) (e0 : 0 < e) => exists_elim (i. l. calc |v - w| = |(v - s i) + (-(w - s i))| by algebra <= |v - s i| + | -(w - s i)| by fabs_triangle
+      <= C * e + C * e by fle_add_both (sampled_near complete dense rdense C0 a h l) (fle_trans (fle_of_eq fabs_neg) (sampled_near complete dense rdense C0 a k l)) = (C + C) * e by algebra) (dense f e e0)))
     show v = w by calc v = (v - w) + w by algebra = 0 + w by z = w by algebra
   qed ;
 Schema value_at_sample (i : Nat) : IsSampledValue K E b r C s (b i) (s i) := ((snd (fst a)) i) ;
 Schema sampled_bound (f : Vec E) (v : Scalar) (h : IsSampledValue K E b r C s f v) : |v| <= C * |f|_E :=
   (below_by_small (fadd_nonneg C0 C0) (fn (e : Scalar) (e0 : 0 < e) => exists_elim (i. l. calc |v| = |(v - s i) + s i| by algebra <= |v - s i| + |s i| by fabs_triangle
-    <= C * e + C * |b i|_E by fle_add_both (sampled_near em complete dense rdense C0 a h l) ((fst (fst a)) i) <= C * e + C * (e + |f|_E) by fle_add_both fle_refl (fmul_le C0 (sample_norm em complete dense rdense C0 a l))
+    <= C * e + C * |b i|_E by fle_add_both (sampled_near complete dense rdense C0 a h l) ((fst (fst a)) i) <= C * e + C * (e + |f|_E) by fle_add_both fle_refl (fmul_le C0 (sample_norm complete dense rdense C0 a l))
     = C * |f|_E + e * (C + C) by algebra) (dense f e e0))) ;
 Schema sampled_sum (f g : Vec E) (v w u : Scalar) (h : IsSampledValue K E b r C s f v) (k : IsSampledValue K E b r C s g w) (m : IsSampledValue K E b r C s (f +_E g) u) : u = v + w :=
   proof
-    have z : v + w - u = 0 by (small_is_zero em (fmul_nonneg C0 six_gaps_nonneg) (fn (e : Scalar) (e0 : 0 < e) => exists_elim (i. p. exists_elim (j. q. exists_elim (l. o.
-        sum_gap (sampled_near em complete dense rdense C0 a h p) (sampled_near em complete dense rdense C0 a k q) (sampled_near em complete dense rdense C0 a m o)
+    have z : v + w - u = 0 by (small_is_zero excluded_middle (fmul_nonneg C0 six_gaps_nonneg) (fn (e : Scalar) (e0 : 0 < e) => exists_elim (i. p. exists_elim (j. q. exists_elim (l. o.
+        sum_gap (sampled_near complete dense rdense C0 a h p) (sampled_near complete dense rdense C0 a k q) (sampled_near complete dense rdense C0 a m o)
           (fle_trans ((fst (snd a)) i j l) (fmul_le C0 (three_near p q o)))) (dense (f +_E g) e e0)) (dense g e e0)) (dense f e e0)))
     show u = v + w by calc u = v + w - (v + w - u) by algebra = v + w - 0 by z = v + w by algebra
   qed ;
 Schema sampled_multiple (c : Scalar) (f : Vec E) (v u : Scalar) (h : IsSampledValue K E b r C s f v) (m : IsSampledValue K E b r C s (c f) u) : u = c * v :=
   proof
-    have z : c * v - u = 0 by (zero_by_small_errors em complete dense rdense C0 (fmul_nonneg C0 (fadd_nonneg sample_size_nonneg sample_size_nonneg))
+    have z : c * v - u = 0 by (zero_by_small_errors complete dense rdense C0 (fmul_nonneg C0 (fadd_nonneg sample_size_nonneg sample_size_nonneg))
       (fn (e : Scalar) (e0 : 0 < e) (e1 : e <= 1) => exists_elim (i. p. exists_elim (j. q. exists_elim (n. o.
-        multiple_of_sample_gap K C e c (r n) v u (s i) (s j) (|f|_E + 1) (sizeOf K E c f) (sampled_near em complete dense rdense C0 a h p) (sampled_near em complete dense rdense C0 a m q) o (fst e0)
-          (fle_trans ((fst (fst a)) i) (fmul_le C0 (sample_below em complete dense rdense C0 a p e1)))
-          (fle_trans ((snd (snd a)) n i j) (fmul_le C0 (multiple_of_sample_near (fst e0) p q o (sample_below em complete dense rdense C0 a p e1)))) refl) (rdense c e e0)) (dense (c f) e e0)) (dense f e e0)))
+        multiple_of_sample_gap K C e c (r n) v u (s i) (s j) (|f|_E + 1) (sizeOf K E c f) (sampled_near complete dense rdense C0 a h p) (sampled_near complete dense rdense C0 a m q) o (fst e0)
+          (fle_trans ((fst (fst a)) i) (fmul_le C0 (sample_below complete dense rdense C0 a p e1)))
+          (fle_trans ((snd (snd a)) n i j) (fmul_le C0 (multiple_of_sample_near (fst e0) p q o (sample_below complete dense rdense C0 a p e1)))) refl) (rdense c e e0)) (dense (c f) e e0)) (dense f e e0)))
     show u = c * v by calc u = c * v - (c * v - u) by algebra = c * v - 0 by z = c * v by algebra
   qed ;
 End ;
@@ -144,19 +145,19 @@ let Samples := AreLinearSamples K E b r C s ;
 Schema chosen_value (a : Samples) (f : Vec E) (v : Scalar) (h : IsSampledOrZero K E b r C s f v) : IsSampledValue K E b r C s f v := (or_elim (l. false_elim ((fst l) a)) (l. snd l) h) ;
 Schema chosen_zero (n : Not Samples) (f : Vec E) (v : Scalar) (h : IsSampledOrZero K E b r C s f v) : v = 0 := (or_elim (l. snd l) (l. false_elim (n (fst l))) h) ;
 Schema sampled_or_zero_exists (f : Vec E) : (Exists (v : Scalar) * Both (IsSampledOrZero K E b r C s f v) (Forall (u : Scalar) (h : IsSampledOrZero K E b r C s f u) -> u = v)) :=
-  (or_elim (a. exists_elim (v. h. exists_intro v (both (or_right (both a h)) (fn (u : Scalar) (k : IsSampledOrZero K E b r C s f u) => sampled_unique em complete dense rdense C0 a (chosen_value em complete dense rdense C0 a k) h))) (sampled_exists em complete dense rdense C0 a f))
-    (n. exists_intro 0 (both (or_left (both n refl)) (fn (u : Scalar) (k : IsSampledOrZero K E b r C s f u) => chosen_zero em complete dense rdense C0 n k))) (em Samples)) ;
+  (or_elim (a. exists_elim (v. h. exists_intro v (both (or_right (both a h)) (fn (u : Scalar) (k : IsSampledOrZero K E b r C s f u) => sampled_unique complete dense rdense C0 a (chosen_value complete dense rdense C0 a k) h))) (sampled_exists complete dense rdense C0 a f))
+    (n. exists_intro 0 (both (or_left (both n refl)) (fn (u : Scalar) (k : IsSampledOrZero K E b r C s f u) => chosen_zero complete dense rdense C0 n k))) (excluded_middle Samples)) ;
 Section (l : (Pi (f : el (vecs E)) -> rel (ring K))) (h : (Forall (f : el (vecs E)) -> IsSampledOrZero K E b r C s f (l f))) ;
 Schema chosen_sample_sum (f g : Vec E) : l (f +_E g) = l f + l g :=
-  (or_elim (a. sampled_sum em complete dense rdense C0 a (chosen_value em complete dense rdense C0 a (h f)) (chosen_value em complete dense rdense C0 a (h g)) (chosen_value em complete dense rdense C0 a (h (f +_E g))))
-    (n. value_zero_sum (chosen_zero em complete dense rdense C0 n (h (f +_E g))) (chosen_zero em complete dense rdense C0 n (h f)) (chosen_zero em complete dense rdense C0 n (h g))) (em Samples)) ;
+  (or_elim (a. sampled_sum complete dense rdense C0 a (chosen_value complete dense rdense C0 a (h f)) (chosen_value complete dense rdense C0 a (h g)) (chosen_value complete dense rdense C0 a (h (f +_E g))))
+    (n. value_zero_sum (chosen_zero complete dense rdense C0 n (h (f +_E g))) (chosen_zero complete dense rdense C0 n (h f)) (chosen_zero complete dense rdense C0 n (h g))) (excluded_middle Samples)) ;
 Schema chosen_sample_multiple (c : Scalar) (f : Vec E) : l (c f) = c * l f :=
-  (or_elim (a. sampled_multiple em complete dense rdense C0 a (chosen_value em complete dense rdense C0 a (h f)) (chosen_value em complete dense rdense C0 a (h (c f))))
-    (n. value_zero_multiple (chosen_zero em complete dense rdense C0 n (h (c f))) (chosen_zero em complete dense rdense C0 n (h f))) (em Samples)) ;
+  (or_elim (a. sampled_multiple complete dense rdense C0 a (chosen_value complete dense rdense C0 a (h f)) (chosen_value complete dense rdense C0 a (h (c f))))
+    (n. value_zero_multiple (chosen_zero complete dense rdense C0 n (h (c f))) (chosen_zero complete dense rdense C0 n (h f))) (excluded_middle Samples)) ;
 Schema chosen_bound (f : Vec E) : |l f| <= C * |f|_E :=
-  (or_elim (a. sampled_bound em complete dense rdense C0 a (chosen_value em complete dense rdense C0 a (h f)))
-    (n. value_zero_bound (chosen_zero em complete dense rdense C0 n (h f)) (fmul_nonneg C0 norm_nonneg)) (em Samples)) ;
-Schema chosen_functional : BoundedFunctional K E l C := (both (both (fn (f g : Vec E) => chosen_sample_sum em complete dense rdense C0 h f g) (fn (c : Scalar) (f : Vec E) => chosen_sample_multiple em complete dense rdense C0 h c f)) (fn (f : Vec E) => chosen_bound em complete dense rdense C0 h)) ;
+  (or_elim (a. sampled_bound complete dense rdense C0 a (chosen_value complete dense rdense C0 a (h f)))
+    (n. value_zero_bound (chosen_zero complete dense rdense C0 n (h f)) (fmul_nonneg C0 norm_nonneg)) (excluded_middle Samples)) ;
+Schema chosen_functional : BoundedFunctional K E l C := (both (both (fn (f g : Vec E) => chosen_sample_sum complete dense rdense C0 h f g) (fn (c : Scalar) (f : Vec E) => chosen_sample_multiple complete dense rdense C0 h c f)) (fn (f : Vec E) => chosen_bound complete dense rdense C0 h)) ;
 End ;
 End ;
 End ;

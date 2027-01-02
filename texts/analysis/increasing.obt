@@ -1,0 +1,162 @@
+# A function whose slope is not negative does not decrease, and a function with a smaller slope grows less.
+#
+# Main statements:
+#   not_decreasing         f(a) <= f(b), if a <= b and f has a slope m(u) >= 0 at each u in [a, b]
+#   grows_less             f(b) - f(a) <= h(b) - h(a), if the slope of f is at most the slope of h on [a, b]
+#
+# Idea: for e > 0 the relation f(s) <= f(t) + e (t - s) is transitive and holds near each point, so it holds between a and b (interval_chain in mean_value.obt).
+# Premises: excluded middle and the supremum law.
+use "curve_slopes.obt";
+use "integral.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema below_abs (x d e : Scalar) (d0 : 0 <= d) (c : Scalar) (ec : |c| = |d|) (h : x <= e * |c|) : x <= e * d :=
+  (fle_eq refl
+    (eq_map (z. e * z)
+      (eq_trans ec (fabs_of_nonneg d0)))
+    h) ;
+Schema first_order (x y t s m : Scalar) : -(y - x - (t - s) * m) = x - y + (t - s) * m :=
+  calc -(y - x - (t - s) * m) = x - y + (t - s) * m by algebra ;
+Schema second_order (x y t s m : Scalar) : y - x - (t - s) * m = y - x + (s - t) * m :=
+  calc y - x - (t - s) * m = y - x + (s - t) * m by algebra ;
+Schema grows_after (f : Path K (fieldNormed K)) (e m : Scalar) (m0 : 0 <= m) (s t : Scalar)
+    (r : |f t - f s - (t - s) * m| <= e * |t - s|) (l : s <= t) : NearlyGrows K f e s t :=
+  (grows_numbers
+    (fmul_nonneg (fsub_nonneg l) m0)
+    (below_abs (fsub_nonneg l) refl
+      (fle_eq K (-(f t - f s - (t - s) * m)) (f s - f t + (t - s) * m) (e * |t - s|) (e * |t - s|)
+        first_order
+        refl
+        (fle_trans
+          fneg_le_abs
+          r)))) ;
+Schema grows_before (f : Path K (fieldNormed K)) (e m : Scalar) (m0 : 0 <= m) (s t : Scalar)
+    (r : |f t - f s - (t - s) * m| <= e * |t - s|) (l : t <= s) : NearlyGrows K f e t s :=
+  (grows_numbers
+    (fmul_nonneg (fsub_nonneg l) m0)
+    (below_abs (fsub_nonneg l)
+      (calc |t - s|
+        = | -(s - t)|  by algebra
+        = |s - t|      by fabs_neg at | -(s - t)|)
+      (fle_eq
+        (second_order (f s) (f t) t s m)
+        refl
+        (fle_trans
+          (fle_abs (f t - f s - (t - s) * m))
+          r)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema nearly_grows (complete : SupremumLaw K) (f : Path K (fieldNormed K)) (a b : Scalar) (ab : a <= b)
+    (m : Path K (fieldNormed K))
+    (h : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> Both (HasSlopeAt K (fieldNormed K) f u (m u)) (0 <= m u)))
+    (e : Scalar) (e0 : 0 < e) : NearlyGrows K f e a b :=
+  (interval_chain em K complete (s. t. NearlyGrows K f e s t) a b ab
+    (fn (r s t : Scalar) (h : NearlyGrows K f e r s) (k : NearlyGrows K f e s t) =>
+      nearly_grows_on h k)
+    (fn (s : Scalar) (i : a <= s) (j : s <= b) =>
+      (exists_elim
+        (d. q. (exists_intro
+            d
+            (both
+              (fst q)
+              (fn (t : Scalar) (n : |t - s| < d) =>
+                (both
+                  (fn (l : s <= t) => grows_after (snd (((h s) i) j)) (((snd q) t) n) l)
+                  (fn (l : t <= s) => grows_before (snd (((h s) i) j)) (((snd q) t) n) l))))))
+        (((snd (fst (((h s) i) j))) e) e0)))) ;
+Schema not_decreasing (complete : SupremumLaw K) (f : Path K (fieldNormed K)) (a b : Scalar) (ab : a <= b)
+    (m : Path K (fieldNormed K))
+    (h : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> Both (HasSlopeAt K (fieldNormed K) f u (m u)) (0 <= m u)))
+    : f a <= f b :=
+  (below_by_small (fsub_nonneg ab)
+    (fn (e : Scalar) (e0 : 0 < e) => nearly_grows em complete ab h e0)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema subtraction_linear
+    : IsLinear K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K) (mapSum K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K) (secondMap K (fieldNormed K) (fieldNormed K)) (mapAfter K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K) (fieldNormed K) (multiplyBy K (fieldNormed K) (-1)) (firstMap K (fieldNormed K) (fieldNormed K)))) :=
+  (sum_linear
+    (fst (second_bounded_linear (fieldNormed K) (fieldNormed K)))
+    (linear_compose
+      homothety_linear
+      (fst (first_bounded_linear (fieldNormed K) (fieldNormed K))))) ;
+Schema slope_of_difference (f h : Path K (fieldNormed K)) (u a b : Scalar) (df : HasSlopeAt K (fieldNormed K) f u a)
+    (dh : HasSlopeAt K (fieldNormed K) h u b)
+    : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => h t + (-1) * f t) u (b + (-1) * a) :=
+  (slope_through K
+    (normedProduct K (fieldNormed K) (fieldNormed K))
+    (fieldNormed K)
+    (mapSum K
+      (normedProduct K (fieldNormed K) (fieldNormed K))
+      (fieldNormed K)
+      (secondMap K (fieldNormed K) (fieldNormed K))
+      (mapAfter K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (fieldNormed K)
+        (fieldNormed K)
+        (multiplyBy K (fieldNormed K) (-1))
+        (firstMap K (fieldNormed K) (fieldNormed K))))
+    (pathPair K (fieldNormed K) f h)
+    u
+    (mapSum K
+      (normedProduct K (fieldNormed K) (fieldNormed K))
+      (fieldNormed K)
+      (secondMap K (fieldNormed K) (fieldNormed K))
+      (mapAfter K
+        (normedProduct K (fieldNormed K) (fieldNormed K))
+        (fieldNormed K)
+        (fieldNormed K)
+        (multiplyBy K (fieldNormed K) (-1))
+        (firstMap K (fieldNormed K) (fieldNormed K))))
+    (map_derivative_linear
+      subtraction_linear)
+    ((((fst
+         (snd
+           (finite_like_product (finite_like_field K)
+             (finite_like_field K))))
+        (fieldNormed K))
+       (mapSum K
+         (normedProduct K (fieldNormed K) (fieldNormed K))
+         (fieldNormed K)
+         (secondMap K (fieldNormed K) (fieldNormed K))
+         (mapAfter K
+           (normedProduct K (fieldNormed K) (fieldNormed K))
+           (fieldNormed K)
+           (fieldNormed K)
+           (multiplyBy K (fieldNormed K) (-1))
+           (firstMap K (fieldNormed K) (fieldNormed K)))))
+      subtraction_linear)
+    (vpair K (fieldNormed K) (fieldNormed K) a b)
+    (pair_slope df dh)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema grows_less (complete : SupremumLaw K) (f h : Path K (fieldNormed K)) (a b : Scalar) (ab : a <= b)
+    (m n : Path K (fieldNormed K))
+    (s : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> Both (Both (HasSlopeAt K (fieldNormed K) f u (m u)) (HasSlopeAt K (fieldNormed K) h u (n u))) (m u <= n u)))
+    : f b - f a <= h b - h a :=
+  ((fn (l : h a + (-1) * f a <= h b + (-1) * f b) => fle_eq (calc h a + (-1) * f a + (f b + (-h a)) = f b + (-f a)  by algebra) (calc h b + (-1) * f b + (f b + (-h a)) = h b + (-h a)  by algebra) (fle_add l))
+    (not_decreasing em complete ab
+      (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
+        (both
+          (HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => h t + (-1) * f t) u
+            ((fn (t : Scalar) => n t + (-1) * m t) u))
+          (0 <= (fn (t : Scalar) => n t + (-1) * m t) u)
+          (slope_of_difference (fst (fst (((s u) i) j))) (snd (fst (((s u) i) j))))
+          (fle_eq refl
+            (calc n u + (-m u) = n u + (-1) * m u by algebra)
+            (fsub_nonneg (snd (((s u) i) j)))))))) ;
+
+End ;

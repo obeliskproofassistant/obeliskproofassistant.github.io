@@ -11,6 +11,7 @@
 # - chain_continuous: then g a is a continuous map.
 use "partial_function_space.obt" ;
 use "../analysis/from_partials.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) (E : NormedSpace K) (u : Family K E) ;
 open normed_signs K ;
@@ -108,7 +109,7 @@ Schema axis_slopes_continuous (r : IsAxisLipschitz K E u) (f : Fun K E (fieldNor
 End ;
 
 # ---- chains of partial derivatives ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : Nat) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (d : Nat) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let E := (normedPower K d) ;
@@ -116,22 +117,22 @@ let mv i s t := ((((coordinateMove K d) i) s) t) ;
 Schema path_slope (u F : (Pi (s : Scalar) -> Scalar)) (h : (Forall (a b : Scalar) -> IsCurvePrimitive K Line u F a b)) (C : Scalar)
   (b : (Forall (r : Scalar) -> |u r| <= C)) (s : Scalar) : |F s - F 0| <= |s| * C :=
   (or_elim
-    (l. (calc |F s - F 0| <= (s - 0) * C by flat_bound em K Line complete u F C 0 s l ((h 0) s) (fn (r : Scalar) (a : 0 <= r) (c : r <= s) => b r)
+    (l. (calc |F s - F 0| <= (s - 0) * C by flat_bound K Line complete u F C 0 s l ((h 0) s) (fn (r : Scalar) (a : 0 <= r) (c : r <= s) => b r)
       = s * C by algebra = |s| * C by sym fabs_of_nonneg l at s))
-    (l. (calc |F s - F 0| = |F 0 - F s| by distance_flipped at |F s - F 0|
-      <= (0 - s) * C by flat_bound em K Line complete u F C s 0 l ((h s) 0) (fn (r : Scalar) (a : s <= r) (c : r <= 0) => b r)
+    (l. (calc |F s - F 0| = |F 0 - F s| by fabs_sub_comm at |F s - F 0|
+      <= (0 - s) * C by flat_bound K Line complete u F C s 0 l ((h s) 0) (fn (r : Scalar) (a : s <= r) (c : r <= 0) => b r)
       = (-s) * C by algebra = |s| * C by sym fabs_of_nonpos l at (-s)))
     (fle_total 0 s)) ;
 Section (g : WordValues K (Coordinates K d) Nat) (c : IsPartialChain K (Coordinates K d) Nat (coordinateMove K d) g) (a : (List Nat)) (C : rel (ring K))
   (b : (Forall (i : Nat) (t : (Coordinates K d)) -> fle K (fabs K ((g (cons Nat i a)) t)) C)) ;
 Schema chain_slopes : HasAxisSlopes K E (axes K d) (g a) C :=
   (fn (i : Nat) (t : Vec E) (s : Scalar) => transport (z. |(g a) (mv i s t) - (g a) z| <= |s| * C) (move_by_zero i t)
-    (path_slope em K complete d (fn (s : Scalar) => (g (cons Nat i a)) (mv i s t)) (fn (s : Scalar) => (g a) (mv i s t)) (((c a) i) t) C
+    (path_slope K complete d (fn (s : Scalar) => (g (cons Nat i a)) (mv i s t)) (fn (s : Scalar) => (g a) (mv i s t)) (((c a) i) t) C
       (fn (r : Scalar) => (b i) (mv i r t)) s)) ;
 Schema chain_bound_nonneg : 0 <= C := (fle_trans fabs_nonneg ((b zero) 0_E)) ;
 Schema chain_lipschitz (x y : Vec E) : |(g a) x - (g a) y| <= C * |x -_E y|_E :=
-  ((((((axis_lipschitz K d) (g a)) C) (chain_bound_nonneg em complete c b)) (chain_slopes em complete c b)) x) y ;
+  ((((((axis_lipschitz K d) (g a)) C) (chain_bound_nonneg complete c b)) (chain_slopes complete c b)) x) y ;
 Schema chain_continuous : IsContinuousMap K E Line (g a) :=
-  (axis_slopes_continuous (axis_lipschitz K d) (chain_bound_nonneg em complete c b) (chain_slopes em complete c b)) ;
+  (axis_slopes_continuous (axis_lipschitz K d) (chain_bound_nonneg complete c b) (chain_slopes complete c b)) ;
 End ;
 End ;

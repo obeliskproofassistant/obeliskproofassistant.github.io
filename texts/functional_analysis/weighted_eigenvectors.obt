@@ -11,6 +11,7 @@
 # - value_of_weighted_vector: valueSum w c m tends to t, if complex t = <psi, G psi>, G is symmetric and bounded, and G e(n) = c(n) e(n).
 use "cyclic_eigenvectors.obt";
 use "../integration/series.obt";
+use "vector_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -42,11 +43,11 @@ Schema segment_step (p q x : Vec) (v r r' s : Real) (n : sqnorm x =_R 1_R) (a : 
     let y := (complex v \Scaling x)
     have g : inner (p - q) y =_C 0_C by eq_trans Complex (inner (p - q) y) (complex v *_C inner (p - q) x) 0_C (ip_scale_right E (complex v) (p - q) x)
       (eq_trans Complex (complex v *_C inner (p - q) x) (complex v *_C 0_C) 0_C (eq_map Complex Complex (z. complex v *_C z) (inner (p - q) x) 0_C
-        (eq_trans Complex (inner (p - q) x) (inner p x -_C inner q x) 0_C (minus_left E p q x)
+        (eq_trans Complex (inner (p - q) x) (inner p x -_C inner q x) 0_C (ip_sub_left E p q x)
           (eq_trans Complex (inner p x -_C inner q x) (0_C -_C 0_C) 0_C (eq_map2 Complex Complex Complex (a. b. a -_C b) (inner p x) 0_C (inner q x) 0_C a b)
           (group_neg_right C 0_C)))) (ring_mul_zero (cf_ring (field_of E)) (complex v)))
     have l : sqnorm y =_R v *_R v by eq_trans Real (sqnorm y) (v *_R v *_R sqnorm x) (v *_R v) (square_real_multiple E v x)
-      (eq_trans Real (v *_R v *_R sqnorm x) (v *_R v *_R 1_R) (v *_R v) (eq_map Real Real (z. v *_R v *_R z) (sqnorm x) 1_R n) (times_one Reals (v *_R v)))
+      (eq_trans Real (v *_R v *_R sqnorm x) (v *_R v *_R 1_R) (v *_R v) (eq_map Real Real (z. v *_R v *_R z) (sqnorm x) 1_R n) (ring_one_right (ring Reals) (v *_R v)))
     have m : sqnorm (p + y - q) =_R sqnorm (p - q) +_R v *_R v by eq_trans Real (sqnorm (p + y - q)) (sqnorm (p - q + y)) (sqnorm (p - q) +_R v *_R v)
       (eq_map Vec Real (z. sqnorm z) (p + y - q) (p - q + y) (move_first_part E p q y))
       (eq_trans Real (sqnorm (p - q + y)) (sqnorm (p - q) +_R sqnorm y) (sqnorm (p - q) +_R v *_R v) (square_pythagoras E (p - q) y g)
@@ -58,7 +59,7 @@ Schema segment_step (p q x : Vec) (v r r' s : Real) (n : sqnorm x =_R 1_R) (a : 
 Schema product_with_unit_multiple (x : Vec) (r : Real) (n : sqnorm x =_R 1_R) : inner (complex r \Scaling x) x =_C complex r :=
   (calc inner (complex r \Scaling x) x =_C complex r *_C inner x x by real_moves_left E r x x =_C complex r *_C complex
     (sqnorm x) by sym square_real E x =_C complex r *_C complex 1_R by n in Real =_C complex
-    (r *_R 1_R) by sym creal_mul E r 1_R =_C complex r by times_one Reals r in Real) ;
+    (r *_R 1_R) by sym creal_mul E r 1_R =_C complex r by ring_one_right (ring Reals) r in Real) ;
 Schema turned_real_product (x psi : Vec) (r : Real) (n : sqnorm x =_R 1_R) (h : inner x psi =_C inner x (complex r \Scaling x)) : inner psi x =_C complex r :=
   (calc inner psi x =_C conj (inner x psi) by ip_hermitian E psi x =_C conj (inner x (complex r \Scaling x)) by h at inner x psi =_C inner
     (complex r \Scaling x) x by sym ip_hermitian E (complex r \Scaling x) x =_C complex r by product_with_unit_multiple E x r n) ;
@@ -91,7 +92,7 @@ Schema value_of_unit_multiple (x : Vec) (v c : Real) (n : sqnorm x =_R 1_R) (i :
 Schema value_of_two (p y : Vec) (b : inner p (G y) =_C 0_C) : inner (p + y) (G (p + y)) =_C inner p (G p) +_C inner y (G y) :=
   proof
     have b' : inner y (G p) =_C 0_C by eq_trans Complex (inner y (G p)) (inner (G y) p) 0_C (eq_sym Complex (inner (G y) p) (inner y (G p)) ((g y) p))
-      (turned_orthogonal E p (G y) b)
+      (ip_zero_turned E p (G y) b)
     show inner (p + y) (G (p + y)) =_C inner p (G p) +_C inner y (G y) by
       (calc inner (p + y) (G (p + y)) =_C inner (p + y) (G p + G y) by symmetric_additive E G g p y in Vec =_C inner p (G p + G y) +_C inner y
       (G p + G y) by ip_add_left E p y (G p + G y)
@@ -132,9 +133,9 @@ Schema product_with_next (x p : Vec) (r : Real) (y : Vec) (g : inner x y =_C 0_C
     (complex r \Scaling y) =_C inner x p +_C complex r *_C inner x y by ip_scale_right E (complex r) x y =_C inner x p +_C complex r *_C 0_C by g
     =_C inner x p +_C 0_C by ring_mul_zero (cf_ring (field_of E)) (complex r) =_C inner x p by algebra) ;
 Schema later_beside_sum (m : Nat) : (Forall (k : Nat) -> inner (e (nadd m k)) (S m) =_C 0_C) :=
-  (nat_rec (m. (Forall (k : Nat) -> inner (e (nadd m k)) (S m) =_C 0_C)) (fn (k : Nat) => right_nothing E (e (nadd zero k)))
+  (nat_rec (m. (Forall (k : Nat) -> inner (e (nadd m k)) (S m) =_C 0_C)) (fn (k : Nat) => ip_zero_right E (e (nadd zero k)))
     (m. h. (fn (k : Nat) => eq_trans Complex (inner (e (nadd (succ m) k)) (S (succ m))) (inner (e (nadd (succ m) k)) (S m)) 0_C
-      (product_with_next E e o w (e (nadd (succ m) k)) (S m) (w m) (e m) (turned_orthogonal E (e m) (e (nadd (succ m) k)) ((snd o) m k)))
+      (product_with_next E e o w (e (nadd (succ m) k)) (S m) (w m) (e m) (ip_zero_turned E (e m) (e (nadd (succ m) k)) ((snd o) m k)))
       (transport Nat (i. inner (e i) (S m) =_C 0_C) (nadd m (succ k)) (nadd (succ m) k) (eq_sym Nat (nadd (succ m) k) (nadd m (succ k)) (nadd_succ_left m k))
         (h (succ k))))) m) ;
 Schema next_beside_sum (m : Nat) : inner (e m) (S m) =_C 0_C := ((later_beside_sum E e o w m) zero) ;
@@ -151,8 +152,8 @@ Schema square_of_segment (r : Reals') (t : AreSquareTails E w r) (N k : Nat) : s
   (nat_rec (k. sqnorm (S (nadd N k) - S N) +_R r (nadd N k) =_R r N)
     (calc sqnorm (S N - S N) +_R r N =_R sqnorm 0 +_R r N by group_neg_right (vectors E) (S N) in Vec =_R 0_R +_R r N by square_zero E =_R r N by algebra)
     (k. h. segment_step E (S (nadd N k)) (S N) (e (nadd N k)) (w (nadd N k)) (r (nadd N k)) (r (succ (nadd N k))) (r N) ((fst o) (nadd N k))
-      (turned_orthogonal E (e (nadd N k)) (S (nadd N k)) (next_beside_sum E e o w (nadd N k)))
-      (turned_orthogonal E (e (nadd N k)) (S N) ((later_beside_sum E e o w N) k)) h ((fst (fst t)) (nadd N k))) k) ;
+      (ip_zero_turned E (e (nadd N k)) (S (nadd N k)) (next_beside_sum E e o w (nadd N k)))
+      (ip_zero_turned E (e (nadd N k)) (S N) ((later_beside_sum E e o w N) k)) h ((fst (fst t)) (nadd N k))) k) ;
 Schema segment_below (r : Reals') (t : AreSquareTails E w r) (N k : Nat) : dsq E (S (nadd N k)) (S N) <=_R r N :=
   (fle_eq Reals (sqnorm (S (nadd N k) - S N)) (dsq E (S (nadd N k)) (S N)) (sqnorm (S (nadd N k) - S N) +_R r (nadd N k)) (r N)
     (refl (dsq E (S (nadd N k)) (S N))) (square_of_segment E e o w r t N k)
@@ -186,8 +187,8 @@ End ;
 Section (G : Op) (g : SymmetricOperator E G) (c : Reals') (i : (Forall (n : Nat) -> G (e n) = complex (c n) \Scaling e n)) ;
 Schema value_of_weighted_sum (m : Nat) : inner (S m) (G (S m)) =_C complex ((valueSum E w c) m) :=
   (nat_rec (m. inner (S m) (G (S m)) =_C complex ((valueSum E w c) m)) (eq_trans Complex (inner 0 (G 0)) 0_C (complex 0_R)
-    (turned_orthogonal E (G 0) 0 (right_nothing E (G 0))) (eq_sym Complex (complex 0_R) 0_C (group_hom_zero R C (a. complex a) (a. b. creal_add E a b))))
-    (m. h. value_with_next E G g (S m) (e m) (w m) (c m) ((valueSum E w c) m) ((fst o) m) (turned_orthogonal E (e m) (S m) (next_beside_sum E e o w m))
+    (ip_zero_turned E (G 0) 0 (ip_zero_right E (G 0))) (eq_sym Complex (complex 0_R) 0_C (group_hom_zero R C (a. complex a) (a. b. creal_add E a b))))
+    (m. h. value_with_next E G g (S m) (e m) (w m) (c m) ((valueSum E w c) m) ((fst o) m) (ip_zero_turned E (e m) (S m) (next_beside_sum E e o w m))
       (i m) h) m) ;
 Schema weighted_values_converge (b : Real) (b0 : 0_R <=_R b) (h : (Forall (x : Vec) -> sqnorm (G x) <=_R b *_R sqnorm x)) (psi : Vec) (l : Converges E S psi)
   : ScalarsConverge E (fn (m : Nat) => complex ((valueSum E w c) m)) (inner psi (G psi)) :=

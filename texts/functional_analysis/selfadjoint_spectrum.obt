@@ -24,11 +24,13 @@
 #
 # [WHY] The resolvent set is not InResolventSet of resolvent_set.obt, which is for normed spaces. The meaning is the same, with squared bounds and for
 # the space E itself.
-# - The laws of a ComplexField do not say that |z|^2 = 0 gives z = 0, nor that the real number 1 is the 1 of the scalars. selfadjoint_spectrum
-#   needs neither; selfadjoint_spectrum_real has the second one as the premise one, and the first one follows from it if E is not {0}.
-# Premises, only where an inverse is constructed: em (excluded middle), h (E is a HilbertSpace; it contains the supremum law), uc (UniqueChoice,
-# as an inverse is a function); and that T is linear with a bound c. That a self-adjoint operator is bounded is not proved.
+# - The laws of a ComplexField do not say that |z|^2 = 0 gives z = 0. selfadjoint_spectrum does not need it; for
+#   selfadjoint_spectrum_real it follows from real(1) = 1 (real_one, complex_field.obt) if E is not {0}.
+# Used, only where an inverse is constructed: excluded middle, h (E is a HilbertSpace; it contains the supremum law), unique choice,
+# as an inverse is a function; and that T is linear with a bound c. That a self-adjoint operator is bounded is not proved.
 use "lax_milgram.obt";
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
@@ -433,21 +435,21 @@ Schema graph_inverse (A : Operator E) (l : IsLinearOperator E A) (m : Real) (k :
 
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+Section (E : InnerProductSpace) ;
 open inner_signs E ;
 
 # A bounded linear operator A with a lower bound, m |x|^2 <= |A x|^2, whose adjoint is injective, has an inverse S, |S y|^2 <= (1/m) |y|^2.
-Schema lower_bound_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (A : Operator E) (l : IsLinearOperator E A)
+Schema lower_bound_inverse (h : HilbertSpace E) (A : Operator E) (l : IsLinearOperator E A)
     (c : Real) (b : OperatorBoundedBy E A c) (m : Real) (k : HasLowerBound E A m) (o : RangeHasNoPerp E A)
     : (Exists (S : Operator E) * LinearInverse E A (finv Reals m) S) :=
   (exists_elim
     (S. r. exists_intro (S. LinearInverse E A (finv Reals m) S) S (graph_inverse E A l m k S r))
     ((uc (fn (y x : Vec) => A x = y))
       (fn (y : Vec) =>
-        (relation_solution em E h (GraphOf E A) (operator_graph_linear E A l) c m (graph_bounded E A c b)
+        (relation_solution E h (GraphOf E A) (operator_graph_linear E A l) c m (graph_bounded E A c b)
           (graph_large E A m k)
           (graph_no_perp E A o)
-          y)))) ;
+          y)))) where uc := (unique_choice Vec Vec) ;
 
 End ;
 
@@ -475,52 +477,52 @@ Schema lower_bound_kernel (A : Operator E) (m : Real) (k : HasLowerBound E A m) 
 
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+Section (E : InnerProductSpace) ;
 open inner_signs E ;
 
 # The same if A and its adjoint have lower bounds.
-Schema lower_bounds_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (A : Operator E) (l : IsLinearOperator E A)
+Schema lower_bounds_inverse (h : HilbertSpace E) (A : Operator E) (l : IsLinearOperator E A)
     (c : Real) (b : OperatorBoundedBy E A c) (m : Real) (k : HasLowerBound E A m) (A' : Operator E)
     (a : IsAdjoint E A A') (m' : Real) (k' : HasLowerBound E A' m')
     : (Exists (S : Operator E) * LinearInverse E A (finv Reals m) S) :=
-  (lower_bound_inverse em E uc h A l c b m k
+  (lower_bound_inverse E h A l c b m k
     (injective_adjoint_no_perp E A A' a (fn (w : Vec) (e : A' w = 0) => lower_bound_kernel E A' m' k' w e))) ;
 
 # ---- the spectrum of a self-adjoint operator ----
 
 # |s - conj(s)|^2 not 0 gives an inverse S of s - T with |S y|^2 <= (4 / |s - conj(s)|^2) |y|^2, that is, |S| <= 1/|Im s|.
-Schema selfadjoint_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T : Operator E) (l : IsLinearOperator E T)
+Schema selfadjoint_inverse (h : HilbertSpace E) (T : Operator E) (l : IsLinearOperator E T)
     (c : Real) (b : OperatorBoundedBy E T c) (t : SelfAdjoint E T) (s : Complex) (n : imaginarySquare E s ≠_R 0_R)
     : (Exists (S : Operator E) * LinearInverse E (shiftOf E T s) (finv Reals (quarterReal E (imaginarySquare E s))) S) :=
-  (lower_bound_inverse em E uc h (shiftOf E T s) (shift_linear E T l s) (shiftBound E c s)
+  (lower_bound_inverse E h (shiftOf E T s) (shift_linear E T l s) (shiftBound E c s)
     (shift_bounded E T c b s)
     (quarterReal E (imaginarySquare E s))
     (shift_has_lower_bound E T t s n)
     (shift_no_perp E T t s n)) ;
 
-Schema selfadjoint_resolvent (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T : Operator E) (l : IsLinearOperator E T)
+Schema selfadjoint_resolvent (h : HilbertSpace E) (T : Operator E) (l : IsLinearOperator E T)
     (c : Real) (b : OperatorBoundedBy E T c) (t : SelfAdjoint E T) (s : Complex) (n : imaginarySquare E s ≠_R 0_R)
     : InResolventOf E T s :=
   (exists_intro
     (d. (Exists (S : Operator E) * LinearInverse E (shiftOf E T s) d S))
     (finv Reals (quarterReal E (imaginarySquare E s)))
-    (selfadjoint_inverse em E uc h T l c b t s n)) ;
+    (selfadjoint_inverse E h T l c b t s n)) ;
 
 # So |s - conj(s)|^2 = 0 for s in the spectrum.
-Schema selfadjoint_spectrum (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T : Operator E) (l : IsLinearOperator E T)
+Schema selfadjoint_spectrum (h : HilbertSpace E) (T : Operator E) (l : IsLinearOperator E T)
     (c : Real) (b : OperatorBoundedBy E T c) (t : SelfAdjoint E T) (s : Complex) (i : InSpectrumOf E T s)
     : imaginarySquare E s =_R 0_R :=
   (or_elim (imaginarySquare E s =_R 0_R) (imaginarySquare E s ≠_R 0_R) (imaginarySquare E s =_R 0_R) (e. e)
-    (n. false_elim (imaginarySquare E s =_R 0_R) (i (selfadjoint_resolvent em E uc h T l c b t s n)))
+    (n. false_elim (imaginarySquare E s =_R 0_R) (i (selfadjoint_resolvent E h T l c b t s n)))
     (feq_or_ne Reals (imaginarySquare E s) 0_R)) ;
 
 # If E has no vector but 0, every operator has an inverse, and the spectrum is empty.
-Schema trivial_space_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (A : Operator E) (l : IsLinearOperator E A)
+Schema trivial_space_inverse (h : HilbertSpace E) (A : Operator E) (l : IsLinearOperator E A)
     (c : Real) (b : OperatorBoundedBy E A c) (z : (Forall (x : Vec) -> sqnorm x =_R 0_R)) : HasBoundedInverse E A :=
   (exists_intro
     (d. (Exists (S : Operator E) * LinearInverse E A d S))
     (finv Reals 1_R)
-    (lower_bound_inverse em E uc h A l c b 1_R
+    (lower_bound_inverse E h A l c b 1_R
       (both (pos E 1_R)
         (Forall (x : Vec) -> 1_R *_R sqnorm x <=_R sqnorm (A x))
         (fzero_lt_one Reals)
@@ -532,9 +534,9 @@ Schema trivial_space_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (A
               =_R sqnorm (A x)  by sym z (A x)))))
       (fn (w : Vec) (o : (Forall (y : Vec) -> inner w (A y) =_C 0_C)) => square_definite E w (z w)))) ;
 
-# So conj(s) = s for s in the spectrum of a self-adjoint operator, if the real number 1 is the 1 of the scalars.
-Schema selfadjoint_spectrum_real (uc : UniqueChoice Vec Vec) (h : HilbertSpace E)
-    (one : complex 1_R =_C rone (cf_ring (field_of E))) (T : Operator E) (l : IsLinearOperator E T) (c : Real)
+# So conj(s) = s for s in the spectrum of a self-adjoint operator.
+Schema selfadjoint_spectrum_real (h : HilbertSpace E)
+    (T : Operator E) (l : IsLinearOperator E T) (c : Real)
     (b : OperatorBoundedBy E T c) (t : SelfAdjoint E T) (s : Complex) (i : InSpectrumOf E T s) : conj s =_C s :=
   (or_elim (Exists (y : Vec) * sqnorm y ≠_R 0_R)
     (Not (Exists (y : Vec) * sqnorm y ≠_R 0_R))
@@ -543,7 +545,7 @@ Schema selfadjoint_spectrum_real (uc : UniqueChoice Vec Vec) (h : HilbertSpace E
         (y. n. (eq_sym Complex s (conj s)
             (group_sub_zero C s (conj s)
               (scalar_zero E (s -_C conj s) y
-                (selfadjoint_spectrum em E uc h T l c b t s i)
+                (selfadjoint_spectrum E h T l c b t s i)
                 (calc complex 1_R *_C (s -_C conj s)
                   =_C rone (cf_ring (field_of E)) *_C (s -_C conj s)  by one
                   =_C s -_C conj s
@@ -552,13 +554,13 @@ Schema selfadjoint_spectrum_real (uc : UniqueChoice Vec Vec) (h : HilbertSpace E
         p))
     (q. (false_elim (conj s =_C s)
         (i
-          (trivial_space_inverse em E uc h (shiftOf E T s) (shift_linear E T l s) (shiftBound E c s)
+          (trivial_space_inverse E h (shiftOf E T s) (shift_linear E T l s) (shiftBound E c s)
             (shift_bounded E T c b s)
             (fn (y : Vec) =>
               (or_elim (sqnorm y =_R 0_R) (sqnorm y ≠_R 0_R) (sqnorm y =_R 0_R) (e. e)
                 (n. false_elim (sqnorm y =_R 0_R) (q (exists_intro (y. sqnorm y ≠_R 0_R) y n)))
                 (feq_or_ne Reals (sqnorm y) 0_R)))))))
-    (em (Exists (y : Vec) * sqnorm y ≠_R 0_R))) ;
+    (excluded_middle (Exists (y : Vec) * sqnorm y ≠_R 0_R))) where one := (real_one (field_of E)) ;
 
 End ;
 
@@ -667,10 +669,10 @@ Schema adjoint_inverse (A A' : Operator E) (a : IsAdjoint E A A') (d : Real) (J 
 
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+Section (E : InnerProductSpace) ;
 open inner_signs E ;
 
-Schema adjoint_has_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (A A' : Operator E)
+Schema adjoint_has_inverse (h : HilbertSpace E) (A A' : Operator E)
     (a : IsAdjoint E A A') (i : HasBoundedInverse E A) : HasBoundedInverse E A' :=
   (exists_elim
     (d. e. (exists_elim
@@ -679,7 +681,7 @@ Schema adjoint_has_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (A A
                 (d. (Exists (S : Operator E) * LinearInverse E A' d S))
                 d
                 (exists_intro (S. LinearInverse E A' d S) J' (adjoint_inverse E A A' a d J i' J' (fst o)))))
-            (form_operator em E uc h (productWith E J)
+            (form_operator E h (productWith E J)
               (product_sesquilinear E J (fst (snd i')))
               d
               (product_bounded E J d (snd (snd i'))))))
@@ -687,16 +689,16 @@ Schema adjoint_has_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (A A
     i) ;
 
 # s is in the resolvent set of T if and only if conj(s) is in that of the adjoint T'.
-Schema adjoint_resolvent (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T T' : Operator E)
+Schema adjoint_resolvent (h : HilbertSpace E) (T T' : Operator E)
     (a : IsAdjoint E T T') (s : Complex)
     : Both (Forall (i : InResolventOf E T s) -> InResolventOf E T' (conj s)) (Forall (i : InResolventOf E T' (conj s)) -> InResolventOf E T s) :=
   (both
     (Forall (i : InResolventOf E T s) -> InResolventOf E T' (conj s))
     (Forall (i : InResolventOf E T' (conj s)) -> InResolventOf E T s)
     (fn (i : InResolventOf E T s) =>
-      adjoint_has_inverse em E uc h (shiftOf E T s) (shiftOf E T' (conj s)) (shift_adjoint E T T' a s) i)
+      adjoint_has_inverse E h (shiftOf E T s) (shiftOf E T' (conj s)) (shift_adjoint E T T' a s) i)
     (fn (i : InResolventOf E T' (conj s)) =>
-      (adjoint_has_inverse em E uc h (shiftOf E T' (conj s)) (shiftOf E T s)
+      (adjoint_has_inverse E h (shiftOf E T' (conj s)) (shiftOf E T s)
         (adjoint_pair_back E (shiftOf E T s) (shiftOf E T' (conj s)) (shift_adjoint E T T' a s))
         i))) ;
 
@@ -758,11 +760,11 @@ Schema real_shift_no_perp (T : Operator E) (t : SelfAdjoint E T) (s : Complex) (
 
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+Section (E : InnerProductSpace) ;
 open inner_signs E ;
 
 # For a self-adjoint T: s is in the resolvent set if and only if s - T has a lower bound.
-Schema selfadjoint_resolvent_by_bound (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T : Operator E)
+Schema selfadjoint_resolvent_by_bound (h : HilbertSpace E) (T : Operator E)
     (l : IsLinearOperator E T) (c : Real) (b : OperatorBoundedBy E T c) (t : SelfAdjoint E T) (s : Complex)
     : Both (Forall (i : InResolventOf E T s) -> (Exists (m : Real) * HasLowerBound E (shiftOf E T s) m))
       (Forall (k : (Exists (m : Real) * HasLowerBound E (shiftOf E T s) m)) -> InResolventOf E T s) :=
@@ -782,12 +784,12 @@ Schema selfadjoint_resolvent_by_bound (uc : UniqueChoice Vec Vec) (h : HilbertSp
             (e. (exists_intro
                 (d. (Exists (S : Operator E) * LinearInverse E (shiftOf E T s) d S))
                 (finv Reals m)
-                (lower_bound_inverse em E uc h (shiftOf E T s) (shift_linear E T l s) (shiftBound E c s)
+                (lower_bound_inverse E h (shiftOf E T s) (shift_linear E T l s) (shiftBound E c s)
                   (shift_bounded E T c b s)
                   m
                   k'
                   (real_shift_no_perp E T t s e m k'))))
-            (n. selfadjoint_resolvent em E uc h T l c b t s n)
+            (n. selfadjoint_resolvent E h T l c b t s n)
             (feq_or_ne Reals (imaginarySquare E s) 0_R)))
         k))) ;
 

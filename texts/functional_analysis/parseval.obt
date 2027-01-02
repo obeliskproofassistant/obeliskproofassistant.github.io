@@ -10,6 +10,8 @@
 # - parseval: under the same premises the sum of all massOfVector e x n is |x|^2.
 use "orthonormal_sequences.obt";
 use "../integration/series.obt";
+use "vector_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
@@ -24,9 +26,9 @@ abbrevTerm massOfVector (e : Sequence E) (x : Vec) : (Pi (n : Nat) -> Real) := (
 Schema minus_right (x y z : Vec) : inner z (x - y) =_C inner z x -_C inner z y := (group_hom_sub (t. w. ip_add_right z t w) x y) ;
 Schema square_with_multiple (w u : Vec) (c : Complex) (n : sqnorm u =_R 1_R) (h : inner u w =_C 0_C) : sqnorm (w + c \Scaling u) =_R sqnorm w +_R sqabs c :=
   proof
-    have g : inner w (c \Scaling u) =_C 0_C by (calc inner w (c \Scaling u) =_C c *_C inner w u by ip_scale_right =_C c *_C 0_C by turned_orthogonal h =_C 0_C by ring_mul_zero (cf_ring (field_of E)) c)
+    have g : inner w (c \Scaling u) =_C 0_C by (calc inner w (c \Scaling u) =_C c *_C inner w u by ip_scale_right =_C c *_C 0_C by ip_zero_turned h =_C 0_C by ring_mul_zero (cf_ring (field_of E)) c)
     have l : sqnorm (c \Scaling u) =_R sqabs c by eq_trans square_scale
-      (eq_trans (eq_map (z. sqabs c *_R z) n) (times_one Reals (sqabs c)))
+      (eq_trans (eq_map (z. sqabs c *_R z) n) (ring_one_right (ring Reals) (sqabs c)))
     show sqnorm (w + c \Scaling u) =_R sqnorm w +_R sqabs c by eq_trans
       (square_pythagoras g) (eq_map (z. sqnorm w +_R z) l)
   qed ;
@@ -52,9 +54,9 @@ Schema unchanged_product (v p : Vec) (c : Complex) (y : Vec) (g : inner v y =_C 
   (calc inner v (p + c \Scaling y) =_C inner v p +_C inner v (c \Scaling y) by ip_add_right =_C inner v p +_C c *_C inner v y by ip_scale_right
     =_C inner v p +_C c *_C 0_C by g =_C inner v p +_C 0_C by ring_mul_zero (cf_ring (field_of E)) c =_C inner v p by algebra) ;
 Schema later_beside_part (m : Nat) : (Forall (k : Nat) -> inner (e (nadd m k)) (S m) =_C 0_C) :=
-  (nat_rec (m. (Forall (k : Nat) -> inner (e (nadd m k)) (S m) =_C 0_C)) (fn (k : Nat) => right_nothing)
+  (nat_rec (m. (Forall (k : Nat) -> inner (e (nadd m k)) (S m) =_C 0_C)) (fn (k : Nat) => ip_zero_right)
     (m. h. (fn (k : Nat) => eq_trans
-      (unchanged_product o x (turned_orthogonal ((snd o) m k)))
+      (unchanged_product o x (ip_zero_turned ((snd o) m k)))
       (transport (i. inner (e i) (S m) =_C 0_C) (eq_sym (nadd_succ_left m k))
         (h (succ k))))) m) ;
 Schema next_beside_part (m : Nat) : inner (e m) (S m) =_C 0_C := ((later_beside_part o x m) zero) ;
@@ -98,9 +100,9 @@ Schema segment_and_mass (N k : Nat) : sqnorm (S (nadd N k) - S N) +_R psum Reals
           (moved_mass o x)
           (eq_map (z. z +_R mass M) h))
     qed) k) ;
-Section (em : ExcludedMiddle) (sup : SupremumLaw Reals) ;
+Section (sup : SupremumLaw Reals) ;
 Schema mass_has_sum : (Exists (s : Real) * Both (SumsTo Reals mass s) (Both (Forall (n : Nat) -> psum Reals mass n <=_R s) (s <=_R sqnorm x))) :=
-  (positive_sums em Reals sup mass (fn (n : Nat) => mass_nonneg o x n) (sqnorm x) (fn (n : Nat) => bessel_for_sequences o x n)) ;
+  (positive_sums excluded_middle Reals sup mass (fn (n : Nat) => mass_nonneg o x n) (sqnorm x) (fn (n : Nat) => bessel_for_sequences o x n)) ;
 Section (s : Real) (t : SumsTo Reals mass s) (b : (Forall (n : Nat) -> psum Reals mass n <=_R s)) ;
 Schema segment_within (N k : Nat) (d : Real) (h : fabs Reals (psum Reals mass N -_R s) <=_R d) : dsq E (S (nadd N k)) (S N) <=_R d :=
   (fle_trans
@@ -112,8 +114,8 @@ Schema segment_within (N k : Nat) (d : Real) (h : fabs Reals (psum Reals mass N 
 Schema expansion_cauchy : IsCauchy E S :=
   (fn (d : Real) (d0 : pos E d) => exists_elim (N. h. exists_intro N
     (fn (k l : Nat) => dsq_near_trans
-      (segment_within o em sup t b (h zero))
-      (dsq_near_flip (segment_within E e o x em sup s t b N l (quarterReal E d) (h zero)))))
+      (segment_within o sup t b (h zero))
+      (dsq_near_flip (segment_within E e o x sup s t b N l (quarterReal E d) (h zero)))))
     (t (quarterReal E d) (fquarter_pos d0))) ;
 End ;
 Schema product_with_part_tends (n : Nat) : ScalarsConverge E (fn (m : Nat) => inner (e n) (S m)) (inner (e n) x) :=
@@ -123,16 +125,16 @@ Schema product_with_part_tends (n : Nat) : ScalarsConverge E (fn (m : Nat) => in
 Schema limit_has_products (y : Vec) (c : Converges E S y) (n : Nat) : inner (e n) (x - y) =_C 0_C :=
   (eq_trans minus_right
     (transport (z. inner (e n) x -_C z =_C 0_C)
-      (product_limits_equal (product_with_part_tends o x em sup n)
+      (product_limits_equal (product_with_part_tends o x sup n)
         (limit_of_products (same_vector_converges (e n)) c))
       group_neg_right)) ;
 Section (nc : NestedComplete E) (w : (Forall (x : Vec) (o : (Forall (n : Nat) -> inner (e n) x =_C 0_C)) -> x = 0)) ;
 # See the head of the file.
 Schema expansion_converges : Converges E S x :=
   proof
-    obtain (s : Real) where h by mass_has_sum o x em sup
-    obtain (y : Vec) where c by (complete_for_sequences nc) S (expansion_cauchy o em sup (fst h) (fst (snd h)))
-    have g : y = x by eq_sym (group_sub_zero ((w (x - y)) (fn (n : Nat) => limit_has_products o em sup c)))
+    obtain (s : Real) where h by mass_has_sum o x sup
+    obtain (y : Vec) where c by (complete_for_sequences nc) S (expansion_cauchy o sup (fst h) (fst (snd h)))
+    have g : y = x by eq_sym (group_sub_zero ((w (x - y)) (fn (n : Nat) => limit_has_products o sup c)))
     show Converges E S x by transport (z. Converges E S z) g c
   qed ;
 Schema gap_is_rest (m : Nat) : fabs Reals (psum Reals mass m -_R sqnorm x) =_R sqnorm (S m - x) :=
@@ -149,8 +151,8 @@ Schema gap_is_rest (m : Nat) : fabs Reals (psum Reals mass m -_R sqnorm x) =_R s
 Schema parseval : SumsTo Reals mass (sqnorm x) :=
   (fn (d : Real) (d0 : pos E d) => exists_elim (N. h. exists_intro N
     (fn (k : Nat) => fle_eq
-      (eq_sym (gap_is_rest o x em sup nc w (nadd N k))) refl (h k)))
-    ((expansion_converges o x em sup nc w) d d0)) ;
+      (eq_sym (gap_is_rest o x sup nc w (nadd N k))) refl (h k)))
+    ((expansion_converges o x sup nc w) d d0)) ;
 End ;
 End ;
 End ;

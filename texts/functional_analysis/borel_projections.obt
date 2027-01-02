@@ -17,6 +17,10 @@
 # [WHY] W is a predicate and not a function, so f comes from excluded middle and unique choice (indicator_exists).
 use "../common/natural_successor.obt";
 use "borel_calculus.obt";
+use "vector_steps.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 # ---- sums with one term 1 ----
 
@@ -34,7 +38,7 @@ Schema later_or_here (n i : Nat) (h : (IsAfter n i)) (d : (Not (Id Nat n i))) : 
     j) e)) h) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (u : (Pi (n : Nat) -> (rel (ring K)))) ;
+Section (K : OrderedField) (u : (Pi (n : Nat) -> (rel (ring K)))) ;
 let zero := 0 ;
 open normed_signs K ;
 Schema near_the_same (a b e : Scalar) (e0 : 0 < e) (h : a = b) : |a - b| <= e :=
@@ -49,7 +53,7 @@ Schema size_of_one_or_nothing (a : Scalar) (h : Or (a = 0) (a = 1)) : |a| <= 1 :
 Section (z : (Forall (n : Nat) -> u n = 0)) ;
 Schema sum_of_nothing (n : Nat) : psum K u n = 0 := (eq_trans Scalar (psum K u n) (psum K (fn (i : Nat) => 0) n) 0 (psum_same K u (fn (i : Nat) => 0) z n) (psum_const_zero K n)) ;
 Schema sums_of_nothing_tend : TendsTo K (fn (n : Nat) => psum K u n) 0 :=
-  (fn (e : Scalar) (e0 : 0 < e) => exists_intro (N. (Forall (k : Nat) -> |psum K u (nadd N k) - 0| <= e)) zero (fn (k : Nat) => near_the_same em K u (psum K u (nadd zero k)) 0 e e0 (sum_of_nothing em K u z (nadd zero k)))) ;
+  (fn (e : Scalar) (e0 : 0 < e) => exists_intro (N. (Forall (k : Nat) -> |psum K u (nadd N k) - 0| <= e)) zero (fn (k : Nat) => near_the_same K u (psum K u (nadd zero k)) 0 e e0 (sum_of_nothing K u z (nadd zero k)))) ;
 End ;
 Section (i : Nat) (a : u i = 1) (b : (Forall (n : Nat) (d : Not (Id Nat n i)) -> u n = 0)) ;
 Schema one_term_next (n : Nat) (h : IsAfter n i) (k : psum K u n = 0) : Or (Both (IsAfter (succ n) i) (psum K u (succ n) = 0)) (Both (IsAfter (succ i) (succ n)) (psum K u (succ n) = 1)) :=
@@ -60,7 +64,7 @@ Schema one_term_next (n : Nat) (h : IsAfter n i) (k : psum K u n = 0) : Or (Both
     (o. or_left (Both (IsAfter (succ n) i) (psum K u (succ n) = 0)) (Both (IsAfter (succ i) (succ n)) (psum K u (succ n) = 1))
       (both (IsAfter (succ n) i) (psum K u (succ n) = 0) (later_or_here n i h o)
         (eq_trans Scalar (psum K u n + u n) (0 + 0) 0 (eq_map2 Scalar Scalar Scalar (x. y. x + y) (psum K u n) 0 (u n) 0 k (b n o)) (calc 0 + 0 = 0 by algebra))))
-    (em (Id Nat n i))) ;
+    (excluded_middle (Id Nat n i))) ;
 Schema one_term_stays (n : Nat) (h : IsAfter (succ i) n) (k : psum K u n = 1) : Or (Both (IsAfter (succ n) i) (psum K u (succ n) = 0)) (Both (IsAfter (succ i) (succ n)) (psum K u (succ n) = 1)) :=
   (or_right (Both (IsAfter (succ n) i) (psum K u (succ n) = 0)) (Both (IsAfter (succ i) (succ n)) (psum K u (succ n) = 1))
     (both (IsAfter (succ i) (succ n)) (psum K u (succ n) = 1) (after_after (succ i) n (succ n) h (after_start n (succ zero)))
@@ -69,21 +73,22 @@ Schema nothing_or_one (n : Nat) : Or (Both (IsAfter n i) (psum K u n = 0)) (Both
   (nat_rec (n. Or (Both (IsAfter n i) (psum K u n = 0)) (Both (IsAfter (succ i) n) (psum K u n = 1)))
     (or_left (Both (IsAfter zero i) (psum K u zero = 0)) (Both (IsAfter (succ i) zero) (psum K u zero = 1)) (both (IsAfter zero i) (psum K u zero = 0) (exists_intro (j. Id Nat i (nadd zero j)) i (eq_sym Nat (nadd zero i) i (nadd_zero_left i))) (refl 0)))
     (n. h. or_elim (Both (IsAfter n i) (psum K u n = 0)) (Both (IsAfter (succ i) n) (psum K u n = 1)) (Or (Both (IsAfter (succ n) i) (psum K u (succ n) = 0)) (Both (IsAfter (succ i) (succ n)) (psum K u (succ n) = 1)))
-      (o. one_term_next em K u i a b n (fst o) (snd o)) (o. one_term_stays em K u i a b n (fst o) (snd o)) h)
+      (o. one_term_next K u i a b n (fst o) (snd o)) (o. one_term_stays K u i a b n (fst o) (snd o)) h)
     n) ;
 Schema one_from_then_on (n : Nat) (h : IsAfter (succ i) n) : psum K u n = 1 :=
-  (or_elim (Both (IsAfter n i) (psum K u n = 0)) (Both (IsAfter (succ i) n) (psum K u n = 1)) (psum K u n = 1) (o. false_elim (psum K u n = 1) ((never_after_itself i) (after_after (succ i) n i h (fst o)))) (o. snd o) (nothing_or_one em K u i a b n)) ;
+  (or_elim (Both (IsAfter n i) (psum K u n = 0)) (Both (IsAfter (succ i) n) (psum K u n = 1)) (psum K u n = 1) (o. false_elim (psum K u n = 1) ((never_after_itself i) (after_after (succ i) n i h (fst o)))) (o. snd o) (nothing_or_one K u i a b n)) ;
 Schema sums_with_one_tend : TendsTo K (fn (n : Nat) => psum K u n) 1 :=
-  (fn (e : Scalar) (e0 : 0 < e) => exists_intro (N. (Forall (k : Nat) -> |psum K u (nadd N k) - 1| <= e)) (succ i) (fn (k : Nat) => near_the_same em K u (psum K u (nadd (succ i) k)) 1 e e0 (one_from_then_on em K u i a b (nadd (succ i) k) (after_start (succ i) k)))) ;
+  (fn (e : Scalar) (e0 : 0 < e) => exists_intro (N. (Forall (k : Nat) -> |psum K u (nadd N k) - 1| <= e)) (succ i) (fn (k : Nat) => near_the_same K u (psum K u (nadd (succ i) k)) 1 e e0 (one_from_then_on K u i a b (nadd (succ i) k) (after_start (succ i) k)))) ;
 Schema sum_with_one_size (n : Nat) : |psum K u n| <= 1 :=
-  (size_of_one_or_nothing em K u (psum K u n) (or_elim (Both (IsAfter n i) (psum K u n = 0)) (Both (IsAfter (succ i) n) (psum K u n = 1)) (Or (psum K u n = 0) (psum K u n = 1))
-    (o. or_left (psum K u n = 0) (psum K u n = 1) (snd o)) (o. or_right (psum K u n = 0) (psum K u n = 1) (snd o)) (nothing_or_one em K u i a b n))) ;
+  (size_of_one_or_nothing K u (psum K u n) (or_elim (Both (IsAfter n i) (psum K u n = 0)) (Both (IsAfter (succ i) n) (psum K u n = 1)) (Or (psum K u n = 0) (psum K u n = 1))
+    (o. or_left (psum K u n = 0) (psum K u n = 1) (snd o)) (o. or_right (psum K u n = 0) (psum K u n = 1) (snd o)) (nothing_or_one K u i a b n))) ;
 End ;
 End ;
 
 # ---- sets of real numbers ----
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E))) ;
+Section (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) ;
+let ur := (unique_choice (el (Rx E)) (el (Rx E))) ;
 open inner_signs E ;
 let RealFun := (Pi (r : Real) -> Real) ;
 let RealSet := (Pi (r : Real) -> prop) ;
@@ -91,7 +96,7 @@ let RealSet := (Pi (r : Real) -> prop) ;
 # Example: W the r with r > 0, f(r) = 1 for r > 0 and f(r) = 0 for r <= 0.
 # Counterexample: the same W and f(r) = r.
 abbrevFm IsIndicator (W : RealSet) (f : RealFun) := Both (Forall (r : Real) (h : W r) -> f r =_R 1_R) (Forall (r : Real) (h : Not (W r)) -> f r =_R 0_R) ;
-Schema indicator_exists (W : RealSet) : (Exists (f : RealFun) * IsIndicator em E sup cc un ur W f) :=
+Schema indicator_exists (W : RealSet) : (Exists (f : RealFun) * IsIndicator E sup W f) :=
   proof
     let F := (fn (r : Real) => (fn (y : Real) => Both (Forall (h : W r) -> y =_R 1_R) (Forall (h : Not (W r)) -> y =_R 0_R)))
     have a : (Forall (r : Real) -> (Exists (y : Real) * Both ((F r) y) (Forall (z : Real) (k : (F r) z) -> z =_R y))) by (fn (r : Real) =>
@@ -100,43 +105,43 @@ Schema indicator_exists (W : RealSet) : (Exists (f : RealFun) * IsIndicator em E
           (both (Forall (h : W r) -> 1_R =_R 1_R) (Forall (h : Not (W r)) -> 1_R =_R 0_R) (fn (h : W r) => refl 1_R) (fn (h : Not (W r)) => false_elim (1_R =_R 0_R) (h o))) (fn (z : Real) (k : (F r) z) => (fst k) o)))
         (o. exists_intro (y. Both ((F r) y) (Forall (z : Real) (k : (F r) z) -> z =_R y)) 0_R (both ((F r) 0_R) (Forall (z : Real) (k : (F r) z) -> z =_R 0_R)
           (both (Forall (h : W r) -> 0_R =_R 1_R) (Forall (h : Not (W r)) -> 0_R =_R 0_R) (fn (h : W r) => false_elim (0_R =_R 1_R) (o h)) (fn (h : Not (W r)) => refl 0_R)) (fn (z : Real) (k : (F r) z) => (snd k) o)))
-        (em (W r)))
+        (excluded_middle (W r)))
     obtain f where hf by (ur F) a
-    show (Exists (f : RealFun) * IsIndicator em E sup cc un ur W f) by exists_intro (f. IsIndicator em E sup cc un ur W f) f
+    show (Exists (f : RealFun) * IsIndicator E sup W f) by exists_intro (f. IsIndicator E sup W f) f
       (both (Forall (r : Real) (h : W r) -> f r =_R 1_R) (Forall (r : Real) (h : Not (W r)) -> f r =_R 0_R) (fn (r : Real) (h : W r) => (fst (hf r)) h) (fn (r : Real) (h : Not (W r)) => (snd (hf r)) h))
   qed ;
 # See the head of the file.
 # Example: W the r with r > 0.
 # Counterexample: a set that is not measurable in the sense of Lebesgue.
-abbrevFm IsMeasurableSet (W : RealSet) := (Exists (f : RealFun) * Both (IsIndicator em E sup cc un ur W f) (IsMeasurableForAll E f)) ;
+abbrevFm IsMeasurableSet (W : RealSet) := (Exists (f : RealFun) * Both (IsIndicator E sup W f) (IsMeasurableForAll E f)) ;
 # See the head of the file.
-Schema borel_set_measurable (W : RealSet) (f : RealFun) (i : IsIndicator em E sup cc un ur W f) (b : IsBorelFunction E f) : IsMeasurableSet em E sup cc un ur W :=
-  (exists_intro (f. Both (IsIndicator em E sup cc un ur W f) (IsMeasurableForAll E f)) f (both (IsIndicator em E sup cc un ur W f) (IsMeasurableForAll E f) i (borel_measurable_for_all em E sup cc un ur f b))) ;
-Section (W : RealSet) (f : RealFun) (i : IsIndicator em E sup cc un ur W f) ;
+Schema borel_set_measurable (W : RealSet) (f : RealFun) (i : IsIndicator E sup W f) (b : IsBorelFunction E f) : IsMeasurableSet E sup W :=
+  (exists_intro (f. Both (IsIndicator E sup W f) (IsMeasurableForAll E f)) f (both (IsIndicator E sup W f) (IsMeasurableForAll E f) i (borel_measurable_for_all E sup f b))) ;
+Section (W : RealSet) (f : RealFun) (i : IsIndicator E sup W f) ;
 Schema indicator_values (r : Real) : Or (f r =_R 0_R) (f r =_R 1_R) :=
-  (or_elim (W r) (Not (W r)) (Or (f r =_R 0_R) (f r =_R 1_R)) (o. or_right (f r =_R 0_R) (f r =_R 1_R) ((fst i) r o)) (o. or_left (f r =_R 0_R) (f r =_R 1_R) ((snd i) r o)) (em (W r))) ;
+  (or_elim (W r) (Not (W r)) (Or (f r =_R 0_R) (f r =_R 1_R)) (o. or_right (f r =_R 0_R) (f r =_R 1_R) ((fst i) r o)) (o. or_left (f r =_R 0_R) (f r =_R 1_R) ((snd i) r o)) (excluded_middle (W r))) ;
 Schema indicator_bounded (h : IsMeasurableForAll E f) : IsBoundedMeasurable E f 1_R :=
-  (both (IsMeasurableForAll E f) (Forall (r : Real) -> fabs Reals (f r) <=_R 1_R) h (fn (r : Real) => size_of_one_or_nothing em Reals (fn (n : Nat) => 0_R) (f r) (indicator_values em E sup cc un ur W f i r))) ;
-Schema indicators_equal (V : RealSet) (g : RealFun) (j : IsIndicator em E sup cc un ur V g) (h : (Forall (r : Real) (k : W r) -> V r)) (l : (Forall (r : Real) (k : V r) -> W r)) (r : Real) : f r =_R g r :=
+  (both (IsMeasurableForAll E f) (Forall (r : Real) -> fabs Reals (f r) <=_R 1_R) h (fn (r : Real) => size_of_one_or_nothing Reals (fn (n : Nat) => 0_R) (f r) (indicator_values E sup W f i r))) ;
+Schema indicators_equal (V : RealSet) (g : RealFun) (j : IsIndicator E sup V g) (h : (Forall (r : Real) (k : W r) -> V r)) (l : (Forall (r : Real) (k : V r) -> W r)) (r : Real) : f r =_R g r :=
   (or_elim (W r) (Not (W r)) (f r =_R g r) (o. eq_trans Real (f r) 1_R (g r) ((fst i) r o) (eq_sym Real (g r) 1_R ((fst j) r (h r o))))
-    (o. eq_trans Real (f r) 0_R (g r) ((snd i) r o) (eq_sym Real (g r) 0_R ((snd j) r (fn (k : V r) => o (l r k))))) (em (W r))) ;
-Schema indicator_of_both (V : RealSet) (g : RealFun) (j : IsIndicator em E sup cc un ur V g) : IsIndicator em E sup cc un ur (fn (r : Real) => Both (W r) (V r)) (fn (r : Real) => f r *_R g r) :=
+    (o. eq_trans Real (f r) 0_R (g r) ((snd i) r o) (eq_sym Real (g r) 0_R ((snd j) r (fn (k : V r) => o (l r k))))) (excluded_middle (W r))) ;
+Schema indicator_of_both (V : RealSet) (g : RealFun) (j : IsIndicator E sup V g) : IsIndicator E sup (fn (r : Real) => Both (W r) (V r)) (fn (r : Real) => f r *_R g r) :=
   (both (Forall (r : Real) (h : Both (W r) (V r)) -> f r *_R g r =_R 1_R) (Forall (r : Real) (h : Not (Both (W r) (V r))) -> f r *_R g r =_R 0_R)
     (fn (r : Real) (h : Both (W r) (V r)) => eq_trans Real (f r *_R g r) (1_R *_R 1_R) 1_R (eq_map2 Real Real Real (a. b. a *_R b) (f r) 1_R (g r) 1_R ((fst i) r (fst h)) ((fst j) r (snd h))) (ring_one_right (ring Reals) 1_R))
     (fn (r : Real) (h : Not (Both (W r) (V r))) => or_elim (W r) (Not (W r)) (f r *_R g r =_R 0_R)
       (o. eq_trans Real (f r *_R g r) (f r *_R 0_R) 0_R (eq_map Real Real (z. f r *_R z) (g r) 0_R ((snd j) r (fn (k : V r) => h (both (W r) (V r) o k)))) (ring_mul_zero (ring Reals) (f r)))
       (o. eq_trans Real (f r *_R g r) (0_R *_R g r) 0_R (eq_map Real Real (z. z *_R g r) (f r) 0_R ((snd i) r o)) (eq_trans Real (0_R *_R g r) (g r *_R 0_R) 0_R (rmul_comm (ring Reals) 0_R (g r)) (ring_mul_zero (ring Reals) (g r))))
-      (em (W r)))) ;
+      (excluded_middle (W r)))) ;
 End ;
-Schema nothing_indicated (f : RealFun) (i : IsIndicator em E sup cc un ur (fn (r : Real) => False) f) (r : Real) : f r =_R 0_R := ((snd i) r (fn (h : False) => h)) ;
-Schema all_indicated (f : RealFun) (i : IsIndicator em E sup cc un ur (fn (r : Real) => Not False) f) (r : Real) : f r =_R 1_R := ((fst i) r (fn (h : False) => h)) ;
+Schema nothing_indicated (f : RealFun) (i : IsIndicator E sup (fn (r : Real) => False) f) (r : Real) : f r =_R 0_R := ((snd i) r (fn (h : False) => h)) ;
+Schema all_indicated (f : RealFun) (i : IsIndicator E sup (fn (r : Real) => Not False) f) (r : Real) : f r =_R 1_R := ((fst i) r (fn (h : False) => h)) ;
 End ;
 
 # ---- projections ----
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : IsProjectionFamily E P) (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (v : FadesAway E P) (nc : NestedComplete E)
-  (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E)))
-  (M : (Pi (x : (el (vectors E))) -> (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E))))) (mi : (Forall (x : (el (vectors E))) -> IsVectorIntegral em E sup P p uc v nc x (M x))) ;
+Section (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : IsProjectionFamily E P) (v : FadesAway E P) (nc : NestedComplete E)
+  (M : (Pi (x : (el (vectors E))) -> (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E))))) (mi : (Forall (x : (el (vectors E))) -> IsVectorIntegral E sup P p v nc x (M x))) ;
+let cc := (countable_choice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 let RealFun := (Pi (r : Real) -> Real) ;
@@ -144,72 +149,72 @@ let RealSet := (Pi (r : Real) -> prop) ;
 let L := (fn (f : RealFun) => IsBoundedContinuous E f) ;
 let sixteenth e := (quarterReal E (quarterReal E (quarterReal E (quarterReal E e)))) ;
 # functions with the same values have the same operator, and the operator is determined by its values
-Schema borel_operator_same (f g : RealFun) (m n : Real) (hf : IsBoundedMeasurable E f m) (hg : IsBoundedMeasurable E g n) (e : (Forall (r : Real) -> f r =_R g r)) (T S : Op) (hT : IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi f T) (o : (Forall (x : Vec) -> T x = S x)) : IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi g S :=
+Schema borel_operator_same (f g : RealFun) (m n : Real) (hf : IsBoundedMeasurable E f m) (hg : IsBoundedMeasurable E g n) (e : (Forall (r : Real) -> f r =_R g r)) (T S : Op) (hT : IsBorelFunctionOf E sup P p v nc M mi f T) (o : (Forall (x : Vec) -> T x = S x)) : IsBorelFunctionOf E sup P p v nc M mi g S :=
   (fn (x : Vec) =>
     proof
-      obtain (z : Vec) where hz by borel_value_exists em E sup P p uc v nc cc un ur M mi g n hg x
+      obtain (z : Vec) where hz by borel_value_exists E sup P p v nc M mi g n hg x
       have a : z = T x by eq_sym Vec (T x) z (dsq_definite E (T x) z (fzero_of_small Reals (dsq E (T x) z) (square_nonneg E (vsub E (T x) z)) (e'. e0.
-        borel_values_near em E sup P p uc v nc cc un ur M mi f g m n hf hg x (T x) z (hT x) hz e' e0 (square_near_equal em Reals sup Real L (M x) (vector_integral_simple em E sup P p uc v nc cc un ur M mi x) f g e (sixteenth e') (fst (small_part_positive em E sup P p uc v nc cc un ur M mi e' e0))))))
-      show IsBorelValue em E sup P p uc v nc cc un ur M mi g x (S x) by transport Vec (y. IsBorelValue em E sup P p uc v nc cc un ur M mi g x y) z (S x) (eq_trans Vec z (T x) (S x) a (o x)) hz
+        borel_values_near E sup P p v nc M mi f g m n hf hg x (T x) z (hT x) hz e' e0 (square_near_equal excluded_middle Reals sup Real L (M x) (vector_integral_simple E sup P p v nc M mi x) f g e (sixteenth e') (fst (small_part_positive E sup P p v nc M mi e' e0))))))
+      show IsBorelValue E sup P p v nc M mi g x (S x) by transport Vec (y. IsBorelValue E sup P p v nc M mi g x y) z (S x) (eq_trans Vec z (T x) (S x) a (o x)) hz
     qed) ;
 # See the head of the file.
 # Example: A(x1, x2) = (2 x1, 5 x2), W the r with r > 3, and Q(x1, x2) = (0, x2).
 # Counterexample: the same W with Q = 1.
-abbrevFm IsSpectralProjection (W : RealSet) (Q : Op) := (Exists (f : RealFun) * Both (IsIndicator em E sup cc un ur W f) (Both (IsMeasurableForAll E f) (IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi f Q))) ;
-Schema spectral_projection_intro (W : RealSet) (Q : Op) (f : RealFun) (i : IsIndicator em E sup cc un ur W f) (h : IsMeasurableForAll E f) (k : IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi f Q) : IsSpectralProjection em E sup P p uc v nc cc un ur M mi W Q :=
-  (exists_intro (f. Both (IsIndicator em E sup cc un ur W f) (Both (IsMeasurableForAll E f) (IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi f Q))) f (both (IsIndicator em E sup cc un ur W f) (Both (IsMeasurableForAll E f) (IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi f Q)) i (both (IsMeasurableForAll E f) (IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi f Q) h k))) ;
+abbrevFm IsSpectralProjection (W : RealSet) (Q : Op) := (Exists (f : RealFun) * Both (IsIndicator E sup W f) (Both (IsMeasurableForAll E f) (IsBorelFunctionOf E sup P p v nc M mi f Q))) ;
+Schema spectral_projection_intro (W : RealSet) (Q : Op) (f : RealFun) (i : IsIndicator E sup W f) (h : IsMeasurableForAll E f) (k : IsBorelFunctionOf E sup P p v nc M mi f Q) : IsSpectralProjection E sup P p v nc M mi W Q :=
+  (exists_intro (f. Both (IsIndicator E sup W f) (Both (IsMeasurableForAll E f) (IsBorelFunctionOf E sup P p v nc M mi f Q))) f (both (IsIndicator E sup W f) (Both (IsMeasurableForAll E f) (IsBorelFunctionOf E sup P p v nc M mi f Q)) i (both (IsMeasurableForAll E f) (IsBorelFunctionOf E sup P p v nc M mi f Q) h k))) ;
 # See the head of the file.
-Schema spectral_projection_exists (W : RealSet) (w : IsMeasurableSet em E sup cc un ur W) : (Exists (Q : Op) * IsSpectralProjection em E sup P p uc v nc cc un ur M mi W Q) :=
+Schema spectral_projection_exists (W : RealSet) (w : IsMeasurableSet E sup W) : (Exists (Q : Op) * IsSpectralProjection E sup P p v nc M mi W Q) :=
   proof
     obtain (f : RealFun) where hf by w
-    obtain (Q : Op) where hQ by borel_operator_exists em E sup P p uc v nc cc un ur M mi f 1_R (indicator_bounded em E sup cc un ur W f (fst hf) (snd hf))
-    show (Exists (Q : Op) * IsSpectralProjection em E sup P p uc v nc cc un ur M mi W Q) by exists_intro (Q. IsSpectralProjection em E sup P p uc v nc cc un ur M mi W Q) Q (spectral_projection_intro em E sup P p uc v nc cc un ur M mi W Q f (fst hf) (snd hf) hQ)
+    obtain (Q : Op) where hQ by borel_operator_exists E sup P p v nc M mi f 1_R (indicator_bounded E sup W f (fst hf) (snd hf))
+    show (Exists (Q : Op) * IsSpectralProjection E sup P p v nc M mi W Q) by exists_intro (Q. IsSpectralProjection E sup P p v nc M mi W Q) Q (spectral_projection_intro E sup P p v nc M mi W Q f (fst hf) (snd hf) hQ)
   qed ;
 # See the head of the file. The sets W and V have the same elements.
-Schema spectral_projection_unique (W V : RealSet) (h : (Forall (r : Real) (k : W r) -> V r)) (l : (Forall (r : Real) (k : V r) -> W r)) (Q S : Op) (hQ : IsSpectralProjection em E sup P p uc v nc cc un ur M mi W Q) (hS : IsSpectralProjection em E sup P p uc v nc cc un ur M mi V S) (x : Vec) : Q x = S x :=
+Schema spectral_projection_unique (W V : RealSet) (h : (Forall (r : Real) (k : W r) -> V r)) (l : (Forall (r : Real) (k : V r) -> W r)) (Q S : Op) (hQ : IsSpectralProjection E sup P p v nc M mi W Q) (hS : IsSpectralProjection E sup P p v nc M mi V S) (x : Vec) : Q x = S x :=
   proof
     obtain (f : RealFun) where a by hQ
     obtain (g : RealFun) where b by hS
-    let hf := (indicator_bounded em E sup cc un ur W f (fst a) (fst (snd a)))
-    let hg := (indicator_bounded em E sup cc un ur V g (fst b) (fst (snd b)))
-    show Q x = S x by borel_operator_unique em E sup P p uc v nc cc un ur M mi g 1_R hg Q S (borel_operator_same em E sup P p uc v nc cc un ur M mi f g 1_R 1_R hf hg (fn (r : Real) => indicators_equal em E sup cc un ur W f (fst a) V g (fst b) h l r) Q Q (snd (snd a)) (fn (x : Vec) => refl (Q x))) (snd (snd b)) x
+    let hf := (indicator_bounded E sup W f (fst a) (fst (snd a)))
+    let hg := (indicator_bounded E sup V g (fst b) (fst (snd b)))
+    show Q x = S x by borel_operator_unique E sup P p v nc M mi g 1_R hg Q S (borel_operator_same E sup P p v nc M mi f g 1_R 1_R hf hg (fn (r : Real) => indicators_equal E sup W f (fst a) V g (fst b) h l r) Q Q (snd (snd a)) (fn (x : Vec) => refl (Q x))) (snd (snd b)) x
   qed ;
 # See the head of the file.
-Schema projection_of_both (W V : RealSet) (Q S : Op) (hQ : IsSpectralProjection em E sup P p uc v nc cc un ur M mi W Q) (hS : IsSpectralProjection em E sup P p uc v nc cc un ur M mi V S) : IsSpectralProjection em E sup P p uc v nc cc un ur M mi (fn (r : Real) => Both (W r) (V r)) (fn (x : Vec) => Q (S x)) :=
+Schema projection_of_both (W V : RealSet) (Q S : Op) (hQ : IsSpectralProjection E sup P p v nc M mi W Q) (hS : IsSpectralProjection E sup P p v nc M mi V S) : IsSpectralProjection E sup P p v nc M mi (fn (r : Real) => Both (W r) (V r)) (fn (x : Vec) => Q (S x)) :=
   proof
     obtain (f : RealFun) where a by hQ
     obtain (g : RealFun) where b by hS
-    let hf := (indicator_bounded em E sup cc un ur W f (fst a) (fst (snd a)))
-    let hg := (indicator_bounded em E sup cc un ur V g (fst b) (fst (snd b)))
-    show IsSpectralProjection em E sup P p uc v nc cc un ur M mi (fn (r : Real) => Both (W r) (V r)) (fn (x : Vec) => Q (S x)) by spectral_projection_intro em E sup P p uc v nc cc un ur M mi (fn (r : Real) => Both (W r) (V r)) (fn (x : Vec) => Q (S x)) (fn (r : Real) => f r *_R g r) (indicator_of_both em E sup cc un ur W f (fst a) V g (fst b))
-      (fst (bounded_measurable_product em E sup cc un ur f g 1_R 1_R hf hg)) (borel_operator_product em E sup P p uc v nc cc un ur M mi f 1_R hf Q (snd (snd a)) g 1_R hg S (snd (snd b)))
+    let hf := (indicator_bounded E sup W f (fst a) (fst (snd a)))
+    let hg := (indicator_bounded E sup V g (fst b) (fst (snd b)))
+    show IsSpectralProjection E sup P p v nc M mi (fn (r : Real) => Both (W r) (V r)) (fn (x : Vec) => Q (S x)) by spectral_projection_intro E sup P p v nc M mi (fn (r : Real) => Both (W r) (V r)) (fn (x : Vec) => Q (S x)) (fn (r : Real) => f r *_R g r) (indicator_of_both E sup W f (fst a) V g (fst b))
+      (fst (bounded_measurable_product E sup f g 1_R 1_R hf hg)) (borel_operator_product E sup P p v nc M mi f 1_R hf Q (snd (snd a)) g 1_R hg S (snd (snd b)))
   qed ;
-Section (W : RealSet) (Q : Op) (hQ : IsSpectralProjection em E sup P p uc v nc cc un ur M mi W Q) ;
+Section (W : RealSet) (Q : Op) (hQ : IsSpectralProjection E sup P p v nc M mi W Q) ;
 # See the head of the file.
 Schema spectral_projection_symmetric : SymmetricOperator E Q :=
   proof
     obtain (f : RealFun) where a by hQ
-    show SymmetricOperator E Q by borel_operator_symmetric em E sup P p uc v nc cc un ur M mi f 1_R (indicator_bounded em E sup cc un ur W f (fst a) (fst (snd a))) Q (snd (snd a))
+    show SymmetricOperator E Q by borel_operator_symmetric E sup P p v nc M mi f 1_R (indicator_bounded E sup W f (fst a) (fst (snd a))) Q (snd (snd a))
   qed ;
 # See the head of the file.
 Schema spectral_projection_twice (x : Vec) : Q (Q x) = Q x :=
-  (spectral_projection_unique em E sup P p uc v nc cc un ur M mi (fn (r : Real) => Both (W r) (W r)) W (fn (r : Real) (k : Both (W r) (W r)) => fst k) (fn (r : Real) (k : W r) => both (W r) (W r) k k) (fn (x : Vec) => Q (Q x)) Q (projection_of_both em E sup P p uc v nc cc un ur M mi W W Q Q hQ hQ) hQ x) ;
+  (spectral_projection_unique E sup P p v nc M mi (fn (r : Real) => Both (W r) (W r)) W (fn (r : Real) (k : Both (W r) (W r)) => fst k) (fn (r : Real) (k : W r) => both (W r) (W r) k k) (fn (x : Vec) => Q (Q x)) Q (projection_of_both E sup P p v nc M mi W W Q Q hQ hQ) hQ x) ;
 End ;
-Schema constant_projection (b : Real) (f : RealFun) (hf : IsBoundedMeasurable E f 1_R) (e : (Forall (r : Real) -> f r =_R b)) (Q : Op) (hQ : IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi f Q) (x : Vec) : Q x = complex b \Scaling x :=
-  (borel_operator_unique em E sup P p uc v nc cc un ur M mi f 1_R hf Q (fn (x : Vec) => complex b \Scaling x) hQ
-    (borel_operator_same em E sup P p uc v nc cc un ur M mi (fn (r : Real) => b) f (fabs Reals b) 1_R (continuous_bounded_measurable em E sup cc un ur (fn (r : Real) => b) (bounded_continuous_constant E b) (fabs Reals b) (fn (r : Real) => fle_refl Reals (fabs Reals b))) hf (fn (r : Real) => eq_sym Real (f r) b (e r)) (fn (x : Vec) => complex b \Scaling x) (fn (x : Vec) => complex b \Scaling x)
-      (continuous_borel_operator em E sup P p uc v nc cc un ur M mi (fn (r : Real) => b) (bounded_continuous_constant E b) (fn (x : Vec) => complex b \Scaling x) (fn (c : Real) => function_of_constant E P c p b)) (fn (x : Vec) => refl (complex b \Scaling x))) x) ;
+Schema constant_projection (b : Real) (f : RealFun) (hf : IsBoundedMeasurable E f 1_R) (e : (Forall (r : Real) -> f r =_R b)) (Q : Op) (hQ : IsBorelFunctionOf E sup P p v nc M mi f Q) (x : Vec) : Q x = complex b \Scaling x :=
+  (borel_operator_unique E sup P p v nc M mi f 1_R hf Q (fn (x : Vec) => complex b \Scaling x) hQ
+    (borel_operator_same E sup P p v nc M mi (fn (r : Real) => b) f (fabs Reals b) 1_R (continuous_bounded_measurable E sup (fn (r : Real) => b) (bounded_continuous_constant E b) (fabs Reals b) (fn (r : Real) => fle_refl Reals (fabs Reals b))) hf (fn (r : Real) => eq_sym Real (f r) b (e r)) (fn (x : Vec) => complex b \Scaling x) (fn (x : Vec) => complex b \Scaling x)
+      (continuous_borel_operator E sup P p v nc M mi (fn (r : Real) => b) (bounded_continuous_constant E b) (fn (x : Vec) => complex b \Scaling x) (fn (c : Real) => function_of_constant E P c p b)) (fn (x : Vec) => refl (complex b \Scaling x))) x) ;
 # See the head of the file.
-Schema projection_of_nothing (Q : Op) (hQ : IsSpectralProjection em E sup P p uc v nc cc un ur M mi (fn (r : Real) => False) Q) (x : Vec) : Q x = 0 :=
+Schema projection_of_nothing (Q : Op) (hQ : IsSpectralProjection E sup P p v nc M mi (fn (r : Real) => False) Q) (x : Vec) : Q x = 0 :=
   proof
     obtain (f : RealFun) where a by hQ
-    show Q x = 0 by eq_trans Vec (Q x) (complex 0_R \Scaling x) 0 (constant_projection em E sup P p uc v nc cc un ur M mi 0_R f (indicator_bounded em E sup cc un ur (fn (r : Real) => False) f (fst a) (fst (snd a))) (fn (r : Real) => nothing_indicated em E sup cc un ur f (fst a) r) Q (snd (snd a)) x) (nothing_of_it E x)
+    show Q x = 0 by eq_trans Vec (Q x) (complex 0_R \Scaling x) 0 (constant_projection E sup P p v nc M mi 0_R f (indicator_bounded E sup (fn (r : Real) => False) f (fst a) (fst (snd a))) (fn (r : Real) => nothing_indicated E sup f (fst a) r) Q (snd (snd a)) x) (real_zero_scales E x)
   qed ;
 # See the head of the file.
-Schema projection_of_all (Q : Op) (hQ : IsSpectralProjection em E sup P p uc v nc cc un ur M mi (fn (r : Real) => Not False) Q) (x : Vec) : Q x = x :=
+Schema projection_of_all (Q : Op) (hQ : IsSpectralProjection E sup P p v nc M mi (fn (r : Real) => Not False) Q) (x : Vec) : Q x = x :=
   proof
     obtain (f : RealFun) where a by hQ
-    show Q x = x by eq_trans Vec (Q x) (complex 1_R \Scaling x) x (constant_projection em E sup P p uc v nc cc un ur M mi 1_R f (indicator_bounded em E sup cc un ur (fn (r : Real) => Not False) f (fst a) (fst (snd a))) (fn (r : Real) => all_indicated em E sup cc un ur f (fst a) r) Q (snd (snd a)) x)
+    show Q x = x by eq_trans Vec (Q x) (complex 1_R \Scaling x) x (constant_projection E sup P p v nc M mi 1_R f (indicator_bounded E sup (fn (r : Real) => Not False) f (fst a) (fst (snd a))) (fn (r : Real) => all_indicated E sup f (fst a) r) Q (snd (snd a)) x)
       (scale_one E x)
   qed ;
 
@@ -218,56 +223,56 @@ Schema projection_of_all (Q : Op) (hQ : IsSpectralProjection em E sup P p uc v n
 # The sum Q(0) x + ... + Q(n - 1) x.
 # Example: Q(k) x = (0, ..., 0, x_k, 0, ...) on l^2 and n = 2: the sum is (x_0, x_1, 0, 0, ...).
 abbrevTerm projectionSum (Q : (Pi (n : Nat) -> Op)) (n : Nat) (x : Vec) : Vec := nat_rec (k. Vec) 0 (k. s. s + (Q k) x) n ;
-Section (W : (Pi (n : Nat) -> RealSet)) (d : (Forall (r : Real) (n k : Nat) (h : (W n) r) (l : (W k) r) -> Id Nat n k)) (F : (Pi (n : Nat) -> RealFun)) (i : (Forall (n : Nat) -> IsIndicator em E sup cc un ur (W n) (F n))) (h : (Forall (n : Nat) -> IsMeasurableForAll E (F n))) ;
+Section (W : (Pi (n : Nat) -> RealSet)) (d : (Forall (r : Real) (n k : Nat) (h : (W n) r) (l : (W k) r) -> Id Nat n k)) (F : (Pi (n : Nat) -> RealFun)) (i : (Forall (n : Nat) -> IsIndicator E sup (W n) (F n))) (h : (Forall (n : Nat) -> IsMeasurableForAll E (F n))) ;
 let U := (fn (r : Real) => (Exists (n : Nat) * (W n) r)) ;
 let G := (fn (n : Nat) => (fn (r : Real) => psum Reals (fn (k : Nat) => (F k) r) n)) ;
 Schema only_this_set (r : Real) (n : Nat) (a : (W n) r) (k : Nat) (b : Not (Id Nat k n)) : (F k) r =_R 0_R := ((snd (i k)) r (fn (c : (W k) r) => b (d r k n c a))) ;
 Schema in_no_set (r : Real) (a : Not (U r)) (k : Nat) : (F k) r =_R 0_R := ((snd (i k)) r (fn (c : (W k) r) => a (exists_intro (n. (W n) r) k c))) ;
 Schema partial_sum_size (n : Nat) (r : Real) : fabs Reals ((G n) r) <=_R 1_R :=
   (or_elim (U r) (Not (U r)) (fabs Reals ((G n) r) <=_R 1_R)
-    (o. exists_elim (k. a. sum_with_one_size em Reals (fn (k : Nat) => (F k) r) k ((fst (i k)) r a) (fn (n : Nat) (b : Not (Id Nat n k)) => only_this_set em E sup P p uc v nc cc un ur M mi W d F i h r k a n b) n) o)
-    (o. size_of_one_or_nothing em Reals (fn (k : Nat) => (F k) r) ((G n) r) (or_left ((G n) r =_R 0_R) ((G n) r =_R 1_R) (sum_of_nothing em Reals (fn (k : Nat) => (F k) r) (fn (k : Nat) => in_no_set em E sup P p uc v nc cc un ur M mi W d F i h r o k) n)))
-    (em (U r))) ;
+    (o. exists_elim (k. a. sum_with_one_size Reals (fn (k : Nat) => (F k) r) k ((fst (i k)) r a) (fn (n : Nat) (b : Not (Id Nat n k)) => only_this_set E sup P p v nc M mi W d F i h r k a n b) n) o)
+    (o. size_of_one_or_nothing Reals (fn (k : Nat) => (F k) r) ((G n) r) (or_left ((G n) r =_R 0_R) ((G n) r =_R 1_R) (sum_of_nothing Reals (fn (k : Nat) => (F k) r) (fn (k : Nat) => in_no_set E sup P p v nc M mi W d F i h r o k) n)))
+    (excluded_middle (U r))) ;
 Schema partial_sum_measurable (n : Nat) : IsBoundedMeasurable E (G n) 1_R :=
   (both (IsMeasurableForAll E (G n)) (Forall (r : Real) -> fabs Reals ((G n) r) <=_R 1_R)
-    (nat_rec (n. IsMeasurableForAll E (G n)) (fst (continuous_bounded_measurable em E sup cc un ur (fn (r : Real) => 0_R) (bounded_continuous_constant E 0_R) (fabs Reals 0_R) (fn (r : Real) => fle_refl Reals (fabs Reals 0_R))))
-      (n. k. fst (bounded_measurable_sum em E sup cc un ur (G n) (F n) 1_R 1_R (both (IsMeasurableForAll E (G n)) (Forall (r : Real) -> fabs Reals ((G n) r) <=_R 1_R) k (fn (r : Real) => partial_sum_size em E sup P p uc v nc cc un ur M mi W d F i h n r)) (indicator_bounded em E sup cc un ur (W n) (F n) (i n) (h n)))) n)
-    (fn (r : Real) => partial_sum_size em E sup P p uc v nc cc un ur M mi W d F i h n r)) ;
-Section (f : RealFun) (j : IsIndicator em E sup cc un ur U f) ;
+    (nat_rec (n. IsMeasurableForAll E (G n)) (fst (continuous_bounded_measurable E sup (fn (r : Real) => 0_R) (bounded_continuous_constant E 0_R) (fabs Reals 0_R) (fn (r : Real) => fle_refl Reals (fabs Reals 0_R))))
+      (n. k. fst (bounded_measurable_sum E sup (G n) (F n) 1_R 1_R (both (IsMeasurableForAll E (G n)) (Forall (r : Real) -> fabs Reals ((G n) r) <=_R 1_R) k (fn (r : Real) => partial_sum_size E sup P p v nc M mi W d F i h n r)) (indicator_bounded E sup (W n) (F n) (i n) (h n)))) n)
+    (fn (r : Real) => partial_sum_size E sup P p v nc M mi W d F i h n r)) ;
+Section (f : RealFun) (j : IsIndicator E sup U f) ;
 Schema partial_sums_tend (r : Real) : TendsTo Reals (fn (n : Nat) => (G n) r) (f r) :=
   (or_elim (U r) (Not (U r)) (TendsTo Reals (fn (n : Nat) => (G n) r) (f r))
-    (o. transport Real (z. TendsTo Reals (fn (n : Nat) => (G n) r) z) 1_R (f r) (eq_sym Real (f r) 1_R ((fst j) r o)) (exists_elim (k. a. sums_with_one_tend em Reals (fn (k : Nat) => (F k) r) k ((fst (i k)) r a) (fn (n : Nat) (b : Not (Id Nat n k)) => only_this_set em E sup P p uc v nc cc un ur M mi W d F i h r k a n b)) o))
-    (o. transport Real (z. TendsTo Reals (fn (n : Nat) => (G n) r) z) 0_R (f r) (eq_sym Real (f r) 0_R ((snd j) r o)) (sums_of_nothing_tend em Reals (fn (k : Nat) => (F k) r) (fn (k : Nat) => in_no_set em E sup P p uc v nc cc un ur M mi W d F i h r o k)))
-    (em (U r))) ;
-Schema union_measurable : IsBoundedMeasurable E f 1_R := (bounded_measurable_limit em E sup cc un ur G f 1_R (fn (n : Nat) => partial_sum_measurable em E sup P p uc v nc cc un ur M mi W d F i h n) (fn (r : Real) => partial_sums_tend em E sup P p uc v nc cc un ur M mi W d F i h f j r)) ;
-Section (Q : (Pi (n : Nat) -> Op)) (q : (Forall (n : Nat) -> IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi (F n) (Q n))) ;
-Schema partial_sum_operator (n : Nat) : IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi (G n) (fn (x : Vec) => projectionSum em E sup P p uc v nc cc un ur M mi Q n x) :=
-  (nat_rec (n. IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi (G n) (fn (x : Vec) => projectionSum em E sup P p uc v nc cc un ur M mi Q n x))
-    (borel_operator_same em E sup P p uc v nc cc un ur M mi (fn (r : Real) => 0_R) (fn (r : Real) => 0_R) 1_R 1_R (partial_sum_measurable em E sup P p uc v nc cc un ur M mi W d F i h zero) (partial_sum_measurable em E sup P p uc v nc cc un ur M mi W d F i h zero) (fn (r : Real) => refl 0_R) (fn (x : Vec) => complex 0_R \Scaling x) (fn (x : Vec) => 0)
-      (continuous_borel_operator em E sup P p uc v nc cc un ur M mi (fn (r : Real) => 0_R) (bounded_continuous_constant E 0_R) (fn (x : Vec) => complex 0_R \Scaling x) (fn (c : Real) => function_of_constant E P c p 0_R)) (fn (x : Vec) => nothing_of_it E x))
-    (n. k. borel_operator_sum em E sup P p uc v nc cc un ur M mi (G n) (F n) 1_R 1_R (partial_sum_measurable em E sup P p uc v nc cc un ur M mi W d F i h n) (indicator_bounded em E sup cc un ur (W n) (F n) (i n) (h n)) (fn (x : Vec) => projectionSum em E sup P p uc v nc cc un ur M mi Q n x) (Q n) k (q n)) n) ;
-Schema sums_converge (S : Op) (hS : IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi f S) (x : Vec) (e : Real) (e0 : pos E e) : Eventually (n. dsq E (projectionSum em E sup P p uc v nc cc un ur M mi Q n x) (S x) <=_R e) :=
-  (borel_operators_converge em E sup P p uc v nc cc un ur M mi G f 1_R (fn (n : Nat) => partial_sum_measurable em E sup P p uc v nc cc un ur M mi W d F i h n) (fn (r : Real) => partial_sums_tend em E sup P p uc v nc cc un ur M mi W d F i h f j r) (fn (n : Nat) => (fn (x : Vec) => projectionSum em E sup P p uc v nc cc un ur M mi Q n x)) (fn (n : Nat) => partial_sum_operator em E sup P p uc v nc cc un ur M mi W d F i h f j Q q n) S hS x e e0) ;
+    (o. transport Real (z. TendsTo Reals (fn (n : Nat) => (G n) r) z) 1_R (f r) (eq_sym Real (f r) 1_R ((fst j) r o)) (exists_elim (k. a. sums_with_one_tend Reals (fn (k : Nat) => (F k) r) k ((fst (i k)) r a) (fn (n : Nat) (b : Not (Id Nat n k)) => only_this_set E sup P p v nc M mi W d F i h r k a n b)) o))
+    (o. transport Real (z. TendsTo Reals (fn (n : Nat) => (G n) r) z) 0_R (f r) (eq_sym Real (f r) 0_R ((snd j) r o)) (sums_of_nothing_tend Reals (fn (k : Nat) => (F k) r) (fn (k : Nat) => in_no_set E sup P p v nc M mi W d F i h r o k)))
+    (excluded_middle (U r))) ;
+Schema union_measurable : IsBoundedMeasurable E f 1_R := (bounded_measurable_limit E sup G f 1_R (fn (n : Nat) => partial_sum_measurable E sup P p v nc M mi W d F i h n) (fn (r : Real) => partial_sums_tend E sup P p v nc M mi W d F i h f j r)) ;
+Section (Q : (Pi (n : Nat) -> Op)) (q : (Forall (n : Nat) -> IsBorelFunctionOf E sup P p v nc M mi (F n) (Q n))) ;
+Schema partial_sum_operator (n : Nat) : IsBorelFunctionOf E sup P p v nc M mi (G n) (fn (x : Vec) => projectionSum E sup P p v nc M mi Q n x) :=
+  (nat_rec (n. IsBorelFunctionOf E sup P p v nc M mi (G n) (fn (x : Vec) => projectionSum E sup P p v nc M mi Q n x))
+    (borel_operator_same E sup P p v nc M mi (fn (r : Real) => 0_R) (fn (r : Real) => 0_R) 1_R 1_R (partial_sum_measurable E sup P p v nc M mi W d F i h zero) (partial_sum_measurable E sup P p v nc M mi W d F i h zero) (fn (r : Real) => refl 0_R) (fn (x : Vec) => complex 0_R \Scaling x) (fn (x : Vec) => 0)
+      (continuous_borel_operator E sup P p v nc M mi (fn (r : Real) => 0_R) (bounded_continuous_constant E 0_R) (fn (x : Vec) => complex 0_R \Scaling x) (fn (c : Real) => function_of_constant E P c p 0_R)) (fn (x : Vec) => real_zero_scales E x))
+    (n. k. borel_operator_sum E sup P p v nc M mi (G n) (F n) 1_R 1_R (partial_sum_measurable E sup P p v nc M mi W d F i h n) (indicator_bounded E sup (W n) (F n) (i n) (h n)) (fn (x : Vec) => projectionSum E sup P p v nc M mi Q n x) (Q n) k (q n)) n) ;
+Schema sums_converge (S : Op) (hS : IsBorelFunctionOf E sup P p v nc M mi f S) (x : Vec) (e : Real) (e0 : pos E e) : Eventually (n. dsq E (projectionSum E sup P p v nc M mi Q n x) (S x) <=_R e) :=
+  (borel_operators_converge E sup P p v nc M mi G f 1_R (fn (n : Nat) => partial_sum_measurable E sup P p v nc M mi W d F i h n) (fn (r : Real) => partial_sums_tend E sup P p v nc M mi W d F i h f j r) (fn (n : Nat) => (fn (x : Vec) => projectionSum E sup P p v nc M mi Q n x)) (fn (n : Nat) => partial_sum_operator E sup P p v nc M mi W d F i h f j Q q n) S hS x e e0) ;
 End ;
 End ;
-Schema union_from_functions (Q : (Pi (n : Nat) -> Op)) (k : (Forall (n : Nat) -> IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi (F n) (Q n))) : (Exists (S : Op) * Both (IsSpectralProjection em E sup P p uc v nc cc un ur M mi (fn (r : Real) => (Exists (n : Nat) * (W n) r)) S) (Forall (x : Vec) (e : Real) (e0 : pos E e) -> Eventually (n. dsq E (projectionSum em E sup P p uc v nc cc un ur M mi Q n x) (S x) <=_R e))) :=
+Schema union_from_functions (Q : (Pi (n : Nat) -> Op)) (k : (Forall (n : Nat) -> IsBorelFunctionOf E sup P p v nc M mi (F n) (Q n))) : (Exists (S : Op) * Both (IsSpectralProjection E sup P p v nc M mi (fn (r : Real) => (Exists (n : Nat) * (W n) r)) S) (Forall (x : Vec) (e : Real) (e0 : pos E e) -> Eventually (n. dsq E (projectionSum E sup P p v nc M mi Q n x) (S x) <=_R e))) :=
   proof
-    obtain (f : RealFun) where j by indicator_exists em E sup cc un ur U
-    have m : IsBoundedMeasurable E f 1_R by union_measurable em E sup P p uc v nc cc un ur M mi W d F i h f j
-    obtain (S : Op) where hS by borel_operator_exists em E sup P p uc v nc cc un ur M mi f 1_R m
-    show (Exists (S : Op) * Both (IsSpectralProjection em E sup P p uc v nc cc un ur M mi (fn (r : Real) => (Exists (n : Nat) * (W n) r)) S) (Forall (x : Vec) (e : Real) (e0 : pos E e) -> Eventually (n. dsq E (projectionSum em E sup P p uc v nc cc un ur M mi Q n x) (S x) <=_R e))) by
-      exists_intro (S. Both (IsSpectralProjection em E sup P p uc v nc cc un ur M mi (fn (r : Real) => (Exists (n : Nat) * (W n) r)) S) (Forall (x : Vec) (e : Real) (e0 : pos E e) -> Eventually (n. dsq E (projectionSum em E sup P p uc v nc cc un ur M mi Q n x) (S x) <=_R e))) S
-        (both (IsSpectralProjection em E sup P p uc v nc cc un ur M mi U S) (Forall (x : Vec) (e : Real) (e0 : pos E e) -> Eventually (n. dsq E (projectionSum em E sup P p uc v nc cc un ur M mi Q n x) (S x) <=_R e)) (spectral_projection_intro em E sup P p uc v nc cc un ur M mi U S f j (fst m) hS)
-          (fn (x : Vec) (e : Real) (e0 : pos E e) => sums_converge em E sup P p uc v nc cc un ur M mi W d F i h f j Q k S hS x e e0))
+    obtain (f : RealFun) where j by indicator_exists E sup U
+    have m : IsBoundedMeasurable E f 1_R by union_measurable E sup P p v nc M mi W d F i h f j
+    obtain (S : Op) where hS by borel_operator_exists E sup P p v nc M mi f 1_R m
+    show (Exists (S : Op) * Both (IsSpectralProjection E sup P p v nc M mi (fn (r : Real) => (Exists (n : Nat) * (W n) r)) S) (Forall (x : Vec) (e : Real) (e0 : pos E e) -> Eventually (n. dsq E (projectionSum E sup P p v nc M mi Q n x) (S x) <=_R e))) by
+      exists_intro (S. Both (IsSpectralProjection E sup P p v nc M mi (fn (r : Real) => (Exists (n : Nat) * (W n) r)) S) (Forall (x : Vec) (e : Real) (e0 : pos E e) -> Eventually (n. dsq E (projectionSum E sup P p v nc M mi Q n x) (S x) <=_R e))) S
+        (both (IsSpectralProjection E sup P p v nc M mi U S) (Forall (x : Vec) (e : Real) (e0 : pos E e) -> Eventually (n. dsq E (projectionSum E sup P p v nc M mi Q n x) (S x) <=_R e)) (spectral_projection_intro E sup P p v nc M mi U S f j (fst m) hS)
+          (fn (x : Vec) (e : Real) (e0 : pos E e) => sums_converge E sup P p v nc M mi W d F i h f j Q k S hS x e e0))
   qed ;
 End ;
 # [WHY] cc chooses sequences of functions, so each function is chosen as the first member of a constant sequence.
 # See the head of the file.
-Schema projection_of_union (W : (Pi (n : Nat) -> RealSet)) (d : (Forall (r : Real) (n k : Nat) (h : (W n) r) (l : (W k) r) -> Id Nat n k)) (Q : (Pi (n : Nat) -> Op)) (q : (Forall (n : Nat) -> IsSpectralProjection em E sup P p uc v nc cc un ur M mi (W n) (Q n)))
-  : (Exists (S : Op) * Both (IsSpectralProjection em E sup P p uc v nc cc un ur M mi (fn (r : Real) => (Exists (n : Nat) * (W n) r)) S) (Forall (x : Vec) (e : Real) (e0 : pos E e) -> Eventually (n. dsq E (projectionSum em E sup P p uc v nc cc un ur M mi Q n x) (S x) <=_R e))) :=
+Schema projection_of_union (W : (Pi (n : Nat) -> RealSet)) (d : (Forall (r : Real) (n k : Nat) (h : (W n) r) (l : (W k) r) -> Id Nat n k)) (Q : (Pi (n : Nat) -> Op)) (q : (Forall (n : Nat) -> IsSpectralProjection E sup P p v nc M mi (W n) (Q n)))
+  : (Exists (S : Op) * Both (IsSpectralProjection E sup P p v nc M mi (fn (r : Real) => (Exists (n : Nat) * (W n) r)) S) (Forall (x : Vec) (e : Real) (e0 : pos E e) -> Eventually (n. dsq E (projectionSum E sup P p v nc M mi Q n x) (S x) <=_R e))) :=
   proof
-    obtain (g : (Pi (n : Nat) -> (Pi (k : Nat) -> RealFun))) where hF by (cc (fn (n : Nat) => (fn (u : (Pi (k : Nat) -> RealFun)) => Both (IsIndicator em E sup cc un ur (W n) (u zero)) (Both (IsMeasurableForAll E (u zero)) (IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi (u zero) (Q n)))))) (fn (n : Nat) => exists_elim (f. a. exists_intro (u. Both (IsIndicator em E sup cc un ur (W n) (u zero)) (Both (IsMeasurableForAll E (u zero)) (IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi (u zero) (Q n)))) (fn (k : Nat) => f) a) (q n))
-    show (Exists (S : Op) * Both (IsSpectralProjection em E sup P p uc v nc cc un ur M mi (fn (r : Real) => (Exists (n : Nat) * (W n) r)) S) (Forall (x : Vec) (e : Real) (e0 : pos E e) -> Eventually (n. dsq E (projectionSum em E sup P p uc v nc cc un ur M mi Q n x) (S x) <=_R e))) by
-      union_from_functions em E sup P p uc v nc cc un ur M mi W d (fn (n : Nat) => (g n) zero) (fn (n : Nat) => fst (hF n)) (fn (n : Nat) => fst (snd (hF n))) Q (fn (n : Nat) => snd (snd (hF n)))
+    obtain (g : (Pi (n : Nat) -> (Pi (k : Nat) -> RealFun))) where hF by (cc (fn (n : Nat) => (fn (u : (Pi (k : Nat) -> RealFun)) => Both (IsIndicator E sup (W n) (u zero)) (Both (IsMeasurableForAll E (u zero)) (IsBorelFunctionOf E sup P p v nc M mi (u zero) (Q n)))))) (fn (n : Nat) => exists_elim (f. a. exists_intro (u. Both (IsIndicator E sup (W n) (u zero)) (Both (IsMeasurableForAll E (u zero)) (IsBorelFunctionOf E sup P p v nc M mi (u zero) (Q n)))) (fn (k : Nat) => f) a) (q n))
+    show (Exists (S : Op) * Both (IsSpectralProjection E sup P p v nc M mi (fn (r : Real) => (Exists (n : Nat) * (W n) r)) S) (Forall (x : Vec) (e : Real) (e0 : pos E e) -> Eventually (n. dsq E (projectionSum E sup P p v nc M mi Q n x) (S x) <=_R e))) by
+      union_from_functions E sup P p v nc M mi W d (fn (n : Nat) => (g n) zero) (fn (n : Nat) => fst (hF n)) (fn (n : Nat) => fst (snd (hF n))) Q (fn (n : Nat) => snd (snd (hF n)))
   qed ;
 End ;

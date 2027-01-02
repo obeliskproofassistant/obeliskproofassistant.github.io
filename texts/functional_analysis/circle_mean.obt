@@ -13,6 +13,9 @@
 use "circle_approximation.obt" ;
 use "bell_in_space.obt" ;
 use "../integration/line_integral.obt" ;
+use "../common/number_steps.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -50,10 +53,8 @@ Schema square_of_short (x d C e : Scalar) (h : |x| <= d) (d1 : d <= 1) (C0 : 0 <
   (calc C * (x * x) = C * (|x| * |x|) by sym fabs_square K x <= C * (|x| * 1) by fmul_le K (|x| * |x|) (|x| * 1) C C0
     (fmul_le K (|x|) 1 (|x|) (fabs_nonneg K x) (fle_trans K (|x|) d 1 h d1))
     = C * |x| by algebra <= C * d by fmul_le K (|x|) d C C0 h = d * C by algebra <= e by l) ;
-Schema scaled_by_length (T w : Scalar) (T0 : 0 < T) : inv T * (T * w) = w :=
-  (calc inv T * (T * w) = inv T * T * w by algebra = 1 * w by finv_left K T (fpos_ne_zero K T T0) = w by algebra) ;
 Schema zero_of_scaled (N x : Scalar) (N0 : 0 < N) (h : N * x = 0) : x = 0 :=
-  (calc x = inv N * (N * x) by sym scaled_by_length K N x N0 = inv N * 0 by h = 0 by algebra) ;
+  (calc x = inv N * (N * x) by sym finv_mul_cancel K N x N0 = inv N * 0 by h = 0 by algebra) ;
 Schema opposite_growth (T d x : Scalar) (h : (T - 0) * (-d) <= (-1) * x) : x <= T * d :=
   (calc x = -((-1) * x) by algebra <= -((T - 0) * (-d)) by fle_neg K ((T - 0) * (-d)) ((-1) * x) h = T * d by algebra) ;
 End ;
@@ -86,32 +87,32 @@ Schema circle_curve_continuous (f : RealMap) (h : Good f) (a b : Scalar) : Curve
   (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) => exists_elim
     (d. k. exists_intro (d. Both (0 < d) (CurveNear K Line f a b r e d)) d (both (0 < d) (CurveNear K Line f a b r e d) (fst k)
     (fn (s : Scalar) (as : a <= s) (sb : s <= b) (l : |s - r| < d) => (snd k) s l))) (circle_near_point K Co Si cs f h r e e0)) ;
-Section (em : ExcludedMiddle) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
-  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (T : (rel (ring K))) (T0 : flt K (rzero (ring K)) T)
+Section (complete : SupremumLaw K)
+  (T : (rel (ring K))) (T0 : flt K (rzero (ring K)) T)
   (period : Id (rel (ring K)) (Co T) (rone (ring K))) ;
 let Whole f w := (IsCurveIntegral K Line f 0 T w) ;
 Schema circle_integral_exists (f : RealMap) (h : Good f) : (Exists (w : Scalar) * Whole f w) :=
-  (curve_integral_exists em K Line complete (field_banach K complete) cc us f 0 T (fst T0) (circle_curve_continuous K Co Si cs f h 0 T)) ;
+  (curve_integral_exists K Line complete (field_banach K complete) f 0 T (fst T0) (circle_curve_continuous K Co Si cs f h 0 T)) ;
 Schema circle_integral_unique (f g : RealMap) (x y : Scalar) (h : Whole f x) (k : Whole g y) (e : (Forall (t : Scalar) -> f t = g t)) : x = y :=
-  (curve_integral_unique em K Line complete f g 0 T (fst T0) x y h k (fn (r : Scalar) (ar : 0 <= r) (rb : r <= T) => e r)) ;
+  (curve_integral_unique K Line complete f g 0 T (fst T0) x y h k (fn (r : Scalar) (ar : 0 <= r) (rb : r <= T) => e r)) ;
 # See the head of the file.
 # Example: J f = the integral from 0 to 2 pi divided by 2 pi for continuous functions with the period 2 pi, and J f = 0 for all others.
 # Counterexample: J f = 0 for all f.
 abbrevFm GivesMeans (J : (Pi (f : RealMap) -> Scalar)) := (Forall (f : RealMap) (h : Good f) (w : Scalar) (i : Whole f w) -> J f = inv T * w) ;
 abbrevFm MeanOrZero (f : RealMap) (y : Scalar) := (Or (Both (Good f) (Exists (w : Scalar) * Both (Whole f w) (y = inv T * w))) (Both (Not (Good f)) (y = 0))) ;
-let OrZero f y := (MeanOrZero K Co Si cs em complete cc us T T0 period f y) ;
+let OrZero f y := (MeanOrZero K Co Si cs complete T T0 period f y) ;
 Schema mean_or_zero_exists (f : RealMap) : (Exists (y : Scalar) * OrZero f y) :=
   (or_elim (Good f) (Not (Good f)) (Exists (y : Scalar) * OrZero f y)
     (h. exists_elim (w. i. exists_intro (y. OrZero f y) (inv T * w) (or_left (Both (Good f) (Exists (z : Scalar) * Both (Whole f z) (inv T * w = inv T * z)))
       (Both (Not (Good f)) (inv T * w = 0)) (both (Good f) (Exists (z : Scalar) * Both (Whole f z) (inv T * w = inv T * z)) h
       (exists_intro (z. Both (Whole f z) (inv T * w = inv T * z)) w (both (Whole f w) (inv T * w = inv T * w) i (refl (inv T * w)))))))
-        (circle_integral_exists K Co Si cs em complete cc us T T0 period f h))
+        (circle_integral_exists K Co Si cs complete T T0 period f h))
     (n. exists_intro (y. OrZero f y) 0 (or_right (Both (Good f) (Exists (z : Scalar) * Both (Whole f z) (0 = inv T * z))) (Both (Not (Good f)) (0 = 0))
-      (both (Not (Good f)) (0 = 0) n (refl 0)))) (em (Good f))) ;
+      (both (Not (Good f)) (0 = 0) n (refl 0)))) (excluded_middle (Good f))) ;
 Schema mean_from_value (f : RealMap) (h : Good f) (w y : Scalar) (i : Whole f w) (o : OrZero f y) : y = inv T * w :=
   (or_elim (Both (Good f) (Exists (z : Scalar) * Both (Whole f z) (y = inv T * z))) (Both (Not (Good f)) (y = 0)) (y = inv T * w)
     (a. exists_elim (z. k. eq_trans Scalar y (inv T * z) (inv T * w) (snd k)
-      (eq_map Scalar Scalar (x. inv T * x) z w (circle_integral_unique K Co Si cs em complete cc us T T0 period f f z w (fst k) i
+      (eq_map Scalar Scalar (x. inv T * x) z w (circle_integral_unique K Co Si cs complete T T0 period f f z w (fst k) i
       (fn (t : Scalar) => refl (f t))))) (snd a))
     (b. false_elim (y = inv T * w) ((fst b) h)) o) ;
 Schema zero_if_not_good (f : RealMap) (n : Not (Good f)) (y : Scalar) (o : OrZero f y) : y = 0 :=
@@ -119,39 +120,39 @@ Schema zero_if_not_good (f : RealMap) (n : Not (Good f)) (y : Scalar) (o : OrZer
     (b. snd b) o) ;
 Schema mean_or_zero_unique (f : RealMap) (y z : Scalar) (o : OrZero f y) (o' : OrZero f z) : y = z :=
   (or_elim (Good f) (Not (Good f)) (y = z)
-    (h. exists_elim (w. i. eq_trans Scalar y (inv T * w) z (mean_from_value K Co Si cs em complete cc us T T0 period f h w y i o)
-      (eq_sym Scalar z (inv T * w) (mean_from_value K Co Si cs em complete cc us T T0 period f h w z i o')))
-      (circle_integral_exists K Co Si cs em complete cc us T T0 period f h))
-    (n. eq_trans Scalar y 0 z (zero_if_not_good K Co Si cs em complete cc us T T0 period f n y o)
-      (eq_sym Scalar z 0 (zero_if_not_good K Co Si cs em complete cc us T T0 period f n z o'))) (em (Good f))) ;
+    (h. exists_elim (w. i. eq_trans Scalar y (inv T * w) z (mean_from_value K Co Si cs complete T T0 period f h w y i o)
+      (eq_sym Scalar z (inv T * w) (mean_from_value K Co Si cs complete T T0 period f h w z i o')))
+      (circle_integral_exists K Co Si cs complete T T0 period f h))
+    (n. eq_trans Scalar y 0 z (zero_if_not_good K Co Si cs complete T T0 period f n y o)
+      (eq_sym Scalar z 0 (zero_if_not_good K Co Si cs complete T T0 period f n z o'))) (excluded_middle (Good f))) ;
 # See the head of the file.
-Schema mean_function_exists (uf : UniqueChoice RealMap Scalar) : (Exists
-  (J : (Pi (f : RealMap) -> Scalar)) * GivesMeans K Co Si cs em complete cc us T T0 period J) :=
-  (exists_elim (J. j. exists_intro (J. GivesMeans K Co Si cs em complete cc us T T0 period J) J
-    (fn (f : RealMap) (h : Good f) (w : Scalar) (i : Whole f w) => mean_from_value K Co Si cs em complete cc us T T0 period f h w (J f) i (j f)))
+Schema mean_function_exists : (Exists
+  (J : (Pi (f : RealMap) -> Scalar)) * GivesMeans K Co Si cs complete T T0 period J) :=
+  (exists_elim (J. j. exists_intro (J. GivesMeans K Co Si cs complete T T0 period J) J
+    (fn (f : RealMap) (h : Good f) (w : Scalar) (i : Whole f w) => mean_from_value K Co Si cs complete T T0 period f h w (J f) i (j f)))
     (uf (fn (f : RealMap) (y : Scalar) => OrZero f y) (fn (f : RealMap) => exists_elim
       (y. o. exists_intro (y. Both (OrZero f y) (Forall (z : Scalar) (k : OrZero f z) -> z = y)) y
       (both (OrZero f y) (Forall (z : Scalar) (k : OrZero f z) -> z = y) o
-        (fn (z : Scalar) (k : OrZero f z) => mean_or_zero_unique K Co Si cs em complete cc us T T0 period f z y k o)))
-        (mean_or_zero_exists K Co Si cs em complete cc us T T0 period f)))) ;
-Section (J : (Pi (f : (Pi (t : (rel (ring K))) -> (rel (ring K)))) -> (rel (ring K)))) (j : GivesMeans K Co Si cs em complete cc us T T0 period J) ;
+        (fn (z : Scalar) (k : OrZero f z) => mean_or_zero_unique K Co Si cs complete T T0 period f z y k o)))
+        (mean_or_zero_exists K Co Si cs complete T T0 period f)))) where uf := (unique_choice RealMap Scalar) ;
+Section (J : (Pi (f : (Pi (t : (rel (ring K))) -> (rel (ring K)))) -> (rel (ring K)))) (j : GivesMeans K Co Si cs complete T T0 period J) ;
 let c n t := (cosineWave K Co Si cs n t) ;
 let s n t := (sineWave K Co Si cs n t) ;
-let has f h := (circle_integral_exists K Co Si cs em complete cc us T T0 period f h) ;
+let has f h := (circle_integral_exists K Co Si cs complete T T0 period f h) ;
 Schema integral_mean_same (f g : RealMap) (h : Good f) (k : Good g) (e : (Forall (t : Scalar) -> f t = g t)) : J f = J g :=
   (exists_elim (x. a. exists_elim (y. b. eq_trans Scalar (J f) (inv T * x) (J g) (j f h x a)
     (eq_trans Scalar (inv T * x) (inv T * y) (J g) (eq_map Scalar Scalar (z. inv T * z) x y
-    (circle_integral_unique K Co Si cs em complete cc us T T0 period f g x y a b e)) (eq_sym Scalar (J g) (inv T * y) (j g k y b)))) (has g k)) (has f h)) ;
+    (circle_integral_unique K Co Si cs complete T T0 period f g x y a b e)) (eq_sym Scalar (J g) (inv T * y) (j g k y b)))) (has g k)) (has f h)) ;
 Schema integral_mean_sum (f g : RealMap) (h : Good f) (k : Good g) : J (fn (t : Scalar) => f t + g t) = J f + J g :=
   (exists_elim (x. a. exists_elim (y. b. calc J (fn (t : Scalar) => f t + g t) = inv T * (x + y) by j (fn (t : Scalar) => f t + g t)
-    (circle_sum K Co Si cs f g h k) (x + y) (curve_integral_sum em K Line f g 0 T x y a b) = inv T * x + inv T * y by algebra
+    (circle_sum K Co Si cs f g h k) (x + y) (curve_integral_sum K Line f g 0 T x y a b) = inv T * x + inv T * y by algebra
     = J f + inv T * y by sym j f h x a = J f + J g by sym j g k y b) (has g k)) (has f h)) ;
 Schema integral_mean_multiple (d : Scalar) (f : RealMap) (h : Good f) : J (fn (t : Scalar) => d * f t) = d * J f :=
   (exists_elim (x. a. calc J (fn (t : Scalar) => d * f t) = inv T * (d * x) by j (fn (t : Scalar) => d * f t) (circle_multiple K Co Si cs d f h) (d * x)
-    (multiple_of_integral em K complete d f 0 T x a) = d * (inv T * x) by algebra = d * J f by sym j f h x a) (has f h)) ;
+    (multiple_of_integral K complete d f 0 T x a) = d * (inv T * x) by algebra = d * J f by sym j f h x a) (has f h)) ;
 Schema integral_mean_nonneg (f : RealMap) (h : Good f) (p : (Forall (t : Scalar) -> 0 <= f t)) : 0 <= J f :=
   (exists_elim (x. a. exists_elim (F. q. exists_elim (B. b. calc 0 <= inv T * x by fmul_nonneg K (inv T) x (fst (finv_pos K T T0))
-    (calc 0 = (T - 0) * 0 by algebra <= F T - F 0 by growth_at_least em K complete f F 0 B 0 T (fst T0) (fst q)
+    (calc 0 = (T - 0) * 0 by algebra <= F T - F 0 by growth_at_least K complete f F 0 B 0 T (fst T0) (fst q)
         (fn (t : Scalar) (l : 0 <= t) (l' : t <= T) => both (0 <= f t) (f t <= B) (p t)
           (fle_trans K (f t) (|f t|) B (fle_abs K (f t)) ((snd b) t))) = x by sym snd q)
       = J f by sym j f h x a) (circle_bounded K Co Si cs f h)) a) (has f h)) ;
@@ -159,7 +160,7 @@ Schema integral_mean_one : J (fn (t : Scalar) => 1) = 1 :=
   (eq_trans Scalar (J (fn (t : Scalar) => 1)) (inv T * (T * 1)) 1 (j (fn (t : Scalar) => 1) (circle_constant K Co Si cs 1) (T * 1)
     (exists_intro (F. Both (IsCurvePrimitive K Line (fn (t : Scalar) => 1) F 0 T) (T * 1 = F T - F 0)) (fn (t : Scalar) => t * 1)
     (both (IsCurvePrimitive K Line (fn (t : Scalar) => 1) (fn (t : Scalar) => t * 1) 0 T) (T * 1 = T * 1 - 0 * 1) (primitive_constant K Line 1 0 T)
-      (calc T * 1 = T * 1 - 0 * 1 by algebra)))) (scaled_by_length K T 1 T0)) ;
+      (calc T * 1 = T * 1 - 0 * 1 by algebra)))) (finv_mul_cancel K T 1 T0)) ;
 Schema natural_next_positive (n : Nat) : 0 < fnat K (succ n) := (fadd_pos_right K (fnat K n) 1 (fnat_nonneg K n) (fzero_lt_one K)) ;
 # the mean of G(N t) is 0, if G is the slope of F and F(N T) = F(0)
 Schema mean_of_slope (F G : RealMap) (D : Scalar) (N : Scalar) (N0 : 0 < N) (D0 : 0 <= D)
@@ -172,7 +173,7 @@ Schema mean_of_slope (F G : RealMap) (D : Scalar) (N : Scalar) (N0 : 0 < N) (D0 
         (stretched_slope K F G D N D0 (fst N0) e d 0 T) (refl (F (N * T) - F (N * 0))))
     show J (fn (t : Scalar) => G (N * t)) = 0 by zero_of_scaled K N (J (fn (t : Scalar) => G (N * t))) N0
       (calc N * J (fn (t : Scalar) => G (N * t)) = J (fn (t : Scalar) => N * G
-        (N * t)) by sym integral_mean_multiple K Co Si cs em complete cc us T T0 period J j N (fn (t : Scalar) => G (N * t)) g
+        (N * t)) by sym integral_mean_multiple K Co Si cs complete T T0 period J j N (fn (t : Scalar) => G (N * t)) g
         = inv T * (F (N * T) - F (N * 0)) by j (fn (t : Scalar) => N * G (N * t)) (circle_multiple K Co Si cs N (fn (t : Scalar) => G (N * t)) g)
           (F (N * T) - F (N * 0)) i = inv T * (F (N * 0) - F (N * 0)) by r at F (N * T) = 0 by algebra)
   qed ;
@@ -188,25 +189,25 @@ Schema opposite_good (f : RealMap) (h : Good f) : Good (fn (t : Scalar) => -(f t
   (circle_same K Co Si cs (fn (t : Scalar) => (-1) * f t) (fn (t : Scalar) => -(f t)) (circle_multiple K Co Si cs (-1) f h)
   (fn (t : Scalar) => (calc (-1) * f t = -(f t) by algebra))) ;
 Schema mean_of_opposite (f : RealMap) (h : Good f) (z : J (fn (t : Scalar) => -(f t)) = 0) : J f = 0 :=
-  (calc J f = -((-1) * J f) by algebra = -(J (fn (t : Scalar) => (-1) * f t)) by sym integral_mean_multiple K Co Si cs em complete cc us T T0 period J j
+  (calc J f = -((-1) * J f) by algebra = -(J (fn (t : Scalar) => (-1) * f t)) by sym integral_mean_multiple K Co Si cs complete T T0 period J j
     (-1) f h
-    = -(J (fn (t : Scalar) => -(f t))) by integral_mean_same K Co Si cs em complete cc us T T0 period J j (fn (t : Scalar) => (-1) * f t)
-      (fn (t : Scalar) => -(f t)) (circle_multiple K Co Si cs (-1) f h) (opposite_good K Co Si cs em complete cc us T T0 period J j f h)
+    = -(J (fn (t : Scalar) => -(f t))) by integral_mean_same K Co Si cs complete T T0 period J j (fn (t : Scalar) => (-1) * f t)
+      (fn (t : Scalar) => -(f t)) (circle_multiple K Co Si cs (-1) f h) (opposite_good K Co Si cs complete T T0 period J j f h)
       (fn (t : Scalar) => (calc (-1) * f t = -(f t) by algebra)) at J (fn (t : Scalar) => (-1) * f t)
     = -0 by z = 0 by algebra) ;
 Schema wave_means (n : Nat) : Both (J (fn (t : Scalar) => c (succ n) t) = 0) (J (fn (t : Scalar) => s (succ n) t) = 0) :=
   (exists_elim (N. e. ((fn (D0 : 0 <= N + (1 + 1) + (N + (1 + 1))) =>
       ((fn (p : IsTurningPair K Co Si (N + (1 + 1) + (N + (1 + 1)))) => both (J (fn (t : Scalar) => c (succ n) t) = 0) (J (fn (t : Scalar) => s (succ n) t) = 0)
-        (mean_of_slope K Co Si cs em complete cc us T T0 period J j Si Co (N + (1 + 1) + (N + (1 + 1))) (fnat K (succ n))
-          (natural_next_positive K Co Si cs em complete cc us T T0 period J j n) D0 (snd (fst (snd p))) (fst (snd (snd p)))
-          (fst (circle_waves_continuous K Co Si cs (succ n))) (snd (same_wave_at_ends K Co Si cs em complete cc us T T0 period J j (succ n))))
-        (mean_of_opposite K Co Si cs em complete cc us T T0 period J j (fn (t : Scalar) => s (succ n) t) (snd (circle_waves_continuous K Co Si cs (succ n)))
-          (mean_of_slope K Co Si cs em complete cc us T T0 period J j Co (fn (u : Scalar) => -(Si u)) (N + (1 + 1) + (N + (1 + 1))) (fnat K (succ n))
-            (natural_next_positive K Co Si cs em complete cc us T T0 period J j n) D0 (fst (fst (snd p)))
+        (mean_of_slope K Co Si cs complete T T0 period J j Si Co (N + (1 + 1) + (N + (1 + 1))) (fnat K (succ n))
+          (natural_next_positive K Co Si cs complete T T0 period J j n) D0 (snd (fst (snd p))) (fst (snd (snd p)))
+          (fst (circle_waves_continuous K Co Si cs (succ n))) (snd (same_wave_at_ends K Co Si cs complete T T0 period J j (succ n))))
+        (mean_of_opposite K Co Si cs complete T T0 period J j (fn (t : Scalar) => s (succ n) t) (snd (circle_waves_continuous K Co Si cs (succ n)))
+          (mean_of_slope K Co Si cs complete T T0 period J j Co (fn (u : Scalar) => -(Si u)) (N + (1 + 1) + (N + (1 + 1))) (fnat K (succ n))
+            (natural_next_positive K Co Si cs complete T T0 period J j n) D0 (fst (fst (snd p)))
             (fn (u v : Scalar) => (calc |(-(Si v)) - (-(Si u))| = | -(Si v - Si u)| by algebra = |Si v - Si u| by fabs_neg K
               (Si v - Si u) at | -(Si v - Si u)| <= (N + (1 + 1) + (N + (1 + 1))) * |v - u| by (snd (snd (snd p))) u v))
-            (opposite_good K Co Si cs em complete cc us T T0 period J j (fn (t : Scalar) => s (succ n) t) (snd (circle_waves_continuous K Co Si cs (succ n))))
-              (fst (same_wave_at_ends K Co Si cs em complete cc us T T0 period J j (succ n))))))
+            (opposite_good K Co Si cs complete T T0 period J j (fn (t : Scalar) => s (succ n) t) (snd (circle_waves_continuous K Co Si cs (succ n))))
+              (fst (same_wave_at_ends K Co Si cs complete T T0 period J j (succ n))))))
       (turning_pair K Co Si cs N (fst e) (snd e)))) (fadd_nonneg K (N + (1 + 1)) (N + (1 + 1)) (fadd_nonneg K N (1 + 1) (fst e) (fst (ftwo_pos K)))
         (fadd_nonneg K N (1 + 1) (fst e) (fst (ftwo_pos K)))))) (step_errors K Co Si cs)) ;
 # See the head of the file.
@@ -220,53 +221,50 @@ Schema integral_mean_laws : IsCircleMean K Co Si cs J :=
     let A6 := (Forall (n : Nat) -> Both (J (fn (t : Scalar) => c (succ n) t) = 0) (J (fn (t : Scalar) => s (succ n) t) = 0))
     show IsCircleMean K Co Si cs J by both (Both A1 A2) (Both A3 (Both A4 (Both A5 A6)))
       (both A1 A2 (fn (f g : RealMap) (h : Good f) (k : Good g) (e : (Forall
-        (t : Scalar) -> f t = g t)) => integral_mean_same K Co Si cs em complete cc us T T0 period J j f g h k e)
-        (fn (f g : RealMap) (h : Good f) (k : Good g) => integral_mean_sum K Co Si cs em complete cc us T T0 period J j f g h k))
-      (both A3 (Both A4 (Both A5 A6)) (fn (a : Scalar) (f : RealMap) (h : Good f) => integral_mean_multiple K Co Si cs em complete cc us T T0 period J j a f h)
+        (t : Scalar) -> f t = g t)) => integral_mean_same K Co Si cs complete T T0 period J j f g h k e)
+        (fn (f g : RealMap) (h : Good f) (k : Good g) => integral_mean_sum K Co Si cs complete T T0 period J j f g h k))
+      (both A3 (Both A4 (Both A5 A6)) (fn (a : Scalar) (f : RealMap) (h : Good f) => integral_mean_multiple K Co Si cs complete T T0 period J j a f h)
         (both A4 (Both A5 A6) (fn (f : RealMap) (h : Good f) (p : (Forall
-          (t : Scalar) -> 0 <= f t)) => integral_mean_nonneg K Co Si cs em complete cc us T T0 period J j f h p)
-          (both A5 A6 (integral_mean_one K Co Si cs em complete cc us T T0 period J j)
-            (fn (n : Nat) => wave_means K Co Si cs em complete cc us T T0 period J j n))))
+          (t : Scalar) -> 0 <= f t)) => integral_mean_nonneg K Co Si cs complete T T0 period J j f h p)
+          (both A5 A6 (integral_mean_one K Co Si cs complete T T0 period J j)
+            (fn (n : Nat) => wave_means K Co Si cs complete T T0 period J j n))))
   qed ;
 
 # ---- falling sequences ----
 
 let Falling g := (FallsToZero K Scalar g) ;
-Schema value_near_low (x y d : Scalar) (l : y <= half * d) (h : |x - y| <= half * d) : x <= d :=
-  (calc x = x - y + y by algebra <= half * d + half * d by fle_add_both K (x - y) (half * d) y (half * d)
-    (fle_trans K (x - y) (|x - y|) (half * d) (fle_abs K (x - y)) h) l = d by fhalf_sum K d) ;
 Schema circle_low_near (g : (Pi (n : Nat) -> RealMap)) (p : (Forall (n : Nat) -> Good (g n))) (z : Falling g) (d : Scalar) (d0 : 0 < d) (r : Scalar)
   : LocallyRelated K (s. t. LowOn K g d s t) r :=
   (exists_elim (n. l. exists_elim (y. k. exists_intro (y. Both (0 < y) (RelatedWithin K (s. t. LowOn K g d s t) r y)) y
     (both (0 < y) (RelatedWithin K (s. t. LowOn K g d s t) r y) (fst k)
       (fn (t : Scalar) (m : |t - r| < y) => both (Forall (l : r <= t) -> LowOn K g d r t) (Forall (l : t <= r) -> LowOn K g d t r)
         (fn (o : r <= t) => exists_intro (n. (Forall (u : Scalar) (i : r <= u) (i' : u <= t) -> (g n) u <= d)) n
-          (fn (u : Scalar) (i : r <= u) (i' : u <= t) => value_near_low K Co Si cs em complete cc us T T0 period J j ((g n) u) ((g n) r) d l
+          (fn (u : Scalar) (i : r <= u) (i' : u <= t) => fle_by_halves K ((g n) u) ((g n) r) d l
           ((snd k) u (fle_lt_trans K (|u - r|) (|t - r|) y (between_near_up K r u t i i') m))))
         (fn (o : t <= r) => exists_intro (n. (Forall (u : Scalar) (i : t <= u) (i' : u <= r) -> (g n) u <= d)) n
-          (fn (u : Scalar) (i : t <= u) (i' : u <= r) => value_near_low K Co Si cs em complete cc us T T0 period J j ((g n) u) ((g n) r) d l
+          (fn (u : Scalar) (i : t <= u) (i' : u <= r) => fle_by_halves K ((g n) u) ((g n) r) d l
           ((snd k) u (fle_lt_trans K (|u - r|) (|t - r|) y (between_near_down K r u t i i') m)))))))
     (circle_near_point K Co Si cs (g n) (p n) r (half * d) (fhalf_of_pos K d d0))) ((snd z) r (half * d) (fhalf_of_pos K d d0))) ;
 # See the head of the file.
 Schema circle_falling_low (g : (Pi (n : Nat) -> RealMap)) (p : (Forall (n : Nat) -> Good (g n))) (z : Falling g) (d : Scalar) (d0 : 0 < d) : LowOn K g d 0 T :=
-  (interval_chain em K complete (s. t. LowOn K g d s t) 0 T (fst T0) (low_transitive K g z d)
-    (fn (r : Scalar) (i : 0 <= r) (k : r <= T) => circle_low_near K Co Si cs em complete cc us T T0 period J j g p z d d0 r)) ;
+  (interval_chain excluded_middle K complete (s. t. LowOn K g d s t) 0 T (fst T0) (low_transitive K g z d)
+    (fn (r : Scalar) (i : 0 <= r) (k : r <= T) => circle_low_near K Co Si cs complete T T0 period J j g p z d d0 r)) ;
 Schema mean_below_on_turn (f : RealMap) (h : Good f) (d : Scalar) (p : (Forall (t : Scalar) -> 0 <= f t))
   (l : (Forall (t : Scalar) (a : 0 <= t) (b : t <= T) -> f t <= d)) : J f <= d :=
   (exists_elim (x. a. exists_elim (F. q. calc J f = inv T * x by j f h x a <= inv T * (T * d) by fmul_le K x (T * d) (inv T) (fst (finv_pos K T T0))
       (calc x = F T - F 0 by snd q <= T * d by opposite_growth K T d (F T - F 0)
-        (calc (T - 0) * (-d) <= (-1) * F T - (-1) * F 0 by growth_at_least em K complete (fn (t : Scalar) => (-1) * f t) (fn (t : Scalar) => (-1) * F t)
+        (calc (T - 0) * (-d) <= (-1) * F T - (-1) * F 0 by growth_at_least K complete (fn (t : Scalar) => (-1) * f t) (fn (t : Scalar) => (-1) * F t)
         (-d) 0 0 T (fst T0)
-          (primitive_through K Line (fn (x : Scalar) => (-1) * x) (product_with_linear em K complete (-1)) (| -1|) (fabs_nonneg K (-1))
+          (primitive_through K Line (fn (x : Scalar) => (-1) * x) (product_with_linear K complete (-1)) (| -1|) (fabs_nonneg K (-1))
             (fn (x : Scalar) => fle_of_eq K (|(-1) * x|) (| -1| * |x|) (fabs_mul K (-1) x)) f F 0 T (fst q))
           (fn (t : Scalar) (y : 0 <= t) (y' : t <= T) => both (-d <= (-1) * f t) ((-1) * f t <= 0)
             (calc -d <= -(f t) by fle_neg K (f t) d (l t y y') = (-1) * f t by algebra) (calc (-1) * f t = -(f t) by algebra <= 0 by fneg_nonpos K (f t) (p t)))
-        = (-1) * (F T - F 0) by algebra)) = d by scaled_by_length K T d T0) a) (has f h)) ;
+        = (-1) * (F T - F 0) by algebra)) = d by finv_mul_cancel K T d T0) a) (has f h)) ;
 Schema mean_falls : SimpleFalls K Scalar (fn (f : RealMap) => Good f) J :=
   (fn (g : (Pi (n : Nat) -> RealMap)) (h : (Forall (n : Nat) -> Good (g n))) (z : Falling g) (e : Scalar) (e0 : 0 < e) => exists_elim
     (n. l. exists_intro (n. J (g n) <= e) n
-    (mean_below_on_turn K Co Si cs em complete cc us T T0 period J j (g n) (h n) e (fn (t : Scalar) => fst ((fst z) n t)) l))
-      (circle_falling_low K Co Si cs em complete cc us T T0 period J j g h z e e0)) ;
+    (mean_below_on_turn K Co Si cs complete T T0 period J j (g n) (h n) e (fn (t : Scalar) => fst ((fst z) n t)) l))
+      (circle_falling_low K Co Si cs complete T T0 period J j g h z e e0)) ;
 End ;
 End ;
 End ;

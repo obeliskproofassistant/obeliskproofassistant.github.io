@@ -10,6 +10,9 @@
 # - partial_square_is_tempered: also if g and (1 + |t|)^(-n) are square integrable (3.41 ii, q = 2). A function g of the Schwartz space is square integrable (3.41 i).
 use "partial_measures.obt" ;
 use "partial_tempered.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) (E : NormedSpace K) ;
 open normed_signs K ;
@@ -31,12 +34,15 @@ Schema multi_weight_continuous (n : Nat) : IsContinuousMap K E Line ((multiGrowi
 End ;
 
 # ---- tempered distributions ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : Nat) (I : (Pi (f : NumFun K (el (vecs (normedPower K d)))) -> rel (ring K)))
-  (w : BumpIntegral K (normedPower K d) I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs (normedPower K d)))))
-  (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs (normedPower K d))) (rel (ring K))) (V : AbelianGroup)
+Section (K : OrderedField) (complete : SupremumLaw K) (d : Nat) (I : (Pi (f : NumFun K (el (vecs (normedPower K d)))) -> rel (ring K)))
+  (w : BumpIntegral K (normedPower K d) I)
+  (V : AbelianGroup)
   (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K (Coordinates K d) Nat))
   (p : (Pi (n : Nat) -> SizeOn K V m)) (sp : IsPartialSpaceBy K (Coordinates K d) Nat (coordinateMove K d) V m ev (multiGrowingWeight K d) (noPlace K d))
   (sz : IsWordSize K (Coordinates K d) Nat V m ev (multiGrowingWeight K d) p) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K (el (vecs (normedPower K d))))) ;
+let un := (unique_choice Nat (rel (ring K))) ;
+let uc := (unique_choice (el (vecs (normedPower K d))) (rel (ring K))) ;
 open normed_signs K ;
 open groups_signs ;
 let E := (normedPower K d) ;
@@ -51,10 +57,10 @@ Schema partial_weighted_value_bound (n : Nat) (x : el V) (t : Vec E) : |(Wt n) t
   (calc |(Wt n) t * (val x) t| = |(Wt n) t| * |(val x) t| by fabs_mul <= (p n) x by
   (((((word_size_is_bound Moves start vl (fst sp) sz n x) (nil Nat)) n) (eq_sym nadd_zero_left)) t)) ;
 Schema partial_schwartz_continuous (x : el V) : IsContinuousMap K E (fieldNormed K) (val x) :=
-  (chain_continuous em K complete d (ev x) (fst ((fst (snd sp)) x)) (nil Nat) ((p (succ zero)) x) (fn (i : Nat) (t : Vec E) =>
+  (chain_continuous K complete d (ev x) (fst ((fst (snd sp)) x)) (nil Nat) ((p (succ zero)) x) (fn (i : Nat) (t : Vec E) =>
     word_value_below_size Moves start vl (fst sp) sz (fn (n : Nat) (t : Vec E) => multi_growing_weight_large) x (cons Nat i (nil Nat)) t)) ;
 Schema partial_weighted_value_continuous (n : Nat) (x : el V) : IsContinuousMap K E (fieldNormed K) (fn (t : Vec E) => (Wt n) t * (val x) t) :=
-  (map_product_continuous multi_weight_continuous (partial_schwartz_continuous em complete w cc un uc vl sp sz)) ;
+  (map_product_continuous multi_weight_continuous (partial_schwartz_continuous complete w vl sp sz)) ;
 Section (g : (Pi (t : el (vecs (normedPower K d))) -> rel (ring K))) (n : Nat)
   (h : (Exists (z : rel (ring K)) * HasIntegralOn K (normedPower K d) I
   (fn (t : (Coordinates K d)) => rmul (ring K) (g t) (finv K (((multiGrowingWeight K d) n) t))) z)) ;
@@ -63,25 +69,25 @@ Schema partial_weight_cancelled (x : el V) (t : Vec E) : (Wt n) t * (val x) t * 
   (calc (Wt n) t * (val x) t * (g t * inv ((Wt n) t)) = g t * (val x) t * (inv ((Wt n) t) * (Wt n) t) by algebra = g t * (val x) t * 1 by finv_left
   (fpos_ne_zero (flt_le_trans fzero_lt_one (multi_growing_weight_large K d n t))) = g t * (val x) t by algebra) ;
 Schema partial_slow_integrals (x : el V) : (Exists (y : Scalar) * Has (fn (t : Vec E) => g t * (val x) t) y) :=
-  (exists_elim (y. i. exists_intro y (integral_is_same em complete w i (fn (t : Vec E) => partial_weight_cancelled em complete w cc un uc vl sp sz h)))
-  (space_bounded_factor_exists em K complete E I w cc un uc (fn (t : Vec E) => (Wt n) t * (val x) t) q ((p n) x)
-  (partial_weighted_value_continuous em complete w cc un uc vl sp sz) (fn (t : Vec E) => partial_weighted_value_bound em complete w cc un uc vl sp sz) h)) ;
+  (exists_elim (y. i. exists_intro y (integral_is_same excluded_middle complete w i (fn (t : Vec E) => partial_weight_cancelled complete w vl sp sz h)))
+  (space_bounded_factor_exists K complete E I w (fn (t : Vec E) => (Wt n) t * (val x) t) q ((p n) x)
+  (partial_weighted_value_continuous complete w vl sp sz) (fn (t : Vec E) => partial_weighted_value_bound complete w vl sp sz) h)) ;
 Schema partial_slow_bound (L : SizeOn K V m) (gv : IsIntegratedOn K E I V m val g L) (N : Scalar) (k : Has (fn (t : Vec E) => |q t|) N) (x : el V)
-  : |L x| <= N * (p n) x := (calc |L x| <= (p n) x * N by space_bounded_factor_size em K complete E I w cc un uc (fn (t : Vec E) => (Wt n) t * (val x) t) q
-  ((p n) x) (fn (t : Vec E) => partial_weighted_value_bound em complete w cc un uc vl sp sz) N (L x) k
-  (integral_is_same em complete w (gv x) (fn (t : Vec E) => eq_sym (partial_weight_cancelled em complete w cc un uc vl sp sz h))) = N * (p n) x by algebra) ;
+  : |L x| <= N * (p n) x := (calc |L x| <= (p n) x * N by space_bounded_factor_size K complete E I w (fn (t : Vec E) => (Wt n) t * (val x) t) q
+  ((p n) x) (fn (t : Vec E) => partial_weighted_value_bound complete w vl sp sz) N (L x) k
+  (integral_is_same excluded_middle complete w (gv x) (fn (t : Vec E) => eq_sym (partial_weight_cancelled complete w vl sp sz h))) = N * (p n) x by algebra) ;
 # See the head of the file.
 Schema partial_slow_is_tempered (L : SizeOn K V m) (gv : IsIntegratedOn K E I V m val g L) : IsTemperedOn K V m p L :=
   (partial_tempered_from_bound start vl (fn (n : Nat) (t : Vec E) => multi_growing_weight_large) (fn (n : Nat) (t : Vec E) => multi_weights_grow) sp sz
-  (space_integrated_linear em complete w cc un uc vl (reading_is_linear (fst sp)) gv)
+  (space_integrated_linear complete w vl (reading_is_linear (fst sp)) gv)
   (exists_elim (y. i. exists_elim (N. k. below_one_by K V m p (fn (n i : Nat) (x : el V) => partial_schwartz_size_grows start vl
   (fn (n : Nat) (t : Vec E) => multi_growing_weight_large) (fn (n : Nat) (t : Vec E) => multi_weights_grow) sp sz) (fn (x : el V) => |L x|) n N
-  (integral_is_nonneg em complete w k (fn (t : Vec E) => fabs_nonneg)) (fn (x : el V) => partial_slow_bound em complete w cc un uc vl sp sz h gv k))
-  (integral_has_abs em complete w i)) h)) ;
+  (integral_is_nonneg excluded_middle complete w k (fn (t : Vec E) => fabs_nonneg)) (fn (x : el V) => partial_slow_bound complete w vl sp sz h gv k))
+  (integral_has_abs excluded_middle complete w i)) h)) ;
 End ;
 # See the head of the file.
 Schema partial_square_is_tempered (g : RealMap) (sg : IsSquareIntegrable K (Vec E) Bumps I g) (n : Nat)
   (s1 : IsSquareIntegrable K (Vec E) Bumps I (fn (t : Vec E) => inv ((Wt n) t))) (L : SizeOn K V m) (gv : IsIntegratedOn K E I V m val g L)
-  : IsTemperedOn K V m p L := (partial_slow_is_tempered em K complete d I w cc un uc V m vl ev p sp sz g n
-  (square_product_integrable em complete w cc un uc bump_products sg s1) L gv) ;
+  : IsTemperedOn K V m p L := (partial_slow_is_tempered K complete d I w V m vl ev p sp sz g n
+  (square_product_integrable excluded_middle complete w cc un uc bump_products sg s1) L gv) ;
 End ;

@@ -15,6 +15,9 @@
 # [WHY] No derivative of t -> S(t) (T(t) x) is needed: a step of length t is two steps of length t/2, so the distance from x to S(t) (T(t) x) is at most 2^k times that
 # for t/2^k, and this is at most t e by the slope 0, for each e > 0.
 use "isometric_flow.obt";
+use "../common/number_steps.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) (E : (NormedSpace K)) ;
 open normed_signs K ;
@@ -67,14 +70,14 @@ Schema trip_twice (t : Scalar) (t0 : 0 <= t) (x : Vec E) : (S (t + t)) ((T (t + 
   (calc (S (t + t)) ((T (t + t)) x) =_E (S t) ((S t) ((T (t + t)) x)) by (snd (fst (snd gS))) t t t0 t0 ((T (t + t)) x) =_E (S t) ((S t) ((T t) ((T t) x))) by (snd (fst (snd gT))) t t t0 t0 x =_E (S t) ((T t) ((S t) ((T t) x))) by c t t t0 t0 ((T t) x)) ;
 Schema trip_halved (t e : Scalar) (t0 : 0 <= t) (x : Vec E) (n : IsNear K E (half * t * e) ((S (half * t)) ((T (half * t)) x)) x) : IsNear K E (t * e) ((S t) ((T t) x)) x :=
   proof
-    have h0 : 0 <= half * t by half_time K E t t0
+    have h0 : 0 <= half * t by fhalf_nonneg K t t0
     have two : (S t) ((T t) x) =_E (S (half * t)) ((T (half * t)) ((S (half * t)) ((T (half * t)) x))) by transport Scalar (z. (S z) ((T z) x) =_E (S (half * t)) ((T (half * t)) ((S (half * t)) ((T (half * t)) x)))) (half * t + half * t) t (fhalf_sum K t) (trip_twice K E (x. y. G x y) S T gS gT c (half * t) h0 x)
     show IsNear K E (t * e) ((S t) ((T t) x)) x by near_replaced K E (t * e) ((S (half * t)) ((T (half * t)) ((S (half * t)) ((T (half * t)) x)))) ((S t) ((T t) x)) x x (eq_sym (Vec E) ((S t) ((T t) x)) ((S (half * t)) ((T (half * t)) ((S (half * t)) ((T (half * t)) x)))) two) (refl x)
       (halves_give K E t e ((S (half * t)) ((T (half * t)) ((S (half * t)) ((T (half * t)) x)))) ((S (half * t)) ((T (half * t)) x)) x (trip_near K E (x. y. G x y) S T gS gT c (half * t) (half * t * e) h0 ((S (half * t)) ((T (half * t)) x)) x n) n)
   qed ;
 Schema trip_all_times (d e : Scalar) (x : Vec E) (small : (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E (h * e) ((S h) ((T h) x)) x)) (k : Nat) : (Forall (t : Scalar) (t0 : 0 <= t) (i : powered K half t k <= d) -> IsNear K E (t * e) ((S t) ((T t) x)) x) :=
   (nat_rec (k. (Forall (t : Scalar) (t0 : 0 <= t) (i : powered K half t k <= d) -> IsNear K E (t * e) ((S t) ((T t) x)) x)) small
-    (k. r. (fn (t : Scalar) (t0 : 0 <= t) (i : half * powered K half t k <= d) => trip_halved K E (x. y. G x y) S T gS gT c t e t0 x (r (half * t) (half_time K E t t0) (transport Scalar (z. z <= d) (half * powered K half t k) (powered K half (half * t) k) (eq_sym Scalar (powered K half (half * t) k) (half * powered K half t k) (powered_shifted K E t k)) i)))) k) ;
+    (k. r. (fn (t : Scalar) (t0 : 0 <= t) (i : half * powered K half t k <= d) => trip_halved K E (x. y. G x y) S T gS gT c t e t0 x (r (half * t) (fhalf_nonneg K t t0) (transport Scalar (z. z <= d) (half * powered K half t k) (powered K half (half * t) k) (eq_sym Scalar (powered K half (half * t) k) (half * powered K half t k) (powered_shifted K E t k)) i)))) k) ;
 Schema trip_step (h r e : Scalar) (h0 : 0 <= h) (l : r + (r + r) <= e) (x y : Vec E) (a : IsNear K E (h * r) ((S h) x) (x -_E h y)) (b : IsNear K E (h * r) ((T h) x) (x -_E h \Scaling_E (-_E y))) (q : IsNear K E r ((S h) y) y) : IsNear K E (h * e) ((S h) ((T h) x)) x :=
   proof
     have same : x -_E h \Scaling_E (-_E y) =_E x +_E h y by eq_trans (Vec E) (x -_E h \Scaling_E (-_E y)) (x -_E (-_E (h y))) (x +_E h y) (eq_map (Vec E) (Vec E) (z. x -_E z) (h \Scaling_E (-_E y)) (-_E (h y)) (scaled_neg K E h y)) (calc x -_E (-_E (h y)) =_E x +_E h y by algebra)
@@ -111,16 +114,16 @@ End ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) (G(x : el (vecs E))(y : el (vecs E)) : prop) ;
+Section (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) (G(x : el (vecs E))(y : el (vecs E)) : prop) ;
 open normed_signs K ;
 Section (S T : TimeFamily K E) (gS : IsGeneratedBy K E (x. y. G x y) S) (gT : IsGeneratedBy K E (x. y. G x (-_E y)) T) (c : (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) -> (S s) ((T t) x) =_E (T t) ((S s) x))) ;
 Schema trip_stays_on_domain (t : Scalar) (t0 : 0 <= t) (x y : Vec E) (g : G x y) : (S t) ((T t) x) =_E x :=
   (near_equal K E ((S t) ((T t) x)) x (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (r. a. (exists_elim (d. b. (exists_elim (k. l. near_less K E (t * r) e (snd a) ((S t) ((T t) x)) x ((trip_all_times K E (x. y. G x y) S T gS gT c d r x (snd b) k) t t0 l))
-      (powered_small em K complete half (half_factor K) t t0 d (fst b)))) (round_trip_slope K E (x. y. G x y) S T gS gT c x y g r (fst a)))) (short_enough K t t0 e e0)))) ;
+      (powered_small excluded_middle K complete half (half_factor K) t t0 d (fst b)))) (round_trip_slope K E (x. y. G x y) S T gS gT c x y g r (fst a)))) (short_enough K t t0 e e0)))) ;
 Schema round_trip_stays (dense : MeetsEachBall K E (domainOf K E (x. y. G x y))) (t : Scalar) (t0 : 0 <= t) (x : Vec E) : (S t) ((T t) x) =_E x :=
   (same_from_dense K E (fn (x : Vec E) => (S t) ((T t) x)) (fn (x : Vec E) => x) (trip_linear K E (x. y. G x y) S T gS gT c t) (unchanged_linear K E (fn (x : Vec E) => x) (fn (x : Vec E) => refl x))
     (bounded_twice K E (S t) (T t) ((fst (snd (snd gS))) t t0) ((fst (snd (snd gT))) t t0)) (fn (x : Vec E) => fle_of_eq K (|x|_E) (1 * |x|_E) (calc |x|_E = 1 * |x|_E by algebra)) (domainOf K E (x. y. G x y)) dense
-    (fn (u : Vec E) (i : (domainOf K E (x. y. G x y)) u) => (exists_elim (y. g. trip_stays_on_domain em K E complete (x. y. G x y) S T gS gT c t t0 u y g) i)) x) ;
+    (fn (u : Vec E) (i : (domainOf K E (x. y. G x y)) u) => (exists_elim (y. g. trip_stays_on_domain K E complete (x. y. G x y) S T gS gT c t t0 u y g) i)) x) ;
 End ;
 End ;
 
@@ -136,24 +139,24 @@ abbrevFm IsJoinedFrom (U : TimeFamily K E) := Both (Forall (t : Scalar) (t0 : 0 
 # Example: with S(t) x = T(t) x = e^(-t) x on R, z = x/e for t = 1 and for t = -1.
 abbrevFm IsJoinedValue (t : Scalar) (x z : Vec E) := Both (Forall (p : 0 <= t) -> z =_E (S t) x) (Forall (m : Not (0 <= t)) -> z =_E (T (-t)) x) ;
 Schema nonneg_or_opposite (t : Scalar) : Or (0 <= t) (0 <= -t) := (or_elim (0 <= t) (t <= 0) (Or (0 <= t) (0 <= -t)) (a. or_left (0 <= t) (0 <= -t) a) (b. or_right (0 <= t) (0 <= -t) (fneg_nonneg K t b)) (fle_total K 0 t)) ;
-Schema joined_value_exists (em : ExcludedMiddle) (t : Scalar) (x : Vec E) : (Exists (z : Vec E) * Both (IsJoinedValue K E S T t x z) (Forall (w : Vec E) (q : IsJoinedValue K E S T t x w) -> w =_E z)) :=
+Schema joined_value_exists (t : Scalar) (x : Vec E) : (Exists (z : Vec E) * Both (IsJoinedValue K E S T t x z) (Forall (w : Vec E) (q : IsJoinedValue K E S T t x w) -> w =_E z)) :=
   (or_elim (0 <= t) (Not (0 <= t)) (Exists (z : Vec E) * Both (IsJoinedValue K E S T t x z) (Forall (w : Vec E) (q : IsJoinedValue K E S T t x w) -> w =_E z))
     (p. (exists_intro (z. Both (IsJoinedValue K E S T t x z) (Forall (w : Vec E) (q : IsJoinedValue K E S T t x w) -> w =_E z)) ((S t) x) (both (IsJoinedValue K E S T t x ((S t) x)) (Forall (w : Vec E) (q : IsJoinedValue K E S T t x w) -> w =_E (S t) x)
       (both (Forall (p : 0 <= t) -> (S t) x =_E (S t) x) (Forall (m : Not (0 <= t)) -> (S t) x =_E (T (-t)) x) (fn (p : 0 <= t) => refl ((S t) x)) (fn (m : Not (0 <= t)) => false_elim ((S t) x =_E (T (-t)) x) (m p))) (fn (w : Vec E) (q : IsJoinedValue K E S T t x w) => (fst q) p))))
     (m. (exists_intro (z. Both (IsJoinedValue K E S T t x z) (Forall (w : Vec E) (q : IsJoinedValue K E S T t x w) -> w =_E z)) ((T (-t)) x) (both (IsJoinedValue K E S T t x ((T (-t)) x)) (Forall (w : Vec E) (q : IsJoinedValue K E S T t x w) -> w =_E (T (-t)) x)
       (both (Forall (p : 0 <= t) -> (T (-t)) x =_E (S t) x) (Forall (m : Not (0 <= t)) -> (T (-t)) x =_E (T (-t)) x) (fn (p : 0 <= t) => false_elim ((T (-t)) x =_E (S t) x) (m p)) (fn (m : Not (0 <= t)) => refl ((T (-t)) x))) (fn (w : Vec E) (q : IsJoinedValue K E S T t x w) => (snd q) m))))
-    (em (0 <= t))) ;
+    (excluded_middle (0 <= t))) ;
 Section (sS : (Forall (x : Vec E) -> (S 0) x =_E x)) (sT : (Forall (x : Vec E) -> (T 0) x =_E x)) ;
 Schema joined_at_zero (t : Scalar) (t0 : 0 <= t) (m : 0 <= -t) (x : Vec E) : (S (-t)) x =_E (T t) x :=
   ((fn (e : t = 0) => (eq_trans (Vec E) ((S (-t)) x) x ((T t) x) (eq_trans (Vec E) ((S (-t)) x) ((S 0) x) x (family_at K E S (-t) 0 (eq_trans Scalar (-t) (-0) 0 (eq_map Scalar Scalar (z. -z) t 0 e) (calc -0 = 0 by algebra)) x) (sS x)) (eq_sym (Vec E) ((T t) x) x (eq_trans (Vec E) ((T t) x) ((T 0) x) x (family_at K E T t 0 e x) (sT x)))))
     (fle_zero K t t0 (transport Scalar (z. z <= 0) (-(-t)) t (calc -(-t) = t by algebra) (fneg_nonpos K (-t) m)))) ;
-Schema joined_from_values (em : ExcludedMiddle) (U : TimeFamily K E) (v : (Forall (t : Scalar) (x : Vec E) -> IsJoinedValue K E S T t x ((U t) x))) : IsJoinedFrom K E S T U :=
+Schema joined_from_values (U : TimeFamily K E) (v : (Forall (t : Scalar) (x : Vec E) -> IsJoinedValue K E S T t x ((U t) x))) : IsJoinedFrom K E S T U :=
   (both (Forall (t : Scalar) (t0 : 0 <= t) (x : Vec E) -> (U t) x =_E (S t) x) (Forall (t : Scalar) (t0 : 0 <= t) (x : Vec E) -> (U (-t)) x =_E (T t) x) (fn (t : Scalar) (t0 : 0 <= t) (x : Vec E) => (fst (v t x)) t0)
     (fn (t : Scalar) (t0 : 0 <= t) (x : Vec E) => or_elim (0 <= -t) (Not (0 <= -t)) ((U (-t)) x =_E (T t) x) (p. eq_trans (Vec E) ((U (-t)) x) ((S (-t)) x) ((T t) x) ((fst (v (-t) x)) p) (joined_at_zero K E S T sS sT t t0 p x))
-      (m. eq_trans (Vec E) ((U (-t)) x) ((T (-(-t))) x) ((T t) x) ((snd (v (-t) x)) m) (family_at K E T (-(-t)) t (calc -(-t) = t by algebra) x)) (em (0 <= -t)))) ;
-Schema joined_exists (em : ExcludedMiddle) (uc : UniqueChoice (Sigma (t : Scalar) * Vec E) (Vec E)) : (Exists (U : TimeFamily K E) * IsJoinedFrom K E S T U) :=
-  (exists_elim (F. f. (exists_intro (U. IsJoinedFrom K E S T U) (fn (t : Scalar) (x : Vec E) => F (pair (t. Vec E) t x)) (joined_from_values K E S T sS sT em (fn (t : Scalar) (x : Vec E) => F (pair (t. Vec E) t x)) (fn (t : Scalar) (x : Vec E) => f (pair (t. Vec E) t x)))))
-    ((uc (fn (p : (Sigma (t : Scalar) * Vec E)) (z : Vec E) => IsJoinedValue K E S T (fst p) (snd p) z)) (fn (p : (Sigma (t : Scalar) * Vec E)) => joined_value_exists K E S T em (fst p) (snd p)))) ;
+      (m. eq_trans (Vec E) ((U (-t)) x) ((T (-(-t))) x) ((T t) x) ((snd (v (-t) x)) m) (family_at K E T (-(-t)) t (calc -(-t) = t by algebra) x)) (excluded_middle (0 <= -t)))) ;
+Schema joined_exists : (Exists (U : TimeFamily K E) * IsJoinedFrom K E S T U) :=
+  (exists_elim (F. f. (exists_intro (U. IsJoinedFrom K E S T U) (fn (t : Scalar) (x : Vec E) => F (pair (t. Vec E) t x)) (joined_from_values K E S T sS sT (fn (t : Scalar) (x : Vec E) => F (pair (t. Vec E) t x)) (fn (t : Scalar) (x : Vec E) => f (pair (t. Vec E) t x)))))
+    ((uc (fn (p : (Sigma (t : Scalar) * Vec E)) (z : Vec E) => IsJoinedValue K E S T (fst p) (snd p) z)) (fn (p : (Sigma (t : Scalar) * Vec E)) => joined_value_exists K E S T (fst p) (snd p)))) where uc := (unique_choice (Sigma (t : Scalar) * Vec E) (Vec E)) ;
 End ;
 
 Section (aS : (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) -> (S (s + t)) x =_E (S s) ((S t) x))) (aT : (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) -> (T (s + t)) x =_E (T s) ((T t) x)))
@@ -215,13 +218,13 @@ End ;
 
 # ---- the theorem ----
 
-Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) (uc : UniqueChoice (Sigma (t : rel (ring K)) * el (vecs E)) (el (vecs E))) (G(x : el (vecs E))(y : el (vecs E)) : prop) ;
+Section (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) (G(x : el (vecs E))(y : el (vecs E)) : prop) ;
 open normed_signs K ;
 Section (J J' S T : TimeFamily K E) (o : IsOppositePair K E (x. y. G x y) J J') (lS : IsStepLimit K E J S) (lT : IsStepLimit K E J' T) (gS : IsGeneratedBy K E (x. y. G x y) S) (gT : IsGeneratedBy K E (x. y. G x (-_E y)) T) (dense : MeetsEachBall K E (domainOf K E (x. y. G x y))) ;
 Schema joined_is_group (U : TimeFamily K E) (j : IsJoinedFrom K E S T U) : IsContractionGroup K E U :=
   proof
     have cross : (Forall (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) -> (S s) ((T t) x) =_E (T t) ((S s) x)) by (fn (s t : Scalar) (s0 : 0 <= s) (t0 : 0 <= t) (x : Vec E) => limits_cross K E (x. y. G x y) J J' o S T lS lT gS gT s t s0 t0 x)
-    have stays : (Forall (t : Scalar) (t0 : 0 <= t) (x : Vec E) -> (S t) ((T t) x) =_E x) by (fn (t : Scalar) (t0 : 0 <= t) (x : Vec E) => round_trip_stays em K E complete (x. y. G x y) S T gS gT cross dense t t0 x)
+    have stays : (Forall (t : Scalar) (t0 : 0 <= t) (x : Vec E) -> (S t) ((T t) x) =_E x) by (fn (t : Scalar) (t0 : 0 <= t) (x : Vec E) => round_trip_stays K E complete (x. y. G x y) S T gS gT cross dense t t0 x)
     have a : FamilyLinear K E U by joined_linear K E S T U j (fst gS) (fst gT)
     have b : (Forall (x : Vec E) -> (U 0) x =_E x) by (fn (x : Vec E) => eq_trans (Vec E) ((U 0) x) ((S 0) x) x ((fst j) 0 (fle_refl K 0) x) ((fst (fst (snd gS))) x))
     have c : (Forall (s t : Scalar) (x : Vec E) -> (U (s + t)) x =_E (U s) ((U t) x)) by (fn (s t : Scalar) (x : Vec E) => joined_adds K E S T (snd (fst (snd gS))) (snd (fst (snd gT))) cross stays U j s t x)
@@ -232,7 +235,7 @@ Schema joined_is_group (U : TimeFamily K E) (j : IsJoinedFrom K E S T U) : IsCon
         (both (Forall (s t : Scalar) (x : Vec E) -> (U (s + t)) x =_E (U s) ((U t) x)) (Both (Forall (t : Scalar) -> BoundedBy K E E (U t) 1) (StronglyContinuous K E U)) c (both (Forall (t : Scalar) -> BoundedBy K E E (U t) 1) (StronglyContinuous K E U) d e)))
   qed ;
 Schema group_from_semigroups : (Exists (U : TimeFamily K E) * Both (IsContractionGroup K E U) (IsJoinedFrom K E S T U)) :=
-  (exists_elim (U. j. (exists_intro (U. Both (IsContractionGroup K E U) (IsJoinedFrom K E S T U)) U (both (IsContractionGroup K E U) (IsJoinedFrom K E S T U) (joined_is_group em K E complete uc (x. y. G x y) J J' S T o lS lT gS gT dense U j) j)))
-    (joined_exists K E S T (fst (fst (snd gS))) (fst (fst (snd gT))) em uc)) ;
+  (exists_elim (U. j. (exists_intro (U. Both (IsContractionGroup K E U) (IsJoinedFrom K E S T U)) U (both (IsContractionGroup K E U) (IsJoinedFrom K E S T U) (joined_is_group K E complete (x. y. G x y) J J' S T o lS lT gS gT dense U j) j)))
+    (joined_exists K E S T (fst (fst (snd gS))) (fst (fst (snd gT))))) ;
 End ;
 End ;

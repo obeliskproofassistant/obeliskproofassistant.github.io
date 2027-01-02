@@ -11,6 +11,9 @@
 # Idea: J = M - N and J' = M' - N' with finite measures; orders_for_measures gives the four integrals of the pairs.
 use "measure_dual_pair.obt" ;
 use "../integration/separate_orders.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) (E : NormedSpace K) (k : (Pi (x y : el (vecs E)) -> rel (ring K))) ;
 open normed_signs K ;
@@ -30,14 +33,18 @@ abbrevFm IsDoubleValue (J J' : OnBumps) (g h : NumFun K (Vec E)) (P : Scalar) :=
   (Both (Both (AreColumnValues K E k J g) (AreRowValues K E k J' h)) (Both (IsMeasureValue K E g J' P) (IsMeasureValue K E h J P)))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K))) (cn : CountableChoice Nat) (cv : CountableChoice (el (vecs E))) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K (el (vecs E)))) ;
+let un := (unique_choice Nat (rel (ring K))) ;
+let uc := (unique_choice (el (vecs E)) (rel (ring K))) ;
+let cn := (countable_choice Nat) ;
+let cv := (countable_choice (el (vecs E))) ;
 open normed_signs K ;
 let OnBumps := (Pi (f : NumFun K (Vec E)) -> Scalar) ;
 let Bump := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
 Schema test_difference (f g : NumFun K (Vec E)) (c : IsBoundedContinuousMap K E f) (d : IsBoundedContinuousMap K E g) : IsBoundedContinuousMap K E (fn (x : Vec E) => f x - g x) :=
-  (both (continuous_from_sequences em complete cv (fn (u : (Pi (n : Nat) -> Vec E)) (a : Vec E) (l : HasLimit K E u a) =>
-      tends_difference (values_along_sequence em complete (fst c) l) (values_along_sequence em complete (fst d) l)))
+  (both (continuous_from_sequences excluded_middle complete cv (fn (u : (Pi (n : Nat) -> Vec E)) (a : Vec E) (l : HasLimit K E u a) =>
+      tends_difference (values_along_sequence excluded_middle complete (fst c) l) (values_along_sequence excluded_middle complete (fst d) l)))
     (exists_elim (B. b. exists_elim (D. e. exists_intro (B + D) (fn (x : Vec E) => (calc |f x - g x| = |f x + (-1) * g x| by algebra <= |f x| + |(-1) * g x| by fabs_triangle = |f x| + | -(g x)| by algebra
       <= |f x| + |g x| by fle_add_both fle_refl (fle_of_eq (fabs_neg (g x))) <= B + D by fle_add_both (b x) (e x)))) (snd d)) (snd c))) ;
 Schema value_same_function (f g : NumFun K (Vec E)) (e : (Forall (x : Vec E) -> g x = f x)) (J : OnBumps) (p : Scalar) (v : IsMeasureValue K E f J p) : IsMeasureValue K E g J p :=
@@ -49,24 +56,24 @@ Schema flipped_kernel : IsBoundedKernel K E E (fn (y x : Vec E) => (k x) y) B :=
 Schema column_averages_exist (M : OnBumps) (w : IsFiniteMeasure K E M) : (Exists (g : NumFun K (Vec E)) * Both (IsBoundedContinuousMap K E g) (Forall (y : Vec E) -> IntegralIs K (Vec E) Bump M (fn (x : Vec E) => (k x) y) (g y))) :=
   proof
     obtain (g : NumFun K (Vec E)) where i : (Forall (y : Vec E) -> IntegralIs K (Vec E) Bump M (fn (x : Vec E) => (k x) y) (g y))
-      by uc (fn (y : Vec E) (z : Scalar) => IntegralIs K (Vec E) Bump M (fn (x : Vec E) => (k x) y) z) (fn (y : Vec E) => exists_elim (z. j. exists_intro z (both j (fn (z' : Scalar) (j' : IntegralIs K (Vec E) Bump M (fn (x : Vec E) => (k x) y) z') => integral_determined em complete (fst w) j' j)))
-        (finite_integral_exists em complete cc un uc w (first_test em complete cc un uc cn cv q y)))
+      by uc (fn (y : Vec E) (z : Scalar) => IntegralIs K (Vec E) Bump M (fn (x : Vec E) => (k x) y) z) (fn (y : Vec E) => exists_elim (z. j. exists_intro z (both j (fn (z' : Scalar) (j' : IntegralIs K (Vec E) Bump M (fn (x : Vec E) => (k x) y) z') => integral_determined excluded_middle complete (fst w) j' j)))
+        (finite_integral_exists excluded_middle complete cc un uc w (first_test complete q y)))
     obtain (T : Scalar) where t : IntegralIs K (Vec E) Bump M (fn (x : Vec E) => 1) T by snd w
     show (Exists (g : NumFun K (Vec E)) * Both (IsBoundedContinuousMap K E g) (Forall (y : Vec E) -> IntegralIs K (Vec E) Bump M (fn (x : Vec E) => (k x) y) (g y)))
-      by exists_intro g (both (both (column_averages_continuous em complete cc un uc q w i cv) (exists_intro (B * T) (fn (y : Vec E) => column_averages_bounded em complete cc un uc q w i t))) i)
+      by exists_intro g (both (both (column_averages_continuous excluded_middle complete cc un uc q w i cv) (exists_intro (B * T) (fn (y : Vec E) => column_averages_bounded excluded_middle complete cc un uc q w i t))) i)
   qed ;
 Section (points : (Pi (j : Nat) -> el (vecs E))) (dense : IsDenseSequence K E points) ;
 Schema both_integrals (M N : OnBumps) (w : IsFiniteMeasure K E M) (w' : IsFiniteMeasure K E N) (g h : NumFun K (Vec E)) (cg : IsBoundedContinuousMap K E g) (ch : IsBoundedContinuousMap K E h)
   (i : (Forall (y : Vec E) -> IntegralIs K (Vec E) Bump M (fn (x : Vec E) => (k x) y) (g y))) (j : (Forall (x : Vec E) -> IntegralIs K (Vec E) Bump N (k x) (h x)))
   : (Exists (P : Scalar) * Both (IntegralIs K (Vec E) Bump N g P) (IntegralIs K (Vec E) Bump M h P)) :=
   (exists_elim (P. p. exists_elim (Q. r. exists_intro P (both p (transport (z. IntegralIs K (Vec E) Bump M h z)
-      (eq_sym (orders_for_measures em complete cc un uc cn cv cc uc q w i w' j dense p r)) r)))
-    (finite_integral_exists em complete cc un uc w ch)) (finite_integral_exists em complete cc un uc w' cg)) ;
+      (eq_sym (orders_for_measures excluded_middle complete cc un uc cn cv cc uc q w i w' j dense p r)) r)))
+    (finite_integral_exists excluded_middle complete cc un uc w ch)) (finite_integral_exists excluded_middle complete cc un uc w' cg)) ;
 Schema parts_difference_value (J M N : OnBumps) (w : IsFiniteMeasure K E M) (v : IsFiniteMeasure K E N) (e : (Forall (f : NumFun K (Vec E)) (b : IsBump K E f) -> J f = M f - N f))
   (g h : NumFun K (Vec E)) (a b c d : Scalar) (i : IntegralIs K (Vec E) Bump M g a) (j : IntegralIs K (Vec E) Bump M h b) (i' : IntegralIs K (Vec E) Bump N g c) (j' : IntegralIs K (Vec E) Bump N h d)
   : IsMeasureValue K E (fn (x : Vec E) => g x - h x) J ((a - b) - (c - d)) :=
-  (value_from_measures em complete cc un uc w v e
-    (integral_is_difference em complete (fst w) i j) (integral_is_difference em complete (fst v) i' j')) ;
+  (value_from_measures complete w v e
+    (integral_is_difference excluded_middle complete (fst w) i j) (integral_is_difference excluded_middle complete (fst v) i' j')) ;
 Schema double_value_exists (J J' : OnBumps) (j : IsSignedMeasure K E J) (j' : IsSignedMeasure K E J') : (Exists (g h : NumFun K (Vec E)) (P : Scalar) * IsDoubleValue K E k J J' g h P) :=
   proof
     obtain (M : OnBumps) where oj : (Exists (N : OnBumps) * Both (Both (IsFiniteMeasure K E M) (IsFiniteMeasure K E N)) (Forall (f : NumFun K (Vec E)) (b : IsBump K E f) -> J f = M f - N f)) by j
@@ -77,29 +84,29 @@ Schema double_value_exists (J J' : OnBumps) (j : IsSignedMeasure K E J) (j' : Is
     obtain (N' : OnBumps) where zj' : Both (IsFiniteMeasure K E M') (IsFiniteMeasure K E N') and e' : (Forall (f : NumFun K (Vec E)) (b : IsBump K E f) -> J' f = M' f - N' f) by oj'
     have w' : IsFiniteMeasure K E M' by fst zj'
     have v' : IsFiniteMeasure K E N' by snd zj'
-    obtain (g : NumFun K (Vec E)) where cg : IsBoundedContinuousMap K E g and ig : (Forall (y : Vec E) -> IntegralIs K (Vec E) Bump M (fn (x : Vec E) => (k x) y) (g y)) by column_averages_exist em complete cc un uc cn cv q w
-    obtain (l : NumFun K (Vec E)) where cl : IsBoundedContinuousMap K E l and il : (Forall (y : Vec E) -> IntegralIs K (Vec E) Bump N (fn (x : Vec E) => (k x) y) (l y)) by column_averages_exist em complete cc un uc cn cv q v
-    obtain (h : NumFun K (Vec E)) where ch : IsBoundedContinuousMap K E h and ih : (Forall (x : Vec E) -> IntegralIs K (Vec E) Bump M' (k x) (h x)) by column_averages_exist em complete cc un uc cn cv (flipped_kernel em complete cc un uc cn cv q) w'
-    obtain (m : NumFun K (Vec E)) where cm : IsBoundedContinuousMap K E m and im : (Forall (x : Vec E) -> IntegralIs K (Vec E) Bump N' (k x) (m x)) by column_averages_exist em complete cc un uc cn cv (flipped_kernel em complete cc un uc cn cv q) v'
-    obtain (P1 : Scalar) where p1 : IntegralIs K (Vec E) Bump M' g P1 and r1 : IntegralIs K (Vec E) Bump M h P1 by both_integrals em complete cc un uc cn cv q dense w w' cg ch ig ih
-    obtain (P2 : Scalar) where p2 : IntegralIs K (Vec E) Bump N' g P2 and r2 : IntegralIs K (Vec E) Bump M m P2 by both_integrals em complete cc un uc cn cv q dense w v' cg cm ig im
-    obtain (P3 : Scalar) where p3 : IntegralIs K (Vec E) Bump M' l P3 and r3 : IntegralIs K (Vec E) Bump N h P3 by both_integrals em complete cc un uc cn cv q dense v w' cl ch il ih
-    obtain (P4 : Scalar) where p4 : IntegralIs K (Vec E) Bump N' l P4 and r4 : IntegralIs K (Vec E) Bump N m P4 by both_integrals em complete cc un uc cn cv q dense v v' cl cm il im
-    have col : AreColumnValues K E k J (fn (y : Vec E) => g y - l y) by (fn (y : Vec E) => value_from_measures em complete cc un uc w v e (ig y) (il y))
-    have row : AreRowValues K E k J' (fn (x : Vec E) => h x - m x) by (fn (x : Vec E) => value_from_measures em complete cc un uc w' v' e' (ih x) (im x))
-    have u : IsMeasureValue K E (fn (y : Vec E) => g y - l y) J' ((P1 - P3) - (P2 - P4)) by parts_difference_value em complete cc un uc cn cv q dense w' v' e' p1 p3 p2 p4
+    obtain (g : NumFun K (Vec E)) where cg : IsBoundedContinuousMap K E g and ig : (Forall (y : Vec E) -> IntegralIs K (Vec E) Bump M (fn (x : Vec E) => (k x) y) (g y)) by column_averages_exist complete q w
+    obtain (l : NumFun K (Vec E)) where cl : IsBoundedContinuousMap K E l and il : (Forall (y : Vec E) -> IntegralIs K (Vec E) Bump N (fn (x : Vec E) => (k x) y) (l y)) by column_averages_exist complete q v
+    obtain (h : NumFun K (Vec E)) where ch : IsBoundedContinuousMap K E h and ih : (Forall (x : Vec E) -> IntegralIs K (Vec E) Bump M' (k x) (h x)) by column_averages_exist complete (flipped_kernel complete q) w'
+    obtain (m : NumFun K (Vec E)) where cm : IsBoundedContinuousMap K E m and im : (Forall (x : Vec E) -> IntegralIs K (Vec E) Bump N' (k x) (m x)) by column_averages_exist complete (flipped_kernel complete q) v'
+    obtain (P1 : Scalar) where p1 : IntegralIs K (Vec E) Bump M' g P1 and r1 : IntegralIs K (Vec E) Bump M h P1 by both_integrals complete q dense w w' cg ch ig ih
+    obtain (P2 : Scalar) where p2 : IntegralIs K (Vec E) Bump N' g P2 and r2 : IntegralIs K (Vec E) Bump M m P2 by both_integrals complete q dense w v' cg cm ig im
+    obtain (P3 : Scalar) where p3 : IntegralIs K (Vec E) Bump M' l P3 and r3 : IntegralIs K (Vec E) Bump N h P3 by both_integrals complete q dense v w' cl ch il ih
+    obtain (P4 : Scalar) where p4 : IntegralIs K (Vec E) Bump N' l P4 and r4 : IntegralIs K (Vec E) Bump N m P4 by both_integrals complete q dense v v' cl cm il im
+    have col : AreColumnValues K E k J (fn (y : Vec E) => g y - l y) by (fn (y : Vec E) => value_from_measures complete w v e (ig y) (il y))
+    have row : AreRowValues K E k J' (fn (x : Vec E) => h x - m x) by (fn (x : Vec E) => value_from_measures complete w' v' e' (ih x) (im x))
+    have u : IsMeasureValue K E (fn (y : Vec E) => g y - l y) J' ((P1 - P3) - (P2 - P4)) by parts_difference_value complete q dense w' v' e' p1 p3 p2 p4
     have u' : IsMeasureValue K E (fn (x : Vec E) => h x - m x) J ((P1 - P3) - (P2 - P4))
-      by transport (z. IsMeasureValue K E (fn (x : Vec E) => h x - m x) J z) (calc (P1 - P2) - (P3 - P4) = (P1 - P3) - (P2 - P4) by algebra) (parts_difference_value em complete cc un uc cn cv q dense w v e r1 r2 r3 r4)
+      by transport (z. IsMeasureValue K E (fn (x : Vec E) => h x - m x) J z) (calc (P1 - P2) - (P3 - P4) = (P1 - P3) - (P2 - P4) by algebra) (parts_difference_value complete q dense w v e r1 r2 r3 r4)
     show (Exists (g h : NumFun K (Vec E)) (P : Scalar) * IsDoubleValue K E k J J' g h P)
       by exists_intro (fn (y : Vec E) => g y - l y) (exists_intro (fn (x : Vec E) => h x - m x) (exists_intro ((P1 - P3) - (P2 - P4))
-        (both (both (test_difference em complete cc un uc cn cv cg cl) (test_difference em complete cc un uc cn cv ch cm)) (both (both col row) (both u u')))))
+        (both (both (test_difference complete cg cl) (test_difference complete ch cm)) (both (both col row) (both u u')))))
   qed ;
 End ;
 End ;
 # the difference of two kernels, and a multiple of a kernel
 Schema kernel_difference (k k' : (Pi (x y : Vec E) -> Scalar)) (B C : Scalar) (q : IsBoundedKernel K E E k B) (r : IsBoundedKernel K E E k' C) : IsBoundedKernel K E E (fn (x y : Vec E) => (k x) y - (k' x) y) (B + C) :=
-  (both (both (fn (x : Vec E) => fst (test_difference em complete cc un uc cn cv (second_test em complete cc un uc cn cv q x) (second_test em complete cc un uc cn cv r x)))
-      (fn (y : Vec E) => fst (test_difference em complete cc un uc cn cv (first_test em complete cc un uc cn cv q y) (first_test em complete cc un uc cn cv r y))))
+  (both (both (fn (x : Vec E) => fst (test_difference complete (second_test complete q x) (second_test complete r x)))
+      (fn (y : Vec E) => fst (test_difference complete (first_test complete q y) (first_test complete r y))))
     (fn (x y : Vec E) => (calc |(k x) y - (k' x) y| = |(k x) y + (-1) * (k' x) y| by algebra <= |(k x) y| + |(-1) * (k' x) y| by fabs_triangle = |(k x) y| + | -((k' x) y)| by algebra
       <= |(k x) y| + |(k' x) y| by fle_add_both fle_refl (fle_of_eq (fabs_neg ((k' x) y))) <= B + C by fle_add_both ((snd q) x y) ((snd r) x y)))) ;
 Schema kernel_multiple (k : (Pi (x y : Vec E) -> Scalar)) (B s : Scalar) (q : IsBoundedKernel K E E k B) : IsBoundedKernel K E E (fn (x y : Vec E) => s * (k x) y) (|s| * B) :=

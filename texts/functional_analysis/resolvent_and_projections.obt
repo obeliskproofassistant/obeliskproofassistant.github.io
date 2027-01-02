@@ -12,9 +12,11 @@
 #
 # [WHY] The notes derive this from the functional calculus with the function 1/(a - x). Here the domain is split by P(a - e): A - a is at most -e on the one part
 # and at least e on the other, so it has a lower bound, and a self-adjoint operator with a lower bound has an inverse.
-# Premises: excluded middle, a HilbertSpace and UniqueChoice for the inverse; a dense domain for the other direction.
+# Used: excluded middle, a HilbertSpace and unique choice for the inverse; a dense domain for the other direction.
 use "selfadjoint_inverse.obt";
 use "unbounded_spectral_sums.obt";
+use "../common/number_steps.obt" ;
+use "vector_steps.obt" ;
 
 Section (K : OrderedField) ;
 open scalar_signs K ;
@@ -39,9 +41,6 @@ Schema below_after_shift (a e q g : Scalar) (h : (a + e) * q <= g) : e * q <= g 
   (fle_eq K ((a + e) * q + (- (a * q))) (e * q) (g + (- (a * q))) (g - a * q) (calc (a + e) * q + (- (a * q)) = e * q by algebra) (calc g + (- (a * q)) = g - a * q by algebra) (fle_add K ((a + e) * q) g (- (a * q)) h)) ;
 Schema below_after_flip (a e q g : Scalar) (h : g <= (a - e) * q) : e * q <= - (g - a * q) :=
   (fle_eq K (g + (e * q - g)) (e * q) ((a - e) * q + (e * q - g)) (- (g - a * q)) (calc g + (e * q - g) = e * q by algebra) (calc (a - e) * q + (e * q - g) = - (g - a * q) by algebra) (fle_add K g ((a - e) * q) (e * q - g) h)) ;
-Schema sum_by_cross (t p q : Scalar) : t = p + q + (t - (p + q)) := (calc t = p + q + (t - (p + q)) by algebra) ;
-Schema less_a_bit (a e : Scalar) (e0 : 0 <= e) : a - e <= a := (fle_eq K (a - e) (a - e) (a - e + e) a (refl (a - e)) (calc a - e + e = a by algebra) (fle_add_nonneg K (a - e) e e0)) ;
-Schema both_halves (a c : Scalar) : (a + half * c) - (a - half * c) = c := (calc (a + half * c) - (a - half * c) = half * c + half * c by algebra = c by fhalf_sum K c) ;
 Schema half_less_than_one : half < 1 := (transport Scalar (z. half < z) (half + half) 1 (fhalf_and_half K) (transport Scalar (z. z < half + half) (0 + half) half (calc 0 + half = half by algebra) (flt_add K 0 half half (fhalf_pos K)))) ;
 # q <= d m, m <= c^2 q and c d <= 1/2 give q = 0
 Schema zero_from_half (c d q m : Scalar) (c0 : 0 <= c) (c1 : c <= 1) (d0 : 0 <= d) (q0 : 0 <= q) (h : c * d <= half) (b : m <= c * c * q) (w : q <= d * m) : q = 0 :=
@@ -73,7 +72,7 @@ Schema long_from_value (e : Real) (e0 : 0_R <=_R e) (x v : Vec) (h : e *_R sqnor
     let y := (complex t \Scaling x)
     have c : Cross E v y =_R t *_R Cross E x v by eq_trans Real (Cross E v y) (t *_R Cross E v x) (t *_R Cross E x v) (cross_scale E v x t) (eq_map Real Real (z. t *_R z) (Cross E v x) (Cross E x v) (cross_flip E v x))
     have d : sqnorm (v + y) =_R sqnorm v +_R t *_R t *_R sqnorm x +_R t *_R Cross E x v by
-      (calc sqnorm (v + y) =_R sqnorm v +_R sqnorm y +_R Cross E v y by sum_by_cross Reals (sqnorm (v + y)) (sqnorm v) (sqnorm y)
+      (calc sqnorm (v + y) =_R sqnorm v +_R sqnorm y +_R Cross E v y by ring_sum_with_rest Reals (sqnorm (v + y)) (sqnorm v) (sqnorm y)
         =_R sqnorm v +_R t *_R t *_R sqnorm x +_R Cross E v y by square_real_multiple E t x
         =_R sqnorm v +_R t *_R t *_R sqnorm x +_R t *_R Cross E x v by c)
     show e *_R e *_R sqnorm x <=_R sqnorm v by
@@ -85,7 +84,6 @@ Schema long_from_value (e : Real) (e0 : 0_R <=_R e) (x v : Vec) (h : e *_R sqnor
 abbrevTerm shiftError (a : Real) (x z : Vec) : Vec := vsub E z (complex a \Scaling x) ;
 Schema shift_taken (y w : Vec) : vsub E (vsub E y w) y = - w := (calc y - w - y = - w by algebra) ;
 
-Schema taken_twice (y z : Vec) : z = vsub E y (vsub E y z) := (calc z = y - (y - z) by algebra) ;
 # a symmetric projection that is 0 on a dense domain is 0
 Schema zero_from_domain (G : Relation E) (o : DenseDomain E G) (D : Op) (d : SymmetricOperator E D) (i : (Forall (x : Vec) -> D (D x) = D x)) (k : (Forall (x z : Vec) (g : G x z) -> D x = 0)) (x : Vec) : D x = 0 :=
   (square_definite E (D x) (fzero_of_small Reals (sqnorm (D x)) (square_nonneg E (D x)) (e. e0.
@@ -150,7 +148,7 @@ Schema gap_values_large (k : (Forall (x : Vec) -> (P (a +_R e)) x = (P (a -_R e)
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) ;
+Section (E : InnerProductSpace) (hs : HilbertSpace E) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 let Fam := (Pi (r : Real) -> Operator E) ;
@@ -166,13 +164,13 @@ Schema real_shift_no_perp_values (m : Real) (k : ValuesLarge E (ShiftedGraph E G
           (eq_trans Vec (conj (complex a) \Scaling w) (complex a \Scaling w) (vsub E (complex a \Scaling w) 0) (eq_map Complex Vec (c. c \Scaling w) (conj (complex a)) (complex a) (cbar_real E a)) (eq_sym Vec (vsub E (complex a \Scaling w) 0) (complex a \Scaling w) (less_nothing E (complex a \Scaling w)))) g
       show w = 0 by differences_injective E (ShiftedGraph E G (complex a)) (shifted_differences E G l (complex a)) m k w 0 0 g' (fst (shifted_graph_subspace E G l (complex a)))
     qed) ;
-Schema gap_gives_resolvent (uc : UniqueChoice Vec Vec) (h : HasGapAt E P a) : InGraphResolvent E G (complex a) :=
+Schema gap_gives_resolvent (h : HasGapAt E P a) : InGraphResolvent E G (complex a) :=
   proof
     let l := (selfadjoint_graph_linear E G t)
     obtain e where he by h
     have k : ValuesLarge E (ShiftedGraph E G (complex a)) (e *_R e) by gap_values_large E G l P p a e (fst he) (snd he)
-    obtain (S : Op) where i by graph_inverse_exists E uc (ShiftedGraph E G (complex a)) (shifted_graph_subspace E G l (complex a)) (e *_R e) k
-      (fn (v : Vec) => shift_onto_from em E hs G t (complex a) (e *_R e) k (real_shift_no_perp_values em E hs G t P p a (e *_R e) k) v)
+    obtain (S : Op) where i by graph_inverse_exists E (ShiftedGraph E G (complex a)) (shifted_graph_subspace E G l (complex a)) (e *_R e) k
+      (fn (v : Vec) => shift_onto_from E hs G t (complex a) (e *_R e) k (real_shift_no_perp_values E hs G t P p a (e *_R e) k) v)
     show InGraphResolvent E G (complex a) by graph_resolvent_intro E G (complex a) (finv Reals (e *_R e)) S i
   qed ;
 # D = P(a + c/2) - P(a - c/2) is 0 on the domain: |D x|^2 <= d |A D x - a D x|^2 <= d c^2 |D x|^2, with d c^2 <= 1/2
@@ -187,7 +185,7 @@ Schema small_step_zero (d : Real) (S : Op) (i : IsGraphInverse E (ShiftedGraph E
     have d0 : 0_R <=_R d by fst (snd (snd i))
     have b : sqnorm u <=_R c *_R c *_R q by graph_step_small E G (fst t) l o P p r s a c ra as rs c0 x z g
     have k : G (D x) (D z) by (projection_step_keeps_graph E G l P (fst (snd p)) r s) x z g
-    have v : (ShiftedGraph E G (complex a)) (D x) (vsub E (complex a \Scaling D x) (D z)) by relation_same_value E G (D x) (D z) (vsub E (complex a \Scaling D x) (vsub E (complex a \Scaling D x) (D z))) (taken_twice E (complex a \Scaling D x) (D z)) k
+    have v : (ShiftedGraph E G (complex a)) (D x) (vsub E (complex a \Scaling D x) (D z)) by relation_same_value E G (D x) (D z) (vsub E (complex a \Scaling D x) (vsub E (complex a \Scaling D x) (D z))) (vsub_back E (complex a \Scaling D x) (D z)) k
     have w : q <=_R d *_R sqnorm u by
       transport Real (m. q <=_R d *_R m) (dsq E (complex a \Scaling D x) (D z)) (sqnorm u) (dsq_sym E (complex a \Scaling D x) (D z)) (graph_inverse_large E (ShiftedGraph E G (complex a)) d S i (D x) (vsub E (complex a \Scaling D x) (D z)) v)
     show D x = 0 by square_definite E (D x) (zero_from_half Reals c d q (sqnorm u) (fst c0) c1 d0 q0 c2 b w)
@@ -203,21 +201,21 @@ Schema resolvent_gives_gap (o : DenseDomain E G) (h : InGraphResolvent E G (comp
     have e0 : pos E e by fhalf_of_pos Reals c c0
     let r := (a -_R e)
     let s := (a +_R e)
-    have ra : r <=_R a by less_a_bit Reals a e (fst e0)
+    have ra : r <=_R a by fsub_le_self Reals a e (fst e0)
     have as : a <=_R s by fle_add_nonneg Reals a e (fst e0)
-    have rs : s -_R r <=_R c by fle_of_eq Reals (s -_R r) c (both_halves Reals a c)
+    have rs : s -_R r <=_R c by fle_of_eq Reals (s -_R r) c (ring_halves_apart Reals a c)
     let D := (familyStep E P r s)
     have f : IsProjectionFamily E P by fst (fst p)
     have k : (Forall (x : Vec) -> D x = 0) by
       (fn (x : Vec) => zero_from_domain E G o D (step_symmetric E P f r s) (fn (y : Vec) => step_twice E P f r s (fle_trans Reals r a s ra as) y)
-        (fn (y z : Vec) (g : G y z) => small_step_zero em E hs G t P p a d S i o c r s c0 (fst (snd hc)) (snd (snd hc)) ra as rs y z g) x)
+        (fn (y z : Vec) (g : G y z) => small_step_zero E hs G t P p a d S i o c r s c0 (fst (snd hc)) (snd (snd hc)) ra as rs y z g) x)
     show HasGapAt E P a by
       (exists_intro (e. Both (pos E e) (Forall (x : Vec) -> (P (a +_R e)) x = (P (a -_R e)) x)) e
         (both (pos E e) (Forall (x : Vec) -> (P (a +_R e)) x = (P (a -_R e)) x) e0 (fn (x : Vec) => group_sub_zero (vectors E) ((P s) x) ((P r) x) (k x))))
   qed ;
 # Corollary 1.20 for a real number a
-Schema resolvent_iff_gap (uc : UniqueChoice Vec Vec) (o : DenseDomain E G) : Both (Forall (h : HasGapAt E P a) -> InGraphResolvent E G (complex a)) (Forall (h : InGraphResolvent E G (complex a)) -> HasGapAt E P a) :=
+Schema resolvent_iff_gap (o : DenseDomain E G) : Both (Forall (h : HasGapAt E P a) -> InGraphResolvent E G (complex a)) (Forall (h : InGraphResolvent E G (complex a)) -> HasGapAt E P a) :=
   (both (Forall (h : HasGapAt E P a) -> InGraphResolvent E G (complex a)) (Forall (h : InGraphResolvent E G (complex a)) -> HasGapAt E P a)
-    (fn (h : HasGapAt E P a) => gap_gives_resolvent em E hs G t P p a uc h) (fn (h : InGraphResolvent E G (complex a)) => resolvent_gives_gap em E hs G t P p a o h)) ;
+    (fn (h : HasGapAt E P a) => gap_gives_resolvent E hs G t P p a h) (fn (h : InGraphResolvent E G (complex a)) => resolvent_gives_gap E hs G t P p a o h)) ;
 End ;
 End ;

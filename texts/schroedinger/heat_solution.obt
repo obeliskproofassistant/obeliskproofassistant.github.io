@@ -15,6 +15,7 @@ use "semigroup_generator.obt" ;
 use "../functional_analysis/plane_slopes.obt" ;
 use "../functional_analysis/rough_starts.obt" ;
 use "../common/excluded_middle.obt" ;
+use "../functional_analysis/vector_steps.obt" ;
 
 Section (K : OrderedField) (E : NormedSpace K) ;
 open normed_signs K ;
@@ -59,7 +60,7 @@ Schema growing_smoothing (M0 : 0_R <=_R M) (t : Real) (t0 : pos E t) (x : Vec) :
   (exists_elim (z. a. exists_intro (complex (finv Reals (dm t)) \Scaling (raisedValue t x z)) (both (slope_from_raised hs im g (fst t0) (fst a)) (size_from_raised hs im g M0 t0 (snd a))))
     (smoothing_everywhere hs (damped_by_decay hs im g M0) t0 x)) ;
 Schema pairing_of_step (f a b z : Vec) (c : Real) : inner f (vsub E (vsub E a b) (complex c \Scaling z)) =_C inner f a -_C inner f b -_C complex c *_C inner f z :=
-  (calc inner f (vsub E (vsub E a b) (complex c \Scaling z)) =_C inner f (vsub E a b) -_C inner f (complex c \Scaling z) by inner_sub_right =_C (inner f a -_C inner f b) -_C inner f (complex c \Scaling z) by inner_sub_right
+  (calc inner f (vsub E (vsub E a b) (complex c \Scaling z)) =_C inner f (vsub E a b) -_C inner f (complex c \Scaling z) by ip_sub_right =_C (inner f a -_C inner f b) -_C inner f (complex c \Scaling z) by ip_sub_right
     =_C inner f a -_C inner f b -_C complex c *_C inner f z by ip_scale_right) ;
 # See the head of the file.
 Schema weak_from_strong (f : Vec) (u : (Pi (t : Real) -> Vec)) (t : Real) (z : Vec) (s : (Forall (e : Real) (e0 : pos E e) -> (Exists (h : Real) * Both (pos E h)
@@ -72,7 +73,7 @@ Schema weak_from_strong (f : Vec) (u : (Pi (t : Real) -> Vec)) (t : Real) (z : V
 Schema growing_into_domain (M0 : 0_R <=_R M) (r : Real) (r0 : pos E r) (x : Vec) : (Exists (z : Vec) * HasSlope0 Reals N S ((S r) x) z) := (exists_elim (z. k. exists_intro z (fst k)) (growing_smoothing hs im g M0 r0 x)) ;
 # S(t) x has the derivative -H S(t) x at each t > 0.
 Schema growing_has_slope (M0 : 0_R <=_R M) (x : Vec) (t : Real) (t0 : pos E t) : (Exists (z : Vec) * Both (HasSlope0 Reals N S ((S t) x) z) (FallsWithSlope Reals N (orbit x) t z)) :=
-  (growing_orbit_slope excluded_middle (fst hs) im (fst g) (fn (r : Real) (r0 : pos E r) (x : Vec) => growing_into_domain hs im g M0 r0 x) x t0) ;
+  (growing_orbit_slope (fst hs) im (fst g) (fn (r : Real) (r0 : pos E r) (x : Vec) => growing_into_domain hs im g M0 r0 x) x t0) ;
 Schema pairing_of_slope (sH : SymmetricGraph E H) (f h : Vec) (a : H f h) (y z : Vec) (k : HasSlope0 Reals N S y z) : inner f z =_C inner h y := (sH f h a y z ((snd (snd (snd (snd (snd (fst g)))))) y z k)) ;
 Schema weak_at_slope (f : Vec) (x : Vec) (t : Real) (z : Vec) (k : FallsWithSlope Reals N (orbit x) t z) : FallsWeakly E hs n nq H M dm im S g f (orbit x) t (inner f z) := (weak_from_strong k) ;
 Schema sum_graph_at_slope (T : (Pi (t : Real) -> Operator E)) (V : Operator E) (x l : Vec) (k : HasSlope0 Reals N T x l) : (SumWith E (slopeGraph E n nq T) V) x (l + V x) := (sum_with_pair k) ;
@@ -82,8 +83,8 @@ Schema growing_weak_equation (M0 : 0_R <=_R M) (sH : SymmetricGraph E H) (f h : 
   (exists_elim (z. k. transport (w. FallsWeakly E hs n nq H M dm im S g f (orbit x) t w) (pairing_of_slope hs im g sH a (fst k)) (weak_at_slope (snd k))) (growing_has_slope hs im g M0 x t0)) ;
 Schema into_domain_always (M0 : 0_R <=_R M) : (Forall (r : Real) (r0 : pos E r) (x : Vec) -> (Exists (y : Vec) * HasSlope0 Reals N S ((S r) x) y)) := (fn (r : Real) (r0 : pos E r) (x : Vec) => growing_into_domain hs im g M0 r0) ;
 # u(t) = S(t) x is the only solution of u' = -H u for t > 0 that tends to x for t -> 0.
-Schema growing_solution_from (smooth : (Forall (r : Real) (r0 : pos E r) (x : Vec) -> (Exists (y : Vec) * HasSlope0 Reals N S ((S r) x) y))) (x : Vec) (v : (Pi (t : Real) -> Vec)) (o : (Forall (t : Real) (t0 : 0_R <=_R t) -> v t = (S t) x)) : IsSolutionFrom excluded_middle Reals (fst hs) N M dm im H S (fst g) x v := (growing_orbit_solves smooth o) ;
-Schema growing_solution (M0 : 0_R <=_R M) (x : Vec) (v : (Pi (t : Real) -> Vec)) (o : (Forall (t : Real) (t0 : 0_R <=_R t) -> v t = (S t) x)) : IsSolutionFrom excluded_middle Reals (fst hs) N M dm im H S (fst g) x v := (growing_solution_from (into_domain_always hs im g M0) o) ;
-Schema growing_solutions (M0 : 0_R <=_R M) : (Forall (x : Vec) (v : (Pi (t : Real) -> Vec)) (o : (Forall (t : Real) (t0 : 0_R <=_R t) -> v t = (S t) x)) -> IsSolutionFrom excluded_middle Reals (fst hs) N M dm im H S (fst g) x v) := (fn (x : Vec) (v : (Pi (t : Real) -> Vec)) (o : (Forall (t : Real) (t0 : 0_R <=_R t) -> v t = (S t) x)) => growing_solution M0 o) ;
-Schema growing_solution_unique (x : Vec) (v : (Pi (t : Real) -> Vec)) (f : IsSolutionFrom excluded_middle Reals (fst hs) N M dm im H S (fst g) x v) (t : Real) (t0 : 0_R <=_R t) : v t = (S t) x := (growing_only_solution excluded_middle Reals (fst hs) N M dm im H S (fst g) x v f t t0) ;
+Schema growing_solution_from (smooth : (Forall (r : Real) (r0 : pos E r) (x : Vec) -> (Exists (y : Vec) * HasSlope0 Reals N S ((S r) x) y))) (x : Vec) (v : (Pi (t : Real) -> Vec)) (o : (Forall (t : Real) (t0 : 0_R <=_R t) -> v t = (S t) x)) : IsSolutionFrom Reals (fst hs) N M dm im H S (fst g) x v := (growing_orbit_solves smooth o) ;
+Schema growing_solution (M0 : 0_R <=_R M) (x : Vec) (v : (Pi (t : Real) -> Vec)) (o : (Forall (t : Real) (t0 : 0_R <=_R t) -> v t = (S t) x)) : IsSolutionFrom Reals (fst hs) N M dm im H S (fst g) x v := (growing_solution_from (into_domain_always hs im g M0) o) ;
+Schema growing_solutions (M0 : 0_R <=_R M) : (Forall (x : Vec) (v : (Pi (t : Real) -> Vec)) (o : (Forall (t : Real) (t0 : 0_R <=_R t) -> v t = (S t) x)) -> IsSolutionFrom Reals (fst hs) N M dm im H S (fst g) x v) := (fn (x : Vec) (v : (Pi (t : Real) -> Vec)) (o : (Forall (t : Real) (t0 : 0_R <=_R t) -> v t = (S t) x)) => growing_solution M0 o) ;
+Schema growing_solution_unique (x : Vec) (v : (Pi (t : Real) -> Vec)) (f : IsSolutionFrom Reals (fst hs) N M dm im H S (fst g) x v) (t : Real) (t0 : 0_R <=_R t) : v t = (S t) x := (growing_only_solution Reals (fst hs) N M dm im H S (fst g) x v f t t0) ;
 End ;

@@ -1,0 +1,340 @@
+# The curvature, the covariant derivative and the sectional curvature on a whole manifold: in all charts they are the same.
+#
+# How to read the names:
+#   StepWithReturn W V h D DD b   on W the change from the chart c(j) to the chart c(a) is the local isometry h into the open set V, and b is the way back
+#   IsManifoldConnection          G(i) are the Christoffel symbols of the metric g(i), and GG(i) their derivatives, in each chart c(i)
+#   curvatureFamily               R(u, v)w at the point m, in each chart around m
+#   covariantFamily               the covariant derivative of a vector field in the direction u, in each chart around m
+#
+# Main statements:
+#   step_is_change             the derivative of a ChartStep is the change of the tangent vectors
+#   step_with_return_exists    where two charts overlap, the change between them has a smooth way back
+#   curvature_is_tangent       R(u, v)w is a tangent vector of M at m, for tangent vectors u, v, w at m (Definition 3.1.5)
+#   covariant_is_tangent       the covariant derivative of a smooth vector field on M is a tangent vector
+#   sectional_same             the sectional curvature is the same number in all charts around m
+#
+# [WHY] curvature_in_charts.obt and chart_sectional.obt prove this for one given change of charts, with its laws as premises. Here the premises are only
+# the atlas and the metric. That symbols G and GG exist is connection_exists.obt.
+use "chart_sectional.obt";
+use "connection_exists.obt";
+use "curvature_in_charts.obt";
+use "manifold_metric.obt";
+
+Section (K : OrderedField) (M : (LargeType 0)) (E : NormedSpace K) (I : type) (c(i : I) : (Chart M (normSpace K E)))
+  (g : (Pi (i : I) -> (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (j a : I) ;
+open normed_signs K ;
+
+# The change h from the chart j to the chart a on the open set W, with a smooth way back b from the open set V to W.
+# Example: the sphere without its two poles, with the projections from the poles: h(x) = b(x) = x / |x|^2, and W = V is the plane without 0.
+# Counterexample: the same h with V the whole plane: no place at all has the place 0 in the other chart.
+abbrevFm StepWithReturn (W V : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E) (DD : ConnectionMap K E) (b : Fun K E E) := Both
+  (ChartStep K M E I (i. c i) g j a W h D DD)
+  (Both (Both (IsNormOpen K E V) (Within (Vec E) V (codomainOf (c a)))) (Both (MapsInto K E E W V h) (HasSmoothReturn K E W V h b))) ;
+
+End ;
+
+Section (K : OrderedField) (M : (LargeType 0)) (E : NormedSpace K) (I : type) (c(i : I) : (Chart M (normSpace K E))) (j : I) ;
+open normed_signs K ;
+
+Schema places_equal (irr : ProofIrrelevance) (m : M) (x y : Vec E) (p : AtPlace K M E I (i. c i) j m x) (q : AtPlace K M E I (i. c i) j m y) : x =_E y :=
+  (exists_elim (d. e. (exists_elim (k. f.
+    (eq_trans (eq_sym e)
+      (transport (k. placeIn K M E I (i. c i) j m k =_E y)
+        (irr ((domainOf (c j)) m) k d) f))) q)) p) ;
+
+End ;
+
+Section (K : OrderedField) (M : (LargeType 0)) (E : NormedSpace K) (I : type) (c(i : I) : (Chart M (normSpace K E)))
+  (g : (Pi (i : I) -> (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (j a : I) ;
+open normed_signs K ;
+
+Schema step_on_part (Q W : Sets (Vec E)) (o : IsNormOpen K E W) (sub : Within (Vec E) W Q) (h : Fun K E E) (D : MapField K E E E) (DD : ConnectionMap K E)
+  (s : ChartStep K M E I (i. c i) g j a Q h D DD) : ChartStep K M E I (i. c i) g j a W h D DD :=
+  proof
+    have patch : IsPatch K E E W (codomainOf (c a)) h D DD by
+      (both (both o (snd (fst (fst (snd (fst s))))))
+        (both (fn (x : Vec E) (i : W x) => ((fst (snd (fst (snd (fst s))))) x) ((sub x) i))
+          (twice_on_part sub (snd (snd (fst (snd (fst s))))))))
+    have iso : IsLocalIsometry K E W (codomainOf (c a)) h D DD (g j) (g a) by
+      (both patch
+        (both (fn (x : Vec E) (i : W x) => ((fst (snd (snd (fst s)))) x) ((sub x) i))
+          (fn (x : Vec E) (i : W x) => ((snd (snd (snd (fst s)))) x) ((sub x) i))))
+    show (ChartStep K M E I (i. c i) g j a W h D DD) by
+      (both (both (fn (x : Vec E) (i : W x) => ((fst (fst s)) x) ((sub x) i)) iso)
+        (fn (m : M) (z : Vec E) (w : W z) => (((snd s) m) z) ((sub z) w)))
+  qed ;
+
+Schema step_back_again (irr : ProofIrrelevance) (Q Q' : Sets (Vec E)) (h h' : Fun K E E) (D D' : MapField K E E E) (DD DD' : ConnectionMap K E)
+  (s : ChartStep K M E I (i. c i) g j a Q h D DD) (s' : ChartStep K M E I (i. c i) g a j Q' h' D' DD') (x : Vec E) (i : Q x) (k : Q' (h x)) : h' (h x) =_E x :=
+  (exists_elim (m. h1. (exists_elim (d. e.
+    (places_equal irr
+      ((((((snd s') m) (h x)) k) ((((snd s) m) x) i (exists_intro d e))))
+      (exists_intro d e))) h1))
+    (point_with_place irr (i. c i) j (((fst (fst s)) x) i))) ;
+
+End ;
+
+Section (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : NormedSpace K) (I : type) (c(i : I) : (Chart M (normSpace K E)))
+  (g : (Pi (i : I) -> (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (atl : SmoothChartAtlas K M E I (i. c i)) (gm : IsManifoldMetric K M E I (i. c i) g) (j a : I) ;
+open normed_signs K ;
+
+Schema step_is_change (Q : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E) (DD : ConnectionMap K E) (s : ChartStep K M E I (i. c i) g j a Q h D DD)
+  (m : M) (d : (domainOf (c j)) m) (k : (domainOf (c a)) m) (w : Q (placeIn K M E I (i. c i) j m d))
+  : IsChange K M E I (i. c i) m (pair (a. (domainOf (c a)) m) j d) (pair (a. (domainOf (c a)) m) a k) (D (placeIn K M E I (i. c i) j m d)) :=
+  proof
+    have rd : (ReadsAs K M E (domainOf (c j)) (reading K M E (c j)) M E (domainOf (c a)) (reading K M E (c a)) (x. x) Q h) by
+      (fn (t : Part M (domainOf (c j))) (w : Q ((reading K M E (c j)) t)) =>
+        (exists_elim (k. e. (exists_intro k (eq_sym e)))
+          ((((snd s) (fst t)) ((reading K M E (c j)) t)) w (exists_intro (snd t) refl))))
+    show (IsChange K M E I (i. c i) m (pair j d) (pair a k) (D (placeIn K M E I (i. c i) j m d))) by
+      (form_change irr gm (fst (fst (fst (snd (fst s))))) (fst (snd (snd (fst (snd (fst s)))))) rd
+        (field_restrict (fn (x : Vec E) (i : (meet (Vec E) Q (codomainOf (c j))) x) => fst i)
+          (fst (fst (snd (snd (snd (fst (snd (fst s))))))))) w)
+  qed ;
+
+Schema step_is_every_change (Q : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E) (DD : ConnectionMap K E) (s : ChartStep K M E I (i. c i) g j a Q h D DD)
+  (m : M) (d : (domainOf (c j)) m) (k : (domainOf (c a)) m) (w : Q (placeIn K M E I (i. c i) j m d)) (L : Fun K E E)
+  (l : IsChange K M E I (i. c i) m (pair (a. (domainOf (c a)) m) j d) (pair (a. (domainOf (c a)) m) a k) L) (v : Vec E)
+  : L v =_E (D (placeIn K M E I (i. c i) j m d)) v :=
+  (change_unique irr (fst atl) l (step_is_change irr atl gm s w)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : NormedSpace K) (I : type) (c(i : I) : (Chart M (normSpace K E)))
+  (g : (Pi (i : I) -> (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (atl : SmoothChartAtlas K M E I (i. c i)) (gm : IsManifoldMetric K M E I (i. c i) g)
+  (complete : SupremumLaw K) (hE : FiniteLike K E) (rev : (ChangesReach K M E I (i. c i))) (j a : I) ;
+open normed_signs K ;
+
+Schema return_from_steps (Q Q' : Sets (Vec E)) (h h' : Fun K E E) (D D' : MapField K E E E) (DD DD' : ConnectionMap K E)
+  (s : ChartStep K M E I (i. c i) g j a Q h D DD) (s' : ChartStep K M E I (i. c i) g a j Q' h' D' DD')
+  : StepWithReturn K M E I (i. c i) g j a (partSentInto K E E Q h Q') (partSentInto K E E Q' h' Q) h D DD h' :=
+  proof
+    have oQ : IsNormOpen K E Q by (fst (fst (fst (snd (fst s)))))
+    have oQ' : IsNormOpen K E Q' by (fst (fst (fst (snd (fst s')))))
+    have sm : IsSmooth K E E Q h by (fst (snd (snd (fst (snd (fst s))))))
+    have sm' : IsSmooth K E E Q' h' by (fst (snd (snd (fst (snd (fst s'))))))
+    have oW : IsNormOpen K E (partSentInto K E E Q h Q') by (part_sent_open oQ (smooth_continuous_on sm) oQ')
+    have oV : IsNormOpen K E (partSentInto K E E Q' h' Q) by (part_sent_open oQ' (smooth_continuous_on sm') oQ)
+    have there : MapsInto K E E (partSentInto K E E Q h Q') (partSentInto K E E Q' h' Q) h by
+      (fn (x : Vec E) (i : (partSentInto K E E Q h Q') x) => (both (snd i)
+        (transport (z. Q z) (eq_sym (step_back_again irr s s' (fst i) (snd i))) (fst i))))
+    have back : MapsInto K E E (partSentInto K E E Q' h' Q) (partSentInto K E E Q h Q') h' by
+      (fn (x : Vec E) (i : (partSentInto K E E Q' h' Q) x) => (both (snd i)
+        (transport (z. Q' z) (eq_sym (step_back_again irr s' s (fst i) (snd i))) (fst i))))
+    have smooth : IsSmooth K E E (partSentInto K E E Q' h' Q) h' by
+      (smooth_restrict (fn (x : Vec E) (i : (partSentInto K E E Q' h' Q) x) => (fst i)) sm')
+    have return : HasSmoothReturn K E (partSentInto K E E Q h Q') (partSentInto K E E Q' h' Q) h h' by
+      (both (both smooth back)
+        (fn (x : Vec E) (i : (partSentInto K E E Q h Q') x) => (step_back_again irr s s' (fst i) (snd i))))
+    show (StepWithReturn K M E I (i. c i) g j a (partSentInto K E E Q h Q') (partSentInto K E E Q' h' Q) h D DD h') by
+      (both (step_on_part oW (fn (x : Vec E) (i : (partSentInto K E E Q h Q') x) => (fst i)) s)
+        (both (both oV (fn (x : Vec E) (i : (partSentInto K E E Q' h' Q) x) => ((fst (fst s')) x) (fst i)))
+          (both there return)))
+  qed ;
+
+Schema step_with_return_exists (m : M) (z z' : Vec E) (p : (AtPlace K M E I (i. c i) j m z)) (q : (AtPlace K M E I (i. c i) a m z'))
+  : (Exists (W V : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E) (DD : ConnectionMap K E) (b : Fun K E E) * Both (W z) (StepWithReturn K M E I (i. c i) g j a W V h D DD b)) :=
+  (exists_elim (Q. t1. (exists_elim (h. t2. (exists_elim (D. t3. (exists_elim (DD. t. (exists_elim (Q'. r1. (exists_elim (h'. r2. (exists_elim (D'. r3. (exists_elim (DD'. r.
+      (exists_intro (partSentInto K E E Q h Q')
+        (exists_intro (partSentInto K E E Q' h' Q)
+          (exists_intro h (exists_intro D (exists_intro DD (exists_intro h'
+            (both (both (fst t) (transport (y. Q' y) (places_equal irr q ((((snd (snd t)) m) z) (fst t) p)) (fst r)))
+              (return_from_steps em irr atl gm complete hE rev (snd t) (snd r))))))))))
+    r3)) r2)) r1)) (chart_step_exists em irr atl gm complete hE rev q p)))
+    t3)) t2)) t1)) (chart_step_exists em irr atl gm complete hE rev p q)) ;
+
+End ;
+
+Section (K : OrderedField) (M : (LargeType 0)) (E : NormedSpace K) (I : type) (c(i : I) : (Chart M (normSpace K E)))
+  (g : (Pi (i : I) -> (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (G : (Pi (i : I) -> ConnectionMap K E)) (GG : (Pi (i : I) -> (Pi (x t u v : (el (vecs E))) -> (el (vecs E))))) ;
+open normed_signs K ;
+
+# In each chart c(i) the maps G(i) are the Christoffel symbols of the metric g(i), and GG(i) their derivatives: the Levi-Civita connection of M.
+# Example: the numbers above 0 with the charts t and log t and g = v w / x^2 in the first, v w in the second: G = -u v / x and G = 0.
+# Counterexample: G = 0 in both charts.
+abbrevFm IsManifoldConnection := (Forall (i : I) ->
+  Both (IsConnectionOf K E (codomainOf (c i)) (g i) (G i)) (IsSymbolDerivative K E (codomainOf (c i)) (G i) (GG i))) ;
+
+End ;
+
+Section (K : OrderedField) (M : (LargeType 0)) (E : NormedSpace K) (I : type) (c(i : I) : (Chart M (normSpace K E))) (m : M) ;
+open normed_signs K ;
+
+# The coordinates of the point m in the chart p around m.
+# Example: the positive numbers with the charts t and log t, m = 2: 2 and log 2.
+abbrevTerm placeAt (p : ChartAt K M E I (i. c i) m) : Vec E := placeIn K M E I (i. c i) (fst p) m (snd p) ;
+
+# The vector R(u, v)w at m, in each chart around m.
+# Example: a flat metric: 0 in each chart.
+abbrevTerm curvatureFamily (G : (Pi (i : I) -> ConnectionMap K E)) (GG : (Pi (i : I) -> (Pi (x t u v : Vec E) -> Vec E)))
+    (u v w : TangentFamily K M E I (i. c i) m) : TangentFamily K M E I (i. c i) m :=
+  (fn (p : ChartAt K M E I (i. c i) m) => curvatureAt K E (G (fst p)) (GG (fst p)) (placeAt K M E I (i. c i) m p) (u p) (v p) (w p)) ;
+
+# The field Z at the point m, in each chart around m: Z(i) is the field read in the chart c(i).
+# Example: the positive numbers with the charts t and log t, and the field Z = x in the first chart, 1 in the second: at m = 2 it is 2 and 1.
+abbrevTerm fieldFamily (Z : (Pi (i : I) -> Fun K E E)) : TangentFamily K M E I (i. c i) m :=
+  (fn (p : ChartAt K M E I (i. c i) m) => Z (fst p) (placeAt K M E I (i. c i) m p)) ;
+
+# The covariant derivative of the field Z at m in the direction u, in each chart around m. C(i) is the derivative of Z(i).
+# Example: G = 0 in each chart: C(x) u.
+abbrevTerm covariantFamily (G : (Pi (i : I) -> ConnectionMap K E)) (Z : (Pi (i : I) -> Fun K E E)) (C : (Pi (i : I) -> MapField K E E E))
+    (u : TangentFamily K M E I (i. c i) m) : TangentFamily K M E I (i. c i) m :=
+  (fn (p : ChartAt K M E I (i. c i) m) => covariantAt K E (G (fst p)) (Z (fst p)) (C (fst p)) (placeAt K M E I (i. c i) m p) (u p)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : NormedSpace K) (I : type) (c(i : I) : (Chart M (normSpace K E)))
+  (g : (Pi (i : I) -> (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (atl : SmoothChartAtlas K M E I (i. c i)) (gm : IsManifoldMetric K M E I (i. c i) g)
+  (complete : SupremumLaw K) (hE : FiniteLike K E) (rev : (ChangesReach K M E I (i. c i))) ;
+open normed_signs K ;
+
+Schema change_by_step (m : M) (p q : ChartAt K M E I (i. c i) m) (L : Fun K E E) (l : IsChange K M E I (i. c i) m p q L)
+  : (Exists (W V : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E) (DD : ConnectionMap K E) (b : Fun K E E) *
+      Both (Both (W (placeAt K M E I (i. c i) m p)) (StepWithReturn K M E I (i. c i) g (fst p) (fst q) W V h D DD b))
+        (Both (h (placeAt K M E I (i. c i) m p) =_E placeAt K M E I (i. c i) m q)
+          (Forall (v : Vec E) -> (D (placeAt K M E I (i. c i) m p)) v =_E L v))) :=
+  (exists_elim (W. t1. (exists_elim (V. t2. (exists_elim (h. t3. (exists_elim (D. t4. (exists_elim (DD. t5. (exists_elim (b. t.
+    (exists_intro W (exists_intro V (exists_intro h (exists_intro D (exists_intro DD (exists_intro b
+      (both t
+        (both
+          (places_equal irr
+            ((((snd (fst (snd t))) m) (placeAt K M E I (i. c i) m p)) (fst t) (exists_intro (snd p) refl))
+            (exists_intro (snd q) refl))
+          (fn (v : Vec E) => (eq_sym
+            (step_is_every_change irr K M E I (i. c i) g atl gm (fst p) (fst q) W h D DD (fst (snd t)) m (snd p) (snd q) (fst t) L l v)))))))))))
+    ) t5)) t4)) t3)) t2)) t1))
+    (step_with_return_exists em irr K M E I (i. c i) g atl gm complete hE rev (fst p) (fst q) m (placeAt K M E I (i. c i) m p) (placeAt K M E I (i. c i) m q)
+      (exists_intro (snd p) refl) (exists_intro (snd q) refl))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : NormedSpace K) (I : type) (c(i : I) : (Chart M (normSpace K E)))
+  (g : (Pi (i : I) -> (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (atl : SmoothChartAtlas K M E I (i. c i)) (gm : IsManifoldMetric K M E I (i. c i) g)
+  (complete : SupremumLaw K) (hE : FiniteLike K E)
+  (G : (Pi (i : I) -> ConnectionMap K E)) (GG : (Pi (i : I) -> (Pi (x t u v : (el (vecs E))) -> (el (vecs E)))))
+  (k : IsManifoldConnection K M E I (i. c i) g G GG) (j a : I) (W V : Sets (el (vecs E))) (h : Fun K E E) (D : MapField K E E E)
+  (DD : ConnectionMap K E) (b : Fun K E E) (s : StepWithReturn K M E I (i. c i) g j a W V h D DD b) ;
+open normed_signs K ;
+
+Schema step_law : ChristoffelLaw K E W h D DD (G j) (G a) :=
+  (isometry_law em complete hE (snd (fst (fst s)))
+    (levi_civita_on_part (fst (fst (fst s))) (snd (fst (k j)))) (snd (fst (k a)))) ;
+
+Schema curvature_of_step (x : Vec E) (i : W x) (u v w : Vec E)
+  : curvatureAt K E (G a) (GG a) (h x) ((D x) u) ((D x) v) ((D x) w) =_E (D x) (curvatureAt K E (G j) (GG j) x u v w) :=
+  (curvature_in_other_chart em complete hE (fst (fst (fst (snd (fst (fst s)))))) (fst (fst (snd s))) (snd (snd (fst (snd (fst (fst s))))))
+    (fst (snd (snd s)))
+    (connection_on_part (fst (fst (fst s))) (fst (fst (k j))))
+    (symbol_derivative_on_part (fst (fst (fst s))) (snd (k j)))
+    (connection_on_part (snd (fst (snd s))) (fst (fst (k a))))
+    (symbol_derivative_on_part (snd (fst (snd s))) (snd (k a)))
+    (step_law em irr atl gm complete hE k s) (snd (snd (snd s)))
+    (fn (x : Vec E) (i : W x) => ((fst (snd (snd (fst (k j))))) x) (((fst (fst (fst s))) x) i))
+    (fn (x : Vec E) (i : V x) => ((fst (snd (snd (fst (k a))))) x) (((snd (fst (snd s))) x) i)) i) ;
+
+Schema sectional_of_step (x : Vec E) (i : W x) (u v : Vec E)
+  : sectionalAt K E (G a) (GG a) (g a) (h x) ((D x) u) ((D x) v) = sectionalAt K E (G j) (GG j) (g j) x u v :=
+  (sectional_other_chart em complete hE (fst (fst (fst (snd (fst (fst s)))))) (fst (fst (snd s))) (snd (snd (fst (snd (fst (fst s))))))
+    (fst (snd (snd s)))
+    (connection_on_part (fst (fst (fst s))) (fst (fst (k j))))
+    (symbol_derivative_on_part (fst (fst (fst s))) (snd (k j)))
+    (connection_on_part (snd (fst (snd s))) (fst (fst (k a))))
+    (symbol_derivative_on_part (snd (fst (snd s))) (snd (k a)))
+    (step_law em irr atl gm complete hE k s) (snd (snd (snd s)))
+    (fn (x : Vec E) (i : W x) => ((fst (snd (snd (fst (k j))))) x) (((fst (fst (fst s))) x) i))
+    (fn (x : Vec E) (i : V x) => ((fst (snd (snd (fst (k a))))) x) (((snd (fst (snd s))) x) i)) (snd (snd (snd (fst (fst s))))) i) ;
+
+Schema field_of_step (Z : (Pi (i : I) -> Fun K E E)) (t : (Forall (m : M) -> IsTangent K M E I (i. c i) m (fieldFamily K M E I (i. c i) m Z)))
+  : RelatedOn K E E W h D (Z j) (Z a) :=
+  (fn (x : Vec E) (i : W x) => (exists_elim (m. h1. (exists_elim (d. e. (exists_elim (r. f.
+      (eq_trans
+        (eq_map (z. Z a z) (eq_sym f))
+        (transport (z. Z a (placeIn K M E I (i. c i) a m r) =_E (D z) (Z j z)) e
+          (eq_sym
+            ((((((t m) (pair j d)) (pair a r)) (D (placeIn K M E I (i. c i) j m d)))
+              (step_is_change irr atl gm (fst s) (transport (z. W z)
+                (eq_sym e) i))))))))
+    ((((snd (fst s)) m) x) i (exists_intro d e)))) h1)) (point_with_place irr (i. c i) j (((fst (fst (fst s))) x) i)))) ;
+
+Schema covariant_of_step (Z : (Pi (i : I) -> Fun K E E)) (C : (Pi (i : I) -> MapField K E E E))
+  (z : (Forall (i : I) -> IsDerivativeField K E E (codomainOf (c i)) (Z i) (C i)))
+  (t : (Forall (m : M) -> IsTangent K M E I (i. c i) m (fieldFamily K M E I (i. c i) m Z))) (x : Vec E) (i : W x) (u : Vec E)
+  : covariantAt K E (G a) (Z a) (C a) (h x) ((D x) u) =_E (D x) (covariantAt K E (G j) (Z j) (C j) x u) :=
+  (covariant_moved hE (fst (fst (fst (snd (fst (fst s)))))) (snd (snd (fst (snd (fst (fst s))))))
+    (fst (snd (fst (snd (fst (fst s)))))) (step_law em irr atl gm complete hE k s)
+    (field_restrict (fst (fst (fst s))) (z j)) (z a)
+    (field_of_step em irr atl gm complete hE k s t) i) ;
+
+End ;
+
+Section (A B : type) ;
+
+Schema equal_at_four (f(x : A)(u : A)(v : A)(w : A) : B) (x x' u u' v v' w w' : A) (e : Id A x x') (eu : Id A u u') (ev : Id A v v') (ew : Id A w w')
+  : Id B (f x u v w) (f x' u' v' w') :=
+  (eq_trans (eq_map2 (r. s. f r s v w) e eu)
+    (eq_map2 (r. s. f x' u' r s) ev ew)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : NormedSpace K) (I : type) (c(i : I) : (Chart M (normSpace K E)))
+  (g : (Pi (i : I) -> (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (atl : SmoothChartAtlas K M E I (i. c i)) (gm : IsManifoldMetric K M E I (i. c i) g)
+  (complete : SupremumLaw K) (hE : FiniteLike K E) (rev : (ChangesReach K M E I (i. c i)))
+  (G : (Pi (i : I) -> ConnectionMap K E)) (GG : (Pi (i : I) -> (Pi (x t u v : (el (vecs E))) -> (el (vecs E)))))
+  (k : IsManifoldConnection K M E I (i. c i) g G GG) (m : M) ;
+open normed_signs K ;
+
+Schema curvature_is_tangent (u v w : TangentFamily K M E I (i. c i) m) (hu : IsTangent K M E I (i. c i) m u) (hv : IsTangent K M E I (i. c i) m v) (hw : IsTangent K M E I (i. c i) m w)
+  : IsTangent K M E I (i. c i) m (curvatureFamily K M E I (i. c i) m G GG u v w) :=
+  (fn (p q : ChartAt K M E I (i. c i) m) (L : Fun K E E) (l : IsChange K M E I (i. c i) m p q L) =>
+(exists_elim (W. t1. (exists_elim (V. t2. (exists_elim (h. t3. (exists_elim (D. t4. (exists_elim (DD. t5. (exists_elim (b. t.
+      (eq_trans
+        (eq_sym
+          (eq_trans
+            (curvature_of_step em irr atl gm complete hE k (snd (fst t)) (fst (fst t)))
+            ((snd (snd t)) (curvatureAt K E (G (fst p)) (GG (fst p)) (placeAt K M E I (i. c i) m p) (u p) (v p) (w p)))))
+        (equal_at_four (x. u. v. w. curvatureAt K E (G (fst q)) (GG (fst q)) x u v w)
+          (fst (snd t)) (eq_trans ((snd (snd t)) (u p)) ((((hu p) q) L) l)) (eq_trans ((snd (snd t)) (v p)) ((((hv p) q) L) l)) (eq_trans ((snd (snd t)) (w p)) ((((hw p) q) L) l))))
+      ) t5)) t4)) t3)) t2)) t1)) (change_by_step em irr atl gm complete hE rev l))) ;
+
+Schema covariant_is_tangent (Z : (Pi (i : I) -> Fun K E E)) (C : (Pi (i : I) -> MapField K E E E))
+  (z : (Forall (i : I) -> IsDerivativeField K E E (codomainOf (c i)) (Z i) (C i)))
+  (t0 : (Forall (m : M) -> IsTangent K M E I (i. c i) m (fieldFamily K M E I (i. c i) m Z))) (u : TangentFamily K M E I (i. c i) m) (hu : IsTangent K M E I (i. c i) m u)
+  : IsTangent K M E I (i. c i) m (covariantFamily K M E I (i. c i) m G Z C u) :=
+  (fn (p q : ChartAt K M E I (i. c i) m) (L : Fun K E E) (l : IsChange K M E I (i. c i) m p q L) =>
+(exists_elim (W. t1. (exists_elim (V. t2. (exists_elim (h. t3. (exists_elim (D. t4. (exists_elim (DD. t5. (exists_elim (b. t.
+      (eq_trans
+        (eq_sym
+          (eq_trans
+            (covariant_of_step em irr atl gm complete hE k (snd (fst t)) z t0 (fst (fst t)))
+            ((snd (snd t)) (covariantAt K E (G (fst p)) (Z (fst p)) (C (fst p)) (placeAt K M E I (i. c i) m p) (u p)))))
+        (eq_map2 (x. u. covariantAt K E (G (fst q)) (Z (fst q)) (C (fst q)) x u) (fst (snd t)) (eq_trans ((snd (snd t)) (u p)) ((((hu p) q) L) l))))
+      ) t5)) t4)) t3)) t2)) t1)) (change_by_step em irr atl gm complete hE rev l))) ;
+
+Schema sectional_same (u v : TangentFamily K M E I (i. c i) m) (hu : IsTangent K M E I (i. c i) m u) (hv : IsTangent K M E I (i. c i) m v) (p q : ChartAt K M E I (i. c i) m)
+  : sectionalAt K E (G (fst p)) (GG (fst p)) (g (fst p)) (placeAt K M E I (i. c i) m p) (u p) (v p) = sectionalAt K E (G (fst q)) (GG (fst q)) (g (fst q)) (placeAt K M E I (i. c i) m q) (u q) (v q) :=
+  (exists_elim (L. l.
+(exists_elim (W. t1. (exists_elim (V. t2. (exists_elim (h. t3. (exists_elim (D. t4. (exists_elim (DD. t5. (exists_elim (b. t.
+      (eq_trans
+        (eq_sym
+          (sectional_of_step em irr atl gm complete hE k (snd (fst t)) (fst (fst t))))
+        (equal_at_four (x. u. v. w. sectionalAt K E (G (fst q)) (GG (fst q)) (g (fst q)) x u v)
+          (fst (snd t)) (eq_trans ((snd (snd t)) (u p)) ((((hu p) q) L) l)) (eq_trans ((snd (snd t)) (v p)) ((((hv p) q) L) l)) (refl (v q))))
+      ) t5)) t4)) t3)) t2)) t1)) (change_by_step em irr atl gm complete hE rev l))) (change_exists atl p q)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (M : (LargeType 0)) (n : Nat) (I : type) (c(i : I) : (Chart M (normSpace K (normedPower K n))))
+  (g : (Pi (i : I) -> (Pi (x v w : (el (vecs (normedPower K n)))) -> (rel (ring K))))) ;
+open normed_signs K ;
+
+Schema manifold_connection_exists (uc : (UniqueChoice (PairOf K (normedPower K n) (normedPower K n)) (Coordinates K n)))
+    (uc3 : (UniqueChoice (Sigma (i : I) * (ThreeOf (Coordinates K n) (Coordinates K n))) (Coordinates K n)))
+    (uc4 : (UniqueChoice (Sigma (i : I) * (FourOf (Coordinates K n) (Coordinates K n))) (Coordinates K n)))
+    (hE : FiniteLike K (normedPower K n)) (o : OpenCodomains K M (normedPower K n) I (i. c i)) (gm : IsManifoldMetric K M (normedPower K n) I (i. c i) g)
+    : (Exists (G : (Pi (i : I) -> ConnectionMap K (normedPower K n))) (GG : (Pi (i : I) -> (Pi (x t u v : Coordinates K n) -> Coordinates K n))) *
+        IsManifoldConnection K M (normedPower K n) I (i. c i) g G GG) :=
+  (exists_elim (G. h. (exists_elim (GG. d. (exists_intro G (exists_intro GG (fn (i : I) => (both (h i) (d i))))))
+      (symbol_derivatives_exist em o hE uc4 (fn (i : I) => fst (h i)))))
+    (connections_exist_power em o uc uc3 (fn (i : I) => fst ((fst gm) i)))) ;
+
+End ;

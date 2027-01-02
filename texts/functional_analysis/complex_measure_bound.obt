@@ -9,6 +9,9 @@
 # Idea: f + i g is a limit of bumps u(n) + i v(n). With s = |u(n) + i v(n)|^2 / D^2 the bumps (1 - e) (u(n) + i v(n)) are at most D, where e is s - 1 cut to [0, 1], because (1 - e)^2 s <= 1.
 # [WHY] The radial projection would need a square root and a quotient; the factor 1 - e needs neither, and it is 1 where |u(n) + i v(n)| <= D.
 use "complex_simon_criterion.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -51,7 +54,7 @@ Schema size_from_pair (y z D : Scalar) (D0 : 0 <= D) (h : y * y + z * z <= D * D
 Schema zero_from_pair (y z : Scalar) (h : y * y + z * z <= 0 * 0) : y = 0 := (fabs_definite (fle_antisym (size_from_pair (fle_refl 0) h) fabs_nonneg)) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) ;
 open normed_signs K ;
 Schema excess_tends (i : Scalar) (i0 : 0 <= i) (s : (Pi (n : Nat) -> Scalar)) (a : Scalar) (t : TendsTo K s a) (l : i * a <= 1) : TendsTo K (fn (n : Nat) => cutExcess K i (s n)) 0 :=
   (fn (e : Scalar) (e0 : 0 < e) => eventually_map (n. h. fle_trans (fle_of_eq (eq_map (z. |cutExcess K i (s n) - z|) (eq_sym (excess_zero l)))) (fle_trans (excess_moves i0) (fle_trans (fle_of_eq (eq_sym (eq_trans (fabs_mul i (s n - a)) (eq_map (z. z * |s n - a|) (fabs_of_nonneg i0)))))
@@ -59,7 +62,7 @@ Schema excess_tends (i : Scalar) (i0 : 0 <= i) (s : (Pi (n : Nat) -> Scalar)) (a
     ((tends_multiple i t) e e0)) ;
 Schema damped_tends (i : Scalar) (i0 : 0 <= i) (u v : (Pi (n : Nat) -> Scalar)) (a b : Scalar) (h : TendsTo K u a) (k : TendsTo K v b) (l : i * (a * a + b * b) <= 1) : TendsTo K (fn (n : Nat) => damped K i (u n) (v n)) a :=
   (transport (z. TendsTo K (fn (n : Nat) => damped K i (u n) (v n)) z) (calc a - 0 * a = a by algebra)
-    (tends_difference h (tends_product (excess_tends em complete i0 (tends_sum (tends_product h h) (tends_product k k)) l) h))) ;
+    (tends_difference h (tends_product (excess_tends complete i0 (tends_sum (tends_product h h) (tends_product k k)) l) h))) ;
 Schema squares_tend_below (u v : (Pi (n : Nat) -> Scalar)) (a b c : Scalar) (h : TendsTo K u a) (k : TendsTo K v b) (l : (Forall (n : Nat) -> u n * u n + v n * v n <= c)) : a * a + b * b <= c := (tends_le (tends_sum (tends_product h h) (tends_product k k)) (tends_constant c) l) ;
 End ;
 
@@ -77,8 +80,10 @@ Schema damped_bump (i : Scalar) (i0 : 0 <= i) (f g : NumFun K (Vec E)) (b : IsBu
   (bump_difference b (bump_product_is_bump (excess_bump i0 (bump_sum (bump_product_is_bump b b) (bump_product_is_bump d d))) b)) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (uc : UniqueChoice (el (vecs E)) (rel (ring K)))
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) 
   (f g : NumFun K (el (vecs E))) (cf : IsBoundedContinuousMap K E f) (cg : IsBoundedContinuousMap K E g) (D : (rel (ring K))) (D0 : fle K (rzero (ring K)) D) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K (el (vecs E)))) ;
+let uc := (unique_choice (el (vecs E)) (rel (ring K))) ;
 open normed_signs K ;
 let Funs := (Pi (n : Nat) -> NumFun K (Vec E)) ;
 Section (l : (Forall (x : Vec E) -> f x * f x + g x * g x <= D * D)) ;
@@ -90,34 +95,33 @@ let G' := (fn (n : Nat) (x : Vec E) => damped K i ((G n) x) ((H n) x)) ;
 let H' := (fn (n : Nat) (x : Vec E) => damped K i ((H n) x) ((G n) x)) ;
 Schema damped_pair_below (n : Nat) (x : Vec E) : (G' n) x * (G' n) x + (H' n) x * (H' n) x <= D * D :=
   (fle_trans (fle_of_eq (eq_map (z. (G' n) x * (G' n) x + ((H n) x - cutExcess K i z * (H n) x) * ((H n) x - cutExcess K i z * (H n) x)) (squares_flip ((G n) x) ((H n) x)))) (damped_size_below (fsquare_nonneg D) e)) ;
-Schema damped_tests : ArePairTests em K complete E cc uc f g cf cg D D0 l G' H' :=
+Schema damped_tests : ArePairTests K complete E f g cf cg D D0 l G' H' :=
   (both (both
-      (test_sequence_intro (fn (n : Nat) => damped_bump i0 ((fst s) n) ((fst t) n)) (fn (n : Nat) (x : Vec E) => size_from_pair D0 (damped_pair_below em complete cc uc cf cg D0 l s t i0 e n x))
-        (fn (x : Vec E) => damped_tends em complete i0 ((snd (snd s)) x) ((snd (snd t)) x) (fle_trans (fmul_le i0 (l x)) (fle_of_eq e))))
-      (test_sequence_intro (fn (n : Nat) => damped_bump i0 ((fst t) n) ((fst s) n)) (fn (n : Nat) (x : Vec E) => size_from_pair D0 (fle_trans (fle_of_eq (squares_flip ((G' n) x) ((H' n) x))) (damped_pair_below em complete cc uc cf cg D0 l s t i0 e n x)))
-        (fn (x : Vec E) => damped_tends em complete i0 ((snd (snd t)) x) ((snd (snd s)) x) (fle_trans (fmul_le i0 (fle_trans (fle_of_eq squares_flip) (l x))) (fle_of_eq e)))))
-    (fn (n : Nat) (x : Vec E) => damped_pair_below em complete cc uc cf cg D0 l s t i0 e)) ;
+      (test_sequence_intro (fn (n : Nat) => damped_bump i0 ((fst s) n) ((fst t) n)) (fn (n : Nat) (x : Vec E) => size_from_pair D0 (damped_pair_below complete cf cg D0 l s t i0 e n x))
+        (fn (x : Vec E) => damped_tends complete i0 ((snd (snd s)) x) ((snd (snd t)) x) (fle_trans (fmul_le i0 (l x)) (fle_of_eq e))))
+      (test_sequence_intro (fn (n : Nat) => damped_bump i0 ((fst t) n) ((fst s) n)) (fn (n : Nat) (x : Vec E) => size_from_pair D0 (fle_trans (fle_of_eq (squares_flip ((G' n) x) ((H' n) x))) (damped_pair_below complete cf cg D0 l s t i0 e n x)))
+        (fn (x : Vec E) => damped_tends complete i0 ((snd (snd t)) x) ((snd (snd s)) x) (fle_trans (fmul_le i0 (fle_trans (fle_of_eq squares_flip) (l x))) (fle_of_eq e)))))
+    (fn (n : Nat) (x : Vec E) => damped_pair_below complete cf cg D0 l s t i0 e)) ;
 End ;
-Schema zero_tests (e : D = 0) : ArePairTests em K complete E cc uc f g cf cg D D0 l (fn (n : Nat) (x : Vec E) => 0) (fn (n : Nat) (x : Vec E) => 0) :=
+Schema zero_tests (e : D = 0) : ArePairTests K complete E f g cf cg D D0 l (fn (n : Nat) (x : Vec E) => 0) (fn (n : Nat) (x : Vec E) => 0) :=
   (both (both (test_sequence_same (test_constant (bump_zero E)) (fn (x : Vec E) => eq_sym (zero_from_pair (transport (z. f x * f x + g x * g x <= z * z) e (l x)))))
       (test_sequence_same (test_constant (bump_zero E)) (fn (x : Vec E) => eq_sym (zero_from_pair (fle_trans (fle_of_eq (squares_flip (f x) (g x))) (transport (z. f x * f x + g x * g x <= z * z) e (l x)))))))
     (fn (n : Nat) (x : Vec E) => fle_trans (fle_of_eq (calc 0 * 0 + 0 * 0 = 0 by algebra)) (fsquare_nonneg D))) ;
-Schema pair_tests_exist : (Exists (G H : Funs) * ArePairTests em K complete E cc uc f g cf cg D D0 l G H) :=
+Schema pair_tests_exist : (Exists (G H : Funs) * ArePairTests K complete E f g cf cg D D0 l G H) :=
   (or_elim (e. exists_intro (fn (n : Nat) (x : Vec E) => 0) (exists_intro (fn (n : Nat) (x : Vec E) => 0) (zero_tests e)))
     (n. exists_elim (G. s. exists_elim (H. t. exists_intro (fn (n : Nat) (x : Vec E) => damped K (inv (D * D)) ((G n) x) ((H n) x)) (exists_intro (fn (n : Nat) (x : Vec E) => damped K (inv (D * D)) ((H n) x) ((G n) x))
         (damped_tests s t (fst (finv_pos (fmul_pos (fpos_of_nonneg D0 n) (fpos_of_nonneg D0 n)))) (finv_left (fpos_ne_zero (fmul_pos (fpos_of_nonneg D0 n) (fpos_of_nonneg D0 n)))))))
-      (test_sequence_exists em complete cc uc cg)) (test_sequence_exists em complete cc uc cf)) (em (D = 0))) ;
+      (test_sequence_exists excluded_middle complete cc uc cg)) (test_sequence_exists excluded_middle complete cc uc cf)) (excluded_middle (D = 0))) ;
 # |the integral of f + i g for M + i N| <= c D, if M + i N has a total variation of at most c
 Schema pair_value_below (M N : (Pi (f : NumFun K (Vec E)) -> Scalar)) (c : Scalar) (v : IsComplexVariationBelow K E M N c) (a b a' b' : Scalar) (ia : IsMeasureValue K E f M a) (ib : IsMeasureValue K E g N b) (ja : IsMeasureValue K E g M a') (jb : IsMeasureValue K E f N b') :
     (a - b) * (a - b) + (a' + b') * (a' + b') <= (c * D) * (c * D) :=
-  (exists_elim (G. u. exists_elim (H. o. squares_tend_below em complete
+  (exists_elim (G. u. exists_elim (H. o. squares_tend_below complete
       (tends_difference (ia G (fst (fst o))) (ib H (snd (fst o)))) (tends_sum (ja H (snd (fst o))) (jb G (fst (fst o))))
-      (fn (n : Nat) => v (G n) (H n) ((fst (fst (fst o))) n) ((fst (snd (fst o))) n) D D0 ((snd o) n))) u) (pair_tests_exist em complete cc uc cf cg D0 l)) ;
+      (fn (n : Nat) => v (G n) (H n) ((fst (fst (fst o))) n) ((fst (snd (fst o))) n) D D0 ((snd o) n))) u) (pair_tests_exist complete cf cg D0 l)) ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K))) (cn : CountableChoice Nat) (cv : CountableChoice (el (vecs E)))
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K)
   (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> NumFun K (el (vecs E))))
   (V' : AbelianGroup) (m' : (Pi (c : rel (ring K)) (y : el V') -> el V')) (mu : (Pi (y : el V') (f : NumFun K (el (vecs E))) -> rel (ring K)))
   (vl : VectorSpaceLaws K V (c. x. m c x)) (vl' : VectorSpaceLaws K V' (c. x. m' c x)) (sv : IsBoundedFunctionSpace K E V m ev) (sm : IsSignedMeasureSpace K E V' m' mu)
@@ -128,19 +132,18 @@ open groups_signs ;
 # Example: S = S' = 0. Counterexample: C = 0 and S not 0.
 abbrevFm IsComplexMapBelow (S S' : (Pi (y : el V') -> el V)) (C : Scalar) := (Forall (y z : el V') (c : Scalar) (v : IsComplexVariationBelow K E (mu y) (mu z) c) (x : Vec E) ->
   ((ev (S y)) x - (ev (S' z)) x) * ((ev (S y)) x - (ev (S' z)) x) + ((ev (S' y)) x + (ev (S z)) x) * ((ev (S' y)) x + (ev (S z)) x) <= (C * c) * (C * c)) ;
-Schema complex_maps_below (k l : (Pi (x y : Vec E) -> Scalar)) (C : Scalar) (C0 : 0 <= C) (q : IsKernelPairBelow K E k l C) (S S' : (Pi (y : el V') -> el V)) (s : IsKernelMap K E V m ev V' m' mu B S k) (s' : IsKernelMap K E V m ev V' m' mu B S' l) : IsComplexMapBelow em K complete E cc un uc cn cv V m ev V' m' mu vl vl' sv sm B h S S' C :=
+Schema complex_maps_below (k l : (Pi (x y : Vec E) -> Scalar)) (C : Scalar) (C0 : 0 <= C) (q : IsKernelPairBelow K E k l C) (S S' : (Pi (y : el V') -> el V)) (s : IsKernelMap K E V m ev V' m' mu B S k) (s' : IsKernelMap K E V m ev V' m' mu B S' l) : IsComplexMapBelow K complete E V m ev V' m' mu vl vl' sv sm B h S S' C :=
   (fn (y z : el V') (c : Scalar) (v : IsComplexVariationBelow K E (mu y) (mu z) c) (x : Vec E) => fle_trans
-    (pair_value_below em complete cc uc (second_test em complete cc un uc cn cv (fst (fst q)) x) (second_test em complete cc un uc cn cv (snd (fst q)) x) C0 ((snd q) x) v (s y x) (s' z x) (s' y x) (s z x)) (fle_of_eq (calc (c * C) * (c * C) = (C * c) * (C * c) by algebra))) ;
-Section (J : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K))) (w : BumpIntegral K E J) (T T' : (Pi (f : NumFun K (el (vecs E))) -> NumFun K (el (vecs E)))) (C : rel (ring K)) (C0 : fle K (rzero (ring K)) C)
-  (zorn : ZornLaw (GraphOn K (pairsOf K V' m'))) (up : UniqueChoice (SumPairs V' V') (rel (ring K))) (uf : UniqueChoice (NumFun K (el (vecs E))) (rel (ring K))) ;
+    (pair_value_below complete (second_test complete (fst (fst q)) x) (second_test complete (snd (fst q)) x) C0 ((snd q) x) v (s y x) (s' z x) (s' y x) (s z x)) (fle_of_eq (calc (c * C) * (c * C) = (C * c) * (C * c) by algebra))) ;
+Section (J : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K))) (w : BumpIntegral K E J) (T T' : (Pi (f : NumFun K (el (vecs E))) -> NumFun K (el (vecs E)))) (C : rel (ring K)) (C0 : fle K (rzero (ring K)) C) ;
 let kern S delta := (fn (x y : Vec E) => (ev (S (delta y))) x) ;
-Schema complex_bound_at_points (delta : (Pi (a : Vec E) -> el V')) (at_points : (Forall (a : Vec E) (f : NumFun K (Vec E)) (b : IsBump K E f) -> (mu (delta a)) f = f a)) (S S' : (Pi (y : el V') -> el V)) (e : IsPairExtension em K complete E cc un uc cn cv V m ev V' m' mu vl vl' sv sm B h J w T T' C C0 S S') : IsComplexMapBelow em K complete E cc un uc cn cv V m ev V' m' mu vl vl' sv sm B h S S' C :=
+Schema complex_bound_at_points (delta : (Pi (a : Vec E) -> el V')) (at_points : (Forall (a : Vec E) (f : NumFun K (Vec E)) (b : IsBump K E f) -> (mu (delta a)) f = f a)) (S S' : (Pi (y : el V') -> el V)) (e : IsPairExtension K complete E V m ev V' m' mu vl vl' sv sm B h J w T T' C C0 S S') : IsComplexMapBelow K complete E V m ev V' m' mu vl vl' sv sm B h S S' C :=
   ((fn (g : Both (Both (IsBoundedKernel K E E (kern S delta) C) (IsKernelMap K E V m ev V' m' mu B S (kern S delta))) (IsKernelOf K E J T (kern S delta)))
       (g' : Both (Both (IsBoundedKernel K E E (kern S' delta) C) (IsKernelMap K E V m ev V' m' mu B S' (kern S' delta))) (IsKernelOf K E J T' (kern S' delta))) =>
-      complex_maps_below em complete cc un uc cn cv vl vl' sv sm h C0 (both (both (fst (fst g)) (fst (fst g'))) (fn (x y : Vec E) => kernels_below_by_maps em complete cc un uc cn cv vl vl' sv sm h w T T' C0 zorn up uf at_points (snd (snd e)))) (snd (fst g)) (snd (fst g')))
-    (extension_has_kernel em complete cc un uc cn cv vl vl' sv sm h w at_points zorn up uf (fst (fst (fst e))) (first_map_below em complete cc un uc cn cv vl vl' sv sm h C0 (snd (snd e))) (snd (fst (fst e))) (fst (fst (snd e))))
-    (extension_has_kernel em complete cc un uc cn cv vl vl' sv sm h w at_points zorn up uf (fst (snd (fst e))) (second_map_below em complete cc un uc cn cv vl vl' sv sm h C0 (snd (snd e))) (snd (snd (fst e))) (snd (fst (snd e))))) ;
-Schema complex_extension_below (ud : UniqueChoice (Vec E) (el V')) (S S' : (Pi (y : el V') -> el V)) (e : IsPairExtension em K complete E cc un uc cn cv V m ev V' m' mu vl vl' sv sm B h J w T T' C C0 S S') : IsComplexMapBelow em K complete E cc un uc cn cv V m ev V' m' mu vl vl' sv sm B h S S' C :=
-  (exists_elim (delta. p. complex_bound_at_points zorn up uf p e) (point_elements em complete cc un uc cn cv vl vl' sv sm h ud)) ;
+      complex_maps_below complete vl vl' sv sm h C0 (both (both (fst (fst g)) (fst (fst g'))) (fn (x y : Vec E) => kernels_below_by_maps complete vl vl' sv sm h w T T' C0 at_points (snd (snd e)))) (snd (fst g)) (snd (fst g')))
+    (extension_has_kernel complete vl vl' sv sm h w at_points (fst (fst (fst e))) (first_map_below complete vl vl' sv sm h C0 (snd (snd e))) (snd (fst (fst e))) (fst (fst (snd e))))
+    (extension_has_kernel complete vl vl' sv sm h w at_points (fst (snd (fst e))) (second_map_below complete vl vl' sv sm h C0 (snd (snd e))) (snd (snd (fst e))) (snd (fst (snd e))))) ;
+Schema complex_extension_below (S S' : (Pi (y : el V') -> el V)) (e : IsPairExtension K complete E V m ev V' m' mu vl vl' sv sm B h J w T T' C C0 S S') : IsComplexMapBelow K complete E V m ev V' m' mu vl vl' sv sm B h S S' C :=
+  (exists_elim (delta. p. complex_bound_at_points p e) (point_elements complete vl vl' sv sm h)) ;
 End ;
 End ;

@@ -14,6 +14,9 @@
 # [WHY] The values T x form nested sets whose diameters tend to 0, and completeness gives their common point. No sequence of sums is chosen,
 # so the axiom of choice is not needed: unique choice is enough.
 use "operator_functions.obt";
+use "../common/number_steps.obt" ;
+use "vector_steps.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) ;
 open scalar_signs K ;
@@ -62,7 +65,7 @@ Schema short_cross (a b : Vec) (M t s : Real) (t0 : pos E t) (h : sqnorm a <=_R 
     have i : sqabs (inner a b) <=_R v *_R v by fle_trans Reals (sqabs (inner a b)) (sqnorm b *_R sqnorm a) (v *_R v) (fle_eq Reals (sqabs (inner a b)) (sqabs (inner a b)) (sqnorm a *_R sqnorm b) (sqnorm b *_R sqnorm a) (refl (sqabs (inner a b))) (rmul_comm (ring Reals) (sqnorm a) (sqnorm b)) (cauchy_schwarz E a b))
       (fle_trans Reals (sqnorm b *_R sqnorm a) (s *_R M) (v *_R v) (fmul_le_both Reals (sqnorm b) s (sqnorm a) M (square_nonneg E b) k (square_nonneg E a) h) l)
     have c : Cross E a b <=_R v +_R v by fle_trans Reals (Cross E a b) (fabs Reals (Cross E a b)) (v +_R v) (fle_abs Reals (Cross E a b)) (cross_bound E a b v v0 i)
-    show sqnorm (a + b) <=_R M +_R t by transport Real (z. z <=_R M +_R t) (sqnorm a +_R sqnorm b +_R Cross E a b) (sqnorm (a + b)) (eq_sym Real (sqnorm (a + b)) (sqnorm a +_R sqnorm b +_R Cross E a b) (sum_with_cross Reals (sqnorm (a + b)) (sqnorm a) (sqnorm b)))
+    show sqnorm (a + b) <=_R M +_R t by transport Real (z. z <=_R M +_R t) (sqnorm a +_R sqnorm b +_R Cross E a b) (sqnorm (a + b)) (eq_sym Real (sqnorm (a + b)) (sqnorm a +_R sqnorm b +_R Cross E a b) (ring_sum_with_rest Reals (sqnorm (a + b)) (sqnorm a) (sqnorm b)))
       (cross_total Reals (sqnorm a) (sqnorm b) (Cross E a b) M t h (fle_trans Reals (sqnorm b) s (fhalf Reals *_R t) k s0) c)
   qed ;
 # If y is a limit of vectors v with |u - v|^2 <= M, then |u - y|^2 <= M.
@@ -136,7 +139,7 @@ Schema error_of_multiple (u t a b e : Real) (y : Vec) (h : fabs Reals (a -_R b) 
         (eq_map Vec Vec (z. vsub E z (complex b \Scaling v)) ((familyStep E P u t) (complex a \Scaling y)) (complex a \Scaling v) (symmetric_multiples E (familyStep E P u t) (step_symmetric E P p u t) (complex a) y)) (multiple_of_difference E a b v))
     show sqnorm (stepError E P u t b y (complex a \Scaling y)) <=_R e *_R e *_R sqnorm v by transport Vec (z. sqnorm z <=_R e *_R e *_R sqnorm v) (complex (a -_R b) \Scaling v) (stepError E P u t b y (complex a \Scaling y)) q
       (fle_eq Reals ((a -_R b) *_R (a -_R b) *_R sqnorm v) (sqnorm (complex (a -_R b) \Scaling v)) (e *_R e *_R sqnorm v) (e *_R e *_R sqnorm v) (eq_sym Real (sqnorm (complex (a -_R b) \Scaling v)) ((a -_R b) *_R (a -_R b) *_R sqnorm v) (square_real_multiple E (a -_R b) v)) (refl (e *_R e *_R sqnorm v))
-        (factor_le Reals ((a -_R b) *_R (a -_R b)) (e *_R e) (sqnorm v) (square_nonneg E v) (square_from_absolute Reals (a -_R b) e h)))
+        (factor_le Reals ((a -_R b) *_R (a -_R b)) (e *_R e) (sqnorm v) (square_nonneg E v) (fsquare_le_of_abs Reals (a -_R b) e h)))
   qed ;
 Schema real_multiple_of_nothing (a : Real) (v : Vec) (h : v = 0) : complex a \Scaling v = 0 :=
   (eq_trans Vec (complex a \Scaling v) (complex a \Scaling 0) 0 (eq_map Vec Vec (z. complex a \Scaling z) v 0 h) (group_hom_zero (vectors E) (vectors E) (r. complex a \Scaling r) (r. t. scale_sum_of_vectors E (complex a) r t))) ;
@@ -152,7 +155,7 @@ Schema error_of_nothing (u t a b e : Real) (y : Vec) (h : (familyStep E P u t) y
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : IsProjectionFamily E P) (c : (el (Rx E))) (w : LivesWithin E P c) (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) ;
+Section (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : IsProjectionFamily E P) (c : (el (Rx E))) (w : LivesWithin E P c) (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 
@@ -181,7 +184,7 @@ Schema sum_near_function (h : IsEvenlyContinuous E f c) (e : Real) (e0 : pos E e
   proof
     obtain d1 where h1 by h e e0
     obtain d where hd by smaller_above Reals (fhalf Reals *_R d1) 1_R 0_R (fhalf_of_pos Reals d1 (fst h1)) (fzero_lt_one Reals)
-    obtain t where ht by steps_exist em Reals sup c d (fst hd)
+    obtain t where ht by steps_exist Reals sup c d (fst hd)
     obtain (N : Nat) where hN by snd ht
     have q : DivisionBelow Reals t d by fst (fst ht)
     have g : TagsBetween Reals t t by (fn (n : Nat) => both (t n <=_R t n) (t n <=_R t (succ n)) (fle_refl Reals (t n)) (fst (q n)))
@@ -191,11 +194,11 @@ Schema sum_near_function (h : IsEvenlyContinuous E f c) (e : Real) (e0 : pos E e
     let b := (fn (n : Nat) => f (t n))
     let S := (spectralSum E P t b N)
     show (Exists (T : Op) * IsNearFunction E P f c e T) by exists_intro (T. IsNearFunction E P f c e T) S
-      (near_function_intro em E sup P p c w f e d S (fst e0) (weighted_sum_symmetric E P p t b N) (fn (r : Real) (x : Vec) => eq_sym Vec ((P r) (S x)) (S ((P r) x)) ((sum_commutes E P p t b (P r) (symmetric_is_operator E (P r) ((fst p) r)) (fn (s : Real) (x : Vec) => family_commutes E P p r s x) N) x)) (fst hd)
+      (near_function_intro E sup P p c w f e d S (fst e0) (weighted_sum_symmetric E P p t b N) (fn (r : Real) (x : Vec) => eq_sym Vec ((P r) (S x)) (S ((P r) x)) ((sum_commutes E P p t b (P r) (symmetric_is_operator E (P r) ((fst p) r)) (fn (s : Real) (x : Vec) => family_commutes E P p r s x) N) x)) (fst hd)
         (fn (r s a : Real) (i : r <=_R a) (j : a <=_R s) (m : s -_R r <=_R d) (k : IsWithinOne Reals c a) (x : Vec) =>
           dsq_near_flip E (complex (f a) \Scaling ((familyStep E P r s) x)) (S ((familyStep E P r s) x)) (e *_R e *_R sqnorm ((familyStep E P r s) x))
             (near_sum_from_steps E P p c w t t b d e (snd (snd hd)) q g N (snd (fst ht)) hN ((familyStep E P r s) x) (complex (f a) \Scaling ((familyStep E P r s) x))
-              (fn (n : Nat) (kn : IsWithinOne Reals c (t n)) => meeting_error em E sup P p c w f r s a (t n) (t (succ n)) d e (fst (fst hd)) i j m (fst (q n)) (snd (q n)) k kn h2 x))))
+              (fn (n : Nat) (kn : IsWithinOne Reals c (t n)) => meeting_error E sup P p c w f r s a (t n) (t (succ n)) d e (fst (fst hd)) i j m (fst (q n)) (snd (q n)) k kn h2 x))))
   qed ;
 Schema near_functions_close (e e' : Real) (T S : Op) (h : IsNearFunction E P f c e T) (k : IsNearFunction E P f c e' S) (x : Vec) : dsq E (T x) (S x) <=_R (e +_R e') *_R (e +_R e') *_R sqnorm x :=
   proof
@@ -203,7 +206,7 @@ Schema near_functions_close (e e' : Real) (T S : Op) (h : IsNearFunction E P f c
     obtain d2 where h2 by snd (snd k)
     obtain d3 where h3 by smaller_above Reals d1 d2 0_R (fst h1) (fst h2)
     obtain d where hd by smaller_above Reals d3 1_R 0_R (fst h3) (fzero_lt_one Reals)
-    obtain (Z : (Pi (f : (Pi (r : Real) -> Real)) -> Op)) where z by common_sum em E sup P p c w d (fst hd) (snd (snd hd))
+    obtain (Z : (Pi (f : (Pi (r : Real) -> Real)) -> Op)) where z by common_sum E sup P p c w d (fst hd) (snd (snd hd))
     have nt : NearOnSteps E P f c d e T by near_for_smaller E P c f d1 d e T (fle_trans Reals d d3 d1 (fst (snd hd)) (fst (snd h3))) (snd h1)
     have ns : NearOnSteps E P f c d e' S by near_for_smaller E P c f d2 d e' S (fle_trans Reals d d3 d2 (fst (snd hd)) (snd (snd h3))) (snd h2)
     have a : dsq E (T x) ((Z f) x) <=_R e *_R e *_R sqnorm x by (snd z) f T e (fst (fst (snd h))) (snd (fst (snd h))) nt x
@@ -215,7 +218,7 @@ End ;
 
 # ---- the common point ----
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : IsProjectionFamily E P) (c : (el (Rx E))) (w : LivesWithin E P c) (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) (h : IsEvenlyContinuous E f c) ;
+Section (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : IsProjectionFamily E P) (c : (el (Rx E))) (w : LivesWithin E P c) (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) (h : IsEvenlyContinuous E f c) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 Schema value_intro (e : Real) (T : Op) (x v : Vec) (i : IsNearFunction E P f c e T) (j : T x = v) : ((functionValues E P f c x) e) v :=
@@ -223,7 +226,7 @@ Schema value_intro (e : Real) (T : Op) (x v : Vec) (i : IsNearFunction E P f c e
 Schema near_with_more (d e : Real) (T : Op) (l : d <=_R e) (i : IsNearFunction E P f c d T) : IsNearFunction E P f c e T :=
   proof
     obtain b where hb by snd (snd i)
-    show IsNearFunction E P f c e T by near_function_intro em E sup P p c w f e b T (fle_trans Reals 0_R d e (fst i) l) (fst (fst (snd i))) (snd (fst (snd i))) (fst hb)
+    show IsNearFunction E P f c e T by near_function_intro E sup P p c w f e b T (fle_trans Reals 0_R d e (fst i) l) (fst (fst (snd i))) (snd (fst (snd i))) (fst hb)
       (fn (r s a : Real) (i1 : r <=_R a) (j : a <=_R s) (m : s -_R r <=_R b) (k : IsWithinOne Reals c a) (x : Vec) =>
         fle_trans Reals (dsq E (T ((familyStep E P r s) x)) (complex (f a) \Scaling (familyStep E P r s) x)) (d *_R d *_R sqnorm ((familyStep E P r s) x)) (e *_R e *_R sqnorm ((familyStep E P r s) x)) ((snd hb) r s a i1 j m k x)
           (square_monotone Reals d e (sqnorm ((familyStep E P r s) x)) (fst i) l (square_nonneg E ((familyStep E P r s) x))))
@@ -231,14 +234,14 @@ Schema near_with_more (d e : Real) (T : Op) (l : d <=_R e) (i : IsNearFunction E
 Schema function_values_inhabited (x : Vec) : Inhabited E (functionValues E P f c x) :=
   (fn (e : Real) (e0 : pos E e) =>
     proof
-      obtain (T : Op) where i by sum_near_function em E sup P p c w f h e e0
-      show (Exists (v : Vec) * ((functionValues E P f c x) e) v) by exists_intro (v. ((functionValues E P f c x) e) v) (T x) (value_intro em E sup P p c w f h e T x (T x) i (refl (T x)))
+      obtain (T : Op) where i by sum_near_function E sup P p c w f h e e0
+      show (Exists (v : Vec) * ((functionValues E P f c x) e) v) by exists_intro (v. ((functionValues E P f c x) e) v) (T x) (value_intro E sup P p c w f h e T x (T x) i (refl (T x)))
     qed) ;
 Schema function_values_nested (x : Vec) : Nested E (functionValues E P f c x) :=
   (fn (d e : Real) (l : d <=_R e) (v : Vec) (k : ((functionValues E P f c x) d) v) =>
     proof
       obtain (T : Op) where i by k
-      show ((functionValues E P f c x) e) v by value_intro em E sup P p c w f h e T x v (near_with_more em E sup P p c w f h d e T l (fst i)) (snd i)
+      show ((functionValues E P f c x) e) v by value_intro E sup P p c w f h e T x v (near_with_more E sup P p c w f h d e T l (fst i)) (snd i)
     qed) ;
 Schema function_values_small (x : Vec) : SmallMembers E (functionValues E P f c x) :=
   (fn (e : Real) (e0 : pos E e) =>
@@ -250,19 +253,19 @@ Schema function_values_small (x : Vec) : SmallMembers E (functionValues E P f c 
             obtain (T : Op) where i by a
             obtain (S : Op) where j by b
             show dsq E u v <=_R e by transport Vec (z. dsq E z v <=_R e) (T x) u (snd i) (transport Vec (z. dsq E (T x) z <=_R e) (S x) v (snd j)
-              (fle_trans Reals (dsq E (T x) (S x)) ((d +_R d) *_R (d +_R d) *_R sqnorm x) e (near_functions_close em E sup P p c w f d d T S (fst i) (fst j) x) (snd hd)))
+              (fle_trans Reals (dsq E (T x) (S x)) ((d +_R d) *_R (d +_R d) *_R sqnorm x) e (near_functions_close E sup P p c w f d d T S (fst i) (fst j) x) (snd hd)))
           qed)
       show (Exists (d : Real) * Both (pos E d) (SmallSet E ((functionValues E P f c x) d) e)) by exists_intro (d. Both (pos E d) (SmallSet E ((functionValues E P f c x) d) e)) d (both (pos E d) (SmallSet E ((functionValues E P f c x) d) e) (fst hd) s)
     qed) ;
 Schema function_values_cauchy (x : Vec) : CauchyFamily E (functionValues E P f c x) :=
-  (both (Inhabited E (functionValues E P f c x)) (Both (Nested E (functionValues E P f c x)) (SmallMembers E (functionValues E P f c x))) (function_values_inhabited em E sup P p c w f h x)
-    (both (Nested E (functionValues E P f c x)) (SmallMembers E (functionValues E P f c x)) (function_values_nested em E sup P p c w f h x) (function_values_small em E sup P p c w f h x))) ;
+  (both (Inhabited E (functionValues E P f c x)) (Both (Nested E (functionValues E P f c x)) (SmallMembers E (functionValues E P f c x))) (function_values_inhabited E sup P p c w f h x)
+    (both (Nested E (functionValues E P f c x)) (SmallMembers E (functionValues E P f c x)) (function_values_nested E sup P p c w f h x) (function_values_small E sup P p c w f h x))) ;
 
 # y is the value of f(A) at x: |T x - y| <= e |x| for each T that is f(A) up to e.
 # Example: A(x1, x2) = (2 x1, 3 x2) with its family, c = 3, f(r) = r^2, x = (1, 1) and y = (4, 9).
 # Counterexample: the same with y = (4, 6).
 abbrevFm IsFunctionValue (x y : Vec) := (Forall (e : Real) (T : Op) (i : IsNearFunction E P f c e T) -> dsq E (T x) y <=_R e *_R e *_R sqnorm x) ;
-Schema common_point_is_value (x y : Vec) (k : CommonPoint E (functionValues E P f c x) y) : IsFunctionValue em E sup P p c w f h x y :=
+Schema common_point_is_value (x y : Vec) (k : CommonPoint E (functionValues E P f c x) y) : IsFunctionValue E sup P p c w f h x y :=
   (fn (e : Real) (T : Op) (i : IsNearFunction E P f c e T) =>
     square_bound_limit Reals (dsq E (T x) y) e (sqnorm x) (fst i) (square_nonneg E x) (fn (t : Real) (t0 : pos E t) =>
       limit_in_closed_ball E (T x) y ((t +_R e) *_R (t +_R e) *_R sqnorm x) (fmul_nonneg Reals ((t +_R e) *_R (t +_R e)) (sqnorm x) (fsquare_nonneg Reals (t +_R e)) (square_nonneg E x))
@@ -271,48 +274,48 @@ Schema common_point_is_value (x y : Vec) (k : CommonPoint E (functionValues E P 
             obtain (v : Vec) where hv by k t t0 s s0
             obtain (S : Op) where j by fst hv
             have a : dsq E (T x) v <=_R (t +_R e) *_R (t +_R e) *_R sqnorm x by transport Vec (z. dsq E (T x) z <=_R (t +_R e) *_R (t +_R e) *_R sqnorm x) (S x) v (snd j)
-              (dsq_near_flip E (S x) (T x) ((t +_R e) *_R (t +_R e) *_R sqnorm x) (near_functions_close em E sup P p c w f t e S T (fst j) i x))
+              (dsq_near_flip E (S x) (T x) ((t +_R e) *_R (t +_R e) *_R sqnorm x) (near_functions_close E sup P p c w f t e S T (fst j) i x))
             show (Exists (v : Vec) * Both (dsq E (T x) v <=_R (t +_R e) *_R (t +_R e) *_R sqnorm x) (dsq E v y <=_R s)) by
               exists_intro (v. Both (dsq E (T x) v <=_R (t +_R e) *_R (t +_R e) *_R sqnorm x) (dsq E v y <=_R s)) v (both (dsq E (T x) v <=_R (t +_R e) *_R (t +_R e) *_R sqnorm x) (dsq E v y <=_R s) a (snd hv))
           qed))) ;
-Schema function_value_unique (x y z : Vec) (k : IsFunctionValue em E sup P p c w f h x y) (l : IsFunctionValue em E sup P p c w f h x z) : z = y :=
+Schema function_value_unique (x y z : Vec) (k : IsFunctionValue E sup P p c w f h x y) (l : IsFunctionValue E sup P p c w f h x z) : z = y :=
   (dsq_definite E z y (zero_of_small_squares Reals (dsq E z y) (sqnorm x) (square_nonneg E (vsub E z y)) (square_nonneg E x)
     (fn (e : Real) (e0 : pos E e) =>
       proof
         let g := (fhalf Reals *_R e)
-        obtain (T : Op) where i by sum_near_function em E sup P p c w f h g (fhalf_of_pos Reals e e0)
+        obtain (T : Op) where i by sum_near_function E sup P p c w f h g (fhalf_of_pos Reals e e0)
         show dsq E z y <=_R e *_R e *_R sqnorm x by transport Vec (v. sqnorm v <=_R e *_R e *_R sqnorm x) (vsub E z (T x) + vsub E (T x) y) (vsub E z y) (eq_sym Vec (vsub E z y) (vsub E z (T x) + vsub E (T x) y) (by_way_of E z (T x) y))
           (half_lengths_add E (vsub E z (T x)) (vsub E (T x) y) e (sqnorm x) e0 (square_nonneg E x) (dsq_near_flip E (T x) z (g *_R g *_R sqnorm x) (l g T i)) (k g T i))
       qed))) ;
 
 # ---- the limit is f(A) ----
 
-Section (T0 : Operator E) (l : (Forall (x : (el (vectors E))) -> IsFunctionValue em E sup P p c w f h x (T0 x))) ;
+Section (T0 : Operator E) (l : (Forall (x : (el (vectors E))) -> IsFunctionValue E sup P p c w f h x (T0 x))) ;
 Schema value_limit_near (e : Real) (T : Op) (i : IsNearFunction E P f c e T) (x : Vec) : dsq E (T0 x) (T x) <=_R e *_R e *_R sqnorm x := (dsq_near_flip E (T x) (T0 x) (e *_R e *_R sqnorm x) (l x e T i)) ;
 Schema form_difference (T : Op) (st : SymmetricOperator E T) (x y : Vec) : inner (T0 x) y -_C inner x (T0 y) =_C inner (vsub E (T0 x) (T x)) y +_C inner x (vsub E (T y) (T0 y)) :=
   proof
     let a := (inner (T0 x) y)
     let b := (inner x (T0 y))
     let m := (inner (T x) y)
-    have j : inner x (vsub E (T y) (T0 y)) =_C m -_C b by eq_trans Complex (inner x (vsub E (T y) (T0 y))) (inner x (T y) -_C b) (m -_C b) (inner_sub_right E x (T y) (T0 y)) (eq_map Complex Complex (z. z -_C b) (inner x (T y)) m (eq_sym Complex m (inner x (T y)) ((st x) y)))
+    have j : inner x (vsub E (T y) (T0 y)) =_C m -_C b by eq_trans Complex (inner x (vsub E (T y) (T0 y))) (inner x (T y) -_C b) (m -_C b) (ip_sub_right E x (T y) (T0 y)) (eq_map Complex Complex (z. z -_C b) (inner x (T y)) m (eq_sym Complex m (inner x (T y)) ((st x) y)))
     show a -_C b =_C inner (vsub E (T0 x) (T x)) y +_C inner x (vsub E (T y) (T0 y)) by eq_trans Complex (a -_C b) (a -_C m +_C (m -_C b)) (inner (vsub E (T0 x) (T x)) y +_C inner x (vsub E (T y) (T0 y))) (calc a -_C b =_C a -_C m +_C (m -_C b) by algebra)
-      (eq_map2 Complex Complex Complex (v. w. v +_C w) (a -_C m) (inner (vsub E (T0 x) (T x)) y) (m -_C b) (inner x (vsub E (T y) (T0 y))) (eq_sym Complex (inner (vsub E (T0 x) (T x)) y) (a -_C m) (inner_sub_left E (T0 x) (T x) y)) (eq_sym Complex (inner x (vsub E (T y) (T0 y))) (m -_C b) j))
+      (eq_map2 Complex Complex Complex (v. w. v +_C w) (a -_C m) (inner (vsub E (T0 x) (T x)) y) (m -_C b) (inner x (vsub E (T y) (T0 y))) (eq_sym Complex (inner (vsub E (T0 x) (T x)) y) (a -_C m) (ip_sub_left E (T0 x) (T x) y)) (eq_sym Complex (inner x (vsub E (T y) (T0 y))) (m -_C b) j))
   qed ;
 Schema form_difference_small (e : Real) (e0 : pos E e) (x y : Vec) : sqabs (inner (T0 x) y -_C inner x (T0 y)) <=_R e *_R e *_R (sqnorm x *_R sqnorm y +_R sqnorm x *_R sqnorm y +_R (sqnorm x *_R sqnorm y +_R sqnorm x *_R sqnorm y)) :=
   proof
-    obtain (T : Op) where i by sum_near_function em E sup P p c w f h e e0
+    obtain (T : Op) where i by sum_near_function E sup P p c w f h e e0
     let q := (sqnorm x)
     let r := (sqnorm y)
     let u := (vsub E (T0 x) (T x))
     let v := (vsub E (T y) (T0 y))
     let A := (e *_R e *_R q *_R r)
     let B := (q *_R (e *_R e *_R r))
-    have a : sqabs (inner u y) <=_R A by fle_trans Reals (sqabs (inner u y)) (sqnorm u *_R r) A (cauchy_schwarz E u y) (factor_le Reals (sqnorm u) (e *_R e *_R q) r (square_nonneg E y) (value_limit_near em E sup P p c w f h T0 l e T i x))
+    have a : sqabs (inner u y) <=_R A by fle_trans Reals (sqabs (inner u y)) (sqnorm u *_R r) A (cauchy_schwarz E u y) (factor_le Reals (sqnorm u) (e *_R e *_R q) r (square_nonneg E y) (value_limit_near E sup P p c w f h T0 l e T i x))
     have b : sqabs (inner x v) <=_R B by fle_trans Reals (sqabs (inner x v)) (q *_R sqnorm v) B (cauchy_schwarz E x v) (fmul_le Reals (sqnorm v) (e *_R e *_R r) q (square_nonneg E x) (l y e T i))
     let X := (sqabs (inner u y))
     let Y := (sqabs (inner x v))
     show sqabs (inner (T0 x) y -_C inner x (T0 y)) <=_R e *_R e *_R (q *_R r +_R q *_R r +_R (q *_R r +_R q *_R r)) by
-      transport Complex (z. sqabs z <=_R e *_R e *_R (q *_R r +_R q *_R r +_R (q *_R r +_R q *_R r))) (inner u y +_C inner x v) (inner (T0 x) y -_C inner x (T0 y)) (eq_sym Complex (inner (T0 x) y -_C inner x (T0 y)) (inner u y +_C inner x v) (form_difference em E sup P p c w f h T0 l T (fst (fst (snd i))) x y))
+      transport Complex (z. sqabs z <=_R e *_R e *_R (q *_R r +_R q *_R r +_R (q *_R r +_R q *_R r))) (inner u y +_C inner x v) (inner (T0 x) y -_C inner x (T0 y)) (eq_sym Complex (inner (T0 x) y -_C inner x (T0 y)) (inner u y +_C inner x v) (form_difference E sup P p c w f h T0 l T (fst (fst (snd i))) x y))
         (fle_trans Reals (sqabs (inner u y +_C inner x v)) (X +_R X +_R (Y +_R Y)) (e *_R e *_R (q *_R r +_R q *_R r +_R (q *_R r +_R q *_R r))) (modulus_of_sum_le E (inner u y) (inner x v))
           (fle_trans Reals (X +_R X +_R (Y +_R Y)) (A +_R A +_R (B +_R B)) (e *_R e *_R (q *_R r +_R q *_R r +_R (q *_R r +_R q *_R r)))
             (fle_add_both Reals (X +_R X) (A +_R A) (Y +_R Y) (B +_R B) (fle_add_both Reals X A X A a a) (fle_add_both Reals Y B Y B b b)) (fle_of_eq Reals (A +_R A +_R (B +_R B)) (e *_R e *_R (q *_R r +_R q *_R r +_R (q *_R r +_R q *_R r))) (four_equal Reals e q r))))
@@ -326,16 +329,16 @@ Schema value_limit_symmetric : SymmetricOperator E T0 :=
         have mm : 0_R <=_R m +_R m by fadd_nonneg Reals m m m0 m0
         show 0_R <=_R m +_R m +_R (m +_R m) by fadd_nonneg Reals (m +_R m) (m +_R m) mm mm
       qed)
-      (fn (e : Real) (e0 : pos E e) => form_difference_small em E sup P p c w f h T0 l e e0 x y))) ;
+      (fn (e : Real) (e0 : pos E e) => form_difference_small E sup P p c w f h T0 l e e0 x y))) ;
 Schema value_limit_commutes (r : Real) : Commute (vectors E) T0 (P r) :=
   (fn (x : Vec) => dsq_definite E (T0 ((P r) x)) ((P r) (T0 x)) (zero_of_small_squares Reals (dsq E (T0 ((P r) x)) ((P r) (T0 x))) (sqnorm x) (square_nonneg E (vsub E (T0 ((P r) x)) ((P r) (T0 x)))) (square_nonneg E x)
     (fn (e : Real) (e0 : pos E e) =>
       proof
         let g := (fhalf Reals *_R e)
         let y := ((P r) x)
-        obtain (T : Op) where i by sum_near_function em E sup P p c w f h g (fhalf_of_pos Reals e e0)
+        obtain (T : Op) where i by sum_near_function E sup P p c w f h g (fhalf_of_pos Reals e e0)
         have short : (Forall (v : Vec) -> sqnorm ((P r) v) <=_R sqnorm v) by (fn (v : Vec) => step_contracts E (P r) ((fst p) r) (fn (y : Vec) => family_twice E P p r y) v)
-        have a : dsq E (T0 y) (T y) <=_R g *_R g *_R sqnorm x by fle_trans Reals (dsq E (T0 y) (T y)) (g *_R g *_R sqnorm y) (g *_R g *_R sqnorm x) (value_limit_near em E sup P p c w f h T0 l g T i y) (fmul_le Reals (sqnorm y) (sqnorm x) (g *_R g) (fsquare_nonneg Reals g) (short x))
+        have a : dsq E (T0 y) (T y) <=_R g *_R g *_R sqnorm x by fle_trans Reals (dsq E (T0 y) (T y)) (g *_R g *_R sqnorm y) (g *_R g *_R sqnorm x) (value_limit_near E sup P p c w f h T0 l g T i y) (fmul_le Reals (sqnorm y) (sqnorm x) (g *_R g) (fsquare_nonneg Reals g) (short x))
         have b : dsq E (T y) ((P r) (T0 x)) <=_R g *_R g *_R sqnorm x by
           transport Vec (v. sqnorm v <=_R g *_R g *_R sqnorm x) ((P r) (vsub E (T x) (T0 x))) (vsub E (T y) ((P r) (T0 x)))
             (eq_trans Vec ((P r) (vsub E (T x) (T0 x))) (vsub E ((P r) (T x)) ((P r) (T0 x))) (vsub E (T y) ((P r) (T0 x))) (symmetric_sub E (P r) ((fst p) r) (T x) (T0 x)) (eq_map Vec Vec (v. vsub E v ((P r) (T0 x))) ((P r) (T x)) (T y) (eq_sym Vec (T y) ((P r) (T x)) ((snd (fst (snd i))) r x))))
@@ -346,7 +349,7 @@ Schema value_limit_commutes (r : Real) : Commute (vectors E) T0 (P r) :=
 Schema limit_near_on_steps (e : Real) (e0 : pos E e) : (Exists (d : Real) * Both (pos E d) (NearOnSteps E P f c d e T0)) :=
   proof
     let g := (fhalf Reals *_R e)
-    obtain (T : Op) where i by sum_near_function em E sup P p c w f h g (fhalf_of_pos Reals e e0)
+    obtain (T : Op) where i by sum_near_function E sup P p c w f h g (fhalf_of_pos Reals e e0)
     obtain d where hd by snd (snd i)
     show (Exists (d : Real) * Both (pos E d) (NearOnSteps E P f c d e T0)) by near_intro E P c f T0 d e (fst hd)
       (fn (r s a : Real) (i1 : r <=_R a) (j : a <=_R s) (m : s -_R r <=_R d) (k : IsWithinOne Reals c a) (x : Vec) =>
@@ -354,26 +357,26 @@ Schema limit_near_on_steps (e : Real) (e0 : pos E e) : (Exists (d : Real) * Both
           let y := ((familyStep E P r s) x)
           let z := (complex (f a) \Scaling y)
           show dsq E (T0 y) z <=_R e *_R e *_R sqnorm y by transport Vec (v. sqnorm v <=_R e *_R e *_R sqnorm y) (vsub E (T0 y) (T y) + vsub E (T y) z) (vsub E (T0 y) z) (eq_sym Vec (vsub E (T0 y) z) (vsub E (T0 y) (T y) + vsub E (T y) z) (by_way_of E (T0 y) (T y) z))
-            (half_lengths_add E (vsub E (T0 y) (T y)) (vsub E (T y) z) e (sqnorm y) e0 (square_nonneg E y) (value_limit_near em E sup P p c w f h T0 l g T i y) ((snd hd) r s a i1 j m k x))
+            (half_lengths_add E (vsub E (T0 y) (T y)) (vsub E (T y) z) e (sqnorm y) e0 (square_nonneg E y) (value_limit_near E sup P p c w f h T0 l g T i y) ((snd hd) r s a i1 j m k x))
         qed)
   qed ;
 Schema limit_is_function : IsFunctionOf E P f c T0 :=
-  (function_intro E P c f T0 (value_limit_symmetric em E sup P p c w f h T0 l) (fn (r : Real) (x : Vec) => (value_limit_commutes em E sup P p c w f h T0 l r) x) (fn (e : Real) (e0 : pos E e) => limit_near_on_steps em E sup P p c w f h T0 l e e0)) ;
+  (function_intro E P c f T0 (value_limit_symmetric E sup P p c w f h T0 l) (fn (r : Real) (x : Vec) => (value_limit_commutes E sup P p c w f h T0 l r) x) (fn (e : Real) (e0 : pos E e) => limit_near_on_steps E sup P p c w f h T0 l e e0)) ;
 End ;
 
 # Theorem 1.2 for real functions: f(A) exists.
-Schema function_exists (uc : UniqueChoice Vec Vec) (n : NestedComplete E) : (Exists (T : Op) * IsFunctionOf E P f c T) :=
+Schema function_exists (n : NestedComplete E) : (Exists (T : Op) * IsFunctionOf E P f c T) :=
   proof
-    let R := (fn (x : Vec) => (fn (y : Vec) => IsFunctionValue em E sup P p c w f h x y))
+    let R := (fn (x : Vec) => (fn (y : Vec) => IsFunctionValue E sup P p c w f h x y))
     have t : (Forall (x : Vec) -> (Exists (y : Vec) * Both ((R x) y) (Forall (z : Vec) (k : (R x) z) -> z = y))) by
       (fn (x : Vec) =>
         proof
-          obtain (y : Vec) where hy by n (functionValues E P f c x) (function_values_cauchy em E sup P p c w f h x)
-          have v : IsFunctionValue em E sup P p c w f h x y by common_point_is_value em E sup P p c w f h x y hy
+          obtain (y : Vec) where hy by n (functionValues E P f c x) (function_values_cauchy E sup P p c w f h x)
+          have v : IsFunctionValue E sup P p c w f h x y by common_point_is_value E sup P p c w f h x y hy
           show (Exists (y : Vec) * Both ((R x) y) (Forall (z : Vec) (k : (R x) z) -> z = y)) by exists_intro (y. Both ((R x) y) (Forall (z : Vec) (k : (R x) z) -> z = y)) y
-            (both ((R x) y) (Forall (z : Vec) (k : (R x) z) -> z = y) v (fn (z : Vec) (k : (R x) z) => function_value_unique em E sup P p c w f h x y z v k))
+            (both ((R x) y) (Forall (z : Vec) (k : (R x) z) -> z = y) v (fn (z : Vec) (k : (R x) z) => function_value_unique E sup P p c w f h x y z v k))
         qed)
     obtain (T0 : (Pi (x : Vec) -> Vec)) where l by (uc R) t
-    show (Exists (T : Op) * IsFunctionOf E P f c T) by exists_intro (T. IsFunctionOf E P f c T) T0 (limit_is_function em E sup P p c w f h T0 l)
-  qed ;
+    show (Exists (T : Op) * IsFunctionOf E P f c T) by exists_intro (T. IsFunctionOf E P f c T) T0 (limit_is_function E sup P p c w f h T0 l)
+  qed where uc := (unique_choice Vec Vec) ;
 End ;

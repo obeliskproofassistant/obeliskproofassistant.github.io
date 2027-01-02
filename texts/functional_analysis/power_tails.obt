@@ -14,6 +14,10 @@ use "partial_slow_functions.obt" ;
 use "line_tails.obt" ;
 use "../integration/power_space.obt" ;
 use "../integration/iterated_weight.obt" ;
+use "../common/number_steps.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 # ---- numbers ----
 Section (K : OrderedField) ;
@@ -34,7 +38,7 @@ Schema product_of_inverses (A B D : Scalar) (l : 1 <= A) (k : 1 <= B) (m : A * B
   proof
     have p : 1 <= A * B by (calc 1 = 1 * 1 by algebra <= A * B by fmul_le_both (fst (fzero_lt_one K)) l (fst (fzero_lt_one K)) k)
     show inv D <= inv A * inv B by (calc inv D <= inv (A * B) by inverse_falls_with p m
-      = inv A * inv B by inverse_of_two (fpos_ne_zero (flt_le_trans fzero_lt_one l)) (fpos_ne_zero (flt_le_trans fzero_lt_one k)))
+      = inv A * inv B by finv_mul (fpos_ne_zero (flt_le_trans fzero_lt_one l)) (fpos_ne_zero (flt_le_trans fzero_lt_one k)))
   qed ;
 # (1 + a)^n (1 + b)^2 <= (1 + (a + b))^(n + 2)
 Schema powers_of_sum (a b : Scalar) (a0 : 0 <= a) (b0 : 0 <= b) (n : Nat) :
@@ -65,7 +69,7 @@ Schema norm_weight_large (n : Nat) (t : Vec E) : 1 <= (normWeight K E n) t := (p
 Schema norm_weight_continuous (n : Nat) : IsContinuousMap K E Line (normWeight K E n) :=
   (nat_rec (n. IsContinuousMap K E Line (normWeight K E n)) (constant_continuous K E Line 1)
     (n. h. map_product_continuous (one_and_norm_continuous E) h) n) ;
-Schema norm_tail_size (n : Nat) (t : Vec E) : Both (0 <= (normTail K E n) t) ((normTail K E n) t <= 1) := (unit_inverse_size norm_weight_large) ;
+Schema norm_tail_size (n : Nat) (t : Vec E) : Both (0 <= (normTail K E n) t) ((normTail K E n) t <= 1) := (finv_le_one norm_weight_large) ;
 Schema norm_tail_below (n : Nat) (t : Vec E) : |(normTail K E n) t| <= (normTail K E n) t :=
   (fle_of_eq (fabs_of_nonneg (fst (norm_tail_size n t)))) ;
 Schema norm_tail_bounded (n : Nat) (t : Vec E) : |(normTail K E n) t| <= 1 :=
@@ -93,11 +97,14 @@ Schema one_point_bump (f : NumFun K OnePoint) : IsBump K (zeroNormed K) f :=
       = 0 * |x -_Z0 y|_Z0 by algebra <= 0 * |x -_Z0 y|_Z0 by fle_refl))
     (fn (x : OnePoint) (h : 1 <= 0) => (false_elim (flt_not_le fzero_lt_one h)))) ;
 End ;
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (T : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K))))
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (T : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K))))
   (S : BumpIntegral K E T)
   (I : (Pi (f : NumFun K (el (vecs (fieldNormed K)))) -> (rel (ring K)))) (SI : BumpIntegral K (fieldNormed K) I)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs E)) (el (vecs (fieldNormed K)))))) (un : UniqueChoice Nat (rel (ring K)))
-  (ux : UniqueChoice (el (vecs E)) (rel (ring K))) (uq : UniqueChoice (XYPairs (el (vecs E)) (el (vecs (fieldNormed K)))) (rel (ring K))) (n : Nat) ;
+  (n : Nat) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K (XYPairs (el (vecs E)) (el (vecs (fieldNormed K)))))) ;
+let un := (unique_choice Nat (rel (ring K))) ;
+let ux := (unique_choice (el (vecs E)) (rel (ring K))) ;
+let uq := (unique_choice (XYPairs (el (vecs E)) (el (vecs (fieldNormed K)))) (rel (ring K))) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let Both2 := (normedProduct K E Line) ;
@@ -109,53 +116,49 @@ let two := (succ (succ zero)) ;
 let later := (succ (succ n)) ;
 let ab := (fn (p : Pt) => (normTail K E n) (fst p) * (normTail K Line two) (snd p)) ;
 Schema pair_tail_measurable : IsMeasurable K Pt Bump2 I2 (normTail K Both2 later) :=
-  (continuous_measurable em complete (fn (p : Vec Both2) => norm_tail_bounded later p) w2 cc un uq norm_tail_continuous) ;
+  (continuous_measurable excluded_middle complete (fn (p : Vec Both2) => norm_tail_bounded later p) w2 cc un uq norm_tail_continuous) ;
 Schema product_tail_total (A B : Scalar) (a : IntegralIs K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) T (normTail K E n) A)
   (b : IntegralIs K (Vec Line) (fn (f : NumFun K (Vec Line)) => IsBump K Line f) I (normTail K Line two) B) : IntegralIs K Pt Bump2 I2 ab (B * A) :=
-  (weight_on_pairs em complete S SI cc un ux uq
+  (weight_on_pairs excluded_middle complete S SI cc un ux uq
     (fn (x : Vec E) => fst (norm_tail_size n x)) (fn (t : Vec Line) => fst (norm_tail_size two t)) a b
-    (continuous_first_measurable em complete S SI cc un ux uq norm_tail_continuous (fn (x : Vec E) => norm_tail_bounded n x))
-    (continuous_second_measurable em complete S SI cc un ux uq norm_tail_continuous (fn (x : Vec Line) => norm_tail_bounded two x))) ;
+    (continuous_first_measurable excluded_middle complete S SI cc un ux uq norm_tail_continuous (fn (x : Vec E) => norm_tail_bounded n x))
+    (continuous_second_measurable excluded_middle complete S SI cc un ux uq norm_tail_continuous (fn (x : Vec Line) => norm_tail_bounded two x))) ;
 Schema pair_tail_integrable (h : IsIntegrable K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) T (normTail K E n))
   (k : IsIntegrable K (Vec Line) (fn (f : NumFun K (Vec Line)) => IsBump K Line f) I (normTail K Line two)) : IsIntegrable K Pt Bump2 I2
     (normTail K Both2 later) :=
   (exists_elim (A. a. exists_elim (B. b.
-    measurable_is_integrable em K complete Pt Bump2 I2 w2 (fn (x : Pt) => False) (null_empty w2) (normTail K Both2 later)
-      (pair_tail_measurable em complete S SI cc un ux uq) ab
-      (exists_intro (B * A) (product_tail_total em complete S SI cc un ux uq a b))
+    measurable_is_integrable excluded_middle K complete Pt Bump2 I2 w2 (fn (x : Pt) => False) (null_empty w2) (normTail K Both2 later)
+      (pair_tail_measurable complete S SI) ab
+      (exists_intro (B * A) (product_tail_total complete S SI a b))
       (fn (p : Pt) (t : Not False) => fle_trans norm_tail_below (pair_tail_below K E n p))) k) h) ;
 End ;
 
 # ---- the integral over K^d ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
-  (cc : CountableChoice (Path K (fieldNormed K))) (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K))))
-    (ci : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K))))
-  (cn : (Forall (n : Nat) -> CountableChoice (Pi (i : Nat) -> NumFun K (el (vecs (normedPower K n)))))) (un : UniqueChoice Nat (rel (ring K)))
-  (ux : (Forall (n : Nat) -> UniqueChoice (el (vecs (normedPower K n))) (rel (ring K)))) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let Pow n := (normedPower K n) ;
 let Bumps n := (fn (f : NumFun K (Vec (normedPower K n))) => IsBump K (normedPower K n) f) ;
 let LineBump := (fn (f : NumFun K Scalar) => IsBump K Line f) ;
-let SI := (line_integral_laws em K complete I v) ;
+let SI := (line_integral_laws excluded_middle K complete I v) ;
 let two := (succ (succ zero)) ;
 let Total d := (powerIntegral K I d) ;
-let law d := (power_integral K I (line_integral_laws em K complete I v) d) ;
+let law d := (power_integral K I (line_integral_laws excluded_middle K complete I v) d) ;
 # Example: d = 1 with n = 2: the integral of 1/(1 + |t|)^2 over K is 2.
 abbrevFm IsTailIntegrable (d : Nat) := (Exists (n : Nat) * IsIntegrable K (Vec (Pow d)) (Bumps d) (Total d) (normTail K (Pow d) n)) ;
-Schema line_tail_total : IsIntegrable K Scalar LineBump I (normTail K Line two) := (tail_integrable em complete v cc us ci) ;
-Schema tail_first : IsTailIntegrable em K complete I v cc us ci cn un ux zero :=
+Schema line_tail_total : IsIntegrable K Scalar LineBump I (normTail K Line two) := (tail_integrable complete v) ;
+Schema tail_first : IsTailIntegrable K complete I v zero :=
   (exists_intro zero
     (exists_intro ((Total zero) (normTail K (Pow zero) zero))
-      (integral_is_simple em complete (law zero) one_point_bump))) ;
+      (integral_is_simple excluded_middle complete (law zero) one_point_bump))) ;
 Schema tail_next (d n : Nat) (h : IsIntegrable K (Vec (Pow d)) (Bumps d) (Total d) (normTail K (Pow d) n)) :
   IsIntegrable K (Vec (Pow (succ d))) (Bumps (succ d)) (Total (succ d)) (normTail K (Pow (succ d)) (succ (succ n))) :=
-  (pair_tail_integrable em complete (law d) SI (cn (succ d)) un (ux d) (ux (succ d)) h (line_tail_total em complete v cc us ci cn un ux)) ;
+  (pair_tail_integrable complete (law d) SI h (line_tail_total complete v)) ;
 # See the head of the file.
-Schema power_tail_integrable (d : Nat) : IsTailIntegrable em K complete I v cc us ci cn un ux d :=
-  (nat_rec (d. IsTailIntegrable em K complete I v cc us ci cn un ux d) tail_first
+Schema power_tail_integrable (d : Nat) : IsTailIntegrable K complete I v d :=
+  (nat_rec (d. IsTailIntegrable K complete I v d) tail_first
     (d. h. exists_elim (n. i. exists_intro (succ (succ n))
-      (tail_next em complete v cc us ci cn un ux i)) h) d) ;
+      (tail_next complete v i)) h) d) ;
 End ;
 
 # ---- functions that grow at most like a power ----
@@ -167,7 +170,7 @@ Schema norm_weight_sum (m k : Nat) (t : Vec E) : (normWeight K E (nadd m k)) t =
       = (normWeight K E m) t * ((1 + |t|_E) * (normWeight K E k) t) by algebra)) k) ;
 Schema norm_tail_sum (m k : Nat) (t : Vec E) : (normTail K E (nadd m k)) t = (normTail K E m) t * (normTail K E k) t :=
   (calc inv ((normWeight K E (nadd m k)) t) = inv ((normWeight K E m) t * (normWeight K E k) t) by norm_weight_sum
-    = (normTail K E m) t * (normTail K E k) t by inverse_of_two
+    = (normTail K E m) t * (normTail K E k) t by finv_mul
       (fpos_ne_zero (flt_le_trans fzero_lt_one (norm_weight_large m t)))
       (fpos_ne_zero (flt_le_trans fzero_lt_one (norm_weight_large k t)))) ;
 Schema weight_times_tail (k : Nat) (t : Vec E) : (normWeight K E k) t * (normTail K E k) t = 1 :=
@@ -183,48 +186,47 @@ Schema growth_against_tail (g : NumFun K (Vec E)) (M : Scalar) (k : Nat) (b : (F
     = M * (normTail K E m) t * ((normWeight K E k) t * (normTail K E k) t) by algebra = M * (normTail K E m) t * 1 by weight_times_tail = M *
       (normTail K E m) t by algebra) ;
 End ;
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (T : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K))))
-  (S : BumpIntegral K E T)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (ux : UniqueChoice (el (vecs E)) (rel (ring K))) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (T : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K))))
+  (S : BumpIntegral K E T) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K (el (vecs E)))) ;
+let un := (unique_choice Nat (rel (ring K))) ;
+let ux := (unique_choice (el (vecs E)) (rel (ring K))) ;
 open normed_signs K ;
 let Bump := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
 Schema growth_integrable (g : NumFun K (Vec E)) (c : IsContinuousMap K E (fieldNormed K) g) (M : Scalar) (M0 : 0 <= M) (k : Nat)
   (b : (Forall (t : Vec E) -> |g t| <= M * (normWeight K E k) t)) (m : Nat) (h : IsIntegrable K (Vec E) Bump T (normTail K E m)) :
   IsIntegrable K (Vec E) Bump T (fn (t : Vec E) => g t * (normTail K E (nadd m k)) t) :=
-  (measurable_is_integrable em K complete (Vec E) Bump T S (fn (t : Vec E) => False) (null_empty S) (fn (t : Vec E) => g t * (normTail K E (nadd m k)) t)
-    (continuous_measurable em K complete E (fn (t : Vec E) => g t * (normTail K E (nadd m k)) t) M
+  (measurable_is_integrable excluded_middle K complete (Vec E) Bump T S (fn (t : Vec E) => False) (null_empty S) (fn (t : Vec E) => g t * (normTail K E (nadd m k)) t)
+    (continuous_measurable excluded_middle K complete E (fn (t : Vec E) => g t * (normTail K E (nadd m k)) t) M
       (fn (t : Vec E) => (calc |g t * (normTail K E (nadd m k)) t| <= M * (normTail K E m) t by growth_against_tail b
         <= M * 1 by fmul_le M0 (snd (norm_tail_size m t)) = M by algebra)) T S cc un ux
       (map_product_continuous c norm_tail_continuous))
     (fn (t : Vec E) => M * (normTail K E m) t)
     (exists_elim (J. j. exists_intro (M * J)
-      (integral_is_multiple em complete S j)) h)
+      (integral_is_multiple excluded_middle complete S j)) h)
     (fn (t : Vec E) (n : Not False) => growth_against_tail b)) ;
 End ;
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
-  (cc : CountableChoice (Path K (fieldNormed K))) (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K))))
-    (ci : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K))))
-  (cn : (Forall (n : Nat) -> CountableChoice (Pi (i : Nat) -> NumFun K (el (vecs (normedPower K n)))))) (un : UniqueChoice Nat (rel (ring K)))
-  (ux : (Forall (n : Nat) -> UniqueChoice (el (vecs (normedPower K n))) (rel (ring K)))) (d : Nat) (V : AbelianGroup)
+Section (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
+  (d : Nat) (V : AbelianGroup)
   (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K (Coordinates K d) Nat))
   (p : (Pi (n : Nat) -> SizeOn K V m)) (sp : IsPartialSpaceBy K (Coordinates K d) Nat (coordinateMove K d) V m ev (multiGrowingWeight K d) (noPlace K d))
   (sz : IsWordSize K (Coordinates K d) Nat V m ev (multiGrowingWeight K d) p) ;
 open normed_signs K ;
 let E := (normedPower K d) ;
 let Total := (powerIntegral K I d) ;
-let law := (power_integral K I (line_integral_laws em K complete I v) d) ;
+let law := (power_integral K I (line_integral_laws excluded_middle K complete I v) d) ;
 let val := (fn (x : el V) => (ev x) (nil Nat)) ;
 # See the head of the file. The functional L exists by unique choice.
-Schema power_growth_is_tempered (uv : UniqueChoice (el V) Scalar) (g : NumFun K (Vec E)) (c : IsContinuousMap K E (fieldNormed K) g) (M : Scalar) (M0 : 0 <= M)
+Schema power_growth_is_tempered (g : NumFun K (Vec E)) (c : IsContinuousMap K E (fieldNormed K) g) (M : Scalar) (M0 : 0 <= M)
   (k : Nat)
   (b : (Forall (t : Vec E) -> |g t| <= M * (normWeight K E k) t)) : (Exists (L : SizeOn K V m) * Both (IsIntegratedOn K E Total V m val g L)
     (IsTemperedOn K V m p L)) :=
   (exists_elim (n. h. exists_elim (L. gv. exists_intro L
       (both gv
-        (partial_slow_is_tempered em K complete d Total law (cn d) un (ux d) V m vl ev p sp sz g (nadd n k)
-          (growth_integrable em complete law (cn d) un (ux d) c M0 b h) L gv)))
-      (space_integrated_exists em complete law (cn d) un (ux d) vl uv (fn (x : el V) =>
-        partial_slow_integrals em K complete d Total law (cn d) un (ux d) V m vl ev p sp sz g (nadd n k)
-          (growth_integrable em complete law (cn d) un (ux d) c M0 b h) x)))
-    (power_tail_integrable em complete v cc us ci cn un ux d)) ;
+        (partial_slow_is_tempered K complete d Total law V m vl ev p sp sz g (nadd n k)
+          (growth_integrable complete law c M0 b h) L gv)))
+      (space_integrated_exists complete law vl (fn (x : el V) =>
+        partial_slow_integrals K complete d Total law V m vl ev p sp sz g (nadd n k)
+          (growth_integrable complete law c M0 b h) x)))
+    (power_tail_integrable complete v d)) ;
 End ;

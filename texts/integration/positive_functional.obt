@@ -47,10 +47,7 @@ Schema rest_within (w u : Scalar) : w - max (w - u) 0 <= u := (calc w - max (w -
 Schema summand_to_right (a b c : Scalar) (h : a + b <= c) : b <= c - a := (calc b = a + b - a by algebra <= c - a by fle_add_both h fle_refl) ;
 Schema move_to_left (a b c : Scalar) (h : a <= c - b) : a + b <= c := (calc a + b <= c - b + b by fle_add_both h fle_refl = c by algebra) ;
 Schema scaled_from_inverse (c x b : Scalar) (c0 : 0 < c) (h : x <= inv c * b) : c * x <= b := (calc c * x <= c * (inv c * b) by fmul_le (fst c0) h = (c * inv c) * b by algebra = 1 * b by finv_right (fpos_ne_zero c0) = b by algebra) ;
-Schema scaled_to_inverse (c x b : Scalar) (c0 : 0 < c) (h : c * x <= b) : x <= inv c * b := (calc x = 1 * x by algebra = (inv c * c) * x by eq_sym (finv_left (fpos_ne_zero c0)) = inv c * (c * x) by algebra <= inv c * b by fmul_le (fst (finv_pos c0)) h) ;
 Schema cross_differences (a b c d : Scalar) (h : a + d = b + c) : a - b = c - d := (calc a - b = a + d - b - d by algebra = b + c - b - d by h = c - d by algebra) ;
-Schema sum_of_two_gaps (a b c d : Scalar) : (a + b) - (c + d) = (a - c) + (b - d) := (calc (a + b) - (c + d) = (a - c) + (b - d) by algebra) ;
-Schema gap_times_number (c a b : Scalar) : c * a - c * b = c * (a - b) := (calc c * a - c * b = c * (a - b) by algebra) ;
 Schema difference_turned (c a b : Scalar) : (-c) * b - (-c) * a = c * (a - b) := (calc (-c) * b - (-c) * a = c * (a - b) by algebra) ;
 Schema size_plus_nonneg (u : Scalar) : 0 <= |u| + u := (calc 0 = |u| - |u| by algebra <= |u| + u by fle_add_both fle_refl (calc -|u| <= -(-u) by fle_neg fneg_le_abs = u by algebra)) ;
 Schema fadd_same_zero (x : Scalar) (h : x + x = x) : x = 0 := (calc x = (x + x) - x by algebra = x - x by h = 0 by algebra) ;
@@ -97,7 +94,7 @@ Schema part_of_positive_multiple (c : Scalar) (c0 : 0 < c) (u : NumFun K X) (s :
   (both (fn (r : NumFun K X) (h : Under (fn (x : X) => c * u x) r) => fle_trans (fle_of_eq (calc M r = 1 * M r by algebra = (c * inv c) * M r by eq_sym (finv_right (fpos_ne_zero c0)) = c * (inv c * M r) by algebra))
         (fmul_le (fst c0) (fle_trans (fle_of_eq (eq_sym ((snd l) (inv c) r (fst h)))) ((fst a) (fn (x : X) => inv c * r x) (inverse_under em complete w same l bd c0 h)))))
     (fn (b : Scalar) (o : (Forall (r : NumFun K X) (h : Under (fn (x : X) => c * u x) r) -> M r <= b)) => scaled_from_inverse c0 ((snd a) (inv c * b) (fn (p : NumFun K X) (hp : Under u p) =>
-      scaled_to_inverse c0 (fle_trans (fle_of_eq (eq_sym ((snd l) c p (fst hp)))) (o (fn (x : X) => c * p x) (multiple_under em complete w same l bd (fst c0) hp))))))) ;
+      fdivide_le_inv c0 (fle_trans (fle_of_eq (eq_sym ((snd l) c p (fst hp)))) (o (fn (x : X) => c * p x) (multiple_under em complete w same l bd (fst c0) hp))))))) ;
 Schema part_of_same (u v : NumFun K X) (e : (Forall (x : X) -> u x = v x)) (s : Scalar) (a : Value u s) : Value v s :=
   (both (fn (r : NumFun K X) (h : Under v r) => (fst a) r (both (fst h) (both (fst (snd h)) (fn (x : X) => fle_trans ((snd (snd h)) x) (fle_of_eq (eq_sym (e x)))))))
     (fn (b : Scalar) (o : (Forall (r : NumFun K X) (h : Under v r) -> M r <= b)) => (snd a) b (fn (r : NumFun K X) (h : Under u r) => o r (both (fst h) (both (fst (snd h)) (fn (x : X) => fle_trans ((snd (snd h)) x) (fle_of_eq (e x)))))))) ;
@@ -128,14 +125,14 @@ Schema whole_functional_sum (u v : NumFun K X) (h : L u) (k : L v) : P (fn (x : 
       (nonneg_simple_sum em complete w same l bd hV (good_lift em complete w same l bd hV h) (good_lift em complete w same l bd hV k)) (nonneg_simple_sum em complete w same l bd hV (good_size em complete w same l bd hV h) (good_size em complete w same l bd hV k))
       (fn (x : X) => (calc |u x + v x| + (u x + v x) + (|u x| + |v x|) = |u x + v x| + ((|u x| + u x) + (|v x| + v x)) by algebra)))
     (eq_trans (eq_map2 (p. q. p - q) (chosen_value_sum em complete w same l bd hV (good_lift em complete w same l bd hV h) (good_lift em complete w same l bd hV k)) (chosen_value_sum em complete w same l bd hV (good_size em complete w same l bd hV h) (good_size em complete w same l bd hV k)))
-      sum_of_two_gaps)) ;
+      ring_sub_sum_rests)) ;
 Schema extended_positive (c : Scalar) (c0 : 0 <= c) (u : NumFun K X) (h : L u) : P (fn (x : X) => c * u x) = c * P u :=
   (eq_trans (value_of_differences em complete w same l bd hV
       (good_lift em complete w same l bd hV (fst (simple_multiple w c h))) (good_size em complete w same l bd hV (fst (simple_multiple w c h)))
       (nonneg_simple_multiple em complete w same l bd hV c0 (good_lift em complete w same l bd hV h)) (nonneg_simple_multiple em complete w same l bd hV c0 (good_size em complete w same l bd hV h))
       (fn (x : X) => (calc |c * u x| + c * u x + c * |u x| = |c * u x| + c * (|u x| + u x) by algebra)))
     (eq_trans (eq_map2 (p. q. p - q) (chosen_value_multiple em complete w same l bd hV c0 (good_lift em complete w same l bd hV h)) (chosen_value_multiple em complete w same l bd hV c0 (good_size em complete w same l bd hV h)))
-      gap_times_number)) ;
+      ring_factor_sub)) ;
 Schema extended_negative (c : Scalar) (c0 : 0 <= -c) (u : NumFun K X) (h : L u) : P (fn (x : X) => c * u x) = c * P u :=
   (eq_trans (value_of_differences em complete w same l bd hV
       (good_lift em complete w same l bd hV (fst (simple_multiple w c h))) (good_size em complete w same l bd hV (fst (simple_multiple w c h)))

@@ -1,0 +1,146 @@
+# The second derivative of a map f from H to F is symmetric (H. A. Schwarz): DD x u v = DD x v u (mixed_derivatives).
+# second_derivative_symmetric.obt has this for maps from a space to itself. Idea: apply it to the map (x, y) -> (0, f x) of the product H x F (liftedMap).
+# The notes of C. Bär use this without proof. Here H and F are normed spaces that are like spaces of finite dimension.
+# Premises: excluded middle and the supremum law.
+use "field_derivative.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- a map f from H to F as the map (x, y) -> (0, f x) of the product to itself ----
+
+# The map (x, y) to (0, f(x)) of H x F to itself, for a map f from H to F. The theorem of Schwarz for maps of a space to itself applies to it.
+# Example: f(x) = x^2 on R: (3, 5) goes to (0, 9).
+abbrevTerm liftedMap (H F : NormedSpace K) (f : Fun K H F) : Fun K (normedProduct K H F) (normedProduct K H F) :=
+  (fn (z : PairOf K H F) => vpair K H F 0_H (f (fst z))) ;
+
+# The derivative of the lifted map: at the place (x, y) the map (u, v) to (0, D x u), where D is the derivative of f.
+# Example: D x u = 2 x u: at (3, 5) the map (u, v) to (0, 6 u).
+abbrevTerm liftedField (H F : NormedSpace K) (D : MapField K H H F)
+    : MapField K (normedProduct K H F) (normedProduct K H F) (normedProduct K H F) :=
+  (fn (z y : PairOf K H F) => vpair K H F 0_H ((D (fst z)) (fst y))) ;
+Schema lifted_map_same (H F : NormedSpace K) (f : Fun K H F)
+    : Id (Fun K (normedProduct K H F) (normedProduct K H F)) (mapAfter K (normedProduct K H F) F (normedProduct K H F) (onSecondSlot K H F) (mapAfter K (normedProduct K H F) H F f (firstMap K H F))) (liftedMap K H F f) :=
+  refl ;
+Schema second_slot_bounded (H F : NormedSpace K) (hF : FiniteLike K F)
+    : BoundedLinear K F (normedProduct K H F) (onSecondSlot K H F) :=
+  ((fn (l : IsLinear K F (normedProduct K H F) (onSecondSlot K H F)) => both l ((((fst (snd hF)) (normedProduct K H F)) (onSecondSlot K H F)) l))
+    (pair_linear zero_linear
+      (fst (identity_bounded_linear F)))) ;
+Schema field_between (S H F Y : NormedSpace K) (p : Fun K S H) (q : Fun K F Y) (D : MapField K H H F)
+    : Id (MapField K S S Y) (fieldAfter K S F Y (fn (z : Vec S) => q) (fieldAfter K S H F (fieldAt K S H F D p) (fn (z : Vec S) => p))) (fn (z y : Vec S) => q ((D (p z)) (p y))) :=
+  refl ;
+Schema second_slot_of (H F : NormedSpace K) (y : Vec F)
+    : Id (PairOf K H F) ((onSecondSlot K H F) y) (vpair K H F 0_H y) := refl ;
+Schema lifted_as_slot (H F : NormedSpace K) (D : MapField K H H F)
+    : Id (MapField K (normedProduct K H F) (normedProduct K H F) (normedProduct K H F)) (fn (z y : PairOf K H F) => (onSecondSlot K H F) ((D (fst z)) (fst y))) (liftedField K H F D) :=
+  refl ;
+Schema map_between (S H F Y : NormedSpace K) (p : Fun K S H) (q : Fun K F Y) (f : Fun K H F)
+    : Id (Fun K S Y) (mapAfter K S F Y q (mapAfter K S H F f p)) (fn (z : Vec S) => q (f (p z))) :=
+  refl ;
+Schema derivative_between (S H F Y : NormedSpace K) (p : Fun K S H) (q : Fun K F Y) (hp : BoundedLinear K S H p)
+    (hq : BoundedLinear K F Y q) (U : Sets (Vec S)) (W : Sets (Vec H)) (m : MapsInto K S H U W p) (f : Fun K H F)
+    (D : MapField K H H F) (d : IsDerivativeField K H F W f D)
+    : IsDerivativeField K S Y U (fn (z : Vec S) => q (f (p z))) (fn (z y : Vec S) => q ((D (p z)) (p y))) :=
+  (equal_field
+    map_between
+    field_between
+    (linear_after_field hq
+      (chain_field m d (linear_field U hp)))) ;
+Schema lifted_derivative (H F : NormedSpace K) (hF : FiniteLike K F) (W : Sets (Vec H)) (f : Fun K H F)
+    (D : MapField K H H F) (d : IsDerivativeField K H F W f D)
+    : IsDerivativeField K (normedProduct K H F) (normedProduct K H F) (cylinder K H F W) (liftedMap K H F f) (liftedField K H F D) :=
+  (transport
+    (z. (IsDerivativeField K (normedProduct K H F) (normedProduct K H F) (cylinder K H F W)
+        (liftedMap K H F f)
+        z))
+    (lifted_as_slot D)
+    (derivative_between K (normedProduct K H F) H F (normedProduct K H F) (firstMap K H F)
+      (onSecondSlot K H F)
+      first_bounded_linear
+      (second_slot_bounded hF)
+      (cylinder K H F W)
+      W
+      (fn (z : Vec (normedProduct K H F)) (i : (cylinder K H F W) z) => i)
+      f
+      D
+      d)) ;
+Schema lifted_class (H F : NormedSpace K) (hH : FiniteLike K H) (hF : FiniteLike K F) (W : Sets (Vec H))
+    (o : IsNormOpen K H W) (k : Nat) (f : Fun K H F) (c : IsC K H F W k f)
+    : IsC K (normedProduct K H F) (normedProduct K H F) (cylinder K H F W) k (liftedMap K H F f) :=
+  (class_of_same_map
+    lifted_map_same
+    (class_linear_after
+      (second_slot_bounded H hF)
+      (class_compose
+        (((((snd (snd hH)) (normedProduct K H F)) F) (cylinder K H F W)) (cylinder_open o))
+        (fn (z : Vec (normedProduct K H F)) (i : (cylinder K H F W) z) => i)
+        c
+        (class_linear (cylinder K H F W) k
+          (first_bounded_linear H F))))) ;
+
+# The second derivative of the lifted map: at the place (x, y), for the pairs (u, v) and (u', v'), the pair (0, DD x u u'), where DD is the second
+# derivative of f.
+# Example: DD x u u' = 2 u u' (for f = x^2): (0, 2 u u').
+abbrevTerm liftedSecond (H F : NormedSpace K) (DD : (Pi (x u : Vec H) -> Fun K H F))
+    : ConnectionMap K (normedProduct K H F) :=
+  (fn (z u y : PairOf K H F) => vpair K H F 0_H (((DD (fst z)) (fst u)) (fst y))) ;
+Schema lifted_along (H F : NormedSpace K) (D : MapField K H H F) (v : PairOf K H F)
+    : Id (Fun K (normedProduct K H F) (normedProduct K H F)) (liftedMap K H F (along K H H F D (fst v))) (along K (normedProduct K H F) (normedProduct K H F) (normedProduct K H F) (liftedField K H F D) v) :=
+  refl ;
+Schema lifted_direction (H F : NormedSpace K) (DD : (Pi (x u : Vec H) -> Fun K H F)) (v : PairOf K H F)
+    : Id (MapField K (normedProduct K H F) (normedProduct K H F) (normedProduct K H F)) (liftedField K H F (inDirection K H F DD (fst v))) (ofDirection K (normedProduct K H F) (liftedSecond K H F DD) v) :=
+  refl ;
+Schema lifted_second_value (H F : NormedSpace K) (DD : (Pi (x u : Vec H) -> Fun K H F)) (u v : PairOf K H F)
+    : Id (Fun K (normedProduct K H F) (normedProduct K H F)) (liftedMap K H F (secondValue K H F DD (fst u) (fst v))) (fn (z : PairOf K H F) => (((liftedSecond K H F DD) z) u) v) :=
+  refl ;
+Schema lifted_second_field (H F : NormedSpace K) (hF : FiniteLike K F) (W : Sets (Vec H)) (D : MapField K H H F)
+    (DD : (Pi (x u : Vec H) -> Fun K H F))
+    (d : (Forall (v : Vec H) -> IsDerivativeField K H F W (along K H H F D v) (inDirection K H F DD v)))
+    : SecondDerivative K (normedProduct K H F) (cylinder K H F W) (liftedField K H F D) (liftedSecond K H F DD) :=
+  (fn (v : Vec (normedProduct K H F)) =>
+    (transport
+      (z. (IsDerivativeField K (normedProduct K H F) (normedProduct K H F) (cylinder K H F W)
+          (along K (normedProduct K H F) (normedProduct K H F) (normedProduct K H F) (liftedField K H F D) v)
+          z))
+      (lifted_direction DD v)
+      (transport
+        (z. (IsDerivativeField K (normedProduct K H F) (normedProduct K H F) (cylinder K H F W) z
+            (liftedField K H F (inDirection K H F DD (fst v)))))
+        (lifted_along D v)
+        (lifted_derivative hF (d (fst v)))))) ;
+Schema lifted_second_continuous (H F : NormedSpace K) (hH : FiniteLike K H) (hF : FiniteLike K F) (W : Sets (Vec H))
+    (o : IsNormOpen K H W) (DD : (Pi (x u : Vec H) -> Fun K H F))
+    (s : (Forall (u v : Vec H) -> IsSmooth K H F W (secondValue K H F DD u v)))
+    : SecondContinuous K (normedProduct K H F) (cylinder K H F W) (liftedSecond K H F DD) :=
+  (fn (u v : Vec (normedProduct K H F)) =>
+    (transport
+      (z. IsC K (normedProduct K H F) (normedProduct K H F) (cylinder K H F W) zero z)
+      (lifted_second_value DD u v)
+      (lifted_class hH hF o (((s (fst u)) (fst v)) zero)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema mixed_derivatives (complete : SupremumLaw K) (H F : NormedSpace K) (hH : FiniteLike K H)
+    (hF : FiniteLike K F) (W : Sets (Vec H)) (o : IsNormOpen K H W) (f : Fun K H F) (D : MapField K H H F)
+    (DD : (Pi (x u : Vec H) -> Fun K H F)) (t : TwiceOn K H F W f D DD) (x : Vec H) (i : W x) (u v : Vec H)
+    : ((DD x) u) v =_F ((DD x) v) u :=
+  (eq_map (z. snd z)
+    (second_derivative_symmetric em K complete (normedProduct K H F) (finite_like_product hH hF)
+      (cylinder K H F W)
+      (cylinder_open o)
+      (liftedMap K H F f)
+      (liftedField K H F D)
+      (liftedSecond K H F DD)
+      (lifted_derivative hF (fst (fst (snd t))))
+      (lifted_second_field hF (fst (snd (snd t))))
+      (lifted_second_continuous hH hF o (snd (snd (snd t))))
+      (vpair K H F x 0_F)
+      (vpair K H F u 0_F)
+      (vpair K H F v 0_F)
+      i)) ;
+
+End ;

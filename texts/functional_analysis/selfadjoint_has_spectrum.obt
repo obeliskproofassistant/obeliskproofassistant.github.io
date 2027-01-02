@@ -9,9 +9,10 @@
 #
 # [WHY] The notes assume that the spectrum is empty, show that the spectrum of the inverse of A is {0}, and use that the norm of a bounded self-adjoint operator is
 # the largest number of its spectrum. Here the spectral family gives it at once, because a number of the resolvent set is a gap (resolvent_gives_gap).
-# Premises: excluded middle, the supremum law, unique choice, a dense domain, and a scalar s with Im s not 0, as for the spectral family itself.
+# Used: excluded middle, the supremum law, unique choice, a dense domain, and a scalar s with Im s not 0, as for the spectral family itself.
 use "resolvent_and_projections.obt";
 use "../analysis/mean_value.obt";
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -58,8 +59,8 @@ Schema gap_is_local (a : Real) (h : HasGapAt E P a) : LocallyRelated Reals (s. t
               (fn (l : t <=_R a) (x : Vec) => eq_trans Vec ((P t) x) ((P r) x) ((P a) x) ((near t n) x) (eq_sym Vec ((P a) x) ((P r) x) (here x)))))))
   qed ;
 
-Schema gaps_give_constant (em : ExcludedMiddle) (sup : SupremumLaw Reals) (h : (Forall (a : Real) -> HasGapAt E P a)) (r s : Real) (l : r <=_R s) : SameProjection E P r s :=
-  (interval_chain em Reals sup (s. t. SameProjection E P s t) r s l
+Schema gaps_give_constant (sup : SupremumLaw Reals) (h : (Forall (a : Real) -> HasGapAt E P a)) (r s : Real) (l : r <=_R s) : SameProjection E P r s :=
+  (interval_chain excluded_middle Reals sup (s. t. SameProjection E P s t) r s l
     (fn (a b c : Real) (i : SameProjection E P a b) (j : SameProjection E P b c) (x : Vec) => eq_trans Vec ((P a) x) ((P b) x) ((P c) x) (i x) (j x))
     (fn (a : Real) (u : r <=_R a) (v : a <=_R s) => gap_is_local E P f a (h a))) ;
 
@@ -82,24 +83,24 @@ Schema constant_family_trivial (u : FadesAtEach E (familyRest E P)) (v : FadesAt
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) ;
+Section (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) ;
 open inner_signs E ;
 let Fam := (Pi (r : Real) -> Operator E) ;
 
 Schema family_has_spectrum (hs : HilbertSpace E) (G : Relation E) (t : SelfAdjointGraph E G) (o : DenseDomain E G) (P : Fam) (p : IsGraphResolution E G P) (x : Vec) (n : Not (x = 0))
     : (Exists (a : Real) * InGraphSpectrum E G (complex a)) :=
-  (by_contradiction em (Exists (a : Real) * InGraphSpectrum E G (complex a))
+  (by_contradiction excluded_middle (Exists (a : Real) * InGraphSpectrum E G (complex a))
     (none.
       proof
         have f : IsProjectionFamily E P by fst (fst (fst (fst p)))
         have gaps : (Forall (a : Real) -> HasGapAt E P a) by
-          (fn (a : Real) => resolvent_gives_gap em E hs G t P (fst (fst p)) a o
-            (by_contradiction em (InGraphResolvent E G (complex a)) (i. none (exists_intro (a. InGraphSpectrum E G (complex a)) a i))))
-        show False by n (constant_family_trivial E P f (fst (fst (snd p))) (snd (fst (snd p))) (fn (r s : Real) (l : r <=_R s) => gaps_give_constant E P f em sup gaps r s l) x)
+          (fn (a : Real) => resolvent_gives_gap E hs G t P (fst (fst p)) a o
+            (by_contradiction excluded_middle (InGraphResolvent E G (complex a)) (i. none (exists_intro (a. InGraphSpectrum E G (complex a)) a i))))
+        show False by n (constant_family_trivial E P f (fst (fst (snd p))) (snd (fst (snd p))) (fn (r s : Real) (l : r <=_R s) => gaps_give_constant E P f sup gaps r s l) x)
       qed)) ;
 
 # Lemma 2.41: the spectrum is not empty
-Schema selfadjoint_has_spectrum (uc : UniqueChoice (Sigma (r : Real) * Vec) Vec) (hs : HilbertSpace E) (G : Relation E) (t : SelfAdjointGraph E G) (o : DenseDomain E G)
+Schema selfadjoint_has_spectrum (hs : HilbertSpace E) (G : Relation E) (t : SelfAdjointGraph E G) (o : DenseDomain E G)
     (s : Complex) (m : imaginarySquare E s ≠_R 0_R) (x : Vec) (n : Not (x = 0)) : (Exists (a : Real) * InGraphSpectrum E G (complex a)) :=
-  (exists_elim (P. p. family_has_spectrum em E sup hs G t o P p x n) (unbounded_spectral_theorem em E uc hs G t o s m)) ;
+  (exists_elim (P. p. family_has_spectrum E sup hs G t o P p x n) (unbounded_spectral_theorem E hs G t o s m)) ;
 End ;

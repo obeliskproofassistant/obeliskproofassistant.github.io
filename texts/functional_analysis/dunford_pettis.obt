@@ -15,12 +15,15 @@
 #
 # [WHY] The usual proof chooses a linear lifting of the bounded functions modulo null sets (Lemma 46.1 of Treves). Here the numbers (A b(i))(x) satisfy the
 # inequalities of linear_samples.obt outside of one null set, because there are countably many; the functional a(x) is made from them, and is 0 on the null set.
-# Premises: em, complete, cc (countable choice, to unite null sets) and uc (unique choice, to make a function of x and f).
+# Used: excluded middle, complete, countable choice, to unite null sets and unique choice, to make a function of x and f.
 # Not proved here: complex functions, and that x -> |a(x)| is measurable.
 use "linear_samples.obt" ;
 use "separable_dual.obt" ;
 use "../integration/product_integral.obt" ;
 use "../integration/almost_all.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -52,14 +55,14 @@ open normed_signs K ;
 abbrevFm IsFamilyOf (a : (Pi (x : X) -> Functional K E)) := (Forall (f : Vec E) -> HoldsAlmost K X L I (fn (x : X) => a x f = A f x)) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (b : (Pi (i : Nat) -> el (vecs E))) (dense : IsDenseSequence K E b) (r : (Pi (n : Nat) -> rel (ring K))) (rdense : IsDenseSequence K (fieldNormed K) r) (C : (rel (ring K))) (C0 : fle K (rzero (ring K)) C) (X : (LargeType 0)) (s : (Pi (x : X) -> (Pi (i : Nat) -> rel (ring K)))) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (b : (Pi (i : Nat) -> el (vecs E))) (dense : IsDenseSequence K E b) (r : (Pi (n : Nat) -> rel (ring K))) (rdense : IsDenseSequence K (fieldNormed K) r) (C : (rel (ring K))) (C0 : fle K (rzero (ring K)) C) (X : (LargeType 0)) (s : (Pi (x : X) -> (Pi (i : Nat) -> rel (ring K)))) ;
 open normed_signs K ;
-Schema samples_give_functionals (uc : UniqueChoice (XYPairs X (Vec E)) Scalar) : (Exists (a : (Pi (x : X) -> Functional K E)) * (Forall (x : X) (f : Vec E) -> IsSampledOrZero K E b r C (s x) f (a x f))) :=
+Schema samples_give_functionals : (Exists (a : (Pi (x : X) -> Functional K E)) * (Forall (x : X) (f : Vec E) -> IsSampledOrZero K E b r C (s x) f (a x f))) :=
   (exists_elim (g. h. exists_intro (fn (x : X) (f : Vec E) => g (xyPair X (Vec E) x f)) (fn (x : X) (f : Vec E) => h (xyPair X (Vec E) x f)))
-    (uc (fn (p : XYPairs X (Vec E)) (v : Scalar) => IsSampledOrZero K E b r C (s (fst p)) (snd p) v) (fn (p : XYPairs X (Vec E)) => sampled_or_zero_exists em complete dense rdense C0))) ;
+    (uc (fn (p : XYPairs X (Vec E)) (v : Scalar) => IsSampledOrZero K E b r C (s (fst p)) (snd p) v) (fn (p : XYPairs X (Vec E)) => sampled_or_zero_exists complete dense rdense C0))) where uc := (unique_choice (XYPairs X (Vec E)) Scalar) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (b : (Pi (i : Nat) -> el (vecs E))) (dense : IsDenseSequence K E b) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (b : (Pi (i : Nat) -> el (vecs E))) (dense : IsDenseSequence K E b) ;
 open normed_signs K ;
 Schema gap_of_functionals (l k : Functional K E) (C D : Scalar) (hl : BoundedFunctional K E l C) (hk : BoundedFunctional K E k D) (f g : Vec E) (e : l g = k g) : |l f - k f| <= (C + D) * |f -_E g|_E :=
   proof
@@ -68,97 +71,99 @@ Schema gap_of_functionals (l k : Functional K E) (C D : Scalar) (hl : BoundedFun
     show |l f - k f| <= (C + D) * |f -_E g|_E by (same_step p q e ((snd hl) (f -_E g)) ((snd hk) (f -_E g)))
   qed ;
 Schema functionals_agree (l k : Functional K E) (C D : Scalar) (hl : BoundedFunctional K E l C) (hk : BoundedFunctional K E k D) (C0 : 0 <= C) (D0 : 0 <= D) (e : (Forall (i : Nat) -> l (b i) = k (b i))) : (Forall (f : Vec E) -> l f = k f) :=
-  (fn (f : Vec E) => eq_trans (calc l f = (l f - k f) + k f by algebra) (eq_trans (eq_map (z. z + k f) (small_is_zero em (fadd_nonneg C0 D0) (fn (t : Scalar) (t0 : 0 < t) => exists_elim (i. j.
-    fle_trans (gap_of_functionals em complete dense hl hk f (e i)) (fmul_le (fadd_nonneg C0 D0) j)) (dense f t t0)))) (calc 0 + k f = k f by algebra))) ;
+  (fn (f : Vec E) => eq_trans (calc l f = (l f - k f) + k f by algebra) (eq_trans (eq_map (z. z + k f) (small_is_zero excluded_middle (fadd_nonneg C0 D0) (fn (t : Scalar) (t0 : 0 < t) => exists_elim (i. j.
+    fle_trans (gap_of_functionals complete dense hl hk f (e i)) (fmul_le (fadd_nonneg C0 D0) j)) (dense f t t0)))) (calc 0 + k f = k f by algebra))) ;
 Schema bound_from_samples (l : Functional K E) (C D : Scalar) (h : BoundedFunctional K E l C) (C0 : 0 <= C) (D0 : 0 <= D) (n : (Forall (i : Nat) -> |l (b i)| <= D * |b i|_E)) : BoundedFunctional K E l D :=
   (both (fst h) (fn (f : Vec E) => below_by_small (fadd_nonneg C0 D0) (fn (t : Scalar) (t0 : 0 < t) => exists_elim (i. j.
     near_bound (functional_step h) ((snd h) (f -_E b i)) (n i) C0 D0 j norm_from_difference) (dense f t t0)))) ;
 Schema bounded_functional_constant (l : Functional K E) (C : Scalar) (h : BoundedFunctional K E l C) : BoundedFunctional K E l (|C|) := (both (fst h) (fn (f : Vec E) => fle_trans ((snd h) f) (fmul_le_right norm_nonneg fle_abs))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K X))
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
   (A : (Pi (f : el (vecs E)) -> NumFun K X)) (C : (rel (ring K))) (C0 : fle K (rzero (ring K)) C) (o : IsOperatorToBounded K E X L I A C) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K X)) ;
 open normed_signs K ;
 Schema minus_once_multiple (f g : Vec E) : f +_E ((-1) g) =_E f -_E g := (eq_map (z. f +_E z) (scaled_minus_one g)) ;
 Schema bound_at_difference (f g : Vec E) : HoldsAlmost K X L I (fn (x : X) => |A (f +_E ((-1) g)) x| <= C * |f -_E g|_E) :=
-  (transport (z. HoldsAlmost K X L I (fn (x : X) => |A (f +_E ((-1) g)) x| <= C * |z|_E)) (minus_once_multiple em complete w cc C0 o f g) ((snd (snd o)) (f +_E ((-1) g)))) ;
+  (transport (z. HoldsAlmost K X L I (fn (x : X) => |A (f +_E ((-1) g)) x| <= C * |z|_E)) (minus_once_multiple complete w C0 o f g) ((snd (snd o)) (f +_E ((-1) g)))) ;
 Schema operator_at_difference (f g : Vec E) : HoldsAlmost K X L I (fn (x : X) => A (f +_E ((-1) g)) x = A f x - A g x) :=
-  (almost_two em complete w cc
+  (almost_two excluded_middle complete w cc
     ((fst (fst (snd o))) f ((-1) g)) ((snd (fst (snd o))) (-1) g) (fn (x : X) (h : A (f +_E ((-1) g)) x = A f x + A ((-1) g) x) (k : A ((-1) g) x = (-1) * A g x) => difference_from_multiple h k)) ;
 Schema almost_difference (f g : Vec E) : HoldsAlmost K X L I (fn (x : X) => |A f x - A g x| <= C * |f -_E g|_E) :=
-  (almost_two em complete w cc
-    (operator_at_difference em complete w cc C0 o f g) (bound_at_difference em complete w cc C0 o f g)
+  (almost_two excluded_middle complete w cc
+    (operator_at_difference complete w C0 o f g) (bound_at_difference complete w C0 o f g)
     (fn (x : X) (h : A (f +_E ((-1) g)) x = A f x - A g x) (k : |A (f +_E ((-1) g)) x| <= C * |f -_E g|_E) => transport (z. |z| <= C * |f -_E g|_E) h k)) ;
 Schema almost_triple (f g h : Vec E) : HoldsAlmost K X L I (fn (x : X) => |A f x + A g x - A h x| <= C * |f +_E g -_E h|_E) :=
-  (almost_two em complete w cc
-    ((fst (fst (snd o))) f g) (almost_difference em complete w cc C0 o (f +_E g) h) (fn (x : X) (p : A (f +_E g) x = A f x + A g x) (q : |A (f +_E g) x - A h x| <= C * |f +_E g -_E h|_E) => transport (z. |z - A h x| <= C * |f +_E g -_E h|_E) p q)) ;
+  (almost_two excluded_middle complete w cc
+    ((fst (fst (snd o))) f g) (almost_difference complete w C0 o (f +_E g) h) (fn (x : X) (p : A (f +_E g) x = A f x + A g x) (q : |A (f +_E g) x - A h x| <= C * |f +_E g -_E h|_E) => transport (z. |z - A h x| <= C * |f +_E g -_E h|_E) p q)) ;
 Schema almost_scaled (c : Scalar) (f g : Vec E) : HoldsAlmost K X L I (fn (x : X) => |c * A f x - A g x| <= C * |c \Scaling_E f -_E g|_E) :=
-  (almost_two em complete w cc
-    ((snd (fst (snd o))) c f) (almost_difference em complete w cc C0 o (c f) g) (fn (x : X) (p : A (c f) x = c * A f x) (q : |A (c f) x - A g x| <= C * |c \Scaling_E f -_E g|_E) => transport (z. |z - A g x| <= C * |c \Scaling_E f -_E g|_E) p q)) ;
+  (almost_two excluded_middle complete w cc
+    ((snd (fst (snd o))) c f) (almost_difference complete w C0 o (c f) g) (fn (x : X) (p : A (c f) x = c * A f x) (q : |A (c f) x - A g x| <= C * |c \Scaling_E f -_E g|_E) => transport (z. |z - A g x| <= C * |c \Scaling_E f -_E g|_E) p q)) ;
 Section (b : (Pi (i : Nat) -> el (vecs E))) (r : (Pi (n : Nat) -> rel (ring K))) ;
 Schema samples_bounded : HoldsAlmost K X L I (fn (x : X) => (Forall (i : Nat) -> |A (b i) x| <= C * |b i|_E)) :=
-  (almost_each em K complete X L I w cc (fn (i : Nat) (x : X) => |A (b i) x| <= C * |b i|_E) (fn (i : Nat) => (snd (snd o)) (b i))) ;
+  (almost_each excluded_middle K complete X L I w cc (fn (i : Nat) (x : X) => |A (b i) x| <= C * |b i|_E) (fn (i : Nat) => (snd (snd o)) (b i))) ;
 Schema samples_near : HoldsAlmost K X L I (fn (x : X) => (Forall (i j : Nat) -> |A (b i) x - A (b j) x| <= C * |b i -_E b j|_E)) :=
-  (almost_each em K complete X L I w cc (fn (i : Nat) (x : X) => (Forall (j : Nat) -> |A (b i) x - A (b j) x| <= C * |b i -_E b j|_E)) (fn (i : Nat) =>
-    almost_each em K complete X L I w cc (fn (j : Nat) (x : X) => |A (b i) x - A (b j) x| <= C * |b i -_E b j|_E) (fn (j : Nat) => almost_difference em complete w cc C0 o))) ;
+  (almost_each excluded_middle K complete X L I w cc (fn (i : Nat) (x : X) => (Forall (j : Nat) -> |A (b i) x - A (b j) x| <= C * |b i -_E b j|_E)) (fn (i : Nat) =>
+    almost_each excluded_middle K complete X L I w cc (fn (j : Nat) (x : X) => |A (b i) x - A (b j) x| <= C * |b i -_E b j|_E) (fn (j : Nat) => almost_difference complete w C0 o))) ;
 Schema samples_added : HoldsAlmost K X L I (fn (x : X) => (Forall (i j l : Nat) -> |A (b i) x + A (b j) x - A (b l) x| <= C * |b i +_E b j -_E b l|_E)) :=
-  (almost_each em K complete X L I w cc (fn (i : Nat) (x : X) => (Forall (j l : Nat) -> |A (b i) x + A (b j) x - A (b l) x| <= C * |b i +_E b j -_E b l|_E)) (fn (i : Nat) =>
-    almost_each em K complete X L I w cc (fn (j : Nat) (x : X) => (Forall (l : Nat) -> |A (b i) x + A (b j) x - A (b l) x| <= C * |b i +_E b j -_E b l|_E)) (fn (j : Nat) =>
-      almost_each em K complete X L I w cc (fn (l : Nat) (x : X) => |A (b i) x + A (b j) x - A (b l) x| <= C * |b i +_E b j -_E b l|_E) (fn (l : Nat) => almost_triple em complete w cc C0 o)))) ;
+  (almost_each excluded_middle K complete X L I w cc (fn (i : Nat) (x : X) => (Forall (j l : Nat) -> |A (b i) x + A (b j) x - A (b l) x| <= C * |b i +_E b j -_E b l|_E)) (fn (i : Nat) =>
+    almost_each excluded_middle K complete X L I w cc (fn (j : Nat) (x : X) => (Forall (l : Nat) -> |A (b i) x + A (b j) x - A (b l) x| <= C * |b i +_E b j -_E b l|_E)) (fn (j : Nat) =>
+      almost_each excluded_middle K complete X L I w cc (fn (l : Nat) (x : X) => |A (b i) x + A (b j) x - A (b l) x| <= C * |b i +_E b j -_E b l|_E) (fn (l : Nat) => almost_triple complete w C0 o)))) ;
 Schema samples_scaled : HoldsAlmost K X L I (fn (x : X) => (Forall (n i j : Nat) -> |r n * A (b i) x - A (b j) x| <= C * |r n \Scaling_E b i -_E b j|_E)) :=
-  (almost_each em K complete X L I w cc (fn (n : Nat) (x : X) => (Forall (i j : Nat) -> |r n * A (b i) x - A (b j) x| <= C * |r n \Scaling_E b i -_E b j|_E)) (fn (n : Nat) =>
-    almost_each em K complete X L I w cc (fn (i : Nat) (x : X) => (Forall (j : Nat) -> |r n * A (b i) x - A (b j) x| <= C * |r n \Scaling_E b i -_E b j|_E)) (fn (i : Nat) =>
-      almost_each em K complete X L I w cc (fn (j : Nat) (x : X) => |r n * A (b i) x - A (b j) x| <= C * |r n \Scaling_E b i -_E b j|_E) (fn (j : Nat) => almost_scaled em complete w cc C0 o)))) ;
+  (almost_each excluded_middle K complete X L I w cc (fn (n : Nat) (x : X) => (Forall (i j : Nat) -> |r n * A (b i) x - A (b j) x| <= C * |r n \Scaling_E b i -_E b j|_E)) (fn (n : Nat) =>
+    almost_each excluded_middle K complete X L I w cc (fn (i : Nat) (x : X) => (Forall (j : Nat) -> |r n * A (b i) x - A (b j) x| <= C * |r n \Scaling_E b i -_E b j|_E)) (fn (i : Nat) =>
+      almost_each excluded_middle K complete X L I w cc (fn (j : Nat) (x : X) => |r n * A (b i) x - A (b j) x| <= C * |r n \Scaling_E b i -_E b j|_E) (fn (j : Nat) => almost_scaled complete w C0 o)))) ;
 Schema almost_samples : HoldsAlmost K X L I (fn (x : X) => AreLinearSamples K E b r C (fn (i : Nat) => A (b i) x)) :=
-  (almost_four em complete w cc
-    (samples_bounded em complete w cc C0 o b r) (samples_near em complete w cc C0 o b r) (samples_added em complete w cc C0 o b r) (samples_scaled em complete w cc C0 o b r)) ;
+  (almost_four excluded_middle complete w cc
+    (samples_bounded complete w C0 o b r) (samples_near complete w C0 o b r) (samples_added complete w C0 o b r) (samples_scaled complete w C0 o b r)) ;
 Schema almost_value (f : Vec E) : HoldsAlmost K X L I (fn (x : X) => IsSampledValue K E b r C (fn (i : Nat) => A (b i) x) f (A f x)) :=
-  (almost_each em K complete X L I w cc (fn (i : Nat) (x : X) => |A f x - A (b i) x| <= C * |f -_E b i|_E) (fn (i : Nat) => almost_difference em complete w cc C0 o)) ;
+  (almost_each excluded_middle K complete X L I w cc (fn (i : Nat) (x : X) => |A f x - A (b i) x| <= C * |f -_E b i|_E) (fn (i : Nat) => almost_difference complete w C0 o)) ;
 Section (dense : IsDenseSequence K E b) (rdense : IsDenseSequence K (fieldNormed K) r) (a : (Pi (x : X) -> Functional K E)) (h : (Forall (x : X) (f : el (vecs E)) -> IsSampledOrZero K E b r C (fn (i : Nat) => A (b i) x) f (a x f))) ;
 Schema functional_values : IsFamilyOf K E X L I A a :=
-  (fn (f : Vec E) => almost_two em complete w cc
-    (almost_samples em complete w cc C0 o b r) (almost_value em complete w cc C0 o b r f)
+  (fn (f : Vec E) => almost_two excluded_middle complete w cc
+    (almost_samples complete w C0 o b r) (almost_value complete w C0 o b r f)
     (fn (x : X) (s : AreLinearSamples K E b r C (fn (i : Nat) => A (b i) x)) (v : IsSampledValue K E b r C (fn (i : Nat) => A (b i) x) f (A f x)) =>
-      sampled_unique em complete dense rdense C0 s (chosen_value em complete dense rdense C0 s (h x f)) v)) ;
-Schema functional_bounds : (Forall (x : X) -> BoundedFunctional K E (a x) C) := (fn (x : X) => chosen_functional em complete dense rdense C0 (h x)) ;
+      sampled_unique complete dense rdense C0 s (chosen_value complete dense rdense C0 s (h x f)) v)) ;
+Schema functional_bounds : (Forall (x : X) -> BoundedFunctional K E (a x) C) := (fn (x : X) => chosen_functional complete dense rdense C0 (h x)) ;
 End ;
 Schema functionals_measurable (a : (Pi (x : X) -> Functional K E)) (g : IsFamilyOf K E X L I A a) : (Forall (f : Vec E) -> IsMeasurable K X L I (fn (x : X) => a x f)) :=
-  (fn (f : Vec E) => measurable_same_outside em complete w (g f) ((fst o) f) (fn (x : X) (t : Not (Not (a x f = A f x))) => eq_sym (by_contradiction em (n. t n)))) ;
+  (fn (f : Vec E) => measurable_same_outside excluded_middle complete w (g f) ((fst o) f) (fn (x : X) (t : Not (Not (a x f = A f x))) => eq_sym (by_contradiction excluded_middle (n. t n)))) ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (b : (Pi (i : Nat) -> el (vecs E))) (dense : IsDenseSequence K E b) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (A : (Pi (f : el (vecs E)) -> NumFun K X)) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (b : (Pi (i : Nat) -> el (vecs E))) (dense : IsDenseSequence K E b) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (A : (Pi (f : el (vecs E)) -> NumFun K X)) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K X)) ;
 open normed_signs K ;
-Schema dunford_pettis (uc : UniqueChoice (XYPairs X (Vec E)) Scalar) (C : Scalar) (C0 : 0 <= C) (o : IsOperatorToBounded K E X L I A C) : (Exists (a : (Pi (x : X) -> Functional K E)) *
+Schema dunford_pettis (C : Scalar) (C0 : 0 <= C) (o : IsOperatorToBounded K E X L I A C) : (Exists (a : (Pi (x : X) -> Functional K E)) *
     Both (Both (Forall (x : X) -> BoundedFunctional K E (a x) C) (Forall (f : Vec E) -> IsMeasurable K X L I (fn (x : X) => a x f))) (IsFamilyOf K E X L I A a)) :=
   proof
     let r := (fn (n : Nat) => listedNumber K n)
-    have d : IsDenseSequence K (fieldNormed K) r by (listed_dense em complete)
-    obtain (a : (Pi (x : X) -> Functional K E)) where h : (Forall (x : X) (f : Vec E) -> IsSampledOrZero K E b r C (fn (i : Nat) => A (b i) x) f (a x f)) by (samples_give_functionals em complete dense d C0 (fn (x : X) (i : Nat) => A (b i) x) uc)
-    have g : IsFamilyOf K E X L I A a by (functional_values em complete w cc C0 o dense d h)
+    have d : IsDenseSequence K (fieldNormed K) r by (listed_dense excluded_middle complete)
+    obtain (a : (Pi (x : X) -> Functional K E)) where h : (Forall (x : X) (f : Vec E) -> IsSampledOrZero K E b r C (fn (i : Nat) => A (b i) x) f (a x f)) by (samples_give_functionals complete dense d C0 (fn (x : X) (i : Nat) => A (b i) x))
+    have g : IsFamilyOf K E X L I A a by (functional_values complete w C0 o dense d h)
     show (Exists (a : (Pi (x : X) -> Functional K E)) * Both (Both (Forall (x : X) -> BoundedFunctional K E (a x) C) (Forall (f : Vec E) -> IsMeasurable K X L I (fn (x : X) => a x f))) (IsFamilyOf K E X L I A a))
-      by (exists_intro a (both (both (functional_bounds em complete w cc C0 o dense d h) (functionals_measurable em complete w cc C0 o b r g)) g))
+      by (exists_intro a (both (both (functional_bounds complete w C0 o dense d h) (functionals_measurable complete w C0 o b r g)) g))
   qed ;
 Schema agree_from_samples (l k : Functional K E) (hl : (Exists (C : Scalar) * BoundedFunctional K E l C)) (hk : (Exists (D : Scalar) * BoundedFunctional K E k D)) (e : (Forall (i : Nat) -> l (b i) = k (b i))) : (Forall (f : Vec E) -> l f = k f) :=
-  (exists_elim (C. h. exists_elim (D. j. functionals_agree em complete dense (bounded_functional_constant em complete dense h) (bounded_functional_constant em complete dense j) fabs_nonneg fabs_nonneg e) hk) hl) ;
+  (exists_elim (C. h. exists_elim (D. j. functionals_agree complete dense (bounded_functional_constant complete dense h) (bounded_functional_constant complete dense j) fabs_nonneg fabs_nonneg e) hk) hl) ;
 Schema family_unique (a c : (Pi (x : X) -> Functional K E)) (ha : (Forall (x : X) -> (Exists (C : Scalar) * BoundedFunctional K E (a x) C))) (hc : (Forall (x : X) -> (Exists (C : Scalar) * BoundedFunctional K E (c x) C)))
     (ga : IsFamilyOf K E X L I A a) (gc : IsFamilyOf K E X L I A c) : HoldsAlmost K X L I (fn (x : X) => (Forall (f : Vec E) -> a x f = c x f)) :=
   proof
-    have p : HoldsAlmost K X L I (fn (x : X) => (Forall (i : Nat) -> a x (b i) = A (b i) x)) by (almost_each em K complete X L I w cc (fn (i : Nat) (x : X) => a x (b i) = A (b i) x) (fn (i : Nat) => ga (b i)))
-    have q : HoldsAlmost K X L I (fn (x : X) => (Forall (i : Nat) -> c x (b i) = A (b i) x)) by (almost_each em K complete X L I w cc (fn (i : Nat) (x : X) => c x (b i) = A (b i) x) (fn (i : Nat) => gc (b i)))
-    show HoldsAlmost K X L I (fn (x : X) => (Forall (f : Vec E) -> a x f = c x f)) by (almost_two em complete w cc p q
-      (fn (x : X) (u : (Forall (i : Nat) -> a x (b i) = A (b i) x)) (v : (Forall (i : Nat) -> c x (b i) = A (b i) x)) => agree_from_samples em complete dense w cc A (ha x) (hc x) (fn (i : Nat) => eq_trans (u i) (eq_sym (v i)))))
+    have p : HoldsAlmost K X L I (fn (x : X) => (Forall (i : Nat) -> a x (b i) = A (b i) x)) by (almost_each excluded_middle K complete X L I w cc (fn (i : Nat) (x : X) => a x (b i) = A (b i) x) (fn (i : Nat) => ga (b i)))
+    have q : HoldsAlmost K X L I (fn (x : X) => (Forall (i : Nat) -> c x (b i) = A (b i) x)) by (almost_each excluded_middle K complete X L I w cc (fn (i : Nat) (x : X) => c x (b i) = A (b i) x) (fn (i : Nat) => gc (b i)))
+    show HoldsAlmost K X L I (fn (x : X) => (Forall (f : Vec E) -> a x f = c x f)) by (almost_two excluded_middle complete w cc p q
+      (fn (x : X) (u : (Forall (i : Nat) -> a x (b i) = A (b i) x)) (v : (Forall (i : Nat) -> c x (b i) = A (b i) x)) => agree_from_samples complete dense w A (ha x) (hc x) (fn (i : Nat) => eq_trans (u i) (eq_sym (v i)))))
   qed ;
 Schema family_essential_bound (a : (Pi (x : X) -> Functional K E)) (g : IsFamilyOf K E X L I A a) (D : Scalar) (D0 : 0 <= D) (ha : (Forall (x : X) -> (Exists (C : Scalar) * BoundedFunctional K E (a x) C))) (h : (Forall (f : Vec E) -> HoldsAlmost K X L I (fn (x : X) => |A f x| <= D * |f|_E)))
     : HoldsAlmost K X L I (fn (x : X) => BoundedFunctional K E (a x) D) :=
   proof
-    have p : HoldsAlmost K X L I (fn (x : X) => (Forall (i : Nat) -> |a x (b i)| <= D * |b i|_E)) by (almost_each em K complete X L I w cc (fn (i : Nat) (x : X) => |a x (b i)| <= D * |b i|_E) (fn (i : Nat) => almost_two em complete w cc
+    have p : HoldsAlmost K X L I (fn (x : X) => (Forall (i : Nat) -> |a x (b i)| <= D * |b i|_E)) by (almost_each excluded_middle K complete X L I w cc (fn (i : Nat) (x : X) => |a x (b i)| <= D * |b i|_E) (fn (i : Nat) => almost_two excluded_middle complete w cc
       (g (b i)) (h (b i)) (fn (x : X) (u : a x (b i) = A (b i) x) (v : |A (b i) x| <= D * |b i|_E) => transport (z. |z| <= D * |b i|_E) (eq_sym u) v)))
-    show HoldsAlmost K X L I (fn (x : X) => BoundedFunctional K E (a x) D) by (almost_two em complete w cc p p
-      (fn (x : X) (u v : (Forall (i : Nat) -> |a x (b i)| <= D * |b i|_E)) => exists_elim (C. j. bound_from_samples em complete dense (bounded_functional_constant em complete dense j) fabs_nonneg D0 u) (ha x)))
+    show HoldsAlmost K X L I (fn (x : X) => BoundedFunctional K E (a x) D) by (almost_two excluded_middle complete w cc p p
+      (fn (x : X) (u v : (Forall (i : Nat) -> |a x (b i)| <= D * |b i|_E)) => exists_elim (C. j. bound_from_samples complete dense (bounded_functional_constant complete dense j) fabs_nonneg D0 u) (ha x)))
   qed ;
 Schema operator_from_family_bound (a : (Pi (x : X) -> Functional K E)) (g : IsFamilyOf K E X L I A a) (D : Scalar) (h : HoldsAlmost K X L I (fn (x : X) => BoundedFunctional K E (a x) D)) (f : Vec E) : HoldsAlmost K X L I (fn (x : X) => |A f x| <= D * |f|_E) :=
-  (almost_two em complete w cc h (g f)
+  (almost_two excluded_middle complete w cc h (g f)
     (fn (x : X) (u : BoundedFunctional K E (a x) D) (v : a x f = A f x) => transport (z. |z| <= D * |f|_E) v ((snd u) f))) ;
 End ;

@@ -10,6 +10,9 @@
 use "real_classes.obt" ;
 use "reflected_group.obt" ;
 use "../integration/continuous_measurable.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) (E : NormedSpace K) (A : (Pi (x : el (vecs E)) -> prop)) ;
 open normed_signs K ;
@@ -20,7 +23,7 @@ abbrevFm IsSignOf (V : NumFun K (Vec E)) := (Forall (x : Vec E) -> Both (Forall 
 # Example: E = R and A the x < 0.
 # Counterexample: A the x <= 0.
 abbrevFm HasRoomInside := (Forall (x : Vec E) (a : A x) -> (Exists (r : Scalar) * Both (0 < r) (Forall (y : Vec E) (l : |y -_E x|_E < r) -> A y))) ;
-Schema sign_value_exists (em : ExcludedMiddle) (x : Vec E) : (Exists (z : Scalar) * Both (Both (Forall (a : A x) -> z = -1) (Forall (n : Not (A x)) -> z = 1))
+Schema sign_value_exists (x : Vec E) : (Exists (z : Scalar) * Both (Both (Forall (a : A x) -> z = -1) (Forall (n : Not (A x)) -> z = 1))
   (Forall (z' : Scalar) (k : Both (Forall (a : A x) -> z' = -1) (Forall (n : Not (A x)) -> z' = 1)) -> z' = z)) :=
   (or_elim (A x) (Not (A x)) (Exists (z : Scalar) * Both (Both (Forall (a : A x) -> z = -1) (Forall (n : Not (A x)) -> z = 1))
     (Forall (z' : Scalar) (k : Both (Forall (a : A x) -> z' = -1) (Forall (n : Not (A x)) -> z' = 1)) -> z' = z))
@@ -36,17 +39,17 @@ Schema sign_value_exists (em : ExcludedMiddle) (x : Vec E) : (Exists (z : Scalar
         (Forall (z' : Scalar) (k : Both (Forall (a : A x) -> z' = -1) (Forall (n : Not (A x)) -> z' = 1)) -> z' = 1)
         (both (Forall (a : A x) -> 1 = -1) (Forall (n : Not (A x)) -> 1 = 1) (fn (a : A x) => false_elim (1 = -1) (n a)) (fn (n : Not (A x)) => refl 1))
         (fn (z' : Scalar) (k : Both (Forall (a : A x) -> z' = -1) (Forall (n : Not (A x)) -> z' = 1)) => (snd k) n)))
-    (em (A x))) ;
-Schema sign_exists (em : ExcludedMiddle) (uc : UniqueChoice (Vec E) Scalar) : (Exists (V : NumFun K (Vec E)) * IsSignOf K E A V) :=
-  (uc (fn (x : Vec E) (z : Scalar) => Both (Forall (a : A x) -> z = -1) (Forall (n : Not (A x)) -> z = 1)) (fn (x : Vec E) => sign_value_exists K E A em x)) ;
-Section (em : ExcludedMiddle) (V : NumFun K (el (vecs E))) (v : IsSignOf K E A V) ;
+    (excluded_middle (A x))) ;
+Schema sign_exists : (Exists (V : NumFun K (Vec E)) * IsSignOf K E A V) :=
+  (uc (fn (x : Vec E) (z : Scalar) => Both (Forall (a : A x) -> z = -1) (Forall (n : Not (A x)) -> z = 1)) (fn (x : Vec E) => sign_value_exists K E A x)) where uc := (unique_choice (Vec E) Scalar) ;
+Section (V : NumFun K (el (vecs E))) (v : IsSignOf K E A V) ;
 Schema sign_square (x : Vec E) : V x * V x = 1 :=
   (or_elim (A x) (Not (A x)) (V x * V x = 1) (a. eq_trans Scalar (V x * V x) ((-1) * (-1)) 1 (eq_map Scalar Scalar (z. z * z) (V x) (-1) ((fst (v x)) a))
     (calc (-1) * (-1) = 1 by algebra))
-    (n. eq_trans Scalar (V x * V x) (1 * 1) 1 (eq_map Scalar Scalar (z. z * z) (V x) 1 ((snd (v x)) n)) (calc 1 * 1 = 1 by algebra)) (em (A x))) ;
+    (n. eq_trans Scalar (V x * V x) (1 * 1) 1 (eq_map Scalar Scalar (z. z * z) (V x) 1 ((snd (v x)) n)) (calc 1 * 1 = 1 by algebra)) (excluded_middle (A x))) ;
 Schema sign_bounded (x : Vec E) : |V x| <= 1 :=
   (fle_of_square_le K (|V x|) 1 (fst (fzero_lt_one K)) (fle_of_eq K (|V x| * |V x|) (1 * 1)
-    (calc |V x| * |V x| = V x * V x by fabs_square K (V x) = 1 by sign_square K E A em V v x = 1 * 1 by algebra))) ;
+    (calc |V x| * |V x| = V x * V x by fabs_square K (V x) = 1 by sign_square K E A V v x = 1 * 1 by algebra))) ;
 Schema below_one_value (e z : Scalar) (e0 : 0 < e) (h : z = 1) (y : Scalar) (l : |y| <= 1) : y <= z + e :=
   (calc y <= |y| by fle_abs K y <= 1 by l = z by sym h <= z + e by fle_add_nonneg K z e (fst e0)) ;
 Schema sign_upper (o : HasRoomInside K E A) (x : Vec E) : IsUpperAt K E V x :=
@@ -56,17 +59,17 @@ Schema sign_upper (o : HasRoomInside K E A) (x : Vec E) : IsUpperAt K E V x :=
           (calc V y = -1 by (fst (v y)) ((snd h) y l) = V x by sym ((fst (v x)) a) <= V x + e by fle_add_nonneg K (V x) e (fst e0))))) (o x a))
     (n. exists_intro (r. Both (0 < r) (Forall (y : Vec E) (l : |y -_E x|_E < r) -> V y <= V x + e)) 1
         (both (0 < 1) (Forall (y : Vec E) (l : |y -_E x|_E < 1) -> V y <= V x + e) (fzero_lt_one K)
-          (fn (y : Vec E) (l : |y -_E x|_E < 1) => below_one_value K E A em V v e (V x) e0 ((snd (v x)) n) (V y) (sign_bounded K E A em V v y))))
-    (em (A x))) ;
+          (fn (y : Vec E) (l : |y -_E x|_E < 1) => below_one_value K E A V v e (V x) e0 ((snd (v x)) n) (V y) (sign_bounded K E A V v y))))
+    (excluded_middle (A x))) ;
 # V keeps its values under a map that keeps A
 Schema sign_after_map (chi : (Pi (x : Vec E) -> Vec E)) (c : (Forall (x : Vec E) (a : A x) -> A (chi x))) (c' : (Forall (x : Vec E) (a : A (chi x)) -> A x))
   (x : Vec E) : V (chi x) = V x :=
   (or_elim (A x) (Not (A x)) (V (chi x) = V x) (a. calc V (chi x) = -1 by (fst (v (chi x))) (c x a) = V x by sym ((fst (v x)) a))
-    (n. calc V (chi x) = 1 by (snd (v (chi x))) (fn (a : A (chi x)) => n (c' x a)) = V x by sym ((snd (v x)) n)) (em (A x))) ;
+    (n. calc V (chi x) = 1 by (snd (v (chi x))) (fn (a : A (chi x)) => n (c' x a)) = V x by sym ((snd (v x)) n)) (excluded_middle (A x))) ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
+Section (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
   (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z)))))
     (w : (IsSimpleIntegral (cf_reals Z) X L I))
   (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
@@ -86,18 +89,18 @@ Schema equal_values_equal_class (f g : Fun) (a : InL2 f) (b : InL2 g) (v v' : el
   (related_same_vector Z Fun InL2 Same (fst l) Sum Zero Neg Scale (fst (snd l)) G m R (fst s) f g a b v v' i i' (same_everywhere Z X L I w f g e)) ;
 Schema orders_agree (a b : FunMap) (ka : Keeps a) (kb : Keeps b) (H U : Map G G) (ja : Belongs a H) (jb : Belongs b U)
   (e : (Forall (f : Fun) (x : X) -> Id Number ((a (b f)) x) ((b (a f)) x))) (v : el G) : Id (el G) (H (U v)) (U (H v)) :=
-  (exists_elim (f. i. equal_values_equal_class em Z complete X L I w rpart ipart join p l G m B Q R s (a (b f)) (b (a f)) (ka (b f) (kb f (fst i)))
+  (exists_elim (f. i. equal_values_equal_class Z complete X L I w rpart ipart join p l G m B Q R s (a (b f)) (b (a f)) (ka (b f) (kb f (fst i)))
     (kb (a f) (ka f (fst i))) (H (U v)) (U (H v))
     (ja (b f) (kb f (fst i)) (U v) (jb f (fst i) v (snd i))) (jb (a f) (ka f (fst i)) (H v) (ja f (fst i) v (snd i))) (fn (x : X) => e f x))
       ((fst (fst s)) v)) ;
 Schema twice_same (a : FunMap) (ka : Keeps a) (H : Map G G) (ja : Belongs a H) (e : (Forall (f : Fun) (x : X) -> Id Number ((a (a f)) x) (f x))) (v : el G)
   : Id (el G) (H (H v)) v :=
-  (exists_elim (f. i. equal_values_equal_class em Z complete X L I w rpart ipart join p l G m B Q R s (a (a f)) f (ka (a f) (ka f (fst i))) (fst i) (H (H v)) v
+  (exists_elim (f. i. equal_values_equal_class Z complete X L I w rpart ipart join p l G m B Q R s (a (a f)) f (ka (a f) (ka f (fst i))) (fst i) (H (H v)) v
     (ja (a f) (ka f (fst i)) (H v) (ja f (fst i) v (snd i))) (snd i) (fn (x : X) => e f x)) ((fst (fst s)) v)) ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
+Section (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
   (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
     (p : (HasRealParts Z rpart ipart join)) ;
 open normed_signs (cf_reals Z) ;
@@ -106,16 +109,13 @@ Schema real_one_times (z : Complex) : Id Complex (complex 1 *_Z z) z :=
   (parts_equal Z rpart ipart join p (complex 1 *_Z z) z
     (calc rpart (complex 1 *_Z z) = 1 * rpart z by real_times_real_part Z rpart ipart join p 1 z = rpart z by algebra)
     (calc ipart (complex 1 *_Z z) = 1 * ipart z by real_times_imag_part Z rpart ipart join p 1 z = ipart z by algebra)) ;
-Schema real_one_is_one : Id Complex (complex 1) 1_Z :=
-  (eq_trans Complex (complex 1) (complex 1 *_Z 1_Z) 1_Z (calc complex 1 =_Z complex 1 *_Z 1_Z by algebra)
-    (real_one_times em Z complete rpart ipart join p 1_Z)) ;
 Schema sign_multiplied_back (a : Scalar) (z : Complex) (h : a * a = 1) : Id Complex (complex a *_Z (complex a *_Z z)) z :=
   (eq_trans Complex (complex a *_Z (complex a *_Z z)) (complex 1 *_Z z) z
     (eq_trans Complex (complex a *_Z (complex a *_Z z)) (complex a *_Z complex a *_Z z) (complex 1 *_Z z)
       (calc complex a *_Z (complex a *_Z z) =_Z complex a *_Z complex a *_Z z by algebra)
       (eq_map Complex Complex (w. w *_Z z) (complex a *_Z complex a) (complex 1) (eq_trans Complex (complex a *_Z complex a) (complex (a * a)) (complex 1)
         (eq_sym Complex (complex (a * a)) (complex a *_Z complex a) ((fst (snd (complex_laws Z))) a a)) (eq_map Scalar Complex (r. complex r) (a * a) 1 h))))
-    (real_one_times em Z complete rpart ipart join p z)) ;
+    (real_one_times Z complete rpart ipart join p z)) ;
 End ;
 
 Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (H : Operator E) (lH : IsLinearOperator E H)
@@ -135,17 +135,18 @@ Schema involution_reflects : IsReflection E n nq H :=
         (eq_sym Real (n x *_R n x) (sqnorm x) (fst (nq x)))))))) ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (E : NormedSpace (cf_reals Z))
+Section (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (E : NormedSpace (cf_reals Z))
   (I : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) E I)
   (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
     (p : (HasRealParts Z rpart ipart join))
-  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E)))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
-    (uc : (UniqueChoice (el (vecs E)) (rel (ring (cf_reals Z)))))
   (l : (L2Laws Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I rpart ipart)) (G : AbelianGroup)
     (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z)))))
   (R : (Pi (f : (ComplexFun Z (el (vecs E)))) (v : (el G)) -> prop)) (s :
     (IsL2Space Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I rpart ipart G m B Q R))
   (A : (Pi (x : el (vecs E)) -> prop)) (o : HasRoomInside (cf_reals Z) E A) (V : NumFun (cf_reals Z) (el (vecs E))) (v : IsSignOf (cf_reals Z) E A V) ;
+let cc := (countable_choice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E))))) ;
+let un := (unique_choice Nat (rel (ring (cf_reals Z)))) ;
+let uc := (unique_choice (el (vecs E)) (rel (ring (cf_reals Z)))) ;
 open normed_signs (cf_reals Z) ;
 open complex_signs Z ;
 let K := (cf_reals Z) ;
@@ -154,19 +155,19 @@ let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z
 open l2_signs Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I rpart ipart ;
 let Nowhere := (fn (x : X) => False) ;
 Schema nowhere_null : IsNull K X Bump I Nowhere := (null_empty K X Bump I w) ;
-Schema sign_measurable : IsMeasurable K X Bump I V := (upper_measurable em K complete E V 1 (fn (x : X) => sign_bounded K E A em V v x) I w cc un uc
-  (fn (x : X) => sign_upper K E A em V v o x)) ;
-Schema sign_below_one : BoundedOutside K X V 1 Nowhere := (fn (x : X) (t : Not (Nowhere x)) => sign_bounded K E A em V v x) ;
+Schema sign_measurable : IsMeasurable K X Bump I V := (upper_measurable excluded_middle K complete E V 1 (fn (x : X) => sign_bounded K E A V v x) I w cc un uc
+  (fn (x : X) => sign_upper K E A V v o x)) ;
+Schema sign_below_one : BoundedOutside K X V 1 Nowhere := (fn (x : X) (t : Not (Nowhere x)) => sign_bounded K E A V v x) ;
 Schema sign_keeps (f : Fun) (a : InL2 f) : InL2 ((mulReal Z X V) f) :=
-  (l2_multiplied_in em Z complete X Bump I w rpart ipart join p V Nowhere
-    (nowhere_null em Z complete E I w rpart ipart join p cc un uc l G m B Q R s A o V v) cc un uc (bump_products K E)
-    (sign_measurable em Z complete E I w rpart ipart join p cc un uc l G m B Q R s A o V v) 1
-    (sign_below_one em Z complete E I w rpart ipart join p cc un uc l G m B Q R s A o V v) f a) ;
-Schema sign_operator_exists (uv : (UniqueChoice (el G) (el G))) : (Exists (H : (Map G G)) * (MapsVectors Fun InL2 G R (mulReal Z X V) H)) :=
-  (multiplier_operator_exists em Z complete X Bump I w rpart ipart join p V Nowhere
-    (nowhere_null em Z complete E I w rpart ipart join p cc un uc l G m B Q R s A o V v) cc un uc (bump_products K E)
-    (sign_measurable em Z complete E I w rpart ipart join p cc un uc l G m B Q R s A o V v) 1
-    (sign_below_one em Z complete E I w rpart ipart join p cc un uc l G m B Q R s A o V v) l G m B Q R s uv) ;
+  (l2_multiplied_in excluded_middle Z complete X Bump I w rpart ipart join p V Nowhere
+    (nowhere_null Z complete E I w rpart ipart join p l G m B Q R s A o V v) cc un uc (bump_products K E)
+    (sign_measurable Z complete E I w rpart ipart join p l G m B Q R s A o V v) 1
+    (sign_below_one Z complete E I w rpart ipart join p l G m B Q R s A o V v) f a) ;
+Schema sign_operator_exists : (Exists (H : (Map G G)) * (MapsVectors Fun InL2 G R (mulReal Z X V) H)) :=
+  (multiplier_operator_exists excluded_middle Z complete X Bump I w rpart ipart join p V Nowhere
+    (nowhere_null Z complete E I w rpart ipart join p l G m B Q R s A o V v) cc un uc (bump_products K E)
+    (sign_measurable Z complete E I w rpart ipart join p l G m B Q R s A o V v) 1
+    (sign_below_one Z complete E I w rpart ipart join p l G m B Q R s A o V v) l G m B Q R s uv) where uv := (unique_choice (el G) (el G)) ;
 Section (q : (SpaceLaws Z G m B Q)) (n : (Map (vectors (mkInnerProductSpace Z G m B Q q)) (Rx (mkInnerProductSpace Z G m B Q q))))
   (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
   (H : (Map G G)) (j : (MapsVectors (ComplexFun Z (el (vecs E))) (IsL2 Z (el (vecs E))
@@ -174,16 +175,16 @@ Section (q : (SpaceLaws Z G m B Q)) (n : (Map (vectors (mkInnerProductSpace Z G 
 let Space := (mkInnerProductSpace Z G m B Q q) ;
 Schema sign_reflects : IsReflection Space n nq H :=
   (involution_reflects Space n nq H
-    (multiplier_operator_linear em Z complete X Bump I w rpart ipart join p V Nowhere
-      (nowhere_null em Z complete E I w rpart ipart join p cc un uc l G m B Q R s A o V v) cc un uc (bump_products K E)
-      (sign_measurable em Z complete E I w rpart ipart join p cc un uc l G m B Q R s A o V v) 1
-      (sign_below_one em Z complete E I w rpart ipart join p cc un uc l G m B Q R s A o V v) l G m B Q R s q H j)
-    (fn (y : el G) => twice_same em Z complete X Bump I w rpart ipart join p l G m B Q R s (mulReal Z X V)
-      (fn (f : Fun) (a : InL2 f) => sign_keeps em Z complete E I w rpart ipart join p cc un uc l G m B Q R s A o V v f a) H j
-      (fn (f : Fun) (x : X) => sign_multiplied_back em Z complete rpart ipart join p (V x) (f x) (sign_square K E A em V v x)) y)
-    (multiplier_operator_bounded em Z complete X Bump I w rpart ipart join p V Nowhere
-      (nowhere_null em Z complete E I w rpart ipart join p cc un uc l G m B Q R s A o V v) cc un uc (bump_products K E)
-      (sign_measurable em Z complete E I w rpart ipart join p cc un uc l G m B Q R s A o V v) 1
-      (sign_below_one em Z complete E I w rpart ipart join p cc un uc l G m B Q R s A o V v) l G m B Q R s q H j)) ;
+    (multiplier_operator_linear excluded_middle Z complete X Bump I w rpart ipart join p V Nowhere
+      (nowhere_null Z complete E I w rpart ipart join p l G m B Q R s A o V v) cc un uc (bump_products K E)
+      (sign_measurable Z complete E I w rpart ipart join p l G m B Q R s A o V v) 1
+      (sign_below_one Z complete E I w rpart ipart join p l G m B Q R s A o V v) l G m B Q R s q H j)
+    (fn (y : el G) => twice_same Z complete X Bump I w rpart ipart join p l G m B Q R s (mulReal Z X V)
+      (fn (f : Fun) (a : InL2 f) => sign_keeps Z complete E I w rpart ipart join p l G m B Q R s A o V v f a) H j
+      (fn (f : Fun) (x : X) => sign_multiplied_back Z complete rpart ipart join p (V x) (f x) (sign_square K E A V v x)) y)
+    (multiplier_operator_bounded excluded_middle Z complete X Bump I w rpart ipart join p V Nowhere
+      (nowhere_null Z complete E I w rpart ipart join p l G m B Q R s A o V v) cc un uc (bump_products K E)
+      (sign_measurable Z complete E I w rpart ipart join p l G m B Q R s A o V v) 1
+      (sign_below_one Z complete E I w rpart ipart join p l G m B Q R s A o V v) l G m B Q R s q H j)) ;
 End ;
 End ;

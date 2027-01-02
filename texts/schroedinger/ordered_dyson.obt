@@ -14,16 +14,15 @@
 use "dyson.obt";
 use "heat_positive.obt";
 use "../common/excluded_middle.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
-Schema half_of_both (X Z : Scalar) (h : X + X <= Z + Z) : X <= Z :=
-  (positive_cancel (flt_le_trans (fzero_lt_one K) (fle_add_nonneg (fst (fzero_lt_one K)))) (fle_eq (calc X + X = (1 + 1) * X by algebra) (calc Z + Z = (1 + 1) * Z by algebra) h)) ;
 Schema middle_of_two (a c A X G Y : Scalar) (i : |c * A - X| <= a * (c * G - Y)) (j : |c * A + X| <= a * (c * G + Y)) : |X| <= a * c * G :=
   (fabs_le
-    (half_of_both (fle_eq (calc (c * A + X) + (-(c * A - X)) = X + X by algebra) (calc a * (c * G + Y) + a * (c * G - Y) = a * c * G + a * c * G by algebra)
+    (fdouble_le_cancel (fle_eq (calc (c * A + X) + (-(c * A - X)) = X + X by algebra) (calc a * (c * G + Y) + a * (c * G - Y) = a * c * G + a * c * G by algebra)
       (fle_add_both (fle_trans fle_abs j) (fle_trans fneg_le_abs i))))
-    (half_of_both (fle_eq (calc (-(c * A + X)) + (c * A - X) = (-X) + (-X) by algebra) (calc a * (c * G + Y) + a * (c * G - Y) = a * c * G + a * c * G by algebra)
+    (fdouble_le_cancel (fle_eq (calc (-(c * A + X)) + (c * A - X) = (-X) + (-X) by algebra) (calc a * (c * G + Y) + a * (c * G - Y) = a * c * G + a * c * G by algebra)
       (fle_add_both (fle_trans fneg_le_abs j) (fle_trans fle_abs i))))) ;
 End ;
 
@@ -80,7 +79,7 @@ Schema along_bounded : BoundedBy K E E L (|y|_E * |y|_E) :=
     (fmul_le_right (norm_nonneg y) (form_abs_below ig u y)))) ;
 Schema along_cancel (u : Vec E) (Z : Scalar) (Z0 : 0 <= Z) (h : |L u|_E <= Z * |y|_E) : |g u y| <= Z :=
   (or_elim (n. (fle_trans (form_abs_below ig u y) (fle_eq (eq_sym (eq_trans (eq_map (z. |u|_E * z) n) (calc |u|_E * 0 = 0 by algebra))) refl Z0)))
-    (n. (positive_cancel (fpos_of_nonneg norm_nonneg n) (fle_eq (eq_trans (along_norm ig) (calc |g u y| * |y|_E = |y|_E * |g u y| by algebra)) (calc Z * |y|_E = |y|_E * Z by algebra) h)))
+    (n. (fmul_le_cancel (fpos_of_nonneg norm_nonneg n) (fle_eq (eq_trans (along_norm ig) (calc |g u y| * |y|_E = |y|_E * |g u y| by algebra)) (calc Z * |y|_E = |y|_E * Z by algebra) h)))
     (feq_or_ne (|y|_E) 0)) ;
 End ;
 
@@ -102,15 +101,15 @@ Schema integral_within (h : Scalar) (h0 : 0 <= h) (n : Nat) (k : Vec E) (o : Dua
     (fmul_nonneg (exp_term_nonneg (fmul_nonneg h0 t0)) (o y a))
     (exists_elim (F. f.
       (fle_trans (fle_eq (eq_map (v. |v|_E) (eq_sym (snd f))) (refl (g k y * |y|_E * expTerm K (h * t) (succ n) - g k y * |y|_E * expTerm K (h * 0) (succ n)))
-          (primitive_bound excluded_middle K E complete (fn (s : Scalar) => (alongVector K E (x. y. g x y) y) (u s)) F (s. g k y * |y|_E * expTerm K (h * s) (succ n)) 0 t t0
+          (primitive_bound K E complete (fn (s : Scalar) => (alongVector K E (x. y. g x y) y) (u s)) F (s. g k y * |y|_E * expTerm K (h * s) (succ n)) 0 t t0
             (continuous_through (along_linear ig) (fmul_nonneg norm_nonneg norm_nonneg) (along_bounded ig y) cu) (fst f)
             (fn (p q : Scalar) (p0 : 0 <= p) (pq : p <= q) (qt : q <= t) =>
               (fle_eq (eq_map (v. (q - p) * v) (eq_sym (along_norm ig y (u p)))) (calc g k y * |y|_E * (expTerm K (h * q) (succ n) - expTerm K (h * p) (succ n)) = g k y * |y|_E * expTerm K (h * q) (succ n) - g k y * |y|_E * expTerm K (h * p) (succ n) by algebra)
                 (grown_part (fsub_nonneg pq) (norm_nonneg y) (o y a) (w p p0 (fle_trans pq qt) y a)
                   (fle_eq (calc (h * q - h * p) * expTerm K (h * p) n = h * (q - p) * expTerm K (h * p) n by algebra) (refl (expTerm K (h * q) (succ n) - expTerm K (h * p) (succ n))) (exp_growth (fmul_nonneg h0 p0) (fmul_le h0 pq) n)))))))
         (fle_eq (refl (g k y * |y|_E * expTerm K (h * t) (succ n) - g k y * |y|_E * expTerm K (h * 0) (succ n))) (calc g k y * |y|_E * expTerm K (h * t) (succ n) - 0 = expTerm K (h * t) (succ n) * g k y * |y|_E by algebra)
-          (sub_falls E (g k y * |y|_E * expTerm K (h * t) (succ n)) (fmul_nonneg (fmul_nonneg (o y a) (norm_nonneg y)) (exp_term_nonneg (fmul_nonneg h0 (fle_refl 0)) (succ n)))))))
-      (integral_through excluded_middle (along_linear ig) (fmul_nonneg norm_nonneg norm_nonneg) (along_bounded ig y) i)))) ;
+          (fsub_le_sub_left (g k y * |y|_E * expTerm K (h * t) (succ n)) (fmul_nonneg (fmul_nonneg (o y a) (norm_nonneg y)) (exp_term_nonneg (fmul_nonneg h0 (fle_refl 0)) (succ n)))))))
+      (integral_through (along_linear ig) (fmul_nonneg norm_nonneg norm_nonneg) (along_bounded ig y) i)))) ;
 End ;
 
 Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (N : (Pi (k : (el (vecs E))) -> prop)) ;

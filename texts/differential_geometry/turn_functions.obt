@@ -15,13 +15,14 @@
 # Premises: excluded middle, the supremum law, and unique choice for turn_exists.
 use "cosine_smooth.obt";
 use "../analysis/cosine_laws.obt";
-use "intermediate_value.obt";
-use "increasing.obt";
+use "../analysis/intermediate_value.obt";
+use "../analysis/increasing.obt";
 use "arc_length.obt";
 use "radial_length.obt";
 
 Section (K : OrderedField) ;
 open normed_signs K ;
+open plane_signs K ;
 
 # The functions Cs and Sn turn with the curvature kap on ]a, b[, and start at (1, 0).
 # Example: cos and sin for kap = 1, 1 and t for kap = 0, cosh and sinh for kap = -1.
@@ -67,23 +68,22 @@ Schema shifted_slope (f : Path K (fieldNormed K)) (p t m : Scalar) (h : HasSlope
 
 # The pair (-kap y, x) for the pair p = (x, y).
 # Example: kap = 1: a quarter turn. kap = -1: (1, 0) goes to (0, 1) and (0, 1) to (1, 0).
-abbrevTerm turnedPair (kap : Scalar) : Fun K (normedProduct K (fieldNormed K) (fieldNormed K)) (normedProduct K (fieldNormed K) (fieldNormed K)) := pairMap K
-  (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K) (fieldNormed K)
-  (fn (p : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => (multiplyBy K (fieldNormed K) (-kap)) ((secondMap K (fieldNormed K) (fieldNormed K)) p))
+abbrevTerm turnedPair (kap : Scalar) : Fun K Plane Plane := pairMap K
+  Plane (fieldNormed K) (fieldNormed K)
+  (fn (p : Vec Plane) => (multiplyBy K (fieldNormed K) (-kap)) ((secondMap K (fieldNormed K) (fieldNormed K)) p))
   (firstMap K (fieldNormed K) (fieldNormed K)) ;
-Schema turned_linear (kap : Scalar) : IsLinear K (normedProduct K (fieldNormed K) (fieldNormed K)) (normedProduct K (fieldNormed K) (fieldNormed K))
+Schema turned_linear (kap : Scalar) : IsLinear K Plane Plane
   (turnedPair K kap) :=
   (pair_linear
     (linear_compose homothety_linear second_linear)
       first_linear) ;
-Schema turned_smooth (kap : Scalar) (T : Sets Scalar) : SmoothFamily K (normedProduct K (fieldNormed K) (fieldNormed K)) T
+Schema turned_smooth (kap : Scalar) (T : Sets Scalar) : SmoothFamily K Plane T
   (fn (t : Scalar) => turnedPair K kap) :=
   (both
     (fn (t : Vec (fieldNormed K)) (i : T t) => turned_linear)
-    (fn (p : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => (smooth_constant K (fieldNormed K) (normedProduct K (fieldNormed K) (fieldNormed K)) T
+    (fn (p : Vec Plane) => (smooth_constant K (fieldNormed K) Plane T
       ((turnedPair K kap) p)))) ;
-Schema turned_slopes (kap : Scalar) (V : Path K (normedProduct K (fieldNormed K) (fieldNormed K))) (t : Scalar)
-  (h : HasSlopeAt K (normedProduct K (fieldNormed K) (fieldNormed K)) V t ((turnedPair K kap) (V t)))
+Schema turned_slopes (kap : Scalar) (V : Path K Plane) (t : Scalar) (h : HasSlopeAt K Plane V t ((turnedPair K kap) (V t)))
     : Both (HasSlopeAt K (fieldNormed K) (firstTrack K (fieldNormed K) V) t ((-kap) * (secondTrack K (fieldNormed K) V) t))
       (HasSlopeAt K (fieldNormed K) (secondTrack K (fieldNormed K) V) t ((firstTrack K (fieldNormed K) V) t)) :=
   (both
@@ -93,6 +93,7 @@ End ;
 
 Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
 open normed_signs K ;
+open plane_signs K ;
 
 Schema turn_law (kap : Scalar) (Cs Sn : Path K (fieldNormed K)) (a b : Scalar) (z : (interval K a b) 0) (h : IsTurnPair K kap Cs Sn a b) (t : Scalar)
   (i : (interval K a b) t) : Cs t * Cs t + kap * (Sn t * Sn t) = 1 :=
@@ -142,9 +143,9 @@ Schema turn_exists (uc : AllUniqueChoice K) (kap : Scalar) (a b : Scalar) (z : (
     (follower_exists em complete
       (finite_like_product finite_like_field finite_like_field)
       (product_banach (field_banach complete) (field_banach complete))
-        ((uc (fieldNormed K)) (normedProduct K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K))) all_points_open
+        ((uc (fieldNormed K)) (normedProduct K Plane (fieldNormed K))) all_points_open
         (turned_smooth kap (allPoints K (fieldNormed K))) (fst z) (snd z)
-      (fn (u : Scalar) (i : a <= u) (j : u <= b) => refl) (vpair K (fieldNormed K) (fieldNormed K) 1 0))) ;
+      (fn (u : Scalar) (i : a <= u) (j : u <= b) => refl) (Point 1 0))) ;
 Schema hyperbola_exists (uc : AllUniqueChoice K) (a b : Scalar) (z : (interval K a b) 0) :
   (Exists (Cs Sn : Path K (fieldNormed K)) * IsTurnPair K (-1) Cs Sn a b) := (turn_exists em complete uc z) ;
 Schema inside_until (a b : Scalar) (z : (interval K a b) 0) (T : Scalar) (Tb : T < b) (s : Scalar) (i : 0 <= s) (j : s <= T) : (interval K a b) s :=

@@ -10,6 +10,7 @@ use "plane_bumps.obt" ;
 use "plane_example.obt" ;
 use "sign_operator.obt" ;
 use "../schroedinger/l2_translation_group.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -69,16 +70,13 @@ End ;
 
 Section (K : OrderedField) (E : NormedSpace K) (U : TimeFamily K E) (g : IsIsometricGroup K E U) ;
 open normed_signs K ;
-Schema half_step_less (e : Scalar) (e0 : 0 < e) : half * e < e :=
-  (flt_of_sub_pos K (half * e) e (transport Scalar (z. 0 < z) (half * e) (e - half * e)
-    (calc half * e = half * e + half * e - half * e by algebra = e - half * e by fhalf_sum K e at half * e + half * e) (fhalf_of_pos K e e0))) ;
 Schema isometric_continuous : StronglyContinuous K E U :=
   (fn (x : Vec E) (e : Scalar) (e0 : 0 < e) => exists_elim (r. k. exists_intro
     (d. Both (0 < d) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= d) -> IsNear K E e ((U h) x) x)) (half * r)
       (both (0 < half * r) (Forall (h : Scalar) (h0 : 0 <= h) (i : h <= half * r) -> IsNear K E e ((U h) x) x) (fhalf_of_pos K r (fst k))
         (fn (h : Scalar) (h0 : 0 <= h) (i : h <= half * r) => fst ((snd k) h
           (transport Scalar (z. z < r) h (|h|) (eq_sym Scalar (|h|) h (fabs_of_nonneg K h h0))
-          (fle_lt_trans K h (half * r) r i (half_step_less K E U g r (fst k))))))))
+          (fle_lt_trans K h (half * r) r i (fhalf_lt_self K r (fst k))))))))
     ((snd (snd (snd (snd g)))) x e e0)) ;
 Schema isometric_contraction (y : Scalar) : BoundedBy K E E (U y) 1 :=
   (fn (x : Vec E) => fle_of_eq K (|(U y) x|_E) (1 * |x|_E) (eq_trans Scalar (|(U y) x|_E) (|x|_E) (1 * |x|_E) ((fst (snd (snd (snd g)))) y x)
@@ -95,18 +93,16 @@ Schema isometric_group_contracts : IsContractionGroup K E U :=
           (isometric_continuous K E U g))))) ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
+Section (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
   (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
     (p : (HasRealParts Z rpart ipart join))
   (E : NormedSpace (cf_reals Z)) (I : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) E I)
     (mv : TranslationInvariant (cf_reals Z) E I)
-  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs E)))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
-    (uc : (UniqueChoice (el (vecs E)) (rel (ring (cf_reals Z)))))
   (l : (L2Laws Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I rpart ipart)) (G : AbelianGroup)
     (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z)))))
   (R : (Pi (f : (ComplexFun Z (el (vecs E)))) (v : (el G)) -> prop)) (s :
     (IsL2Space Z (el (vecs E)) (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I rpart ipart G m B Q R))
-  (T : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> el G)) (t : IsRealClassMap em Z complete (el (vecs E))
+  (T : (Pi (f : (NumFun (cf_reals Z) (el (vecs E)))) -> el G)) (t : IsRealClassMap Z complete (el (vecs E))
     (fn (f : (NumFun (cf_reals Z) (el (vecs E)))) => (IsBump (cf_reals Z) E f)) I w rpart ipart join p (bump_products (cf_reals Z) E) l G m B Q R s T) ;
 open normed_signs (cf_reals Z) ;
 open complex_signs Z ;
@@ -117,21 +113,21 @@ let stepped a c x := (gadd (vecs E) x (scaled E c a)) ;
 Schema class_sum_is (f g h : NumFun K X) (a : Bump f) (b : Bump g) (c : Bump h) (e : (Forall (x : X) -> h x = f x + g x)) : Id (el G) (T h)
   (gadd G (T f) (T g)) :=
   (eq_trans (el G) (T h) (T (fn (x : X) => f x + g x)) (gadd G (T f) (T g))
-    (class_by_values em Z complete X Bump I w rpart ipart join p (bump_products K E) l G m B Q R s T t h (fn (x : X) => f x + g x) c
-    (fst (simple_sum K X Bump I w f a g b)) e) (class_of_sum em Z complete X Bump I w rpart ipart join p (bump_products K E) l G m B Q R s T t f g a b)) ;
+    (class_by_values Z complete X Bump I w rpart ipart join p (bump_products K E) l G m B Q R s T t h (fn (x : X) => f x + g x) c
+    (fst (simple_sum K X Bump I w f a g b)) e) (class_of_sum Z complete X Bump I w rpart ipart join p (bump_products K E) l G m B Q R s T t f g a b)) ;
 Schema class_multiple_is (c : Scalar) (f h : NumFun K X) (a : Bump f) (b : Bump h) (e : (Forall (x : X) -> h x = c * f x)) : Id (el G) (T h)
   ((m (complex c)) (T f)) :=
   (eq_trans (el G) (T h) (T (fn (x : X) => c * f x)) ((m (complex c)) (T f))
-    (class_by_values em Z complete X Bump I w rpart ipart join p (bump_products K E) l G m B Q R s T t h (fn (x : X) => c * f x) b
-    (fst (simple_multiple K X Bump I w c f a)) e) (class_of_real_multiple em Z complete X Bump I w rpart ipart join p
+    (class_by_values Z complete X Bump I w rpart ipart join p (bump_products K E) l G m B Q R s T t h (fn (x : X) => c * f x) b
+    (fst (simple_multiple K X Bump I w c f a)) e) (class_of_real_multiple Z complete X Bump I w rpart ipart join p
     (bump_products K E) l G m B Q R s T t c f a)) ;
 # the operator of the translation by c a takes T g to T h, if h is g after this translation
 Schema class_after_step (a : X) (U : (Pi (c : Scalar) -> Map G G)) (j : IsTranslationFamily Z E I rpart ipart G R a U) (c : Scalar) (g h : NumFun K X)
   (b : Bump g) (b' : Bump h) (e : (Forall (x : X) -> g (stepped a c x) = h x)) : Id (el G) ((U c) (T g)) (T h) :=
   (eq_trans (el G) ((U c) (T g)) (T (fn (x : X) => g (stepped a c x))) (T h)
-    (pulled_class em Z complete X Bump I w rpart ipart join p (bump_products K E) l G m B Q R s T t (fn (x : X) => stepped a c x) (U c) (j c) g b
+    (pulled_class Z complete X Bump I w rpart ipart join p (bump_products K E) l G m B Q R s T t (fn (x : X) => stepped a c x) (U c) (j c) g b
       (fst (mv (scaled E c a) g b)))
-    (class_by_values em Z complete X Bump I w rpart ipart join p (bump_products K E) l G m B Q R s T t (fn (x : X) => g (stepped a c x)) h
+    (class_by_values Z complete X Bump I w rpart ipart join p (bump_products K E) l G m B Q R s T t (fn (x : X) => g (stepped a c x)) h
       (fst (mv (scaled E c a) g b)) b' e)) ;
 End ;
 
@@ -152,16 +148,13 @@ Schema plane_map_in_space (a : 0 <= Ar) (b : (Forall (f g : PlaneMap) (t : IsTam
 Schema zero_square_in_space : Q (gzero G) = 0 := (square_zero (mkInnerProductSpace Z G m B Q q)) ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
+Section (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
   (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
     (p : (HasRealParts Z rpart ipart join))
   (I : (Pi (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) ->
     (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) I)
     (mv : TranslationInvariant (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) I)
     (Ar : (rel (ring (cf_reals Z)))) (area : IsPlaneArea (cf_reals Z) I Ar)
-  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs
-    (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
-    (uc : (UniqueChoice (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))) (rel (ring (cf_reals Z)))))
   (l : (L2Laws Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
     (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
     (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) I rpart ipart)) (G : AbelianGroup)
@@ -172,7 +165,7 @@ Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_re
     (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) I rpart ipart G m B Q R))
     (q : (SpaceLaws Z G m B Q))
   (T : (Pi (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) -> el G))
-    (t : IsRealClassMap em Z complete (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
+    (t : IsRealClassMap Z complete (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
     (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
     (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) I w rpart ipart join p
     (bump_products (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))) l G m B Q R s T) ;
@@ -189,59 +182,56 @@ let Phi := (planeClass Z G T) ;
 
 Schema plane_bump (f : PlaneMap) (a : IsTame K f) : Bump (onPlane K f) := (tame_is_bump K f a) ;
 Schema plane_sum_bump (f g : PlaneMap) (a : IsTame K f) (b : IsTame K g) : Bump (onPlane K (fn (x y : Scalar) => f x y + g x y)) :=
-  (plane_bump em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t (fn (x y : Scalar) => f x y + g x y) (tame_sum K f g a b)) ;
+  (plane_bump Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t (fn (x y : Scalar) => f x y + g x y) (tame_sum K f g a b)) ;
 Schema bump_class_adds (f g h : (Pi (x : Points) -> Scalar)) (a : Bump f) (b : Bump g) (c : Bump h) (e : (Forall (x : Points) -> h x = f x + g x)) : Id (el G)
   (T h) (gadd G (T f) (T g)) :=
-  (class_sum_is em Z complete rpart ipart join p Plane I w mv cc un uc l G m B Q R s T t f g h a b c e) ;
+  (class_sum_is Z complete rpart ipart join p Plane I w mv l G m B Q R s T t f g h a b c e) ;
 Schema plane_values_add (f g : PlaneMap) (x : Points) : (onPlane K (fn (x y : Scalar) => f x y + g x y)) x = (onPlane K f) x + (onPlane K g) x :=
   (plane_sum_value K f g x) ;
 Schema plane_sum_class (f g : PlaneMap) (a : IsTame K f) (b : IsTame K g) : Id (el G) (T (onPlane K (fn (x y : Scalar) => f x y + g x y)))
   (gadd G (T (onPlane K f)) (T (onPlane K g))) :=
-  (bump_class_adds em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t (onPlane K f) (onPlane K g)
-    (onPlane K (fn (x y : Scalar) => f x y + g x y)) (plane_bump em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t f a)
-    (plane_bump em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t g b)
-    (plane_sum_bump em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t f g a b)
-    (fn (x : Points) => plane_values_add em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t f g x)) ;
+  (bump_class_adds Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t (onPlane K f) (onPlane K g)
+    (onPlane K (fn (x y : Scalar) => f x y + g x y)) (plane_bump Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t f a)
+    (plane_bump Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t g b)
+    (plane_sum_bump Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t f g a b)
+    (fn (x : Points) => plane_values_add Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t f g x)) ;
 Schema plane_class_adds (f g : PlaneMap) (a : IsTame K f) (b : IsTame K g) : Id (el G) (Phi (fn (x y : Scalar) => f x y + g x y)) (gadd G (Phi f) (Phi g)) :=
-  (plane_sum_class em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t f g a b) ;
+  (plane_sum_class Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t f g a b) ;
 Schema plane_class_scales (c : Scalar) (f : PlaneMap) (a : IsTame K f) : Id (el G) (Phi (fn (x y : Scalar) => c * f x y)) ((m (complex c)) (Phi f)) :=
-  (class_multiple_is em Z complete rpart ipart join p Plane I w mv cc un uc l G m B Q R s T t c (onPlane K f) (onPlane K (fn (x y : Scalar) => c * f x y))
-    (plane_bump em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t f a)
-    (plane_bump em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t (fn (x y : Scalar) => c * f x y) (tame_multiple K c f a))
+  (class_multiple_is Z complete rpart ipart join p Plane I w mv l G m B Q R s T t c (onPlane K f) (onPlane K (fn (x y : Scalar) => c * f x y))
+    (plane_bump Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t f a)
+    (plane_bump Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t (fn (x y : Scalar) => c * f x y) (tame_multiple K c f a))
     (fn (x : Points) => plane_multiple_value K c f x)) ;
 Schema plane_class_square (f : PlaneMap) (a : IsTame K f) : Q (Phi f) = I (fn (p : Points) => (onPlane K f) p * (onPlane K f) p) :=
-  (real_class_square em Z complete Points Bump I w rpart ipart join p (bump_products K Plane) l G m B Q R s T t (onPlane K f)
-    (plane_bump em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t f a)) ;
+  (real_class_square Z complete Points Bump I w rpart ipart join p (bump_products K Plane) l G m B Q R s T t (onPlane K f)
+    (plane_bump Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t f a)) ;
 Schema plane_class_area (H r r' : Scalar) (r0 : 0 <= r) (r1 : 0 <= r') (f : PlaneMap) (a : IsTame K f) (b : (Forall (x y : Scalar) -> |f x y| <= H))
     (z : (Forall (x y : Scalar) (k : r <= |x|) -> f x y = 0)) (z' : (Forall (x y : Scalar) (k : r' <= |y|) -> f x y = 0)) : Q (Phi f) <= H * H *
       (Ar * (r * r')) :=
   (fle_trans K (Q (Phi f)) (I (fn (p : Points) => (onPlane K f) p * (onPlane K f) p)) (H * H * (Ar * (r * r')))
     (fle_of_eq K (Q (Phi f)) (I (fn (p : Points) => (onPlane K f) p * (onPlane K f) p))
-    (plane_class_square em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t f a))
+    (plane_class_square Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t f a))
     ((fst (snd area)) H r r' r0 r1 f a b z z')) ;
 Schema plane_class_map : IsPlaneMap Space Phi Ar :=
   (plane_map_in_space Z G m B Q q Phi Ar (fst area) (fn (f g : PlaneMap) (a : IsTame K f)
-    (b : IsTame K g) => plane_class_adds em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t f g a b)
-    (fn (c : Scalar) (f : PlaneMap) (a : IsTame K f) => plane_class_scales em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t c f a)
+    (b : IsTame K g) => plane_class_adds Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t f g a b)
+    (fn (c : Scalar) (f : PlaneMap) (a : IsTame K f) => plane_class_scales Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t c f a)
     (fn (H r r' : Scalar) (r0 : 0 <= r) (r1 : 0 <= r') (f : PlaneMap) (a : IsTame K f) (b : (Forall (x y : Scalar) -> |f x y| <= H))
       (z : (Forall (x y : Scalar) (k : r <= |x|) -> f x y = 0)) (z' : (Forall (x y : Scalar)
-        (k : r' <= |y|) -> f x y = 0)) => plane_class_area em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t H r r' r0 r1 f a b z z')) ;
+        (k : r' <= |y|) -> f x y = 0)) => plane_class_area Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t H r r' r0 r1 f a b z z')) ;
 Schema plane_class_zero (f : PlaneMap) (a : IsTame K f) (e : Id (el G) (Phi f) (gzero G)) (x y : Scalar) : f x y = 0 :=
   ((snd (snd area)) f a (calc I (fn (p : Points) => (onPlane K f) p * (onPlane K f) p) = Q (Phi f) by sym
-    (plane_class_square em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t f a) = Q (gzero G) by
+    (plane_class_square Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t f a) = Q (gzero G) by
     (eq_map (el G) Scalar (v. Q v) (Phi f) (gzero G) e) at Q (Phi f) = 0 by zero_square_in_space Z G m B Q q (planeClass Z G T) Ar) x y) ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
+Section (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
   (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
     (p : (HasRealParts Z rpart ipart join))
   (I : (Pi (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) ->
     (rel (ring (cf_reals Z))))) (w : BumpIntegral (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) I)
     (mv : TranslationInvariant (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) I)
     (Ar : (rel (ring (cf_reals Z)))) (area : IsPlaneArea (cf_reals Z) I Ar)
-  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs
-    (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
-    (uc : (UniqueChoice (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))) (rel (ring (cf_reals Z)))))
   (l : (L2Laws Z (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
     (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
     (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) I rpart ipart)) (G : AbelianGroup)
@@ -252,7 +242,7 @@ Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_re
     (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) I rpart ipart G m B Q R))
     (q : (SpaceLaws Z G m B Q))
   (T : (Pi (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) -> el G))
-    (t : IsRealClassMap em Z complete (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
+    (t : IsRealClassMap Z complete (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))))
     (fn (f : (NumFun (cf_reals Z) (el (vecs (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))))))) =>
     (IsBump (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) f)) I w rpart ipart join p
     (bump_products (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z)))) l G m B Q R s T) ;
@@ -275,29 +265,29 @@ let first := (xyPair Scalar Scalar 1 0) ;
 let second := (xyPair Scalar Scalar 0 1) ;
 let stepped a c p := (gadd (vecs Plane) p (scaled Plane c a)) ;
 Schema class_on_plane (g h : (Pi (x : Points) -> Scalar)) (b : Bump g) (b' : Bump h) (e : (Forall (x : Points) -> g x = h x)) : Id (el G) (T g) (T h) :=
-  (class_by_values em Z complete Points Bump I w rpart ipart join p (bump_products K Plane) l G m B Q R s T t g h b b' e) ;
+  (class_by_values Z complete Points Bump I w rpart ipart join p (bump_products K Plane) l G m B Q R s T t g h b b' e) ;
 Schema moved_to_bump (a : Points) (U : Fam) (j : Along a U) (c : Scalar) (g h : (Pi (x : Points) -> Scalar)) (b : Bump g) (b' : Bump h)
   (e : (Forall (x : Points) -> g (stepped a c x) = h x)) : Id (el G) ((U c) (T g)) (T h) :=
-  (class_after_step em Z complete rpart ipart join p Plane I w mv cc un uc l G m B Q R s T t a U j c g h b b' e) ;
+  (class_after_step Z complete rpart ipart join p Plane I w mv l G m B Q R s T t a U j c g h b b' e) ;
 Schema moved_plane_class (a : Points) (U : Fam) (j : Along a U) (c : Scalar) (f g : PlaneMap) (tf : IsTame K f) (tg : IsTame K g)
   (e : (Forall (x : Points) -> (onPlane K f) (stepped a c x) = (onPlane K g) x)) : Id (el G) ((U c) (Phi f)) (Phi g) :=
-  (moved_to_bump em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t a U j c (onPlane K f) (onPlane K g)
-    (plane_bump em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t f tf)
-    (plane_bump em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t g tg) e) ;
+  (moved_to_bump Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t a U j c (onPlane K f) (onPlane K g)
+    (plane_bump Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t f tf)
+    (plane_bump Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t g tg) e) ;
 Schema class_moves_first (U : Fam) (j : Along first U) (c : Scalar) (f : PlaneMap) (tf : IsTame K f) : Id (el G) ((U c) (Phi f)) (Phi (toLeft f c)) :=
-  (moved_plane_class em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t first U j c f (toLeft f c) tf (tame_after_shift K c f tf)
+  (moved_plane_class Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t first U j c f (toLeft f c) tf (tame_after_shift K c f tf)
     (fn (x : Points) => value_after_first K f c x)) ;
 Schema class_moves_second (U : Fam) (j : Along second U) (c : Scalar) (f : PlaneMap) (tf : IsTame K f) : Id (el G) ((U c) (Phi f)) (Phi (toBelow f c)) :=
-  (moved_plane_class em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t second U j c f (toBelow f c) tf
+  (moved_plane_class Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t second U j c f (toBelow f c) tf
     (tame_swapped K (fn (x y : Scalar) => f y (x + c)) (tame_after_shift K c (fn (x y : Scalar) => f y x) (tame_swapped K f tf)))
     (fn (x : Points) => value_after_second K f c x)) ;
 Schema pairs_agree (g : (Pi (x : Points) -> Scalar)) (x : Points) : g x = (onPlane K (ofTwo K g)) x :=
   (eq_sym Scalar ((onPlane K (ofTwo K g)) x) (g x) (same_on_pairs K g x)) ;
 Schema pairs_bump (g : (Pi (x : Points) -> Scalar)) (b : Bump g) : Bump (onPlane K (ofTwo K g)) := (tame_is_bump K (ofTwo K g) (plane_bump_is_tame K g b)) ;
 Schema class_of_pairs (g : (Pi (x : Points) -> Scalar)) (b : Bump g) : Id (el G) (T g) (T (onPlane K (ofTwo K g))) :=
-  (class_on_plane em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t g (onPlane K (ofTwo K g)) b
-    (pairs_bump em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t g b)
-    (fn (x : Points) => pairs_agree em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t g x)) ;
+  (class_on_plane Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t g (onPlane K (ofTwo K g)) b
+    (pairs_bump Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t g b)
+    (fn (x : Points) => pairs_agree Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t g x)) ;
 let NearPair i v e := (Exists (f g : PlaneMap) * Both (Both (IsTame K f) (IsTame K g)) (Q (gadd G v (gneg G (gadd G (Phi f) ((m i) (Phi g))))) <= e)) ;
 Schema near_pair_from (i : Complex) (v : el G) (e : Scalar) (f g : PlaneMap) (a : IsTame K f) (b : IsTame K g)
   (k : Q (gadd G v (gneg G (gadd G (Phi f) ((m i) (Phi g))))) <= e) : NearPair i v e :=
@@ -307,16 +297,16 @@ Schema near_pair_from (i : Complex) (v : el G) (e : Scalar) (f g : PlaneMap) (a 
 Schema sum_of_pairs (i : Complex) (f g : (Pi (x : Points) -> Scalar)) (a : Bump f) (b : Bump g) : Id (el G) (gadd G (T f) ((m i) (T g)))
   (gadd G (T (onPlane K (ofTwo K f))) ((m i) (T (onPlane K (ofTwo K g))))) :=
   (eq_map2 (el G) (el G) (el G) (v. z. gadd G v ((m i) z)) (T f) (T (onPlane K (ofTwo K f))) (T g) (T (onPlane K (ofTwo K g)))
-    (class_of_pairs em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t f a)
-    (class_of_pairs em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t g b)) ;
+    (class_of_pairs Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t f a)
+    (class_of_pairs Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t g b)) ;
 Schema near_pair_of_bumps (i : Complex) (v : el G) (e : Scalar) (f g : (Pi (x : Points) -> Scalar)) (a : Bump f) (b : Bump g)
   (k : Q (gadd G v (gneg G (gadd G (T f) ((m i) (T g))))) <= e) : NearPair i v e :=
-  (near_pair_from em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t i v e (ofTwo K f) (ofTwo K g) (plane_bump_is_tame K f a)
+  (near_pair_from Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t i v e (ofTwo K f) (ofTwo K g) (plane_bump_is_tame K f a)
     (plane_bump_is_tame K g b)
     (transport (el G) (z. Q (gadd G v (gneg G z)) <= e) (gadd G (T f) ((m i) (T g))) (gadd G (T (onPlane K (ofTwo K f))) ((m i) (T (onPlane K (ofTwo K g)))))
-      (sum_of_pairs em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t i f g a b) k)) ;
+      (sum_of_pairs Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t i f g a b) k)) ;
 Schema plane_vectors_near (i : Complex) (u : IsUnitPart Z rpart ipart join p i) (v : el G) (e : Scalar) (e0 : 0 < e) : NearPair i v e :=
-  (exists_elim (f. k. exists_elim (g. h. near_pair_of_bumps em Z complete rpart ipart join p I w mv Ar area cc un uc l G m B Q R s q T t i v e f g
-    (fst (fst h)) (snd (fst h)) (snd h)) k) (classes_dense em Z complete Points Bump I w rpart ipart join p
-    (bump_products K Plane) l G m B Q R s T t cc un uc i u v e e0)) ;
+  (exists_elim (f. k. exists_elim (g. h. near_pair_of_bumps Z complete rpart ipart join p I w mv Ar area l G m B Q R s q T t i v e f g
+    (fst (fst h)) (snd (fst h)) (snd h)) k) (classes_dense Z complete Points Bump I w rpart ipart join p
+    (bump_products K Plane) l G m B Q R s T t i u v e e0)) ;
 End ;

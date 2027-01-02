@@ -11,6 +11,8 @@
 # - isometry_pair_same, isometry_pair_turned, isometry_pair_after: the identity, the inverse and the composition of such maps.
 use "hilbert_basis.obt" ;
 use "parseval.obt" ;
+use "vector_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (R : CommutativeRing) ;
 open ring_signs R ;
@@ -48,7 +50,7 @@ Schema isometry_keeps (M : Set) (V V' : Op) (h : IsIsometryPair E M V V') (x y :
 
 # ---- the map x - b <w, x> w ----
 Schema exchange_adjoint (w : Vec) (b : Complex) : IsAdjointPair E (exchangeOf E w b) (exchangeOf E w (conj b)) :=
-  (fn (x y : Vec) => (calc inner (x - b \Scaling (inner w x \Scaling w)) y =_C inner x y -_C inner (b \Scaling (inner w x \Scaling w)) y by minus_left x
+  (fn (x y : Vec) => (calc inner (x - b \Scaling (inner w x \Scaling w)) y =_C inner x y -_C inner (b \Scaling (inner w x \Scaling w)) y by ip_sub_left x
     (b \Scaling (inner w x \Scaling w)) y
     =_C inner x y -_C conj b *_C inner (inner w x \Scaling w) y by ip_scale_left
     =_C inner x y -_C conj b *_C (conj (inner w x) *_C inner w y) by ip_scale_left
@@ -70,7 +72,7 @@ Schema exchange_undone (w : Vec) (b c z z' : Complex) (h : b *_C z =_C 1_C) (k :
   (exchangeOf E w c) ((exchangeOf E w b) x) = x :=
   (two_multiples_taken
     (eq_trans (eq_map (r. b *_C inner w x +_C c *_C r) (eq_trans (exchange_product w b x) (eq_map (r. inner w x -_C b *_C (inner w x *_C r)) n)))
-      (scalars_cancel (cf_ring (field_of E)) b c z z' (inner w x) 1_C h k (one_times_inner w x)))) ;
+      (scalars_cancel (cf_ring (field_of E)) b c z z' (inner w x) 1_C h k (ctimes_one_ip w x)))) ;
 Schema exchange_fixes (w : Vec) (b : Complex) (x : Vec) (h : inner w x =_C 0_C) : (exchangeOf E w b) x = x :=
   (calc x - b \Scaling (inner w x \Scaling w) = x - (b *_C inner w x) \Scaling w by scale_product = x - (b *_C 0_C) \Scaling w by h in Complex
     = x - 0_C \Scaling w by ring_mul_zero (cf_ring (field_of E)) b in Complex
@@ -86,7 +88,7 @@ Schema exchange_pair (M : Set) (s : SubspaceOf E M) (w : Vec) (m : M w) (b z z' 
       (fn (x : Vec) => exchange_undone k h (eq_trans n gcomm)))
     (both (fn (x : Vec) (a : M x) => exchange_stays s m a) (fn (x : Vec) (a : M x) => exchange_stays s m a)))) ;
 Schema exchange_fixes_both (p q : Vec) (b : Complex) (x : Vec) (h : inner p x =_C 0_C) (k : inner q x =_C 0_C) : (exchangeOf E (p - q) b) x = x :=
-  (exchange_fixes (calc inner (p - q) x =_C inner p x -_C inner q x by minus_left p q x
+  (exchange_fixes (calc inner (p - q) x =_C inner p x -_C inner q x by ip_sub_left p q x
     =_C 0_C -_C inner q x by h =_C 0_C -_C 0_C by k =_C 0_C by algebra)) ;
 
 # ---- two unit vectors ----
@@ -97,11 +99,11 @@ Schema unit_products_same : inner q q =_C inner p p := (eq_trans (eq_sym square_
   (eq_trans (eq_map (r. complex r) (eq_trans nq (eq_sym np))) (square_real p))) ;
 Schema exchange_square : inner w w =_C z +_C conj z :=
   (calc inner (p - q) (p - q) =_C inner (p - q) p -_C inner (p - q) q by minus_right
-    =_C inner p p -_C inner q p -_C inner (p - q) q by minus_left p q p
-    =_C inner p p -_C inner q p -_C (inner p q -_C inner q q) by minus_left p q q
+    =_C inner p p -_C inner q p -_C inner (p - q) q by ip_sub_left p q p
+    =_C inner p p -_C inner q p -_C (inner p q -_C inner q q) by ip_sub_left p q q
     =_C inner p p -_C inner q p -_C (inner p q -_C inner p p) by unit_products_same np nq at inner q q
     =_C inner p p -_C inner q p +_C (inner p p -_C inner p q) by algebra
-    =_C inner (p - q) p +_C (inner p p -_C inner p q) by sym minus_left p q p at (inner p p -_C inner q p)
+    =_C inner (p - q) p +_C (inner p p -_C inner p q) by sym ip_sub_left p q p at (inner p p -_C inner q p)
     =_C inner (p - q) p +_C inner p (p - q) by sym minus_right at (inner p p -_C inner p q)
     =_C inner (p - q) p +_C conj (inner (p - q) p) by ip_hermitian at inner p (p - q)) ;
 Schema product_not_zero (d : p ≠ q) : sqabs z ≠_R 0_R :=
@@ -111,7 +113,7 @@ Schema product_not_zero (d : p ≠ q) : sqabs z ≠_R 0_R :=
         (eq_trans (rmul_comm (ring Reals) 0_R (sqnorm p)) (ring_mul_zero (ring Reals) (sqnorm p))))
       have b : z \Scaling p = 0 by ip_definite (eq_trans (eq_sym square_real) (eq_trans (eq_map (r. complex r) a) (creal_zero E)))
       have c : z =_C 0_C by eq_trans (eq_sym (times_unit_square np)) (eq_trans (eq_sym (ip_scale_right z p p))
-        (eq_trans (eq_map (r. inner p r) b) (right_nothing p)))
+        (eq_trans (eq_map (r. inner p r) b) (ip_zero_right p)))
       have g : inner w w =_C 0_C by (calc inner w w =_C z +_C conj z by exchange_square np nq =_C 0_C +_C conj 0_C by eq_map
         (r. r +_C conj r) c =_C 0_C +_C 0_C by conj_nothing =_C 0_C by algebra)
       show False by d (group_sub_zero (ip_definite g))
@@ -126,7 +128,7 @@ Schema exchange_factor_turned (d : p ≠ q) : conj b *_C conj z =_C 1_C :=
   (calc conj b *_C conj z =_C conj b *_C inner p w by sym ip_hermitian at conj z =_C inner (b \Scaling p) w by sym ip_scale_left
     =_C conj (inner w (b \Scaling p)) by ip_hermitian =_C conj (b *_C z) by ip_scale_right =_C conj 1_C by exchange_factor np nq d =_C 1_C by cbar_real) ;
 # See the head of the file.
-Schema unit_exchange_exists (em : ExcludedMiddle) (M : Set) (s : SubspaceOf E M) (mp : M p) (mq : M q) :
+Schema unit_exchange_exists (M : Set) (s : SubspaceOf E M) (mp : M p) (mq : M q) :
   (Exists (V : Op) * (Exists (V' : Op) * Both (IsIsometryPair E M V V')
     (Both (V p = q) (Forall (x : Vec) (h : inner p x =_C 0_C) (k : inner q x =_C 0_C) -> V x = x)))) :=
   (or_elim (e. exists_intro (fn (x : Vec) => x) (exists_intro (fn (x : Vec) => x)
@@ -134,6 +136,6 @@ Schema unit_exchange_exists (em : ExcludedMiddle) (M : Set) (s : SubspaceOf E M)
     (d. exists_intro (exchangeOf E w b) (exists_intro (exchangeOf E w (conj b))
       (both (exchange_pair s ((fst (snd s)) p q mp mq) (exchange_factor np nq d) (exchange_factor_turned np nq d) (exchange_square np nq))
         (both (exchange_takes (exchange_factor np nq d)) (fn (x : Vec) (h : inner p x =_C 0_C) (k : inner q x =_C 0_C) => exchange_fixes_both h k)))))
-    (em (p = q))) ;
+    (excluded_middle (p = q))) ;
 End ;
 End ;

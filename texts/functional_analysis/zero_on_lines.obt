@@ -18,6 +18,9 @@ use "directional_transform.obt" ;
 use "partial_continuity.obt" ;
 use "power_tails.obt" ;
 use "../integration/slope_integral.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) (E : NormedSpace K) ;
 open normed_signs K ;
@@ -51,15 +54,15 @@ Schema divided_estimate (w x c : Scalar) (w1 : 1 <= w) (l : w * x <= c) : x <= c
     = inv w * (w * x) by algebra <= inv w * c by fmul_le (fst (finv_pos (flt_le_trans (fzero_lt_one K) w1))) l = c * inv w by algebra) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) ;
+Section (K : OrderedField) ;
 open normed_signs K ;
 Schema opposite_curve_continuous (u : (Pi (s : Scalar) -> Scalar)) (a b : Scalar) (h : CurveContinuous K (fieldNormed K) u a b) :
   CurveContinuous K (fieldNormed K) (fn (s : Scalar) => -(u s)) a b :=
-  (curve_same_continuous em
-    (fn (s : Scalar) => (calc (-1) * u s = -(u s) by algebra)) (continuous_product_on (constant_curve_continuous em K (fieldNormed K) (-1) a b) h)) ;
+  (curve_same_continuous
+    (fn (s : Scalar) => (calc (-1) * u s = -(u s) by algebra)) (continuous_product_on (constant_curve_continuous K (fieldNormed K) (-1) a b) h)) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (a : (Pi (i : Nat) -> el (vecs E))) (i : Nat)
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (a : (Pi (i : Nat) -> el (vecs E))) (i : Nat)
   (f : (Pi (t : el (vecs E)) -> rel (ring K))) (r : IsReadOff K E Nat a f) (md : IsMainDirection K E Nat a i f)
   (h : (Pi (t : el (vecs E)) -> rel (ring K))) (n : Nat) (P : rel (ring K)) (b : FallsOnSpace K E h n P)
   (cl : (Forall (t : el (vecs E)) (u v : rel (ring K)) -> CurveContinuous K (fieldNormed K)
@@ -90,113 +93,114 @@ Schema single_weight_below (y : Vec E) : (Wt n) y * |h y| <= P :=
 Schema line_cut_falls (t : Vec E) : FallsTwice K (cut t) P :=
   (fn (s : Scalar) => (calc (1 + |s|) * ((1 + |s|) * |h (move i s (foot t))|)
     <= (1 + |move i s (foot t)|_E) * ((1 + |move i s (foot t)|_E) * |h (move i s (foot t))|)
-      by line_square_below em complete r md b cl (below_far_point em r md s t)
+      by line_square_below complete r md b cl (below_far_point r md s t)
     = 1 * ((1 + |move i s (foot t)|_E) * ((1 + |move i s (foot t)|_E) * |h (move i s (foot t))|)) by algebra
     <= (Wt (nadd n n)) (move i s (foot t)) * ((1 + |move i s (foot t)|_E) * ((1 + |move i s (foot t)|_E) * |h (move i s (foot t))|))
       by fmul_le_right (fmul_nonneg weight_base (fmul_nonneg weight_base fabs_nonneg)) space_weight_large
-    <= P by value_with_square em complete r md b cl (move i s (foot t)))) ;
+    <= P by value_with_square complete r md b cl (move i s (foot t)))) ;
 Schema weight_of_point (t : Vec E) (s : Scalar) (l : |f t| <= |s|) : (Wt n) t <= twiceOften K n * (Wt (nadd n n)) (move i s (foot t)) :=
-  (calc (Wt n) t <= (Wt n) (foot t) * ((growingWeight K) n) (f t) by point_and_foot em r md
+  (calc (Wt n) t <= (Wt n) (foot t) * ((growingWeight K) n) (f t) by point_and_foot r md
     <= twiceOften K n * (Wt n) (move i s (foot t)) * (Wt n) (move i s (foot t)) by fmul_le_both space_weight_nonneg
-      (weight_twice_as_far (foot_twice_as_far em r md s t) n) (growing_weight_nonneg n (f t))
-      (line_weight_below_space (fle_trans l (below_far_point em r md s t)) n)
+      (weight_twice_as_far (foot_twice_as_far r md s t) n) (growing_weight_nonneg n (f t))
+      (line_weight_below_space (fle_trans l (below_far_point r md s t)) n)
     = twiceOften K n * ((Wt n) (move i s (foot t)) * (Wt n) (move i s (foot t))) by algebra
     = twiceOften K n * (Wt (nadd n n)) (move i s (foot t)) by sym space_weights_add at ((Wt n) (move i s (foot t)) * (Wt n) (move i s (foot t)))) ;
 Schema slice_falls_far (t : Vec E) (s : Scalar) (l : |f t| <= |s|) : (1 + |s|) * ((1 + |s|) * |(cut t) s|) <= twiceOften K n * P * inv ((Wt n) t) :=
   (divided_estimate space_weight_large
     (calc (Wt n) t * ((1 + |s|) * ((1 + |s|) * |h (move i s (foot t))|))
       <= twiceOften K n * (Wt (nadd n n)) (move i s (foot t)) * ((1 + |move i s (foot t)|_E) * ((1 + |move i s (foot t)|_E) * |h (move i s (foot t))|))
-        by fmul_le_both space_weight_nonneg (weight_of_point em complete r md b cl l)
+        by fmul_le_both space_weight_nonneg (weight_of_point complete r md b cl l)
           (fmul_nonneg (fst (one_and_more_pos K (|s|) fabs_nonneg)) (fmul_nonneg (fst (one_and_more_pos K (|s|) fabs_nonneg)) fabs_nonneg))
-          (line_square_below em complete r md b cl (below_far_point em r md s t))
+          (line_square_below complete r md b cl (below_far_point r md s t))
       = twiceOften K n * ((Wt (nadd n n)) (move i s (foot t)) * ((1 + |move i s (foot t)|_E) *
         ((1 + |move i s (foot t)|_E) * |h (move i s (foot t))|))) by algebra
-      <= twiceOften K n * P by fmul_le (twice_often_large E) (value_with_square em complete r md b cl (move i s (foot t))))) ;
+      <= twiceOften K n * P by fmul_le (twice_often_large E) (value_with_square complete r md b cl (move i s (foot t))))) ;
 
 # ---- the function H ----
-Schema line_sum_exists (cc : CountableChoice (Path K Line)) (us : UniqueChoice Scalar (Vec Line)) (ux : UniqueChoice (Vec E) Scalar)
-  (z : (Forall (t : Vec E) -> IsLineIntegral K (cut t) 0)) : (Exists (H : RealMap) * IsLineSum K E a i f h H) :=
+Schema line_sum_exists (z : (Forall (t : Vec E) -> IsLineIntegral K (cut t) 0)) : (Exists (H : RealMap) * IsLineSum K E a i f h H) :=
   ((ux (fn (t : Vec E) (v : Scalar) => (Exists (F : (Pi (s : Scalar) -> Scalar)) * Both (IsFallingPrimitive K (cut t) F) (v = F (f t)))))
     (fn (t : Vec E) => exists_elim (F. p. exists_intro (F (f t)) (both (exists_intro F (both p refl))
         (fn (y : Scalar) (k : (Exists (G : (Pi (s : Scalar) -> Scalar)) * Both (IsFallingPrimitive K (cut t) G) (y = G (f t)))) =>
-          exists_elim (G. q. eq_trans (snd q) (falling_primitive_unique em complete (cl (foot t)) (fst q) p)) k)))
-      (falling_primitive_exists em complete cc us (line_cut_falls em complete r md b cl t) (cl (foot t)) (z t)))) ;
+          exists_elim (G. q. eq_trans (snd q) (falling_primitive_unique complete (cl (foot t)) (fst q) p)) k)))
+      (falling_primitive_exists complete (line_cut_falls complete r md b cl t) (cl (foot t)) (z t)))) where ux := (unique_choice (Vec E) Scalar) ;
 Section (H : (Pi (t : el (vecs E)) -> rel (ring K))) (hs : IsLineSum K E a i f h H) ;
 Schema line_sum_value (t : Vec E) (F : (Pi (s : Scalar) -> Scalar)) (p : IsFallingPrimitive K (cut t) F) : H t = F (f t) :=
-  (exists_elim (G. q. eq_trans (snd q) (falling_primitive_unique em complete (cl (foot t)) (fst q) p)) (hs t)) ;
+  (exists_elim (G. q. eq_trans (snd q) (falling_primitive_unique complete (cl (foot t)) (fst q) p)) (hs t)) ;
 Schema line_sum_on_line (t : Vec E) (F : (Pi (s : Scalar) -> Scalar)) (p : IsFallingPrimitive K (cut t) F) (s : Scalar) : H (move i s t) = F (s + f t) :=
-  (calc H (move i s t) = F (f (move i s t)) by line_sum_value em complete r md b cl hs
-      (transport (z. IsFallingPrimitive K (fn (s : Scalar) => h (move i s z)) F) (eq_sym (foot_on_axis em r md s t)) p)
-    = F (f t + s) by read_on_axis em r md = F (s + f t) by algebra) ;
+  (calc H (move i s t) = F (f (move i s t)) by line_sum_value complete r md b cl hs
+      (transport (z. IsFallingPrimitive K (fn (s : Scalar) => h (move i s z)) F) (eq_sym (foot_on_axis r md s t)) p)
+    = F (f t + s) by read_on_axis r md = F (s + f t) by algebra) ;
 Schema slice_from_point (t : Vec E) (s : Scalar) : h (move i (s + f t) (foot t)) = h (move i s t) :=
-  (eq_map (z. h z) (eq_trans (move_same em K E Nat a i f r md i (s + f t) (f t + s) (foot t) (calc s + f t = f t + s by algebra))
-    (eq_trans (eq_sym (move_twice em r md i s (f t) (foot t))) (eq_map (z. move i s z) (back_from_foot em r md t))))) ;
+  (eq_map (z. h z) (eq_trans (move_same K E Nat a i f r md i (s + f t) (f t + s) (foot t) (calc s + f t = f t + s by algebra))
+    (eq_trans (eq_sym (move_twice r md i s (f t) (foot t))) (eq_map (z. move i s z) (back_from_foot r md t))))) ;
 Schema line_sum_slope : IsSlopeAlong K E (a i) h H :=
   (fn (t : Vec E) (u v : Scalar) => exists_elim (F. q. primitive_same_both
-      (fn (s : Scalar) => slice_from_point em complete r md b cl hs t s)
-      (fn (s : Scalar) => eq_sym (line_sum_on_line em complete r md b cl hs (fst q) s))
+      (fn (s : Scalar) => slice_from_point complete r md b cl hs t s)
+      (fn (s : Scalar) => eq_sym (line_sum_on_line complete r md b cl hs (fst q) s))
       (primitive_shifted K Line (cut t) F (u + f t) (v + f t) u v (f t) fle_refl fle_refl ((fst (fst q)) (u + f t) (v + f t)))) (hs t)) ;
 Schema line_sum_size (t : Vec E) : |H t| <= twiceOften K n * P * (normTail K E n) t :=
   (exists_elim (F. q. (calc |H t| = |F (f t)| by snd q <= twiceOften K n * P * (normTail K E n) t by
-    falling_primitive_bound em complete
-      (fn (s : Scalar) (l : |f t| <= |s|) => slice_falls_far em complete r md b cl l) (cl (foot t)) (fst q))) (hs t)) ;
+    falling_primitive_bound complete
+      (fn (s : Scalar) (l : |f t| <= |s|) => slice_falls_far complete r md b cl l) (cl (foot t)) (fst q))) (hs t)) ;
 Section (Q : rel (ring K)) (bs : ChangesLittle K E a i f h Q) ;
 Schema slices_near (j : Nat) (z : f (a j) = 0) (s : Scalar) (t : Vec E) (q : Scalar) :
   (1 + |q|) * ((1 + |q|) * |(cut (move j s t)) q + (-((cut t) q))|) <= |s| * Q :=
   (transport (z. (1 + |q|) * ((1 + |q|) * |h z + (-(h (move i q (foot t))))|) <= |s| * Q)
-    (eq_sym (eq_trans (eq_map (z. move i q z) (foot_across em r md z s t)) (moves_exchange em r md i j q s (foot t))))
-    (transport (z. (1 + |z|) * ((1 + |z|) * |h (move j s (move i q (foot t))) - h (move i q (foot t))|) <= |s| * Q) (read_from_foot em r md q t)
+    (eq_sym (eq_trans (eq_map (z. move i q z) (foot_across r md z s t)) (moves_exchange r md i j q s (foot t))))
+    (transport (z. (1 + |z|) * ((1 + |z|) * |h (move j s (move i q (foot t))) - h (move i q (foot t))|) <= |s| * Q) (read_from_foot r md q t)
       ((((bs j) z) s) (move i q (foot t))))) ;
 Schema line_sum_apart (j : Nat) (z : f (a j) = 0) (s : Scalar) (t : Vec E) (F G : (Pi (s : Scalar) -> Scalar)) (q : IsFallingPrimitive K (cut t) F)
   (k : IsFallingPrimitive K (cut (move j s t)) G) : |G (f t) + (-(F (f t)))| <= |s| * Q :=
-  (falling_primitive_bound em K complete (fn (q : Scalar) => (cut (move j s t)) q + (-((cut t) q))) (fn (q : Scalar) => G q + (-(F q)))
-          (|s| * Q) (f t) (fn (q : Scalar) (l : |f t| <= |q|) => slices_near em complete r md b cl hs bs z s t q)
-          (fn (u v : Scalar) => curves_add_continuous em (cl (foot (move j s t)) u v)
-            (opposite_curve_continuous em (cl (foot t) u v)))
-          (falling_primitive_difference em complete k q)) ;
+  (falling_primitive_bound K complete (fn (q : Scalar) => (cut (move j s t)) q + (-((cut t) q))) (fn (q : Scalar) => G q + (-(F q)))
+          (|s| * Q) (f t) (fn (q : Scalar) (l : |f t| <= |q|) => slices_near complete r md b cl hs bs z s t q)
+          (fn (u v : Scalar) => curves_add_continuous (cl (foot (move j s t)) u v)
+            (opposite_curve_continuous (cl (foot t) u v)))
+          (falling_primitive_difference complete k q)) ;
 Schema line_sum_across (j : Nat) (z : f (a j) = 0) (s : Scalar) (t : Vec E) : |H (move j s t) - H t| <= |s| * Q :=
   (exists_elim (F. q. exists_elim (G. k.
-      transport (y. |y - H t| <= |s| * Q) (eq_sym (eq_trans (snd k) (eq_map (y. G y) (read_across em r md z s t))))
-        (transport (y. |G (f t) - y| <= |s| * Q) (eq_sym (snd q)) (line_sum_apart em complete r md b cl hs bs z (fst q) (fst k))))
+      transport (y. |y - H t| <= |s| * Q) (eq_sym (eq_trans (snd k) (eq_map (y. G y) (read_across r md z s t))))
+        (transport (y. |G (f t) - y| <= |s| * Q) (eq_sym (snd q)) (line_sum_apart complete r md b cl hs bs z (fst q) (fst k))))
     (hs (move j s t))) (hs t)) ;
 Schema line_sum_on_axis (t : Vec E) (u v : Scalar) : IsCurvePrimitive K Line (fn (s : Scalar) => h (move i s t)) (fn (s : Scalar) => H (move i s t)) u v :=
-  ((((line_sum_slope em complete r md b cl hs) t) u) v) ;
+  ((((line_sum_slope complete r md b cl hs) t) u) v) ;
 Schema line_sum_along (s : Scalar) (t : Vec E) : |H (move i s t) - H t| <= |s| * P :=
   (transport (z. |H (move i s t) - H z| <= |s| * P) (axis_move_start a i t)
-    (path_slope em K complete zero (fn (s : Scalar) => h (move i s t)) (fn (s : Scalar) => H (move i s t))
-      (fn (u v : Scalar) => line_sum_on_axis em complete r md b cl hs bs) P
-      (fn (q : Scalar) => value_below_bound em K complete E a i f r md h n P b cl (move i q t)) s)) ;
+    (path_slope K complete zero (fn (s : Scalar) => h (move i s t)) (fn (s : Scalar) => H (move i s t))
+      (fn (u v : Scalar) => line_sum_on_axis complete r md b cl hs bs) P
+      (fn (q : Scalar) => value_below_bound K complete E a i f r md h n P b cl (move i q t)) s)) ;
 Schema line_sum_axis_slopes (Q0 : 0 <= Q) (ov : IsOneVariable K E Nat a i f) : HasAxisSlopes K E a H (P + Q) :=
   (fn (j : Nat) (t : Vec E) (s : Scalar) => or_elim
     (e. transport (w. |H (t +_E s \Scaling_E w) - H t| <= |s| * (P + Q)) (eq_sym e)
-      (calc |H (move i s t) - H t| <= |s| * P by line_sum_along em complete r md b cl hs bs s t <= |s| * (P + Q) by fmul_le fabs_nonneg (fle_add_nonneg Q0)))
-    (z. (calc |H (move j s t) - H t| <= |s| * Q by line_sum_across em complete r md b cl hs bs z s t
-      <= |s| * (Q + P) by fmul_le fabs_nonneg (fle_add_nonneg (fall_bound_nonneg em complete r md b cl)) = |s| * (P + Q) by algebra))
+      (calc |H (move i s t) - H t| <= |s| * P by line_sum_along complete r md b cl hs bs s t <= |s| * (P + Q) by fmul_le fabs_nonneg (fle_add_nonneg Q0)))
+    (z. (calc |H (move j s t) - H t| <= |s| * Q by line_sum_across complete r md b cl hs bs z s t
+      <= |s| * (Q + P) by fmul_le fabs_nonneg (fle_add_nonneg (fall_bound_nonneg complete r md b cl)) = |s| * (P + Q) by algebra))
     (ov j)) ;
 Schema line_sum_continuous (Q0 : 0 <= Q) (ov : IsOneVariable K E Nat a i f) (al : IsAxisLipschitz K E a) : IsContinuousMap K E Line H :=
-  (axis_slopes_continuous al (fadd_nonneg (fall_bound_nonneg em complete r md b cl) Q0) (line_sum_axis_slopes em complete r md b cl hs bs Q0 ov)) ;
+  (axis_slopes_continuous al (fadd_nonneg (fall_bound_nonneg complete r md b cl) Q0) (line_sum_axis_slopes complete r md b cl hs bs Q0 ov)) ;
 End ;
 
 # ---- the integral over the space ----
 Section (Q : rel (ring K)) (bs : ChangesLittle K E a i f h Q) (I : (Pi (g : NumFun K (el (vecs E))) -> rel (ring K))) (w : BumpIntegral K E I)
-  (cs : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (ux : UniqueChoice (el (vecs E)) (rel (ring K)))
   (ti : TranslationInvariant K E I) (it : IsIntegrable K (el (vecs E)) (fn (g : NumFun K (el (vecs E))) => IsBump K E g) I (normTail K E n)) ;
+let cs := (countable_choice (Pi (n : Nat) -> NumFun K (el (vecs E)))) ;
+let un := (unique_choice Nat (rel (ring K))) ;
+let ux := (unique_choice (el (vecs E)) (rel (ring K))) ;
 let Has g z := (HasIntegralOn K E I g z) ;
 let Bump := (fn (g : NumFun K (Vec E)) => IsBump K E g) ;
 Schema line_sum_integrable (cH : IsContinuousMap K E Line H) : (Exists (J : Scalar) * Has H J) :=
-  (measurable_is_integrable em K complete (Vec E) Bump I w (fn (t : Vec E) => False) (null_empty w) H
-    (continuous_measurable em complete
-      (fn (t : Vec E) => (calc |H t| <= twiceOften K n * P * (normTail K E n) t by line_sum_size em complete r md b cl hs t
-        <= twiceOften K n * P * 1 by fmul_le (fmul_nonneg (twice_often_large E) (fall_bound_nonneg em complete r md b cl)) (snd (norm_tail_size n t))
+  (measurable_is_integrable excluded_middle K complete (Vec E) Bump I w (fn (t : Vec E) => False) (null_empty w) H
+    (continuous_measurable excluded_middle complete
+      (fn (t : Vec E) => (calc |H t| <= twiceOften K n * P * (normTail K E n) t by line_sum_size complete r md b cl hs t
+        <= twiceOften K n * P * 1 by fmul_le (fmul_nonneg (twice_often_large E) (fall_bound_nonneg complete r md b cl)) (snd (norm_tail_size n t))
         = twiceOften K n * P by algebra)) w cs un ux cH)
     (fn (t : Vec E) => twiceOften K n * P * (normTail K E n) t)
-    (exists_elim (J. j. exists_intro (twiceOften K n * P * J) (integral_is_multiple em complete w j)) it)
-    (fn (t : Vec E) (o : Not False) => line_sum_size em complete r md b cl hs t)) ;
+    (exists_elim (J. j. exists_intro (twiceOften K n * P * J) (integral_is_multiple excluded_middle complete w j)) it)
+    (fn (t : Vec E) (o : Not False) => line_sum_size complete r md b cl hs t)) ;
 # the point t is at most twice as far as t + q a, up to 1
 Schema weight_near (t : Vec E) (q : Scalar) (q0 : 0 <= q) (q1 : q <= 1) : (Wt n) t <= twiceOften K n * (Wt n) (move i q t) :=
   (nat_rec (k. (Wt k) t <= twiceOften K k * (Wt k) (move i q t)) (fle_of_eq (calc 1 = 1 * 1 by algebra))
     (k. l. (calc (1 + |t|_E) * (Wt k) t <= (1 + 1) * (1 + |move i q t|_E) * (twiceOften K k * (Wt k) (move i q t)) by fmul_le_both weight_base
-        (calc 1 + |t|_E = 1 + |move i (-q) (move i q t)|_E by norm_eq (moved_there_and_back em r md q t) at |t|_E
+        (calc 1 + |t|_E = 1 + |move i (-q) (move i q t)|_E by norm_eq (moved_there_and_back r md q t) at |t|_E
           <= 1 + (|move i q t|_E + |(-q) \Scaling_E (a i)|_E) by fle_add_both fle_refl norm_triangle
           = 1 + (|move i q t|_E + | -q| * |a i|_E) by norm_scaled
           = 1 + (|move i q t|_E + |q| * |a i|_E) by fabs_neg at | -q|
@@ -209,25 +213,24 @@ Schema weight_near (t : Vec E) (q : Scalar) (q0 : 0 <= q) (q1 : q <= 1) : (Wt n)
 Schema value_near_line (t : Vec E) (q : Scalar) (q0 : 0 <= q) (q1 : q <= 1) : |h (move i q t)| <= twiceOften K n * P * (normTail K E n) t :=
   (divided_estimate (space_weight_large n t)
     (calc (Wt n) t * |h (move i q t)| <= twiceOften K n * (Wt n) (move i q t) * |h (move i q t)|
-        by fmul_le_right fabs_nonneg (weight_near em complete r md b cl hs bs w cs un ux ti it t q0 q1)
+        by fmul_le_right fabs_nonneg (weight_near complete r md b cl hs bs w ti it t q0 q1)
       = twiceOften K n * ((Wt n) (move i q t) * |h (move i q t)|) by algebra
-      <= twiceOften K n * P by fmul_le (twice_often_large E) (single_weight_below em complete r md b cl (move i q t)))) ;
+      <= twiceOften K n * P by fmul_le (twice_often_large E) (single_weight_below complete r md b cl (move i q t)))) ;
 # See the head of the file.
 Schema zero_on_lines_given (cH : IsContinuousMap K E Line H) : Has h 0 :=
-  (exists_elim (J. j. exists_elim (T. k. slope_integral_zero em K complete E I w cs un ux ti (a i) h H (line_sum_slope em complete r md b cl hs) J j
-      (fn (t : Vec E) => twiceOften K n * P * (normTail K E n) t) (twiceOften K n * P * T) (integral_is_multiple em complete w k)
-      (fn (k : Nat) (t : Vec E) => step_quotient_size em complete w cs un ux ti (line_sum_slope em complete r md b cl hs) k
+  (exists_elim (J. j. exists_elim (T. k. slope_integral_zero excluded_middle K complete E I w cs un ux ti (a i) h H (line_sum_slope complete r md b cl hs) J j
+      (fn (t : Vec E) => twiceOften K n * P * (normTail K E n) t) (twiceOften K n * P * T) (integral_is_multiple excluded_middle complete w k)
+      (fn (k : Nat) (t : Vec E) => step_quotient_size excluded_middle complete w cs un ux ti (line_sum_slope complete r md b cl hs) k
         (fn (q : Scalar) (q0 : 0 <= q) (q1 : q <= 1) =>
-          value_near_line em complete r md b cl hs bs w cs un ux ti it t q0 q1))) it)
-    (line_sum_integrable em complete r md b cl hs bs w cs un ux ti it cH)) ;
+          value_near_line complete r md b cl hs bs w ti it t q0 q1))) it)
+    (line_sum_integrable complete r md b cl hs bs w ti it cH)) ;
 End ;
 End ;
 # See the head of the file.
 Schema zero_on_lines (Q : Scalar) (Q0 : 0 <= Q) (bs : ChangesLittle K E a i f h Q) (I : (Pi (g : NumFun K (Vec E)) -> Scalar)) (w : BumpIntegral K E I)
-  (cs : CountableChoice (Pi (n : Nat) -> NumFun K (Vec E))) (un : UniqueChoice Nat Scalar) (ux : UniqueChoice (Vec E) Scalar)
   (ti : TranslationInvariant K E I) (it : IsIntegrable K (Vec E) (fn (g : NumFun K (Vec E)) => IsBump K E g) I (normTail K E n))
-  (ov : IsOneVariable K E Nat a i f) (al : IsAxisLipschitz K E a) (cc : CountableChoice (Path K Line)) (us : UniqueChoice Scalar (Vec Line))
+  (ov : IsOneVariable K E Nat a i f) (al : IsAxisLipschitz K E a) 
   (z : (Forall (t : Vec E) -> IsLineIntegral K (fn (s : Scalar) => h (move i s (foot t))) 0)) : HasIntegralOn K E I h 0 :=
-  (exists_elim (H. hs. zero_on_lines_given em complete r md b cl hs bs w cs un ux ti it (line_sum_continuous em complete r md b cl hs bs Q0 ov al))
-    (line_sum_exists em complete r md b cl cc us ux z)) ;
+  (exists_elim (H. hs. zero_on_lines_given complete r md b cl hs bs w ti it (line_sum_continuous complete r md b cl hs bs Q0 ov al))
+    (line_sum_exists complete r md b cl z)) ;
 End ;

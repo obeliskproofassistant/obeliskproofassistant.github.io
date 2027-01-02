@@ -12,21 +12,11 @@
 # - raised_from_growing: if T is e^(-tA), then d(t) T(t) is the contraction semigroup of A + M; so growing_unique: T is the only one.
 # Both rest on defect_small: x - t (y + M x) and d(t) (x - t y) differ by at most t^2 (M^2 |x| + M |y|).
 use "scalar_decay.obt";
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open scalar_signs K ;
 
-# inv (a b) = inv a inv b
-Schema inverse_of_product (a b : Scalar) (a0 : a ≠ 0) (b0 : b ≠ 0) : inv (a * b) = inv a * inv b :=
-  eq_sym Scalar (inv a * inv b) (inv (a * b))
-    (calc inv a * inv b
-      = 1 * (inv a * inv b)                      by algebra
-      = inv (a * b) * (a * b) * (inv a * inv b)
-          by sym finv_left K (a * b) (fmul_ne_zero K a b a0 b0)
-      = inv (a * b) * (inv a * a * (inv b * b))  by algebra
-      = inv (a * b) * (1 * (inv b * b))          by finv_left K a a0
-      = inv (a * b) * (1 * 1)                    by finv_left K b b0
-      = inv (a * b)                              by algebra) ;
 Schema inverse_of_one : inv 1 = 1 := calc inv 1 = inv 1 * 1 by algebra = 1 by finv_left K 1 (fone_ne_zero K) ;
 
 # 1/2 <= d gives inv d <= 2
@@ -256,7 +246,6 @@ Schema eight_shares (e : Scalar) (h : Scalar) : (1 + 1) * (h * (half * (half * e
     = h * ((1 + 1) * (half * (half * e) + half * (half * e)))  by algebra
     = h * e                                                    by quarters_doubled K E e ;
 
-Schema quarter_is_pos (e : Scalar) (e0 : 0 < e) : 0 < half * (half * e) := fhalf_of_pos K (half * e) (fhalf_of_pos K e e0) ;
 
 # S(t) x = x - t (y + M x) + o(t) gives S(t) x / d(t) = x - t y + o(t)
 Schema slope_divided (M : Scalar) (m : 0 <= M) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d) (S : TimeFamily K E)
@@ -282,8 +271,8 @@ Schema slope_divided (M : Scalar) (m : 0 <= M) (d : (Pi (t : Scalar) -> Scalar))
                         (fmul_le K (h * defectBound K E M x y) (half * (half * e)) h h0 (fst (snd (((snd b) h) k))))
                         (x -_E h \Scaling_E (y +_E M x)) (d h \Scaling_E (x -_E h y)) (defect_small K E M d i h h0 x y))))))))
           (short_for K D (defectBound K E M x y) (half * (half * e)) M half (fst a) (defect_bound_nonneg K E M m x y)
-             (quarter_is_pos K E e e0) m (fhalf_pos K))))
-      ((s (half * (half * e))) (quarter_is_pos K E e e0)))) ;
+             (fquarter_positive K e e0) m (fhalf_pos K))))
+      ((s (half * (half * e))) (fquarter_positive K e e0)))) ;
 
 # T(t) x = x - t y + o(t) gives d(t) T(t) x = x - t (y + M x) + o(t)
 Schema slope_multiplied (M : Scalar) (m : 0 <= M) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d) (T : TimeFamily K E)
@@ -330,8 +319,8 @@ Schema continuous_divided (M : Scalar) (m : 0 <= M) (d : (Pi (t : Scalar) -> Sca
                       (near_less K E (h * (M * |x|_E)) (half * (half * e)) (fst (snd (((snd b) h) k)))
                         x (d h \Scaling_E x) (decay_moves K E M d i h h0 x))))))))
           (short_for K D (M * |x|_E) (half * (half * e)) M half (fst a)
-             (fmul_nonneg K M (|x|_E) m (norm_nonneg K E x)) (quarter_is_pos K E e e0) m (fhalf_pos K))))
-      (((s x) (half * (half * e))) (quarter_is_pos K E e e0)))) ;
+             (fmul_nonneg K M (|x|_E) m (norm_nonneg K E x)) (fquarter_positive K e e0) m (fhalf_pos K))))
+      (((s x) (half * (half * e))) (fquarter_positive K e e0)))) ;
 
 Schema continuous_multiplied (M : Scalar) (m : 0 <= M) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d) (T : TimeFamily K E)
     (s : StronglyContinuous K E T) : StronglyContinuous K E (timesNumbers K E d T) :=
@@ -404,7 +393,7 @@ Schema inverse_decay_products (M : Scalar) (d : (Pi (t : Scalar) -> Scalar)) (i 
     (calc inv (d (s + t))
       = inv (d s * d t)        by ((((snd (fst i)) s) t) s0) t0
       = inv (d s) * inv (d t)
-          by inverse_of_product K (d s) (d t) (fpos_ne_zero K (d s) (fst (((fst (snd i)) s) s0)))
+          by finv_mul K (d s) (d t) (fpos_ne_zero K (d s) (fst (((fst (snd i)) s) s0)))
             (fpos_ne_zero K (d t) (fst (((fst (snd i)) t) t0))))) ;
 Schema inverse_decay_start (M : Scalar) (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d) : inv (d 0) = 1 :=
   calc inv (d 0) = inv 1 by fst (fst i) = 1 by inverse_of_one K ;
@@ -458,7 +447,7 @@ Schema raised_from_growing (M : Scalar) (m : 0 <= M) (d : (Pi (t : Scalar) -> Sc
 
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) ;
+Section (K : OrderedField) (E : (NormedSpace K)) ;
 open normed_signs K ;
 
 # So there is at most one semigroup e^(-tA) with this bound, if the domain of (A + M)^2 is dense.
@@ -467,7 +456,7 @@ Schema growing_unique (complete : SupremumLaw K) (M : Scalar) (m : 0 <= M) (d : 
     (S T : TimeFamily K E) (g : IsGrowingSemigroup K E (x. y. G x y) d S) (h : IsGrowingSemigroup K E (x. y. G x y) d T)
     (t : Scalar) (t0 : 0 <= t) (x : Vec E) : (S t) x =_E (T t) x :=
   (scaled_apart K E (d t) (fst (((fst (snd i)) t) t0)) ((S t) x) ((T t) x)
-    (generated_unique em K E complete (x. y. (raisedGraph K E (x. y. G x y) M) x y) (timesNumbers K E d S) (timesNumbers K E d T) dense
+    (generated_unique K E complete (x. y. (raisedGraph K E (x. y. G x y) M) x y) (timesNumbers K E d S) (timesNumbers K E d T) dense
       (raised_from_growing K E M m d i (x. y. G x y) S g)
       (raised_from_growing K E M m d i (x. y. G x y) T h)
       t t0 x)) ;

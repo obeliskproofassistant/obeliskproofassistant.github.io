@@ -18,7 +18,8 @@
 #   bracket_in_other_chart  the same for a change of charts, so the bracket does not depend on the chart
 #
 # [WHY] The laws with second derivatives use the theorem of Schwarz, so they have its premises: excluded middle and the law of the supremum.
-use "field_derivative.obt";
+use "../analysis/field_derivative.obt";
+use "christoffel_law.obt";
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -46,7 +47,7 @@ open normed_signs K ;
 
 Schema bracket_skew (E : NormedSpace K) (X : Fun K E E) (A : MapField K E E E) (Y : Fun K E E)
     (B : MapField K E E E) (x : Vec E) : (bracketOf K E X A Y B) x =_E -_E (bracketOf K E Y B X A) x :=
-  skew_parts (vecs E) ((B x) (X x)) ((A x) (Y x)) ;
+  skew_parts ;
 
 End ;
 
@@ -54,7 +55,7 @@ Section (K : OrderedField) ;
 open normed_signs K ;
 
 Schema same_minus (E : NormedSpace K) (a b b' : Vec E) (e : b =_E b') : a -_E b =_E a -_E b' :=
-  eq_map (Vec E) (Vec E) (z. a -_E z) b b' e ;
+  eq_map (z. a -_E z) e ;
 Schema field_linear (E F : NormedSpace K) (W : Sets (Vec E)) (X : Fun K E F) (A : MapField K E E F)
     (a : IsDerivativeField K E F W X A) (x : Vec E) (i : W x) : IsLinear K E F (A x) := fst (fst ((a x) i)) ;
 
@@ -68,10 +69,10 @@ Schema bracket_adds (E : NormedSpace K) (W : Sets (Vec E)) (X : Fun K E E) (A : 
     : (bracketOf K E X A (mapSum K E E Y Z) (derivativeSum K E B C)) x =_E (bracketOf K E X A Y B) x +_E (bracketOf K E X A Z C) x :=
   calc (bracketOf K E X A (mapSum K E E Y Z) (derivativeSum K E B C)) x
     =_E (B x) (X x) +_E (C x) (X x) -_E ((A x) (Y x) +_E (A x) (Z x))
-        by (same_minus K E ((B x) (X x) +_E (C x) (X x)) ((A x) (Y x +_E Z x)) ((A x) (Y x) +_E (A x) (Z x))
-          (((fst (field_linear K E E W X A a x i)) (Y x)) (Z x)))
+        by (same_minus
+          (((fst (field_linear a i)) (Y x)) (Z x)))
     =_E (bracketOf K E X A Y B) x +_E (bracketOf K E X A Z C) x
-        by group_sum_sub (vecs E) ((B x) (X x)) ((C x) (X x)) ((A x) (Y x)) ((A x) (Z x)) ;
+        by group_sum_sub ;
 
 # The derivative of the field r Y, for a function r with the derivative S and a field Y with the derivative B: at x the map u to (S x u) Y(x) + r(x) (B
 # x u).
@@ -94,23 +95,20 @@ Section (K : OrderedField) ;
 open normed_signs K ;
 
 Schema scaled_minus (E : NormedSpace K) (c : Scalar) (a b : Vec E) : c a -_E c b =_E c (a -_E b) :=
-  (eq_sym (Vec E) (c (a -_E b)) (c a -_E c b)
-    (linear_sub K E E (multiplyBy K E c) (fst (multiply_bounded_linear K E c)) a b)) ;
+  (eq_sym
+    (linear_sub (fst (multiply_bounded_linear E c)) a b)) ;
 Schema bracket_product (E : NormedSpace K) (W : Sets (Vec E)) (X : Fun K E E) (A : MapField K E E E)
     (a : IsDerivativeField K E E W X A) (r : Fun K E (fieldNormed K)) (S : MapField K E E (fieldNormed K))
     (Y : Fun K E E) (B : MapField K E E E) (x : Vec E) (i : W x)
     : (bracketOf K E X A (timesMap K E E r Y) (derivativeProduct K E r S Y B)) x =_E r x \Scaling_E (bracketOf K E X A Y B) x +_E (S x) (X x) \Scaling_E Y x :=
   calc (bracketOf K E X A (timesMap K E E r Y) (derivativeProduct K E r S Y B)) x
     =_E (S x) (X x) \Scaling_E Y x +_E r x \Scaling_E (B x) (X x) -_E r x \Scaling_E (A x) (Y x)
-        by (same_minus K E
-          ((S x) (X x) \Scaling_E Y x +_E r x \Scaling_E (B x) (X x))
-          ((A x) (r x \Scaling_E Y x))
-          (r x \Scaling_E (A x) (Y x))
-          (((snd (field_linear K E E W X A a x i)) (r x)) (Y x)))
+        by (same_minus
+          (((snd (field_linear a i)) (r x)) (Y x)))
     =_E r x \Scaling_E (B x) (X x) +_E (-_E (r x \Scaling_E (A x) (Y x))) +_E (S x) (X x) \Scaling_E Y x
-        by product_parts (vecs E) ((S x) (X x) \Scaling_E Y x) (r x \Scaling_E (B x) (X x)) (r x \Scaling_E (A x) (Y x))
+        by product_parts
     =_E r x \Scaling_E (bracketOf K E X A Y B) x +_E (S x) (X x) \Scaling_E Y x
-        by scaled_minus K E (r x) ((B x) (X x)) ((A x) (Y x)) ;
+        by scaled_minus (r x) ((B x) (X x)) ((A x) (Y x)) ;
 
 # ---- connections ----
 
@@ -138,12 +136,11 @@ Schema bracket_torsion_free (E : NormedSpace K) (W : Sets (Vec E)) (G : Connecti
     (x : Vec E) (i : W x) : (covariant K E G X Y B) x -_E (covariant K E G Y X A) x =_E (bracketOf K E X A Y B) x :=
   calc (covariant K E G X Y B) x -_E (covariant K E G Y X A) x
     =_E (B x) (X x) +_E ((G x) (X x)) (Y x) -_E ((A x) (Y x) +_E ((G x) (X x)) (Y x))
-        by (same_minus K E ((B x) (X x) +_E ((G x) (X x)) (Y x)) ((A x) (Y x) +_E ((G x) (Y x)) (X x))
-          ((A x) (Y x) +_E ((G x) (X x)) (Y x))
-          (eq_map (Vec E) (Vec E) (z. (A x) (Y x) +_E z) (((G x) (Y x)) (X x)) (((G x) (X x)) (Y x))
+        by (same_minus
+          (eq_map (z. (A x) (Y x) +_E z)
             ((((t x) i) (Y x)) (X x))))
     =_E (bracketOf K E X A Y B) x
-        by cancel_common (vecs E) ((B x) (X x)) ((A x) (Y x)) (((G x) (X x)) (Y x)) ;
+        by cancel_common ;
 
 # ---- smoothness ----
 
@@ -151,7 +148,7 @@ Schema applied_smooth (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E
     (D : MapField K E E E) (f : Fun K E E) (h : FirstPart K E E W f D) (X : Fun K E E) (s : IsSmooth K E E W X)
     : IsSmooth K E E W (applyTo K E E E D X) :=
   (fn (k : Nat) =>
-    (((((((((((snd (snd hE)) E) E) W) o) k) D) (first_linear_field K E E W f D h))
+    (((((((((((snd (snd hE)) E) E) W) o) k) D) (first_linear_field h))
         (fn (v : Vec E) => ((snd h) v) k))
        X)
       (s k))) ;
@@ -161,7 +158,7 @@ End ;
 Section (G : AbelianGroup) ;
 open group_signs G ;
 
-Schema minus_as_sum (a b : E) : a + (0 - b) = a - b := eq_map E E (z. a + z) (0 - b) (-b) (gzero_left G (-b)) ;
+Schema minus_as_sum (a b : E) : a + (0 - b) = a - b := eq_map (z. a + z) (gzero_left (-b)) ;
 
 End ;
 
@@ -170,20 +167,18 @@ open normed_signs K ;
 
 Schema smooth_minus_map (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (f g : Fun K E E)
     (h : IsSmooth K E E W f) (l : IsSmooth K E E W g) : IsSmooth K E E W (mapDifference K E E f g) :=
-  (smooth_same K E E W o
-    (mapSum K E E f (mapAfter K E E E (negativeMap K E) g))
-    (mapDifference K E E f g)
-    (fn (x : Vec E) (i : W x) => minus_as_sum (vecs E) (f x) (g x))
+  (smooth_same o
+    (fn (x : Vec E) (i : W x) => minus_as_sum)
     (smooth_sum K E E W f (mapAfter K E E E (negativeMap K E) g) h
       (fn (k : Nat) =>
-        class_linear_after K E E E W k (negativeMap K E) (negative_bounded_linear K E) g (l k)))) ;
+        class_linear_after negative_bounded_linear (l k)))) ;
 Schema bracket_smooth (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
     (X : Fun K E E) (A : MapField K E E E) (hX : FirstPart K E E W X A) (sX : IsSmooth K E E W X) (Y : Fun K E E)
     (B : MapField K E E E) (hY : FirstPart K E E W Y B) (sY : IsSmooth K E E W Y)
     : IsSmooth K E E W (bracketOf K E X A Y B) :=
-  (smooth_minus_map K E W o (applyTo K E E E B X) (applyTo K E E E A Y)
-    (applied_smooth K E hE W o B Y hY X sX)
-    (applied_smooth K E hE W o A X hX Y sY)) ;
+  (smooth_minus_map o
+    (applied_smooth hE o hY sX)
+    (applied_smooth hE o hX sY)) ;
 
 # ---- the action on functions ----
 
@@ -197,18 +192,13 @@ Schema action_derivative (E F : NormedSpace K) (hE : FiniteLike K E) (W : Sets (
     (f : Fun K E F) (D : MapField K E E F) (DD : (Pi (x u : Vec E) -> Fun K E F)) (t : TwiceOn K E F W f D DD)
     (X : Fun K E E) (A : MapField K E E E) (a : IsDerivativeField K E E W X A) (x : Vec E) (i : W x)
     : IsDerivative K E F (applyTo K E E F D X) x ((actionField K E F D DD X A) x) :=
-  (applied_derivative K E E F D x
-    (((first_linear_field K E F W f D (fst (snd t))) x) i)
-    X
-    (A x)
+  (applied_derivative
+    (((first_linear_field (fst (snd t))) x) i)
     (fst ((a x) i))
     (snd ((a x) i))
-    (fn (u : Vec E) => ((DD x) u) (X x))
     (fst ((((fst (snd (snd t))) (X x)) x) i))
-    (total_at K E E F D (cylinder K E E W)
-      ((total_first_smooth K E F hE W o f D (fst (snd t))) one)
-      x
-      (X x)
+    (total_at
+      ((total_first_smooth hE o (fst (snd t))) one)
       i)) ;
 
 End ;
@@ -232,11 +222,9 @@ Schema action_difference (E F : NormedSpace K) (DD : (Pi (x u : Vec E) -> Fun K 
     : ((actionField K E F D DD Y B) x) (X x) -_F ((actionField K E F D DD X A) x) (Y x) =_F (D x) ((bracketOf K E X A Y B) x) :=
   calc ((actionField K E F D DD Y B) x) (X x) -_F ((actionField K E F D DD X A) x) (Y x)
     =_F (D x) ((B x) (X x)) +_F (-_F (D x) ((A x) (Y x)))
-        by (action_parts (vecs F) (((DD x) (X x)) (Y x)) (((DD x) (Y x)) (X x)) ((s (X x)) (Y x))
-          ((D x) ((B x) (X x)))
-          ((D x) ((A x) (Y x))))
+        by (action_parts ((s (X x)) (Y x)))
     =_F (D x) ((bracketOf K E X A Y B) x)
-        by sym linear_sub K E F (D x) l ((B x) (X x)) ((A x) (Y x)) ;
+        by sym linear_sub l ((B x) (X x)) ((A x) (Y x)) ;
 # X(Y f) - Y(X f) = [X, Y] f at x: L is the derivative of Y f, and L' that of X f
 Schema bracket_acts (E F : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
     (f : Fun K E F) (D : MapField K E E F) (DD : (Pi (x u : Vec E) -> Fun K E F)) (t : TwiceOn K E F W f D DD)
@@ -247,18 +235,15 @@ Schema bracket_acts (E F : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E
     : L (X x) -_F L' (Y x) =_F (D x) ((bracketOf K E X A Y B) x) :=
   calc L (X x) -_F L' (Y x)
     =_F ((actionField K E F D DD Y B) x) (X x) -_F ((actionField K E F D DD X A) x) (Y x)
-        by (eq_map2 (Vec F) (Vec F) (Vec F) (p. q. p -_F q) (L (X x))
-          (((actionField K E F D DD Y B) x) (X x))
-          (L' (Y x))
-          (((actionField K E F D DD X A) x) (Y x))
-          (map_derivative_unique K E F (applyTo K E E F D Y) x L ((actionField K E F D DD Y B) x) l
-            (action_derivative K E F hE W o f D DD t Y B b x i)
+        by (eq_map2 (p. q. p -_F q)
+          (map_derivative_unique l
+            (action_derivative hE o t b i)
             (X x))
-          (map_derivative_unique K E F (applyTo K E E F D X) x L' ((actionField K E F D DD X A) x) l'
-            (action_derivative K E F hE W o f D DD t X A a x i)
+          (map_derivative_unique l'
+            (action_derivative hE o t a i)
             (Y x)))
     =_F (D x) ((bracketOf K E X A Y B) x)
-        by action_difference K E F DD D x s (((first_linear_field K E F W f D (fst (snd t))) x) i) X A Y B ;
+        by action_difference s (((first_linear_field (fst (snd t))) x) i) ;
 
 End ;
 
@@ -274,11 +259,9 @@ Schema bracket_acts_on_functions (complete : SupremumLaw K) (E : NormedSpace K) 
     (l : IsDerivative K E (fieldNormed K) (applyTo K E E (fieldNormed K) D Y) x L) (L' : Fun K E (fieldNormed K))
     (l' : IsDerivative K E (fieldNormed K) (applyTo K E E (fieldNormed K) D X) x L')
     : L (X x) - L' (Y x) = (D x) ((bracketOf K E X A Y B) x) :=
-  (bracket_acts K E (fieldNormed K) hE W o f D DD t X A a Y B b x i
-    (second_symmetric_scalar em K complete E hE W o f D DD t x i)
-    L
+  (bracket_acts hE o t a b i
+    (second_symmetric_scalar em complete hE o t i)
     l
-    L'
     l') ;
 
 End ;
@@ -296,39 +279,35 @@ abbrevTerm bracketField (E : NormedSpace K) (X : Fun K E E) (A : MapField K E E 
 Schema derivative_minus (E : NormedSpace K) (f g : Fun K E E) (x : Vec E) (L M : Fun K E E)
     (l : IsDerivative K E E f x L) (m : IsDerivative K E E g x M) (bm : Bounded K E E M)
     : IsDerivative K E E (mapDifference K E E f g) x (mapDifference K E E L M) :=
-  (derivative_equal_map K E E (mapDifference K E E f g) x
-    (mapSum K E E L (mapAfter K E E E (negativeMap K E) M))
-    (mapDifference K E E L M)
-    (fn (u : Vec E) => minus_as_sum (vecs E) (L u) (M u))
+  (derivative_equal_map
+    (fn (u : Vec E) => minus_as_sum)
     (derivative_of_same K E E
       (mapSum K E E f (mapAfter K E E E (negativeMap K E) g))
       (mapDifference K E E f g)
-      (y. minus_as_sum (vecs E) (f y) (g y))
+      (y. minus_as_sum)
       x
       (mapSum K E E L (mapAfter K E E E (negativeMap K E) M))
-      (map_derivative_sum K E E f (mapAfter K E E E (negativeMap K E) g) x L
-        (mapAfter K E E E (negativeMap K E) M)
+      (map_derivative_sum
         l
-        (map_derivative_chain K E E E (negativeMap K E) g x (negativeMap K E) M
-          (map_derivative_linear K E E (negativeMap K E) (fst (negative_bounded_linear K E)) (g x))
+        (map_derivative_chain
+          (map_derivative_linear (fst (negative_bounded_linear E)))
           m
-          (snd (negative_bounded_linear K E))
+          (snd (negative_bounded_linear E))
           bm)))) ;
 Schema action_bounded (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
     (X : Fun K E E) (A : MapField K E E E) (AA : ConnectionMap K E) (tX : TwiceOn K E E W X A AA) (Y : Fun K E E)
     (B : MapField K E E E) (BB : ConnectionMap K E) (tY : TwiceOn K E E W Y B BB) (x : Vec E) (i : W x)
     : Bounded K E E ((actionField K E E A AA Y B) x) :=
   ((((fst (snd hE)) E) ((actionField K E E A AA Y B) x))
-    (fst (action_derivative K E E hE W o X A AA tX Y B (fst (fst (snd tY))) x i))) ;
+    (fst (action_derivative hE o tX (fst (fst (snd tY))) i))) ;
 Schema bracket_derivative (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
     (X : Fun K E E) (A : MapField K E E E) (AA : ConnectionMap K E) (tX : TwiceOn K E E W X A AA) (Y : Fun K E E)
     (B : MapField K E E E) (BB : ConnectionMap K E) (tY : TwiceOn K E E W Y B BB) (x : Vec E) (i : W x)
     : IsDerivative K E E (bracketOf K E X A Y B) x ((bracketField K E X A AA Y B BB) x) :=
-  (derivative_minus K E (applyTo K E E E B X) (applyTo K E E E A Y) x ((actionField K E E B BB X A) x)
-    ((actionField K E E A AA Y B) x)
-    (action_derivative K E E hE W o Y B BB tY X A (fst (fst (snd tX))) x i)
-    (action_derivative K E E hE W o X A AA tX Y B (fst (fst (snd tY))) x i)
-    (action_bounded K E hE W o X A AA tX Y B BB tY x i)) ;
+  (derivative_minus
+    (action_derivative hE o tY (fst (fst (snd tX))) i)
+    (action_derivative hE o tX (fst (fst (snd tY))) i)
+    (action_bounded hE o tX tY i)) ;
 
 # The field [X, [Y, Z]], for three fields with their derivatives. It is a term of the Jacobi identity.
 # Example: X = x^2, Y = 1 and Z = x on R: [Y, Z] = 1 and [X, [Y, Z]] = -2 x.
@@ -354,11 +333,8 @@ Schema double_bracket_value (E : NormedSpace K) (W : Sets (Vec E)) (X : Fun K E 
     (a : IsDerivativeField K E E W X A) (Y : Fun K E E) (B : MapField K E E E) (BB : ConnectionMap K E)
     (Z : Fun K E E) (C : MapField K E E E) (CC : ConnectionMap K E) (x : Vec E) (i : W x)
     : (doubleBracket K E X A Y B BB Z C CC) x =_E ((CC x) (X x)) (Y x) +_E (C x) ((B x) (X x)) -_E (((BB x) (X x)) (Z x) +_E (B x) ((C x) (X x))) -_E ((A x) ((C x) (Y x)) -_E (A x) ((B x) (Z x))) :=
-  (same_minus K E
-    (((CC x) (X x)) (Y x) +_E (C x) ((B x) (X x)) -_E (((BB x) (X x)) (Z x) +_E (B x) ((C x) (X x))))
-    ((A x) ((C x) (Y x) -_E (B x) (Z x)))
-    ((A x) ((C x) (Y x)) -_E (A x) ((B x) (Z x)))
-    (linear_sub K E E (A x) (field_linear K E E W X A a x i) ((C x) (Y x)) ((B x) (Z x)))) ;
+  (same_minus
+    (linear_sub (field_linear a i))) ;
 Schema swapped_seconds (E : NormedSpace K) (a a' b b' p q r : Vec E) (e : a =_E a') (d : b =_E b')
     : a +_E p -_E (b +_E q) -_E r =_E a' +_E p -_E (b' +_E q) -_E r :=
   calc a +_E p -_E (b +_E q) -_E r
@@ -372,49 +348,27 @@ Schema jacobi_identity_at (E : NormedSpace K) (W : Sets (Vec E)) (X : Fun K E E)
     : (doubleBracket K E X A Y B BB Z C CC) x +_E (doubleBracket K E Y B Z C CC X A AA) x +_E (doubleBracket K E Z C X A AA Y B BB) x =_E 0_E :=
   calc (doubleBracket K E X A Y B BB Z C CC) x +_E (doubleBracket K E Y B Z C CC X A AA) x +_E (doubleBracket K E Z C X A AA Y B BB) x
     =_E ((CC x) (X x)) (Y x) +_E (C x) ((B x) (X x)) -_E (((BB x) (X x)) (Z x) +_E (B x) ((C x) (X x))) -_E ((A x) ((C x) (Y x)) -_E (A x) ((B x) (Z x))) +_E (((AA x) (Y x)) (Z x) +_E (A x) ((C x) (Y x)) -_E (((CC x) (X x)) (Y x) +_E (C x) ((A x) (Y x))) -_E ((B x) ((A x) (Z x)) -_E (B x) ((C x) (X x)))) +_E (((BB x) (X x)) (Z x) +_E (B x) ((A x) (Z x)) -_E (((AA x) (Y x)) (Z x) +_E (A x) ((B x) (Z x))) -_E ((C x) ((B x) (X x)) -_E (C x) ((A x) (Y x))))
-        by (eq_map2 (Vec E) (Vec E) (Vec E) (p. q. p +_E q)
-          ((doubleBracket K E X A Y B BB Z C CC) x +_E (doubleBracket K E Y B Z C CC X A AA) x)
-          (((CC x) (X x)) (Y x) +_E (C x) ((B x) (X x)) -_E (((BB x) (X x)) (Z x) +_E (B x) ((C x) (X x))) -_E ((A x) ((C x) (Y x)) -_E (A x) ((B x) (Z x))) +_E (((AA x) (Y x)) (Z x) +_E (A x) ((C x) (Y x)) -_E (((CC x) (X x)) (Y x) +_E (C x) ((A x) (Y x))) -_E ((B x) ((A x) (Z x)) -_E (B x) ((C x) (X x)))))
-          ((doubleBracket K E Z C X A AA Y B BB) x)
-          (((BB x) (X x)) (Z x) +_E (B x) ((A x) (Z x)) -_E (((AA x) (Y x)) (Z x) +_E (A x) ((B x) (Z x))) -_E ((C x) ((B x) (X x)) -_E (C x) ((A x) (Y x))))
-          (eq_map2 (Vec E) (Vec E) (Vec E) (p. q. p +_E q)
-            ((doubleBracket K E X A Y B BB Z C CC) x)
-            (((CC x) (X x)) (Y x) +_E (C x) ((B x) (X x)) -_E (((BB x) (X x)) (Z x) +_E (B x) ((C x) (X x))) -_E ((A x) ((C x) (Y x)) -_E (A x) ((B x) (Z x))))
-            ((doubleBracket K E Y B Z C CC X A AA) x)
-            (((AA x) (Y x)) (Z x) +_E (A x) ((C x) (Y x)) -_E (((CC x) (X x)) (Y x) +_E (C x) ((A x) (Y x))) -_E ((B x) ((A x) (Z x)) -_E (B x) ((C x) (X x))))
-            (double_bracket_value K E W X A (fst (fst (snd tX))) Y B BB Z C CC x i)
+        by (eq_map2 (p. q. p +_E q)
+          (eq_map2 (p. q. p +_E q)
+            (double_bracket_value (fst (fst (snd tX))) Y B BB Z C CC i)
             (calc (doubleBracket K E Y B Z C CC X A AA) x
               =_E ((AA x) (Y x)) (Z x) +_E (A x) ((C x) (Y x)) -_E (((CC x) (Y x)) (X x) +_E (C x) ((A x) (Y x))) -_E ((B x) ((A x) (Z x)) -_E (B x) ((C x) (X x)))
-                  by double_bracket_value K E W Y B (fst (fst (snd tY))) Z C CC X A AA x i
+                  by double_bracket_value (fst (fst (snd tY))) i
               =_E ((AA x) (Y x)) (Z x) +_E (A x) ((C x) (Y x)) -_E (((CC x) (X x)) (Y x) +_E (C x) ((A x) (Y x))) -_E ((B x) ((A x) (Z x)) -_E (B x) ((C x) (X x)))
-                  by (swapped_seconds K E (((AA x) (Y x)) (Z x)) (((AA x) (Y x)) (Z x)) (((CC x) (Y x)) (X x))
-                    (((CC x) (X x)) (Y x))
-                    ((A x) ((C x) (Y x)))
-                    ((C x) ((A x) (Y x)))
-                    ((B x) ((A x) (Z x)) -_E (B x) ((C x) (X x)))
-                    (refl (((AA x) (Y x)) (Z x)))
+                  by (swapped_seconds
+                    refl
                     ((sC (Y x)) (X x)))
                   at ((AA x) (Y x)) (Z x) +_E (A x) ((C x) (Y x)) -_E (((CC x) (Y x)) (X x) +_E (C x) ((A x) (Y x))) -_E ((B x) ((A x) (Z x)) -_E (B x) ((C x) (X x)))))
           (calc (doubleBracket K E Z C X A AA Y B BB) x
             =_E ((BB x) (Z x)) (X x) +_E (B x) ((A x) (Z x)) -_E (((AA x) (Z x)) (Y x) +_E (A x) ((B x) (Z x))) -_E ((C x) ((B x) (X x)) -_E (C x) ((A x) (Y x)))
-                by double_bracket_value K E W Z C (fst (fst (snd tZ))) X A AA Y B BB x i
+                by double_bracket_value (fst (fst (snd tZ))) i
             =_E ((BB x) (X x)) (Z x) +_E (B x) ((A x) (Z x)) -_E (((AA x) (Y x)) (Z x) +_E (A x) ((B x) (Z x))) -_E ((C x) ((B x) (X x)) -_E (C x) ((A x) (Y x)))
-                by (swapped_seconds K E (((BB x) (Z x)) (X x)) (((BB x) (X x)) (Z x)) (((AA x) (Z x)) (Y x))
-                  (((AA x) (Y x)) (Z x))
-                  ((B x) ((A x) (Z x)))
-                  ((A x) ((B x) (Z x)))
-                  ((C x) ((B x) (X x)) -_E (C x) ((A x) (Y x)))
+                by (swapped_seconds
                   ((sB (Z x)) (X x))
                   ((sA (Z x)) (Y x)))
                 at ((BB x) (Z x)) (X x) +_E (B x) ((A x) (Z x)) -_E (((AA x) (Z x)) (Y x) +_E (A x) ((B x) (Z x))) -_E ((C x) ((B x) (X x)) -_E (C x) ((A x) (Y x)))))
     =_E 0_E
-        by (cyclic_sum (vecs E) (((CC x) (X x)) (Y x)) ((C x) ((B x) (X x))) (((BB x) (X x)) (Z x))
-          ((B x) ((C x) (X x)))
-          ((A x) ((C x) (Y x)))
-          ((A x) ((B x) (Z x)))
-          (((AA x) (Y x)) (Z x))
-          ((C x) ((A x) (Y x)))
-          ((B x) ((A x) (Z x)))) ;
+        by cyclic_sum ;
 
 End ;
 
@@ -427,10 +381,10 @@ Schema jacobi_identity (complete : SupremumLaw K) (E : NormedSpace K) (hE : Fini
     (tY : TwiceOn K E E W Y B BB) (Z : Fun K E E) (C : MapField K E E E) (CC : ConnectionMap K E)
     (tZ : TwiceOn K E E W Z C CC) (x : Vec E) (i : W x)
     : (doubleBracket K E X A Y B BB Z C CC) x +_E (doubleBracket K E Y B Z C CC X A AA) x +_E (doubleBracket K E Z C X A AA Y B BB) x =_E 0_E :=
-  (jacobi_identity_at K E W X A AA tX Y B BB tY Z C CC tZ x i
-    (second_symmetric em K complete E hE W o X A AA tX x i)
-    (second_symmetric em K complete E hE W o Y B BB tY x i)
-    (second_symmetric em K complete E hE W o Z C CC tZ x i)) ;
+  (jacobi_identity_at tX tY tZ i
+    (second_symmetric em complete hE o tX i)
+    (second_symmetric em complete hE o tY i)
+    (second_symmetric em complete hE o tZ i)) ;
 
 End ;
 
@@ -458,17 +412,15 @@ Schema related_derivative (E F : NormedSpace K) (hE : FiniteLike K E) (W : Sets 
     : (A' (h x)) ((D x) u) =_F ((actionField K E F D DD X A) x) u :=
   (map_derivative_unique K E F (mapAfter K E F F X' h) x (mapAfter K E F F (A' (h x)) (D x))
     ((actionField K E F D DD X A) x)
-    (map_derivative_chain K E F F X' h x (A' (h x)) (D x) (fst ((a' (h x)) ((m x) i)))
+    (map_derivative_chain (fst ((a' (h x)) ((m x) i)))
       (fst (((fst (fst (snd t))) x) i))
       (snd ((a' (h x)) ((m x) i)))
       (snd (((fst (fst (snd t))) x) i)))
-    (derivative_same K E F W o (applyTo K E E F D X) (mapAfter K E F F X' h)
+    (derivative_same o
       (fn (y : Vec E) (j : W y) =>
-        eq_sym (Vec F) ((mapAfter K E F F X' h) y) ((applyTo K E E F D X) y) ((q y) j))
-      x
+        eq_sym ((q y) j))
       i
-      ((actionField K E F D DD X A) x)
-      (action_derivative K E F hE W o h D DD t X A a x i))
+      (action_derivative hE o t a i))
     u) ;
 Schema bracket_related (E F : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec E)) (o : IsNormOpen K E W)
     (h : Fun K E F) (D : MapField K E E F) (DD : (Pi (x u : Vec E) -> Fun K E F)) (t : TwiceOn K E F W h D DD)
@@ -480,20 +432,17 @@ Schema bracket_related (E F : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Ve
     : RelatedAt K E F h D (bracketOf K E X A Y B) (bracketOf K F X' A' Y' B') x :=
   calc (bracketOf K F X' A' Y' B') (h x)
     =_F ((actionField K E F D DD Y B) x) (X x) -_F ((actionField K E F D DD X A) x) (Y x)
-        by (eq_map2 (Vec F) (Vec F) (Vec F) (p. q. p -_F q) ((B' (h x)) (X' (h x)))
-          (((actionField K E F D DD Y B) x) (X x))
-          ((A' (h x)) (Y' (h x)))
-          (((actionField K E F D DD X A) x) (Y x))
+        by (eq_map2 (p. q. p -_F q)
           (calc (B' (h x)) (X' (h x))
             =_F (B' (h x)) ((D x) (X x))                by (q x) i
             =_F ((actionField K E F D DD Y B) x) (X x)
-                by related_derivative K E F hE W o h D DD t V m Y B b Y' B' b' r x i (X x))
+                by related_derivative hE o t m b b' r i)
           (calc (A' (h x)) (Y' (h x))
             =_F (A' (h x)) ((D x) (Y x))                by (r x) i
             =_F ((actionField K E F D DD X A) x) (Y x)
-                by related_derivative K E F hE W o h D DD t V m X A a X' A' a' q x i (Y x)))
+                by related_derivative hE o t m a a' q i))
     =_F (D x) ((bracketOf K E X A Y B) x)
-        by action_difference K E F DD D x s (((first_linear_field K E F W h D (fst (snd t))) x) i) X A Y B ;
+        by action_difference s (((first_linear_field (fst (snd t))) x) i) ;
 
 End ;
 
@@ -510,7 +459,7 @@ Schema bracket_in_other_chart (complete : SupremumLaw K) (E : NormedSpace K) (hE
     (b' : IsDerivativeField K E E V Y' B') (q : RelatedOn K E E W h D X X') (r : RelatedOn K E E W h D Y Y')
     : RelatedOn K E E W h D (bracketOf K E X A Y B) (bracketOf K E X' A' Y' B') :=
   (fn (x : Vec E) (i : W x) =>
-    (bracket_related K E E hE W o h D DD t V m X A a Y B b X' A' a' Y' B' b' q r x i
-      (second_symmetric em K complete E hE W o h D DD t x i))) ;
+    (bracket_related hE o t m a b a' b' q r i
+      (second_symmetric em complete hE o t i))) ;
 
 End ;

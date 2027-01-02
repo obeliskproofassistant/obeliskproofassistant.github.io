@@ -18,6 +18,7 @@ use "../analysis/cosine_sine.obt" ;
 use "../functional_analysis/rate_totals.obt" ;
 use "../functional_analysis/square_space.obt" ;
 use "../functional_analysis/curve_integral_exists.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -45,10 +46,10 @@ Schema map_keeps_near (r d d1 : Scalar) (d0 : 0 < d) (l : d * L <= half * d1) (d
   (fle_lt_trans (or_elim
     (o. calc |s x - s r| = s x - s r by fabs_of_nonneg (fsub_nonneg (fst ((snd k) r x ar o xb))) <= (x - r) * L by snd ((snd k) r x ar o xb)
       <= d * L by fmul_le_right L0 (fle_trans fle_abs (fst n)))
-    (o. calc |s x - s r| = |s r - s x| by distance_flipped at |s x - s r| = s r - s x by fabs_of_nonneg (fsub_nonneg (fst ((snd k) x r ax o rb))) <= (r - x) * L by snd ((snd k) x r ax o rb)
+    (o. calc |s x - s r| = |s r - s x| by fabs_sub_comm at |s x - s r| = s r - s x by fabs_of_nonneg (fsub_nonneg (fst ((snd k) x r ax o rb))) <= (r - x) * L by snd ((snd k) x r ax o rb)
       <= d * L by fmul_le_right L0 (fle_trans (fle_eq (calc -(x - r) = r - x by algebra) (fabs_neg (x - r)) (fle_abs (-(x - r)))) (fst n)))
     (fle_total r x))
-    (fle_lt_trans l (half_strict d10))) ;
+    (fle_lt_trans l (fhalf_lt_self d10))) ;
 Schema substituted_primitive : IsCurvePrimitive K Line (fn (x : Scalar) => u (s x) * s' x) (fn (x : Scalar) => F (s x)) a b :=
   (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) =>
     exists_elim (e1. i1. exists_elim (e2. i2. exists_elim (d1. j1. exists_elim (d2. j2. exists_elim (d3. j3. exists_elim (d. m.
@@ -101,7 +102,7 @@ Schema lifted_primitive (f F : (Pi (x : Scalar) -> Scalar)) (k a b : Scalar) (p 
   (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) => exists_elim (d. i. exists_intro d (both (fst i) (fn (x y : Scalar) (ax : a <= x) (xy : x <= y) (yb : y <= b) (nx : |x - r| < d) (ny : |y - r| < d) =>
     (fle_trans (fle_of_eq (eq_map (z. |z - (y - x) * f r|) (raised_gap em complete u0 c0 cc w iq (F y) (F x) k))) ((snd i) x y ax xy yb nx ny))))) (p r ar rb e e0)) ;
 Schema place_primitive : IsCurvePrimitive K Line (fn (x : Scalar) => (-u) * (-(S x))) (fn (x : Scalar) => m x) 0 H :=
-  (lifted_primitive em complete u0 c0 cc w iq u (primitive_through (rate_factor_linear em complete (-u)) fabs_nonneg (rate_factor_bounded em complete (-u)) (fst (fst (snd w))))) ;
+  (lifted_primitive em complete u0 c0 cc w iq u (primitive_through (rate_factor_linear complete (-u)) fabs_nonneg (rate_factor_bounded complete (-u)) (fst (fst (snd w))))) ;
 Schema place_bounds (x : Scalar) : Both (0 <= m x) (m x <= u + u) :=
   (both (fle_eq (eq_refl_here 0) (calc u * (1 - C x) = (-u) * C x + u by algebra) (fmul_nonneg (fst u0) (fsub_nonneg (fle_trans fle_abs (turn_first_below_one em complete u0 c0 cc w iq x)))))
     (fle_eq (calc u * (-(C x)) + u = (-u) * C x + u by algebra) (calc u * 1 + u = u + u by algebra)
@@ -113,7 +114,7 @@ Schema place_grows : GrowsIntoInterval K (fn (x : Scalar) => m x) 0 (u + u) 0 H 
       (fle_eq (calc 0 + m x = m x by algebra) (calc (m y - m x) + m x = m y by algebra) (fle_add (m x)
         (fle_trans (fmul_nonneg (fst u0) (fsub_nonneg (falls x y x0 xy yh))) (fle_of_eq (eq_sym (place_gap em complete u0 c0 cc w iq x y))))))
       (fle_trans (fle_of_eq (place_gap em complete u0 c0 cc w iq x y)) (fle_eq eq_refl_here (calc u * ((y - x) * 1) = (y - x) * u by algebra) (fmul_le (fst u0)
-        (fle_trans (fle_eq (calc -(C y - C x) = C x - C y by algebra) (fabs_neg (C y - C x)) (fle_abs (-(C y - C x)))) (flat_bound em K Line complete (fn (z : Scalar) => -(S z)) C 1 x y xy (primitive_within x0 yh (fst (fst (snd w)))) (fn (z : Scalar) (xz : x <= z) (zy : z <= y) => turn_second_below_one em complete u0 c0 cc w iq z)))))))) ;
+        (fle_trans (fle_eq (calc -(C y - C x) = C x - C y by algebra) (fabs_neg (C y - C x)) (fle_abs (-(C y - C x)))) (flat_bound K Line complete (fn (z : Scalar) => -(S z)) C 1 x y xy (primitive_within x0 yh (fst (fst (snd w)))) (fn (z : Scalar) (xz : x <= z) (zy : z <= y) => turn_second_below_one em complete u0 c0 cc w iq z)))))))) ;
 Schema double_cancels : (u + u) * inv (u + u) = 1 := (finv_right (fpos_ne_zero (fadd_pos_right (fst u0) u0))) ;
 Schema circle_rest (x : Scalar) : 1 - C x * C x = S x * S x :=
   (eq_trans (eq_map (z. z - C x * C x) (eq_sym (on_circle x))) (calc (S x * S x + C x * C x) - C x * C x = S x * S x by algebra)) ;
@@ -127,8 +128,8 @@ Schema height_on_circle (x : Scalar) (x0 : 0 <= x) (xh : x <= H) : q (m x) = c *
     (iq (m x) (fst (place_bounds em complete u0 c0 cc w iq x)) (snd (place_bounds em complete u0 c0 cc w iq x)))) ;
 let share := (half * (u * c)) ;
 Schema sine_square_primitive : IsCurvePrimitive K Line (fn (x : Scalar) => share * (1 - (C x * C x + S x * (-(S x))))) (fn (x : Scalar) => share * (x - S x * C x)) 0 H :=
-  (primitive_through (rate_factor_linear em complete share) fabs_nonneg (rate_factor_bounded em complete share)
-    (curve_primitive_difference em (one_primitive em complete 0 H)
+  (primitive_through (rate_factor_linear complete share) fabs_nonneg (rate_factor_bounded complete share)
+    (curve_primitive_difference (one_primitive complete 0 H)
       (primitive_product (snd (fst (snd w))) (fst (fst (snd w))) (primitive_continuous (snd (fst (snd w)))) (primitive_continuous (fst (fst (snd w))))))) ;
 Schema turned_slopes_agree (x : Scalar) (x0 : 0 <= x) (xh : x <= H) : q (m x) * ((-u) * (-(S x))) = share * (1 - (C x * C x + S x * (-(S x)))) :=
   (calc q (m x) * ((-u) * (-(S x))) = (c * S x) * ((-u) * (-(S x))) by height_on_circle em complete u0 c0 cc w iq x0 xh
@@ -141,7 +142,7 @@ Schema ends_subtracted (s0 s1 y0 y1 : Scalar) (e : s0 = 0) (f : s1 = 0) : share 
   (eq_trans (eq_map2 (y. z. share * (H - z * y1) - share * (0 - y * y0)) e f) (calc share * (H - 0 * y1) - share * (0 - 0 * y0) = share * H by algebra)) ;
 Schema integral_over_double (T : Scalar) (i : IsCurveIntegral K Line q 0 (u + u) T) : T = share * H :=
   (exists_elim (F. j. eq_trans (snd j) (eq_trans (eq_map2 (y. z. F y - F z) (eq_sym (place_last em complete u0 c0 cc w iq)) (eq_sym (place_first em complete u0 c0 cc w iq)))
-    (eq_trans (primitives_agree em complete H0
+    (eq_trans (primitives_agree complete H0
         (substituted_primitive em complete (fst u0) (fst j) (place_primitive em complete u0 c0 cc w iq) (place_grows em complete u0 c0 cc w iq))
         (sine_square_primitive em complete u0 c0 cc w iq) (fn (x : Scalar) (x0 : 0 <= x) (xh : x <= H) => turned_slopes_agree em complete u0 c0 cc w iq x0 xh))
       (ends_subtracted em complete u0 c0 cc w iq (C 0) (C H) (snd (fst (fst (snd (snd w))))) (snd (snd (fst (snd (snd w))))))))) i) ;
@@ -239,6 +240,6 @@ Schema half_circle_exists (uc : UniqueChoice Scalar Scalar) : (Exists (q : (Pi (
 Schema half_circle_with_integral (uc : UniqueChoice Scalar Scalar) (cc : CountableChoice (Path K Line)) :
   (Exists (q : (Pi (s : Scalar) -> Scalar)) (T : Scalar) * Both (IsHalfCircle K t q) (Both (CurveContinuous K Line q 0 t) (IsCurveIntegral K Line q 0 t T))) :=
   (exists_elim (q. i. exists_elim (T. j. exists_intro q (exists_intro T (both i (both (half_circle_continuous em complete t0 i) j))))
-    (curve_integral_exists em complete (field_banach complete) cc uc (fst t0) (half_circle_continuous em complete t0 i))) (half_circle_exists em complete t0 uc)) ;
+    (curve_integral_exists complete (field_banach complete) (fst t0) (half_circle_continuous em complete t0 i))) (half_circle_exists em complete t0 uc)) ;
 End ;
 End ;

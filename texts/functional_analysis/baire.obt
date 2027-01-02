@@ -18,9 +18,11 @@
 # norm_is_metric: |x - y| is such a distance, so the theorems hold in each Banach space.
 # Compared with the notes: the same theorems, for distances in any ordered field with suprema. Countable intersections of open sets (4.1.6) are in
 # g_delta.obt; Lemma 4.1.9 is not here.
-# Premises: em (excluded middle), complete (the law of the supremum), and dc (dependent choice for numbered pairs of a point and a radius).
+# Used: excluded middle, complete (the law of the supremum), and dependent choice for numbered pairs of a point and a radius.
 use "geometric_tails.obt";
 use "../common/dependent_choice.obt";
+use "../common/dependent_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -83,8 +85,8 @@ Schema eighth_multiple_below_half (r : Scalar) (r0 : 0 <= r) : eighthOf K * r <=
     show eighthOf K * r <= half * r by
       calc eighthOf K * r
         = half * (half * (half * r))  by halves_of_eighth
-        <= half * (half * r)          by half_smaller (fmul_nonneg h a)
-        <= half * r                   by half_smaller a
+        <= half * (half * r)          by fhalf_le_self (fmul_nonneg h a)
+        <= half * r                   by fhalf_le_self a
   qed ;
 Schema eighth_pos_of (r : Scalar) (r0 : 0 < r) : 0 < eighthOf K * r :=
   fmul_pos eighth_of_pos r0 ;
@@ -123,7 +125,7 @@ Schema ball_inside (X : type) (d : (Pi (x y : X) -> Scalar)) (m : IsMetric K X d
 
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) ;
+Section (K : OrderedField) ;
 open normed_signs K ;
 
 Schema ball_step (X : type) (d : (Pi (x y : X) -> Scalar)) (m : IsMetric K X d) (U : (Pi (x : X) -> prop))
@@ -135,7 +137,7 @@ Schema ball_step (X : type) (d : (Pi (x y : X) -> Scalar)) (m : IsMetric K X d) 
         (fn (h : 0 < snd p) =>
           (false_elim
             (n h)))))
-    (em (0 < snd p))) ;
+    (excluded_middle (0 < snd p))) ;
 
 End ;
 
@@ -182,7 +184,7 @@ Schema centre_in_ball (X : type) (d : (Pi (x y : X) -> Scalar)) (m : IsMetric K 
 
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) ;
+Section (K : OrderedField) ;
 open normed_signs K ;
 
 Schema centres_cauchy (X : type) (d : (Pi (x y : X) -> Scalar)) (complete : SupremumLaw K) (m : IsMetric K X d)
@@ -193,7 +195,7 @@ Schema centres_cauchy (X : type) (d : (Pi (x y : X) -> Scalar)) (complete : Supr
     let c n := (fst (s n))
     take (e : Scalar) (e0 : 0 < e)
     obtain N where g : reachFrom K (snd (s zero)) N <= half * e
-      by powered_small em complete (eighth_is_factor K) (fst s0) (fhalf_of_pos e0)
+      by powered_small excluded_middle complete (eighth_is_factor K) (fst s0) (fhalf_of_pos e0)
     have small : snd (s N) <= half * e by
       calc snd (s N) <= reachFrom K (snd (s zero)) N by radius_small h s0 <= half * e by g
     have near : (Forall (j : Nat) -> (d (c N)) (c (nadd N j)) <= half * e) by
@@ -233,18 +235,18 @@ Schema limit_in_ball (X : type) (d : (Pi (x y : X) -> Scalar)) (m : IsMetric K X
             <= snd (s n) + t
                 by fle_add_both (centre_in_ball m h s0) near
       qed
-    show (d (c n)) x <= snd (s n) by fle_with_room room
+    show (d (c n)) x <= snd (s n) by fle_of_all_room room
   qed ;
 
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) ;
+Section (K : OrderedField) ;
 open normed_signs K ;
 
 # ---- Theorem 4.1.1 ----
 
 Schema baire (X : type) (d : (Pi (x y : X) -> Scalar)) (complete : SupremumLaw K)
-    (dc : DependentChoice (NumberedOf (PointRadius K X))) (m : IsMetric K X d) (B : MetricComplete K X d)
+    (m : IsMetric K X d) (B : MetricComplete K X d)
     (O : (Pi (n : Nat) (x : X) -> prop)) (o : (Forall (n : Nat) -> MetricOpen K X d (O n)))
     (e : (Forall (n : Nat) -> MetricDense K X d (O n)))
     : MetricDense K X d (fn (x : X) => (Forall (n : Nat) -> (O n) x)) :=
@@ -253,16 +255,16 @@ Schema baire (X : type) (d : (Pi (x y : X) -> Scalar)) (complete : SupremumLaw K
     let P := (pair a r)
     obtain s where start : (Id (PointRadius K X) (s zero) P) and steps : (Forall (n : Nat) -> BallStep K X d (O n) (s n) (s (succ n)))
       by numbered_choice dc
-        (fn (n : Nat) (p : PointRadius K X) => ball_step em m (o n) (e n) p) P
+        (fn (n : Nat) (p : PointRadius K X) => ball_step m (o n) (e n) p) P
     have s0 : 0 < snd (s zero) by transport (z. 0 < snd z) (eq_sym start) r0
     obtain x where l : MetricLimit K X d (fn (n : Nat) => fst (s n)) x
-      by (B (fn (n : Nat) => fst (s n))) (centres_cauchy em complete m steps s0)
+      by (B (fn (n : Nat) => fst (s n))) (centres_cauchy complete m steps s0)
     have i : (Forall (n : Nat) -> (d (fst (s n))) x <= snd (s n)) by (fn (n : Nat) => limit_in_ball m steps s0 l)
     have inO : (Forall (n : Nat) -> (O n) x) by
       (fn (n : Nat) => fst (((snd (snd ((steps n) (ball_radius_pos steps s0)))) x) (i (succ n))))
     have ax : (d a) x <= r by transport (z. (d (fst z)) x <= snd z) start (i zero)
     show (Exists (y : X) * Both (Forall (n : Nat) -> (O n) y) ((d a) y <= r)) with x by inO and ax
-  qed ;
+  qed where dc := (dependent_choice (NumberedOf (PointRadius K X))) ;
 
 End ;
 
@@ -291,7 +293,7 @@ abbrevTerm outsideClosure (X : type) (d : (Pi (x y : X) -> Scalar)) (M : (Pi (x 
 
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) ;
+Section (K : OrderedField) ;
 open normed_signs K ;
 
 Schema outside_dense (X : type) (d : (Pi (x y : X) -> Scalar)) (M : (Pi (x : X) -> prop)) (n : NowhereDense K X d M)
@@ -311,11 +313,11 @@ Schema outside_dense (X : type) (d : (Pi (x y : X) -> Scalar)) (M : (Pi (x : X) 
                 have found : Goal with y by c and i
                 show False by no found
               qed
-            show MetricClosure K X d M y by by_contradiction em (c. not_out c)
+            show MetricClosure K X d M y by by_contradiction excluded_middle (c. not_out c)
           qed
         show False by (((n x) r) r0) all
       qed
-    show Goal by by_contradiction em (no. some no)
+    show Goal by by_contradiction excluded_middle (no. some no)
   qed ;
 Schema outside_open (X : type) (d : (Pi (x y : X) -> Scalar)) (m : IsMetric K X d) (M : (Pi (x : X) -> prop))
     : MetricOpen K X d (outsideClosure K X d M) :=
@@ -345,9 +347,9 @@ Schema outside_open (X : type) (d : (Pi (x y : X) -> Scalar)) (m : IsMetric K X 
             have open_ball : Goal with (half * e) by h0 and away
             show False by no open_ball
           qed
-        show NearPoint by by_contradiction em (f. some f)
+        show NearPoint by by_contradiction excluded_middle (f. some f)
       qed
-    show Goal by by_contradiction em (no. c (close no))
+    show Goal by by_contradiction excluded_middle (no. c (close no))
   qed ;
 
 End ;
@@ -378,21 +380,21 @@ abbrevFm FirstCategory (X : type) (d : (Pi (x y : X) -> Scalar)) (M : (Pi (x : X
 
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) ;
+Section (K : OrderedField) ;
 open normed_signs K ;
 
 Schema first_category_complement (X : type) (d : (Pi (x y : X) -> Scalar)) (complete : SupremumLaw K)
-    (dc : DependentChoice (NumberedOf (PointRadius K X))) (m : IsMetric K X d) (B : MetricComplete K X d)
+    (m : IsMetric K X d) (B : MetricComplete K X d)
     (M : (Pi (x : X) -> prop)) (f : FirstCategory K X d M) : MetricDense K X d (fn (x : X) => Not (M x)) :=
   proof
     obtain N where thin : (Forall (n : Nat) -> NowhereDense K X d (N n)) and
       union : (Forall (x : X) -> (Both (Forall (h : M x) -> (Exists (n : Nat) * (N n) x)) (Forall (h : (Exists (n : Nat) * (N n) x)) -> M x))) by f
     take (x : X) (r : Scalar) (r0 : 0 < r)
     obtain y where out : (Forall (n : Nat) -> Not (MetricClosure K X d (N n) y)) and xy : (d x) y <= r
-      by (((baire em K X d complete dc m B
+      by (((baire K X d complete m B
           (fn (n : Nat) => outsideClosure K X d (N n))
-          (fn (n : Nat) => outside_open em m)
-          (fn (n : Nat) => outside_dense em (thin n))) x) r) r0
+          (fn (n : Nat) => outside_open m)
+          (fn (n : Nat) => outside_dense (thin n))) x) r) r0
     have not_M : Not (M y) by
       proof
         assume k : M y
@@ -403,7 +405,7 @@ Schema first_category_complement (X : type) (d : (Pi (x y : X) -> Scalar)) (comp
   qed ;
 # if X has a point and is the union of the sets N(n), the closure of one of them contains a ball
 Schema second_category (X : type) (d : (Pi (x y : X) -> Scalar)) (complete : SupremumLaw K)
-    (dc : DependentChoice (NumberedOf (PointRadius K X))) (m : IsMetric K X d) (B : MetricComplete K X d) (a : X)
+    (m : IsMetric K X d) (B : MetricComplete K X d) (a : X)
     (N : (Pi (n : Nat) (x : X) -> prop)) (u : (Forall (x : X) -> (Exists (n : Nat) * (N n) x)))
     : (Exists (n : Nat) (x : X) (r : Scalar) * Both (0 < r) (Forall (y : X) (i : (d x) y <= r) -> MetricClosure K X d (N n) y)) :=
   proof
@@ -419,14 +421,14 @@ Schema second_category (X : type) (d : (Pi (x y : X) -> Scalar)) (complete : Sup
             show False by no found
           qed
         obtain y where out : (Forall (n : Nat) -> Not (MetricClosure K X d (N n) y)) and near : (d a) y <= 1
-          by (((baire em K X d complete dc m B
+          by (((baire K X d complete m B
               (fn (n : Nat) => outsideClosure K X d (N n))
-              (fn (n : Nat) => outside_open em m)
-              (fn (n : Nat) => outside_dense em (thin n))) a) 1) fzero_lt_one
+              (fn (n : Nat) => outside_open m)
+              (fn (n : Nat) => outside_dense (thin n))) a) 1) fzero_lt_one
         obtain n where j : (N n) y by u y
         show False by (out n) (in_closure m j)
       qed
-    show Goal by by_contradiction em (no. some no)
+    show Goal by by_contradiction excluded_middle (no. some no)
   qed ;
 
 End ;

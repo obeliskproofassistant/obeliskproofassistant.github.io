@@ -15,6 +15,7 @@ use "../integration/line_scaling.obt";
 use "../integration/simple_mean_dense.obt";
 use "../integration/averaged_translates.obt";
 use "../common/excluded_middle.obt" ;
+use "../integration/space_scaling.obt" ;
 
 # ---- narrow bumps ----
 Section (K : OrderedField) (F : NormedSpace K) ;
@@ -27,17 +28,15 @@ Schema scaled_distance_is (s : Scalar) (s0 : 0 <= s) (x y : Vec F) : |s \Scaling
 abbrevTerm narrowBump (s : Scalar) (c : Vec F) : NumFun K (Vec F) := (fn (g : Vec F) => plateau K F 1 (s \Scaling_F (g -_F c))) ;
 Schema scaled_size (s : Scalar) (s0 : 0 < s) (x : Vec F) : |s \Scaling_F x|_F = s * |x|_F :=
   (eq_trans norm_scaled (eq_map (z. z * |x|_F) (fabs_of_nonneg (fst s0)))) ;
-Schema size_from_scaled (s : Scalar) (s0 : 0 < s) (R : Scalar) (x : Vec F) (h : inv s * R <= |x|_F) : R <= |s \Scaling_F x|_F :=
-  (fle_eq (stretch_back s0) (eq_sym (scaled_size s0)) (fmul_le (fst s0) h)) ;
 Schema wide_plateau_bump (s : Scalar) (s0 : 0 < s) : IsBump K F (fn (g : Vec F) => plateau K F 1 (s \Scaling_F g)) :=
   (make_bump (fst s0) (fmul_nonneg (fst (finv_pos s0)) (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K))))
     (fn (x y : Vec F) => (fle_trans ((plateau_slope F 1) (s \Scaling_F x) (s \Scaling_F y))
       (fle_of_eq (eq_trans rone_left (scaled_distance_is (fst s0) x y)))))
-    (fn (x : Vec F) (h : inv s * (1 + 1) <= |x|_F) => ((plateau_vanishes F 1) (s \Scaling_F x) (size_from_scaled s0 h)))) ;
+    (fn (x : Vec F) (h : inv s * (1 + 1) <= |x|_F) => ((plateau_vanishes F 1) (s \Scaling_F x) (scaled_vector_far s0 h)))) ;
 Schema narrow_is_bump (s : Scalar) (s0 : 0 < s) (c : Vec F) : IsBump K F (narrowBump K F s c) := (bump_translated (wide_plateau_bump F s0) (-_F c)) ;
 Schema narrow_is_one (s : Scalar) (s0 : 0 < s) (c g : Vec F) (h : |g -_F c|_F <= inv s) : (narrowBump K F s c) g = 1 :=
   (plateau_one (fle_eq (eq_sym (scaled_size s0)) (finv_right (fpos_ne_zero s0)) (fmul_le (fst s0) h))) ;
-Schema narrow_is_zero (s : Scalar) (s0 : 0 < s) (c g : Vec F) (h : inv s * (1 + 1) <= |g -_F c|_F) : (narrowBump K F s c) g = 0 := ((plateau_vanishes F 1) (s \Scaling_F (g -_F c)) (size_from_scaled s0 h)) ;
+Schema narrow_is_zero (s : Scalar) (s0 : 0 < s) (c g : Vec F) (h : inv s * (1 + 1) <= |g -_F c|_F) : (narrowBump K F s c) g = 0 := ((plateau_vanishes F 1) (s \Scaling_F (g -_F c)) (scaled_vector_far s0 h)) ;
 End ;
 
 # ---- functions with a near mean ----
@@ -109,19 +108,14 @@ End ;
 # ---- cutting into small parts ----
 Section (K : OrderedField) ;
 open normed_signs K ;
-Schema inverse_twice_back (x : Scalar) (x0 : 0 < x) : inv (inv x) = x :=
-  (eq_trans
-    (eq_trans (calc inv (inv x) = inv (inv x) * 1 by algebra) (eq_map (z. inv (inv x) * z) (eq_sym (finv_left (fpos_ne_zero x0)))))
-    (stretch_forth (finv_pos x0))) ;
 Schema narrow_enough (r : Scalar) (r0 : 0 < r) : (Exists (s : Scalar) * Both (0 < s) (inv s * (1 + 1) <= r)) :=
   (exists_intro (inv (half * r)) (both (finv_pos (fhalf_of_pos r0)) (fle_of_eq
-    (eq_trans (eq_map (z. z * (1 + 1)) (inverse_twice_back (fhalf_of_pos r0)))
+    (eq_trans (eq_map (z. z * (1 + 1)) (finv_finv (fhalf_of_pos r0)))
       (eq_trans (calc (half * r) * (1 + 1) = half * r + half * r by algebra) fhalf_sum))))) ;
 Schema cut_part (u t : Scalar) (u0 : 0 <= u) (t0 : 0 <= t) (t1 : t <= 1) : Both (0 <= u * t) (Both (0 <= u - u * t) (u - u * t <= u)) :=
-  (both (fmul_nonneg u0 t0) (both (fsub_nonneg (transport (z. u * t <= z) (calc u * 1 = u by algebra) (fmul_le u0 t1))) (less_nonneg (fmul_nonneg u0 t0)))) ;
+  (both (fmul_nonneg u0 t0) (both (fsub_nonneg (transport (z. u * t <= z) (calc u * 1 = u by algebra) (fmul_le u0 t1))) (fsub_le_self (fmul_nonneg u0 t0)))) ;
 Schema narrowed_nothing_left (u t : Scalar) (e : t = 1) : u - u * t = 0 := (eq_trans (eq_map (z. u - u * z) e) (calc u - u * 1 = 0 by algebra)) ;
 Schema zero_weight_below (a b e : Scalar) (z : a = 0) : a * b <= e * a := (fle_of_eq (eq_trans (eq_map (z. z * b) z) (eq_trans (calc 0 * b = e * 0 by algebra) (eq_map (z. e * z) (eq_sym z))))) ;
-Schema zero_product (a b : Scalar) (z : b = 0) : a * b = 0 := (eq_trans (eq_map (z. a * z) z) (calc a * 0 = 0 by algebra)) ;
 End ;
 
 Section (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (S : BumpIntegral K F J)
@@ -155,7 +149,7 @@ Schema narrowed_near (u : NumFun K (Vec F)) (b : IsBump K F u) (u0 : (Forall (g 
   (mean_of_piece complete S SO mean (narrowed_is_bump complete S SO mean val s0 l b) (fn (g : Vec F) => fst (narrowed_values complete S SO mean val s0 l u0 p g))
     (fn (g : Vec F) (x : Om) => (or_elim
       (k. (fle_eq refl rmul_comm (fmul_le (fst (narrowed_values complete S SO mean val s0 l u0 p g)) (l g p x k))))
-      (k. (zero_weight_below K ((cut u p) g) (|H g x - H p x|) e (zero_product (narrow_is_zero s0 (fst k)))))
+      (k. (zero_weight_below K ((cut u p) g) (|H g x - H p x|) e (ring_zero_factor_right (narrow_is_zero s0 (fst k)))))
       (fle_or_lt (|g -_F p|_F) (inv s * (1 + 1)))))) ;
 Schema clear_small (A : (Pi (g : Vec F) -> prop)) (small : IsSmallSet K F (inv s) A) : CanClear e A :=
   (fn (u : NumFun K (Vec F)) (b : IsBump K F u) (u0 : (Forall (g : Vec F) -> 0 <= u g)) => (or_elim

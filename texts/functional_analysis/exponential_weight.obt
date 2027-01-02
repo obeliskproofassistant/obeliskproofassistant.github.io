@@ -10,6 +10,7 @@
 use "sum_of_slopes.obt" ;
 use "real_exponential.obt" ;
 use "mean_space_dense.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) (X : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ex : IsRealExponential K X) ;
 open normed_signs K ;
@@ -51,7 +52,7 @@ Schema product_of_near (q2 Q2 h M N : Scalar) (h0 : 0 <= h) (h1 : h <= 1) (M0 : 
     (fle_of_eq (calc (q2 + h * M) + (h * N) * (Q2 + M) = q2 + h * (M + (Q2 + M) * N) by algebra)))) ;
 Schema argument_below (c u B : Scalar) (l : |u| <= B) : c * u <= |c| * B := (fle_trans fle_abs (fle_trans (fle_of_eq (fabs_mul c u)) (fmul_le (fabs_nonneg c) l))) ;
 Schema exponential_speed_both (T s t : Scalar) (l : s <= T) (m : t <= T) : |X s - X t| <= X T * |s - t| :=
-  (or_elim (i. fle_trans (fle_of_eq (size_turned sums stays grows (X s) (X t))) (fle_trans (exponential_speed sums stays grows i m) (fle_of_eq (eq_map (z. X T * z) (size_turned sums stays grows t s)))))
+  (or_elim (i. fle_trans (fle_of_eq (fabs_sub_comm (X s) (X t))) (fle_trans (exponential_speed sums stays grows i m) (fle_of_eq (eq_map (z. X T * z) (fabs_sub_comm t s)))))
     (i. exponential_speed sums stays grows i l) (fle_total s t)) ;
 let firstOrder Q C := ((Q * C + Q * C) + C * C) ;
 let farthest a Q C := (a * (Q + C)) ;
@@ -66,10 +67,9 @@ Schema growth_by_square (a z : Scalar) : (X (a * z) + X (-(a * z))) - (1 + 1) <=
   (fle_trans (two_sided_growth ex (a * z)) (fle_of_eq (eq_map (y. y * X (|a * z|)) (calc (a * z) * (a * z) = (a * a) * (z * z) by algebra)))) ;
 Schema size_after_factor (a h z R : Scalar) (a0 : 0 <= a) (l : |z| <= h * R) : |a * z| <= h * (a * R) :=
   (fle_trans (fle_of_eq (eq_trans fabs_mul (eq_map (y. y * |z|) (fabs_of_nonneg a0)))) (fle_trans (fmul_le a0 l) (fle_of_eq (calc a * (h * R) = h * (a * R) by algebra)))) ;
-Schema squares_in_order_here (q Q : Scalar) (l : |q| <= Q) : q * q <= Q * Q := (fle_trans (fle_of_eq (eq_sym fabs_square)) (fmul_le_both fabs_nonneg l fabs_nonneg l)) ;
 Schema step_growth (a h q t Q C : Scalar) (a0 : 0 <= a) (h0 : 0 <= h) (h1 : h <= 1) (C0 : 0 <= C) (Q0 : 0 <= Q) (q1 : |q| <= Q) (t1 : |t| <= C * (h * h)) : (X (a * (h * q + t)) + X (-(a * (h * q + t)))) - (1 + 1) <= (h * h) * ((a * a) * (q * q) + h * wholeRate a Q C) :=
   (combined_growth ex h0 h1 (first_order_nonneg ex Q0 C0)
-    (fmul_nonneg (fmul_nonneg a0 (fadd_nonneg Q0 C0)) (fst (stays (farthest a Q C)))) (fsquare_nonneg q) (squares_in_order_here ex q1) (growth_by_square ex) (fst (stays (|a * (h * q + t)|)))
+    (fmul_nonneg (fmul_nonneg a0 (fadd_nonneg Q0 C0)) (fst (stays (farthest a Q C)))) (fsquare_nonneg q) (fsquare_le_of_abs q1) (growth_by_square ex) (fst (stays (|a * (h * q + t)|)))
     (step_squared ex h0 h1 C0 Q0 q1 t1)
     (small_argument ex h0 h1 (fmul_nonneg a0 (fadd_nonneg Q0 C0)) (size_after_factor ex a0 (small_step_size ex h0 h1 C0 q1 t1)))) ;
 Schema total_nonneg_here (a Q C : Scalar) (a0 : 0 <= a) (Q0 : 0 <= Q) (C0 : 0 <= C) : 0 <= wholeRate a Q C :=
@@ -125,7 +125,7 @@ Schema direction_slow_from (j : Nat) (Q C d : Scalar) (bQ : (Forall (x : Vec E) 
   ((fn (W0 : 0 <= wholeRate a Q C) => exists_elim (s1. p. exists_elim (d1. q. exists_intro d1 (both (fst q) (fn (h : Scalar) (h0 : 0 < h) (l : h < d1) (x : Vec E) =>
       direction_slow_near ex a0 s bQ C0 m (fst h0) (fle_trans (fst l) (fle_trans (fst (snd q)) (fst (snd p)))) (fle_trans (fst l) (snd (snd q)))
         (small_enough_rate ex a0 s W0 (fst l) (fst (snd q)) (snd (snd p))))))
-      (below_two (fst p) d0)) (step_factor_small W0 r0))
+      (fsmaller_of_two (fst p) d0)) (step_factor_small W0 r0))
     (total_nonneg_here ex a0 (fle_trans fabs_nonneg (bQ 0_E)) C0)) ;
 Schema one_direction_slow (j : Nat) (r : Scalar) (r0 : 0 < r) : SlowHere j r :=
   (exists_elim (N. n1. exists_elim (Q. n. exists_elim (C. m1. exists_elim (d. m. direction_slow_from ex a0 s (snd (snd n)) (fst (fst m)) (snd (fst m)) (snd m) r0) m1) (snd (s j))) n1) (fst (s j))) ;
@@ -137,7 +137,7 @@ Schema directions_slow (n : Nat) : (Forall (r : Scalar) (r0 : 0 < r) -> (Exists 
     (fn (r : Scalar) (r0 : 0 < r) => exists_intro 1 (both fzero_lt_one (fn (h : Scalar) (h0 : 0 < h) (l : h < 1) (x : Vec E) => no_direction_slow ex a0 s r0)))
     (k. i. (fn (r : Scalar) (r0 : 0 < r) => exists_elim (d1. p. exists_elim (d2. q. exists_elim (d. m. exists_intro d (both (fst m) (fn (h : Scalar) (h0 : 0 < h) (l : h < d) (x : Vec E) =>
       one_more_slow ex a0 s ((snd p) h h0 (flt_le_trans l (fst (snd m))) x) ((snd q) h h0 (flt_le_trans l (snd (snd m))) x))))
-      (below_two (fst p) (fst q))) (one_direction_slow ex a0 s k (fhalf_of_pos r0))) (i (half * r) (fhalf_of_pos r0)))) n) ;
+      (fsmaller_of_two (fst p) (fst q))) (one_direction_slow ex a0 s k (fhalf_of_pos r0))) (i (half * r) (fhalf_of_pos r0)))) n) ;
 Schema exponential_changes_slowly (n : Nat) (m : MovesShort K E e n g) : ChangesSlowly K E (Weight a g) (Weight (-a) g) e n (a * a) :=
   (fn (r : Scalar) (r0 : 0 < r) => exists_elim (d. p. exists_intro d (both (fst p) (fn (h : Scalar) (h0 : 0 < h) (l : h < d) (x : Vec E) => fle_trans ((snd p) h h0 l x)
     (fmul_le (fst (ftwo_pos K)) (fmul_le_right (fsquare_nonneg h) (fle_add_both (fle_trans (fmul_le (fsquare_nonneg a) (sum_of_slopes_below_one m s)) (fle_of_eq (calc (a * a) * 1 = a * a by algebra))) fle_refl)))))) ((directions_slow ex a0 s n) r r0)) ;

@@ -9,6 +9,8 @@
 # - derivative_of_sum, derivative_of_multiple: d is linear; derivative_size: p n (d x) <= p (n + 1) x;
 # - derived_functional_linear: x -> -L (d x) is linear for a linear L.
 use "smooth_function_space.obt" ;
+use "../common/number_steps.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (ev : (Pi (x : el V) -> Derivatives K)) ;
 open normed_signs K ;
@@ -30,7 +32,7 @@ Schema same_values_same (x y : el V) (h : (Forall (k : Nat) (t : Scalar) -> ((ev
     (calc ((ev (x -_V y)) k) t = ((ev x) k) t - ((ev y) k) t by evaluated_difference K V m vl ev w p lin sz x y k t = ((ev y) k) t -
     ((ev y) k) t by (h k) t at ((ev x) k) t = 0 by algebra)))) ;
 Schema differentiation_from_choice (ex : (Forall (x : el V) -> (Exists (y : el V) * (Forall (k : Nat) (t : Scalar) -> ((ev y) k) t = ((ev x) (succ k)) t))))
-  (uc : UniqueChoice (el V) (el V)) :
+  :
   (Exists (d : (Pi (x : el V) -> el V)) * IsDifferentiation K V m ev d) :=
   ((uc (fn (x y : el V) => (Forall (k : Nat) (t : Scalar) -> ((ev y) k) t = ((ev x) (succ k)) t))) (fn (x : el V) => exists_elim (y. h. exists_intro
       (y. Both (Forall (k : Nat) (t : Scalar) -> ((ev y) k) t = ((ev x) (succ k)) t)
@@ -40,7 +42,7 @@ Schema differentiation_from_choice (ex : (Forall (x : el V) -> (Exists (y : el V
         (fn (z : el V) (h' : (Forall (k : Nat) (t : Scalar) -> ((ev z) k) t = ((ev x) (succ k)) t)) => same_values_same K V m vl ev w p lin sz only z y
           (fn (k : Nat) (t : Scalar) => eq_trans Scalar (((ev z) k) t) (((ev x) (succ k)) t) (((ev y) k) t) ((h' k) t)
           (eq_sym Scalar (((ev y) k) t) (((ev x) (succ k)) t) ((h k) t))))))
-    (ex x))) ;
+    (ex x))) where uc := (unique_choice (el V) (el V)) ;
 Section (d : (Pi (x : el V) -> el V)) (dd : IsDifferentiation K V m ev d) ;
 Schema derivative_of_sum (x y : el V) : d (x +_V y) =_V d x +_V d y :=
   (same_values_same K V m vl ev w p lin sz only (d (x +_V y)) (d x +_V d y)
@@ -62,18 +64,16 @@ Schema derivative_size (wi : (Forall (n : Nat) (t : Scalar) -> |(w n) t| <= |(w 
     <= (p (succ n)) x by (((((size_is_bound K V m vl ev w p lin sz (succ n) x) (succ k)) i)
       (eq_trans Nat (succ n) (succ (nadd k i)) (nadd (succ k) i) (eq_map Nat Nat (u. succ u) n (nadd k i) l)
       (eq_sym Nat (nadd (succ k) i) (succ (nadd k i)) (nadd_succ_left k i)))) t)))) ;
-Schema minus_of_sum (a b : Scalar) : -(a + b) = -a + (-b) := (calc -(a + b) = -a + (-b) by algebra) ;
-Schema minus_of_multiple (c a : Scalar) : -(c * a) = c * (-a) := (calc -(c * a) = c * (-a) by algebra) ;
 Schema derived_functional_linear (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L) : IsLinearFunctional K V
   (c. x. m c x) (distributionDerivative K V m ev d L) :=
   (both (Forall (x y : el V) -> -(L (d (x +_V y))) = -(L (d x)) + (-(L (d y)))) (Forall (c : Scalar) (x : el V) -> -(L (d (m c x))) = c * (-(L (d x))))
     (fn (x y : el V) => eq_trans Scalar (-(L (d (x +_V y)))) (-(L (d x) + L (d y))) (-(L (d x)) + (-(L (d y))))
       (eq_map Scalar Scalar (z. -z) (L (d (x +_V y))) (L (d x) + L (d y)) (eq_trans Scalar (L (d (x +_V y))) (L (d x +_V d y)) (L (d x) + L (d y))
       (eq_map (el V) Scalar (z. L z) (d (x +_V y)) (d x +_V d y) (derivative_of_sum K V m vl ev w p lin sz only d dd x y)) (((fst l) (d x)) (d y))))
-        (minus_of_sum K V m vl ev w p lin sz only d dd (L (d x)) (L (d y))))
+        (ring_neg_sum K (L (d x)) (L (d y))))
     (fn (c : Scalar) (x : el V) => eq_trans Scalar (-(L (d (m c x)))) (-(c * L (d x))) (c * (-(L (d x))))
       (eq_map Scalar Scalar (z. -z) (L (d (m c x))) (c * L (d x)) (eq_trans Scalar (L (d (m c x))) (L (m c (d x))) (c * L (d x))
       (eq_map (el V) Scalar (z. L z) (d (m c x)) (m c (d x)) (derivative_of_multiple K V m vl ev w p lin sz only d dd c x)) (((snd l) c) (d x))))
-        (minus_of_multiple K V m vl ev w p lin sz only d dd c (L (d x))))) ;
+        (ring_neg_multiple K c (L (d x))))) ;
 End ;
 End ;

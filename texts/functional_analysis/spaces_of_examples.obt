@@ -11,10 +11,11 @@
 # - interval_heat_on_space: x -> x'' generates a contraction semigroup on it.
 #
 # [WHY] A function u on [0, 1] with u(0) = u(1) = 0 is continued by t -> u(the point of [0, 1] nearest to t), so no definition by cases is needed.
-# Premises: excluded middle, the supremum law, EqualityPremises, unique choice, and countable choice for the semigroup.
+# Used: excluded middle, the supremum law, EqualityPremises, unique choice, and countable choice for the semigroup.
 use "function_space_complete.obt" ;
 use "boundary_value_problem.obt" ;
 use "../analysis/linear_transport.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -78,17 +79,12 @@ Schema endpoint_from_vanishing : IsEndpointSpace K E v :=
 End ;
 End ;
 
-Section (T : prop) (h : EqualityPremises T) (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K)
-  (uc : (Forall (X Y : (LargeType 0)) -> UniqueChoice X Y)) ;
+Section (K : OrderedField) (complete : SupremumLaw K) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 Schema space_with_all_choices (F : NormedSpace K) (cl : AlwaysClusters K F) (Z : (Pi (x : Vec F) -> prop)) :
   (Exists (E : NormedSpace K) * (Exists (v : (Pi (x : Vec E) (t : Vec F) -> Scalar)) * IsVanishingSpace K F Z E v)) :=
-  (vanishing_space_exists complete
-    (uc (Sigma (p : FunctionClasses T h K (Vec F) (fn (f : (Pi (x : Vec F) -> Scalar)) => IsVanishingFunction K F Z f)
-      (vanishing_functions_are_set em cl)) * Vec F) Scalar)
-    (uc (FunctionClasses T h K (Vec F) (fn (f : (Pi (x : Vec F) -> Scalar)) => IsVanishingFunction K F Z f) (vanishing_functions_are_set em cl)) Scalar)
-      (uc (Vec F) Scalar)) ;
+  (vanishing_space_exists complete cl) ;
 # See the head of the file. Example 2.66: e(j) are the directions of the second derivatives, for example the unit vectors of K^n.
 Schema laplace_dissipative_on_space (n : Nat) (e : (Pi (j : Nat) -> Vec (normedPower K n))) :
   (Exists (E : NormedSpace K) * (Exists (v : (Pi (x : Vec E) (t : Vec (normedPower K n)) -> Scalar)) *
@@ -96,25 +92,24 @@ Schema laplace_dissipative_on_space (n : Nat) (e : (Pi (j : Nat) -> Vec (normedP
       (Forall (q : Scalar) (q0 : 0 < q) (x y : Vec E) (g : ((minusLaplace K E (normedPower K n) v e n) x) y) -> |x|_E <= |x +_E q \Scaling_E y|_E))) :=
   proof
     let F := (normedPower K n)
-    obtain (E : NormedSpace K) where hE by space_with_all_choices h em complete uc (clusters_power em complete) (nowhere K F)
+    obtain (E : NormedSpace K) where hE by space_with_all_choices complete (clusters_power excluded_middle complete) (nowhere K F)
     obtain (v : (Pi (x : Vec E) (t : Vec F) -> Scalar)) where s by hE
     show (Exists (E : NormedSpace K) * (Exists (v : (Pi (x : Vec E) (t : Vec F) -> Scalar)) * Both (IsVanishingSpace K F (nowhere K F) E v)
       (Forall (q : Scalar) (q0 : 0 < q) (x y : Vec E) (g : ((minusLaplace K E F v e n) x) y) -> |x|_E <= |x +_E q \Scaling_E y|_E))) by
       exists_intro E
-        (exists_intro v (both s (laplace_accretive em complete (fst (snd s)) e n)))
+        (exists_intro v (both s (laplace_accretive complete (fst (snd s)) e n)))
   qed ;
 # See the head of the file.
 Schema endpoint_space_exists : (Exists (E : NormedSpace K) * (Exists (v : (Pi (x : Vec E) (t : Scalar) -> Scalar)) * Both (IsEndpointSpace K E v)
   (IsBanach K E))) :=
   (exists_elim (E. hE. exists_elim (v. s. exists_intro E
       (exists_intro v (both (endpoint_from_vanishing s) (snd (snd s))))) hE)
-    (space_with_all_choices h em complete uc (clusters_field em complete) (outsideUnit K))) ;
+    (space_with_all_choices complete (clusters_field excluded_middle complete) (outsideUnit K))) ;
 # See the head of the file. Example 2.70.
-Schema interval_heat_on_space (cc : (Forall (X : Large) -> CountableChoice X)) :
+Schema interval_heat_on_space :
   (Exists (E : NormedSpace K) * (Exists (v : (Pi (x : Vec E) (t : Scalar) -> Scalar)) *
     Both (IsEndpointSpace K E v) (Exists (S : TimeFamily K E) * IsGeneratedBy K E (x. y. IsMinusSecond K E v x y) S))) :=
   (exists_elim (E. hE. exists_elim (v. s. exists_intro E
       (exists_intro v (both (fst s)
-        (interval_heat_semigroup em complete (cc (Path K Line)) (uc Scalar Scalar) (fst s) (snd s) (cc (Path K E))
-          (uc (Sigma (t : Scalar) * Vec E) (Vec E)))))) hE) (endpoint_space_exists h em complete uc)) ;
+        (interval_heat_semigroup complete (fst s) (snd s))))) hE) (endpoint_space_exists complete)) ;
 End ;

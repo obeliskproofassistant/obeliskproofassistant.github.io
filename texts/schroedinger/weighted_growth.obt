@@ -10,6 +10,7 @@ use "heat_solution.obt" ;
 use "../functional_analysis/energy_growth.obt" ;
 use "../functional_analysis/energy_of_limits.obt" ;
 use "../common/excluded_middle.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) (E : NormedSpace K) ;
 open normed_signs K ;
@@ -24,8 +25,6 @@ End ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
-Schema scaled_forth (b d : Scalar) (b0 : 0 < b) : b * (d * inv b) = d := (calc b * (d * inv b) = (b * inv b) * d by algebra = 1 * d by finv_right (fpos_ne_zero b0) = d by algebra) ;
-Schema earlier_moment (t a : Scalar) (a0 : 0 <= a) : t - a <= t := (calc t - a <= t - a + a by fle_add_nonneg a0 = t by algebra) ;
 Schema exponential_factor_gone (X : (Pi (t : Scalar) -> Scalar)) (r y : Scalar) (e : r = 0) (o : X 0 = 1) : X r * y = y := (calc X r * y = X 0 * y by e = 1 * y by o = y by algebra) ;
 Schema bound_near_start (L m : Scalar) (L0 : 0 <= L) (m0 : 0 <= m) (e : Scalar) (e0 : 0 < e) : (Exists (g : Scalar) * Both (Both (0 < g) (g <= 1)) (L * (g * (m + m)) <= e)) :=
   (exists_elim (g. a. exists_intro g (both (both (fst a) (fst (snd a))) (fle_trans (fle_of_eq (calc L * (g * (m + m)) = (L * (m + m)) * g by algebra)) (snd (snd a))))) (step_factor_small (fmul_nonneg L0 (fadd_nonneg m0 m0)) e0)) ;
@@ -46,11 +45,11 @@ Section (rate : IsWeightedRate E hs n nq H M dm im S g X ex G lG b b0 bG c c0) (
 Schema weighted_rate_at (t : Real) (t0 : pos E t) : RateAtMost Reals (fn (s : Real) => sqnorm (G ((S s) x))) c t :=
   (exists_elim (z. k. energy_falls_rate (falls_after_bounded lG b0 bG (snd k)) (fst c0) (rate ((S t) x) z (fst k))) (growing_has_slope hs im g M0 x t0)) ;
 Schema grows_after_start (a t : Real) (a0 : pos E a) (at1 : a <=_R t) : sqnorm (G ((S t) x)) <=_R X (c *_R (t -_R a)) *_R sqnorm (G ((S a) x)) :=
-  (growth_over_interval excluded_middle Reals X ex (fn (s : Real) => sqnorm (G ((S s) x))) c (fst hs) (fn (s : Real) => square_nonneg E (G ((S s) x))) c0 a t at1
+  (growth_over_interval Reals X ex (fn (s : Real) => sqnorm (G ((S s) x))) c (fst hs) (fn (s : Real) => square_nonneg E (G ((S s) x))) c0 a t at1
     (fn (s : Real) (s1 : a <=_R s) (s2 : s <=_R t) => weighted_rate_at rate M0 (flt_le_trans a0 s1))) ;
 Schema image_near_start (d t : Real) (d0 : pos E d) (t0 : pos E t) : (Exists (a : Real) * Both (Both (pos E a) (a <=_R t)) (n (G ((S a) x) - G x) <=_R d)) :=
   (exists_elim (h. i. exists_elim (a. k. exists_intro a (both (both (fst k) (snd (snd k)))
-      (transport (w. n (G ((S a) x) - G x) <=_R w) (scaled_forth d b0)
+      (transport (w. n (G ((S a) x) - G x) <=_R w) (fmul_share d b0)
         (near_after_bounded S S lG b0 bG ((snd i) a (fst (fst k)) (fst (snd k)))))))
     (smaller_above (fst i) t0)) ((fst (snd (snd (snd (fst g))))) x (d *_R finv Reals b) (fmul_pos d0 (finv_pos b0)))) ;
 Schema square_near_start (a r m : Real) (r0 : 0_R <=_R r) (r1 : r <=_R 1_R) (m1 : n (G x) +_R 1_R <=_R m) (k : n (G ((S a) x) - G x) <=_R r) : sqnorm (G ((S a) x)) <=_R sqnorm (G x) +_R r *_R (m +_R m) :=
@@ -62,7 +61,7 @@ Schema square_near_start (a r m : Real) (r0 : 0_R <=_R r) (r1 : r <=_R 1_R) (m1 
 Schema grows_past_start (t : Real) (m L : Real) (L0 : 0_R <=_R L) (Lt : X (c *_R t) <=_R L) (m1 : n (G x) +_R 1_R <=_R m) (e r a : Real) (r0 : 0_R <=_R r) (r1 : r <=_R 1_R) (l : L *_R (r *_R (m +_R m)) <=_R e) (a0 : pos E a) (at1 : a <=_R t) (k : n (G ((S a) x) - G x) <=_R r) : sqnorm (G ((S t) x)) <=_R L *_R sqnorm (G x) +_R e :=
   (orbit_grows_from_start Reals (sqnorm (G ((S t) x))) (sqnorm (G ((S a) x))) (sqnorm (G x)) L (X (c *_R (t -_R a))) (r *_R (m +_R m)) e (square_nonneg E (G ((S a) x)))
     (grows_after_start rate M0 x a0 at1)
-    (fle_trans (exponential_increases (fst (fst ex)) (snd (fst ex)) (fst (snd ex)) (fmul_le (fst c0) (earlier_moment t (fst a0)))) Lt)
+    (fle_trans (exponential_increases (fst (fst ex)) (snd (fst ex)) (fst (snd ex)) (fmul_le (fst c0) (fsub_le_self t (fst a0)))) Lt)
     (square_near_start rate M0 r0 r1 m1 k) L0 l) ;
 Schema grows_from_start (t : Real) (t0 : pos E t) (m : Real) (m0 : 0_R <=_R m) (m1 : n (G x) +_R 1_R <=_R m) (L : Real) (L0 : 0_R <=_R L) (Lt : X (c *_R t) <=_R L) (e : Real) (e0 : pos E e) : sqnorm (G ((S t) x)) <=_R L *_R sqnorm (G x) +_R e :=
   (exists_elim (r. i. exists_elim (a. k. grows_past_start rate M0 L0 Lt m1 (fst (fst (fst i))) (snd (fst i)) (snd i) (fst (fst k)) (snd (fst k)) (snd k))
@@ -70,12 +69,12 @@ Schema grows_from_start (t : Real) (t0 : pos E t) (m : Real) (m0 : 0_R <=_R m) (
     (bound_near_start Reals L m L0 m0 e e0)) ;
 # See the head of the file.
 Schema weighted_orbit_grows (t : Real) (t0 : 0_R <=_R t) : sqnorm (G ((S t) x)) <=_R X (c *_R t) *_R sqnorm (G x) :=
-  (or_elim (a. below_all_small (fn (e : Real) (e0 : pos E e) => grows_from_start E hs n nq H M dm im S g X ex G lG b b0 bG c c0 rate M0 x t a (n (G x) +_R 1_R)
+  (or_elim (a. fle_of_all_room (fn (e : Real) (e0 : pos E e) => grows_from_start E hs n nq H M dm im S g X ex G lG b b0 bG c c0 rate M0 x t a (n (G x) +_R 1_R)
         (fadd_nonneg Reals (n (G x)) 1_R (snd (nq (G x))) (fst (fzero_lt_one Reals))) fle_refl (X (c *_R t)) (fst ((snd (fst ex)) (c *_R t))) fle_refl e e0))
     (a. transport (r. sqnorm (G ((S r) x)) <=_R X (c *_R r) *_R sqnorm (G x)) (eq_sym a) (fle_of_eq
       (eq_trans (eq_map (v. sqnorm (G v)) ((fst (fst (snd (fst g)))) x))
         (eq_sym (exponential_factor_gone ring_mul_zero (real_exponential_at_zero (fst (fst ex)) (snd (fst ex)) (fst (snd ex))))))))
-    (positive_or_zero Reals excluded_middle t t0)) ;
+    (positive_or_zero Reals t t0)) ;
 End ;
 End ;
 

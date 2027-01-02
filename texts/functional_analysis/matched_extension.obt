@@ -16,6 +16,7 @@
 # [WHY] The span of G could be built by sums of pairs. The partners of the partners contain it and are closed under all operations at once, so no induction is needed.
 use "unitary_extension.obt" ;
 use "generated_core.obt" ;
+use "vector_steps.obt" ;
 
 Section (E : InnerProductSpace) (F : SpaceOver (field_of E)) (G : (Pi (v : (el (vectors E))) (u : (el (vectorsOver F))) -> prop)) ;
 open inner_signs E ;
@@ -46,10 +47,10 @@ let P := (partnersOf E F G) ;
 # Counterexample: there a pair (v, u) with v ≠ u.
 abbrevTerm matchedSpan : Matching := (partnersOf E F (partnersOf E F G)) ;
 Schema partners_difference (v v' : Vec) (u u' : VecF) (a : P v u) (b : P v' u') : P (vsub E v v') (minusF u u') :=
-  (fn (x : Vec) (y : VecF) (k : G x y) => eq_trans inner_sub_left
+  (fn (x : Vec) (y : VecF) (k : G x y) => eq_trans ip_sub_left
     (eq_trans
       (eq_map2 (p. q. p -_C q) (a x y k) (b x y k))
-      (eq_sym (inner_sub_left Other u u' y)))) ;
+      (eq_sym (ip_sub_left Other u u' y)))) ;
 Schema partners_multiple (c : Complex) (v : Vec) (u : VecF) (a : P v u) : P (c \Scaling v) (timesF c u) :=
   (fn (x : Vec) (y : VecF) (k : G x y) => eq_trans ip_scale_left
     (eq_trans
@@ -65,8 +66,8 @@ Schema partners_sum (v v' : Vec) (u u' : VecF) (a : P v u) (b : P v' u') : P (v 
       (eq_map2 (p. q. p +_C q) (a x y k) (b x y k))
       (eq_sym (ip_add_left Other u u' y)))) ;
 Schema partners_nothing : P 0 (gzero (vectorsOver F)) :=
-  (fn (x : Vec) (y : VecF) (k : G x y) => eq_trans inner_zero_left
-    (eq_sym (inner_zero_left Other y))) ;
+  (fn (x : Vec) (y : VecF) (k : G x y) => eq_trans ip_zero_left
+    (eq_sym (ip_zero_left Other y))) ;
 Schema match_in_span (v : Vec) (u : VecF) (a : G v u) : (matchedSpan E F G) v u :=
   (fn (x : Vec) (y : VecF) (k : P x y) => equal_products_turned G (k v u a)) ;
 End ;
@@ -119,15 +120,15 @@ Schema matched_reached : IsReachedFrom E F Ms :=
     ((fst i) (fn (v : Vec) => First v) (first_vectors_linear e) (exists_intro (gzero (vectorsOver F)) partners_nothing)
       (fn (v : Vec) (h : (Exists (u : VecF) * G v u)) => exists_elim (u. k. exists_intro u (match_in_span k)) h))) (d x r r0)) ;
 # See the head of the file.
-Schema matched_map_exists (em : ExcludedMiddle) (hF : HilbertSpace Other) (ui : UniqueChoice Vec VecF) :
+Schema matched_map_exists (hF : HilbertSpace Other) :
   (Exists (Rm : MapInto E F) * Both (Forall (x : Vec) -> ExtendsTo E F Ms x (Rm x)) (Both (LinearInto E F Rm)
     (Both (Forall (x z : Vec) -> inner x z =_C innerF (Rm x) (Rm z)) (Forall (v : Vec) (u : VecF) (a : G v u) -> Id VecF (Rm v) u)))) :=
   proof
     have w : IsIsometricRelation E F Ms by matched_isometric e
-    obtain (Rm : MapInto E F) where hr by extension_function w hF ui (matched_reached e d)
+    obtain (Rm : MapInto E F) where hr by extension_function w hF (matched_reached e d)
     show (Exists (Rm : MapInto E F) * Both (Forall (x : Vec) -> ExtendsTo E F Ms x (Rm x)) (Both (LinearInto E F Rm)
       (Both (Forall (x z : Vec) -> inner x z =_C innerF (Rm x) (Rm z)) (Forall (v : Vec) (u : VecF) (a : G v u) -> Id VecF (Rm v) u)))) by exists_intro Rm
-      (both hr (both (extension_linear w hr) (both (fn (x z : Vec) => extension_products w hr em)
+      (both hr (both (extension_linear w hr) (both (fn (x z : Vec) => extension_products w hr)
         (fn (v : Vec) (u : VecF) (a : G v u) => extension_on_pairs w hr (match_in_span a)))))
   qed ;
 End ;

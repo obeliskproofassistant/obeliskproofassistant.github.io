@@ -12,9 +12,6 @@
 # Compared with the notes: the coordinates are vectors of the tangent space at p; no orthonormal basis is chosen. R is the curvature in the normal coordinates.
 # Premises: excluded middle, the supremum law, unique choice, and that E is complete and like a space of finite dimension.
 use "normal_metric.obt";
-use "exponential_variation.obt";
-use "submanifold_geodesics.obt";
-use "christoffel_exists.obt";
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -65,8 +62,15 @@ Schema smaller_patch (E : NormedSpace K) (O Q W : Sets (Vec E)) (e : Fun K E E) 
 
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (bE : IsBanach K E) (uc : AllUniqueChoice K) (W : Sets (el (vecs E))) (oW : IsNormOpen K E W) (g : (Pi (x v w : (el (vecs E))) -> (rel (ring K)))) (G : ConnectionMap K E) (hG : IsConnectionMap K E W G) (lc : LeviCivitaIn K E W g G) (p : (el (vecs E))) (wp : W p) (e : Fun K E E) (ee : IsSmoothExpMap K E W (acceleration K E G) p e) (D : MapField K E E E) (DD : (Pi (x u : (el (vecs E))) -> Fun K E E)) (tw : TwiceOn K E E (ExpSet K E W (acceleration K E G) p) e D DD) ;
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (fl : IsFlowSpace K E) (W : Sets (el (vecs E))) (oW : IsNormOpen K E W)
+  (g : (Pi (x v w : (el (vecs E))) -> (rel (ring K)))) (G : ConnectionMap K E) (hG : IsConnectionMap K E W G) (lc : LeviCivitaIn K E W g G)
+  (p : (el (vecs E))) (wp : W p) (e : Fun K E E) (ee : IsSmoothExpMap K E W (acceleration K E G) p e) (D : MapField K E E E)
+  (DD : (Pi (x u : (el (vecs E))) -> Fun K E E)) (tw : TwiceOn K E E (ExpSet K E W (acceleration K E G) p) e D DD) ;
 open normed_signs K ;
+let complete := (fst (fst fl)) ;
+let hE := (snd (fst fl)) ;
+let bE := (fst (snd fl)) ;
+let uc := (snd (snd fl)) ;
 
 # ---- the rays ----
 Schema exponential_into (x : Vec E) (i : (ExpSet K E W (acceleration K E G) p) x) : W (e x) := (exponential_stays (fst ee) i) ;
@@ -79,9 +83,11 @@ Schema ray_equation (y : Vec E) (t : Scalar) (i : (ExpSet K E W (acceleration K 
   (eq_trans
     (eq_map (z. z +_E ((G (e (t \Scaling_E y))) ((D (t \Scaling_E y)) y)) ((D (t \Scaling_E y)) y))
       (eq_trans
-        (ray_path_solves em complete hE bE uc oW (acceleration_smooth (snd (snd hE)) oW hG) (acceleration_spray hG) (fst ee)
-          (fn (r : Scalar) (m : (ExpSet K E W (acceleration K E G) p) (r \Scaling_E y)) => (ray_first_slope em complete hE bE uc oW hG lc wp ee tw m)) (fn (r : Scalar) (m : (ExpSet K E W (acceleration K E G) p) (r \Scaling_E y)) => (ray_second_slope em complete hE bE uc oW hG lc wp ee tw m))
-          (fn (r : Scalar) (m : (ExpSet K E W (acceleration K E G) p) (r \Scaling_E y)) => (second_slope_exists tw m (multiple_slope hE y r) hE (exp_domain_open em complete hE bE uc oW hG lc wp ee tw) y y)) i)
+        (ray_path_solves em fl oW (acceleration_smooth (snd (snd hE)) oW hG) (acceleration_spray hG) (fst ee)
+          (fn (r : Scalar) (m : (ExpSet K E W (acceleration K E G) p) (r \Scaling_E y)) => (ray_first_slope em fl oW hG lc wp ee tw m))
+          (fn (r : Scalar) (m : (ExpSet K E W (acceleration K E G) p) (r \Scaling_E y)) => (ray_second_slope em fl oW hG lc wp ee tw m))
+          (fn (r : Scalar) (m : (ExpSet K E W (acceleration K E G) p) (r \Scaling_E y)) => (second_slope_exists tw m (multiple_slope hE y r) hE (exp_domain_open em fl oW hG lc wp ee tw) y y))
+          i)
         (acceleration_value G (e (t \Scaling_E y)) ((D (t \Scaling_E y)) y))))
     (calc -_E ((G (e (t \Scaling_E y))) ((D (t \Scaling_E y)) y)) ((D (t \Scaling_E y)) y) +_E ((G (e (t \Scaling_E y))) ((D (t \Scaling_E y)) y)) ((D (t \Scaling_E y)) y) =_E 0_E by algebra)) ;
 Schema rays_are_geodesics (Q : Sets (Vec E)) (sub : Within (Vec E) Q (ExpSet K E W (acceleration K E G) p)) (q0 : Q 0_E) (pat : IsPatch K E E Q W e D DD) (S : ConnectionMap K E) (ls : LeviCivitaIn K E Q (inducedForm K E E e D g) S) : RaysAreGeodesics K E Q S :=
@@ -93,24 +99,31 @@ Schema rays_are_geodesics (Q : Sets (Vec E)) (sub : Within (Vec E) Q (ExpSet K E
               ((fn (i : Q (t \Scaling_E y)) =>
                   proof show (Both (Q (t \Scaling_E y)) (Both (HasSlopeAt K E (fn (t : Scalar) => (t \Scaling_E y)) t y) (Both (HasSlopeAt K E (fn (t : Scalar) => y) t 0_E) (Both (HasSlopeAt K E (fn (t : Scalar) => (D (t \Scaling_E y)) y) t ((fn (t : Scalar) => ((DD (t \Scaling_E y)) y) y) t))
                       (Forall (w : Vec E) -> ((g (e (t \Scaling_E y))) ((((DD (t \Scaling_E y)) y) y) +_E ((G (e (t \Scaling_E y))) ((D (t \Scaling_E y)) y)) ((D (t \Scaling_E y)) y))) ((D (t \Scaling_E y)) w) = 0)))))
-                   by i and (multiple_slope hE) and constant_slope and (ray_second_slope em complete hE bE uc oW hG lc wp ee tw ((sub (t \Scaling_E y)) i))
-                   and (fn (w : Vec E) => (product_of_zero (fst lc) (((fst (snd pat)) (t \Scaling_E y)) i) (ray_equation em complete hE bE uc oW hG lc wp ee tw ((sub (t \Scaling_E y)) i)))) qed)
+                   by i and (multiple_slope hE) and constant_slope and (ray_second_slope em fl oW hG lc wp ee tw ((sub (t \Scaling_E y)) i))
+                   and (fn (w : Vec E) => (product_of_zero (fst lc) (((fst (snd pat)) (t \Scaling_E y)) i) (ray_equation em fl oW hG lc wp ee tw ((sub (t \Scaling_E y)) i)))) qed)
                 (((snd h) t) (small_from_ends l k))))))))
       (((multiples_open (fst (fst pat)) y) 0) (transport (z. Q z) (eq_sym (zero_scaled y)) q0)))) ;
 
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (bE : IsBanach K E) (uc : AllUniqueChoice K) (W : Sets (el (vecs E))) (oW : IsNormOpen K E W) (g : (Pi (x v w : (el (vecs E))) -> (rel (ring K)))) (G : ConnectionMap K E) (hG : IsConnectionMap K E W G) (lc : LeviCivitaIn K E W g G) (p : (el (vecs E))) (wp : W p) (e : Fun K E E) (ee : IsSmoothExpMap K E W (acceleration K E G) p e) (D : MapField K E E E) (DD : (Pi (x u : (el (vecs E))) -> Fun K E E)) (tw : TwiceOn K E E (ExpSet K E W (acceleration K E G) p) e D DD) ;
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (fl : IsFlowSpace K E) (W : Sets (el (vecs E))) (oW : IsNormOpen K E W)
+  (g : (Pi (x v w : (el (vecs E))) -> (rel (ring K)))) (G : ConnectionMap K E) (hG : IsConnectionMap K E W G) (lc : LeviCivitaIn K E W g G)
+  (p : (el (vecs E))) (wp : W p) (e : Fun K E E) (ee : IsSmoothExpMap K E W (acceleration K E G) p e) (D : MapField K E E E)
+  (DD : (Pi (x u : (el (vecs E))) -> Fun K E E)) (tw : TwiceOn K E E (ExpSet K E W (acceleration K E G) p) e D DD) ;
 open normed_signs K ;
+let complete := (fst (fst fl)) ;
+let hE := (snd (fst fl)) ;
+let bE := (fst (snd fl)) ;
+let uc := (snd (snd fl)) ;
 
 # ---- the chart ----
 Schema exponential_center_slope (v : Vec E) : (D 0_E) v =_E v :=
   (exponential_derivative em complete hE bE uc oW (acceleration_smooth (snd (snd hE)) oW hG) (acceleration_spray hG) wp (fst ee)
     (fst (((fst (fst (snd tw))) 0_E) (zero_in_set (acceleration_spray hG) wp)))) ;
 Schema exponential_inverse : HasSmoothLocalInverse K E E (ExpSet K E W (acceleration K E G) p) 0_E e D :=
-  (smooth_inverse_function em K E E complete bE hE hE ((uc E) E) ((uc (normedProduct K E E)) E) (ExpSet K E W (acceleration K E G) p) (exp_domain_open em complete hE bE uc oW hG lc wp ee tw) 0_E (zero_in_set (acceleration_spray hG) wp) e (snd ee) D
+  (smooth_inverse_function em K E E complete bE hE hE ((uc E) E) ((uc (normedProduct K E E)) E) (ExpSet K E W (acceleration K E G) p) (exp_domain_open em fl oW hG lc wp ee tw) 0_E (zero_in_set (acceleration_spray hG) wp) e (snd ee) D
     (fst (fst (snd tw))) (identityMap K E)
-    (both (fn (v : Vec E) => (exponential_center_slope em complete hE bE uc oW hG lc wp ee tw)) (fn (v : Vec E) => (exponential_center_slope em complete hE bE uc oW hG lc wp ee tw)))) ;
+    (both (fn (v : Vec E) => (exponential_center_slope em fl oW hG lc wp ee tw)) (fn (v : Vec E) => (exponential_center_slope em fl oW hG lc wp ee tw)))) ;
 Schema chart_from_derivatives (sy : (Forall (Q : Sets (Vec E)) (o : IsNormOpen K E Q) (h : (Pi (x v w : Vec E) -> Scalar)) (m : IsMetric K E Q h) -> HasSmoothSymbols K E Q h))
     : (Exists (Q : Sets (Vec E)) (S : ConnectionMap K E) * IsNormalChart K E W g G p e D DD Q S) :=
   (exists_elim (Q. q. (exists_elim (V. v. (exists_elim (j. h1. (exists_elim (I. h2.
@@ -122,14 +135,14 @@ Schema chart_from_derivatives (sy : (Forall (Q : Sets (Vec E)) (o : IsNormOpen K
                   (both ee (exists_intro V v))
                   (both
                     (both (fst (fst q))
-                      (both pat (fn (v : Vec E) => (exponential_center_slope em complete hE bE uc oW hG lc wp ee tw))))
+                      (both pat (fn (v : Vec E) => (exponential_center_slope em fl oW hG lc wp ee tw))))
                     (both l
-                      (rays_are_geodesics em complete hE bE uc oW hG lc wp ee tw (snd (fst q)) (fst (fst q)) pat (snd l))))))))
+                      (rays_are_geodesics em fl oW hG lc wp ee tw (snd (fst q)) (fst (fst q)) pat (snd l))))))))
             (((((sy Q) (fst (fst (fst (fst h2))))) (inducedForm K E E e D g))
               (induced_is_metric hE hE pat (fst lc) (chart_separates (snd (snd (fst lc))) (fst (snd pat)) (fst h2)))))))
           (smaller_patch (fst (fst (fst (fst h2)))) oW (snd (fst q)) into tw)))
-        (fn (x : Vec E) (i : (ExpSet K E W (acceleration K E G) p) x) => (exponential_into em complete hE bE uc oW hG lc wp ee tw i)))) h1)) v)) (snd q)))
-    (exponential_inverse em complete hE bE uc oW hG lc wp ee tw)) ;
+        (fn (x : Vec E) (i : (ExpSet K E W (acceleration K E G) p) x) => (exponential_into em fl oW hG lc wp ee tw i)))) h1)) v)) (snd q)))
+    (exponential_inverse em fl oW hG lc wp ee tw)) ;
 
 End ;
 
@@ -159,7 +172,7 @@ Schema chart_of_exponential (E : NormedSpace K) (hE : FiniteLike K E) (bE : IsBa
     (W : Sets (Vec E)) (oW : IsNormOpen K E W) (g : (Pi (x v w : Vec E) -> Scalar)) (G : ConnectionMap K E) (hG : IsConnectionMap K E W G) (lc : LeviCivitaIn K E W g G) (p : Vec E) (wp : W p)
     : (Exists (e : Fun K E E) (D : MapField K E E E) (DD : (Pi (x u : Vec E) -> Fun K E E)) (Q : Sets (Vec E)) (S : ConnectionMap K E) * IsNormalChart K E W g G p e D DD Q S) :=
   (exists_elim (e. ee. (exists_elim (D. h1. (exists_elim (DD. tw.
-      (exists_intro e (exists_intro D (exists_intro DD (chart_from_derivatives em complete hE bE uc oW hG lc wp ee tw sy)))))
+      (exists_intro e (exists_intro D (exists_intro DD (chart_from_derivatives em (flow_space complete hE bE uc) oW hG lc wp ee tw sy)))))
       h1))
     (twice_exists hE (exp_set_open em complete hE bE uc oW (acceleration_smooth (snd (snd hE)) oW hG)) (snd ee))))
     (exponential_exists em complete hE bE uc oW (acceleration_smooth (snd (snd hE)) oW hG) p)) ;

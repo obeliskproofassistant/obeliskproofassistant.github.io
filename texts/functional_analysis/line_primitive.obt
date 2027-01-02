@@ -10,6 +10,8 @@
 # - value_moves, continuous_from_distance: |F q - F p| <= M |q - p| if |f| <= M; a function with such a law is continuous.
 use "whole_line_integral.obt" ;
 use "smooth_multiplier.obt" ;
+use "../common/number_steps.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -26,70 +28,71 @@ Schema continuous_from_distance (f : RealMap) (L : Scalar) (L0 : 0 <= L) (h : (F
       (fst n) <= e by snd i)))) (short_enough K L L0 e e0)) ;
 Schema three_part_size (x y z : Scalar) : |x - y - z| <= |x| + (|y| + |z|) :=
   (calc |x - y - z| = |x - (y + z)| by algebra <= |x| + | -(y + z)| by fabs_triangle K x (-(y + z)) = |x| + |y + z| by fabs_neg K
-    (y + z) at | -(y + z)| <= |x| + (|y| + |z|) by second_term_le K (|x|) (|y + z|) (|y| + |z|) (fabs_triangle K y z)) ;
+    (y + z) at | -(y + z)| <= |x| + (|y| + |z|) by fle_add_left K (|x|) (|y + z|) (|y| + |z|) (fabs_triangle K y z)) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let RealMap := (Pi (t : Scalar) -> Scalar) ;
 Schema value_moves_up (f F : RealMap) (M p q : Scalar) (h : IsCurvePrimitive K Line f F p q) (b : (Forall (t : Scalar) -> |f t| <= M)) (l : p <= q)
   : |F q - F p| <= M * |q - p| :=
-  (calc |F q - F p| <= (q - p) * M by flat_bound em K Line complete f F M p q l h (fn (r : Scalar) (pr : p <= r) (rq : r <= q) => b r) = M *
+  (calc |F q - F p| <= (q - p) * M by flat_bound K Line complete f F M p q l h (fn (r : Scalar) (pr : p <= r) (rq : r <= q) => b r) = M *
     (q - p) by algebra = M * |q - p| by sym fabs_of_nonneg K (q - p) (fsub_nonneg K p q l)) ;
 Schema value_moves (f F : RealMap) (M p q : Scalar) (h : (Forall (a b : Scalar) -> IsCurvePrimitive K Line f F a b)) (b : (Forall (t : Scalar) -> |f t| <= M))
   : |F q - F p| <= M * |q - p| :=
-  (or_elim (p <= q) (q <= p) (|F q - F p| <= M * |q - p|) (l. value_moves_up em K complete f F M p q (h p q) b l)
-    (l. (calc |F q - F p| = |F p - F q| by distance_flipped K (F q) (F p) at |F q - F p| <= M * |p - q| by value_moves_up em K complete f F M q p
-      (h q p) b l = M * |q - p| by distance_flipped K p q at |p - q|)) (fle_total K p q)) ;
+  (or_elim (p <= q) (q <= p) (|F q - F p| <= M * |q - p|) (l. value_moves_up K complete f F M p q (h p q) b l)
+    (l. (calc |F q - F p| = |F p - F q| by fabs_sub_comm K (F q) (F p) at |F q - F p| <= M * |p - q| by value_moves_up K complete f F M q p
+      (h q p) b l = M * |q - p| by fabs_sub_comm K p q at |p - q|)) (fle_total K p q)) ;
 # ---- one primitive for the whole line ----
 Schema interval_value_unique (f F H : RealMap) (r : Scalar) (h : IsCurvePrimitive K Line f F (-|r|) (|r|)) (k : IsCurvePrimitive K Line f H (-|r|) (|r|))
   : F r - F 0 = H r - H 0 :=
   ((fn (n : -|r| <= 0) => or_elim (0 <= r) (r <= 0) (F r - F 0 = H r - H 0)
-    (l. primitives_agree em K Line complete f f F H 0 r l (primitive_within K Line f F (-|r|) (|r|) 0 r n (fle_abs K r) h)
+    (l. primitives_agree K Line complete f f F H 0 r l (primitive_within K Line f F (-|r|) (|r|) 0 r n (fle_abs K r) h)
       (primitive_within K Line f H (-|r|) (|r|) 0 r n (fle_abs K r) k) (fn (s : Scalar) (rs : 0 <= s) (s0 : s <= r) => refl (f s)))
-    (l. (calc F r - F 0 = -(F 0 - F r) by algebra = -(H 0 - H r) by primitives_agree em K Line complete f f F H r 0 l
-      (primitive_within K Line f F (-|r|) (|r|) r 0 (minus_end_below K r (|r|) (fneg_le_abs K r)) (fabs_nonneg K r) h)
-      (primitive_within K Line f H (-|r|) (|r|) r 0 (minus_end_below K r (|r|) (fneg_le_abs K r)) (fabs_nonneg K r) k)
+    (l. (calc F r - F 0 = -(F 0 - F r) by algebra = -(H 0 - H r) by primitives_agree K Line complete f f F H r 0 l
+      (primitive_within K Line f F (-|r|) (|r|) r 0 (fneg_le_swap K r (|r|) (fneg_le_abs K r)) (fabs_nonneg K r) h)
+      (primitive_within K Line f H (-|r|) (|r|) r 0 (fneg_le_swap K r (|r|) (fneg_le_abs K r)) (fabs_nonneg K r) k)
       (fn (s : Scalar) (rs : r <= s) (s0 : s <= 0) => refl (f s)) = H r - H 0 by algebra))
     (fle_total K 0 r)) (fneg_nonpos K (|r|) (fabs_nonneg K r))) ;
 Schema line_primitive_unique (f F H : RealMap) (h : IsLinePrimitive K f F) (k : IsLinePrimitive K f H) (r : Scalar) : F r = H r :=
-  (calc F r = F r - 0 by algebra = F r - F 0 by sym snd h = H r - H 0 by interval_value_unique em K complete f F H r ((fst h) (-|r|) (|r|))
+  (calc F r = F r - 0 by algebra = F r - F 0 by sym snd h = H r - H 0 by interval_value_unique K complete f F H r ((fst h) (-|r|) (|r|))
     ((fst k) (-|r|) (|r|)) = H r - 0 by snd k = H r by algebra) ;
 # Example: f t = 2 t, r = 3 and w = 9.
 # Counterexample: the same with w = 10.
 abbrevFm IsValueFromZero (f : RealMap) (r w : Scalar) := (Exists (F : RealMap) * Both (IsCurvePrimitive K Line f F (-|r|) (|r|)) (w = F r - F 0)) ;
 Schema values_from_zero_primitive (f F W : RealMap) (a b : Scalar) (h : IsCurvePrimitive K Line f F (-(|a| + |b|)) (|a| + |b|))
-  (w : (Forall (r : Scalar) -> IsValueFromZero em K complete f r (W r))) : IsCurvePrimitive K Line f W a b :=
+  (w : (Forall (r : Scalar) -> IsValueFromZero K complete f r (W r))) : IsCurvePrimitive K Line f W a b :=
   ((fn (v : (Forall (r : Scalar) (ar : a <= r) (rb : r <= b) -> W r = F r - F 0)) => primitive_same_growth K Line f F W a b
     (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) =>
       (calc F q - F p = F q - F 0 - (F p - F 0) by algebra = W q - (F p - F 0) by sym v q (fle_trans K a p q ap pq) qb = W q - W p by sym v p ap
         (fle_trans K p q b pq qb)))
-      (primitive_within K Line f F (-(|a| + |b|)) (|a| + |b|) a b (minus_end_below K a (|a| + |b|)
+      (primitive_within K Line f F (-(|a| + |b|)) (|a| + |b|) a b (fneg_le_swap K a (|a| + |b|)
         (fle_trans K (-a) (|a|) (|a| + |b|) (fneg_le_abs K a) (fle_add_nonneg K (|a|) (|b|) (fabs_nonneg K b))))
         (calc b <= |b| by fle_abs K b <= |b| + |a| by fle_add_nonneg K (|b|) (|a|) (fabs_nonneg K a) = |a| + |b| by algebra) h))
     (fn (r : Scalar) (ar : a <= r) (rb : r <= b) => (fn (n : |r| <= |a| + |b|) => exists_elim
-      (H. i. eq_trans Scalar (W r) (H r - H 0) (F r - F 0) (snd i) (interval_value_unique em K complete f H F r (fst i)
+      (H. i. eq_trans Scalar (W r) (H r - H 0) (F r - F 0) (snd i) (interval_value_unique K complete f H F r (fst i)
       (primitive_within K Line f F (-(|a| + |b|)) (|a| + |b|) (-|r|) (|r|) (fle_neg K (|r|) (|a| + |b|) n) n h))) (w r))
       (fabs_le K r (|a| + |b|) (calc r <= b by rb <= |b| by fle_abs K b <= |b| + |a| by fle_add_nonneg K (|b|) (|a|) (fabs_nonneg K a) = |a| + |b| by algebra)
         (calc -r <= -a by fle_neg K a r ar <= |a| by fneg_le_abs K a <= |a| + |b| by fle_add_nonneg K (|a|) (|b|) (fabs_nonneg K b))))) ;
-Section (cc : CountableChoice (Path K (fieldNormed K))) (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) ;
+Section ;
+let us := (unique_choice (rel (ring K)) (el (vecs (fieldNormed K)))) ;
 Schema wide_primitive_exists (f : RealMap) (fc : (Forall (a b : Scalar) -> CurveContinuous K Line f a b)) (r : Scalar) (r0 : 0 <= r) :
   (Exists (F : RealMap) * IsCurvePrimitive K Line f F (-r) r) :=
-  (curve_primitive_exists em K Line complete (field_banach K complete) cc us f (-r) r (fle_trans K (-r) 0 r (fneg_nonpos K r r0) r0) (fc (-r) r)) ;
+  (curve_primitive_exists K Line complete (field_banach K complete) f (-r) r (fle_trans K (-r) 0 r (fneg_nonpos K r r0) r0) (fc (-r) r)) ;
 Schema line_primitive_exists (f : RealMap) (fc : (Forall (a b : Scalar) -> CurveContinuous K Line f a b)) : (Exists (F : RealMap) * IsLinePrimitive K f F) :=
   (exists_elim (W. w. exists_intro (F. IsLinePrimitive K f F) W (both (Forall (a b : Scalar) -> IsCurvePrimitive K Line f W a b) (W 0 = 0)
-      (fn (a b : Scalar) => exists_elim (F. h. values_from_zero_primitive em K complete f F W a b h w)
-        (wide_primitive_exists em K complete cc us f fc (|a| + |b|) (fadd_nonneg K (|a|) (|b|) (fabs_nonneg K a) (fabs_nonneg K b))))
+      (fn (a b : Scalar) => exists_elim (F. h. values_from_zero_primitive K complete f F W a b h w)
+        (wide_primitive_exists K complete f fc (|a| + |b|) (fadd_nonneg K (|a|) (|b|) (fabs_nonneg K a) (fabs_nonneg K b))))
       (exists_elim (F. i. calc W 0 = F 0 - F 0 by snd i = 0 by algebra) (w 0))))
-    (us (fn (r w : Scalar) => IsValueFromZero em K complete f r w) (fn (r : Scalar) => exists_elim
-      (F. h. exists_intro (w. Both (IsValueFromZero em K complete f r w) (Forall (z : Scalar) (k : IsValueFromZero em K complete f r z) -> z = w)) (F r - F 0)
-      (both (IsValueFromZero em K complete f r (F r - F 0)) (Forall (z : Scalar) (k : IsValueFromZero em K complete f r z) -> z = F r - F 0)
+    (us (fn (r w : Scalar) => IsValueFromZero K complete f r w) (fn (r : Scalar) => exists_elim
+      (F. h. exists_intro (w. Both (IsValueFromZero K complete f r w) (Forall (z : Scalar) (k : IsValueFromZero K complete f r z) -> z = w)) (F r - F 0)
+      (both (IsValueFromZero K complete f r (F r - F 0)) (Forall (z : Scalar) (k : IsValueFromZero K complete f r z) -> z = F r - F 0)
         (exists_intro (H. Both (IsCurvePrimitive K Line f H (-|r|) (|r|)) (F r - F 0 = H r - H 0)) F
         (both (IsCurvePrimitive K Line f F (-|r|) (|r|)) (F r - F 0 = F r - F 0) h (refl (F r - F 0))))
-        (fn (z : Scalar) (k : IsValueFromZero em K complete f r z) => exists_elim
-          (H. i. eq_trans Scalar z (H r - H 0) (F r - F 0) (snd i) (interval_value_unique em K complete f H F r (fst i) h)) k)))
-          (wide_primitive_exists em K complete cc us f fc (|r|) (fabs_nonneg K r))))) ;
+        (fn (z : Scalar) (k : IsValueFromZero K complete f r z) => exists_elim
+          (H. i. eq_trans Scalar z (H r - H 0) (F r - F 0) (snd i) (interval_value_unique K complete f H F r (fst i) h)) k)))
+          (wide_primitive_exists K complete f fc (|r|) (fabs_nonneg K r))))) ;
 End ;
 # ---- the whole integral ----
 Schema growth_is_integral (f F : RealMap) (h : (Forall (a b : Scalar) -> IsCurvePrimitive K Line f F a b)) (a b : Scalar) : IsCurveIntegral K Line f a b
@@ -100,25 +103,25 @@ Section (f : (Pi (t : rel (ring K)) -> rel (ring K))) (fc : (Forall (a b : rel (
   (ft : FallsTwice K f M) (F : (Pi (t : rel (ring K)) -> rel (ring K)))
   (h : (Forall (a b : rel (ring K)) -> IsCurvePrimitive K (fieldNormed K) f F a b)) ;
 Schema right_rest (r b c : Scalar) (r0 : 0 <= r) (l : r <= b) (k : b <= c) : |F c - F b| <= M * inv (1 + r) :=
-  (calc |F c - F b| <= M * inv (1 + b) by right_tail em K complete f M ft F b c (fc b c) (h b c) k (fle_trans K 0 r b r0 l) <= M * inv (1 + r) by fmul_le K
-    (inv (1 + b)) (inv (1 + r)) M (at_least_zero K M f ft) (inverse_antitone K (1 + r) (1 + b) (one_and_more_pos K r r0) (second_term_le K 1 r b l))) ;
+  (calc |F c - F b| <= M * inv (1 + b) by right_tail K complete f M ft F b c (fc b c) (h b c) k (fle_trans K 0 r b r0 l) <= M * inv (1 + r) by fmul_le K
+    (inv (1 + b)) (inv (1 + r)) M (at_least_zero K M f ft) (inverse_antitone K (1 + r) (1 + b) (one_and_more_pos K r r0) (fle_add_left K 1 r b l))) ;
 Schema left_rest (r a c : Scalar) (r0 : 0 <= r) (l : a <= -r) (k : c <= a) : |F a - F c| <= M * inv (1 + r) :=
-  (calc |F a - F c| <= M * inv (1 - a) by left_tail em K complete f M ft F c a (fc c a) (h c a) k (fle_trans K a (-r) 0 l (fneg_nonpos K r r0)) <= M * inv
+  (calc |F a - F c| <= M * inv (1 - a) by left_tail K complete f M ft F c a (fc c a) (h c a) k (fle_trans K a (-r) 0 l (fneg_nonpos K r r0)) <= M * inv
     (1 + r) by fmul_le K (inv (1 - a)) (inv (1 + r)) M (at_least_zero K M f ft) (inverse_antitone K (1 + r) (1 - a) (one_and_more_pos K r r0)
-    (second_term_le K 1 r (-a) (calc r = -(-r) by algebra <= -a by fle_neg K a (-r) l)))) ;
+    (fle_add_left K 1 r (-a) (calc r = -(-r) by algebra <= -a by fle_neg K a (-r) l)))) ;
 Schema near_whole_integral (I : Scalar) (i : IsLineIntegral K f I) (r a b : Scalar) (r0 : 0 <= r) (l : a <= -r) (k : r <= b) : |F b - F a - I| <= M * inv
   (1 + r) + M * inv (1 + r) :=
-  (fle_with_room K (|F b - F a - I|) (M * inv (1 + r) + M * inv (1 + r)) (fn (e : Scalar) (e0 : 0 < e) => exists_elim (q. j.
+  (fle_of_all_room K (|F b - F a - I|) (M * inv (1 + r) + M * inv (1 + r)) (fn (e : Scalar) (e0 : 0 < e) => exists_elim (q. j.
     (calc |F b - F a - I| = |F (max b q) - F (-(max (-a) q)) - I - (F (max b q) - F b) - (F a - F (-(max (-a) q)))| by algebra
       <= |F (max b q) - F (-(max (-a) q)) - I| + (|F (max b q) - F b| + |F a - F (-(max (-a) q))|) by three_part_size K (F (max b q) - F (-(max (-a) q)) - I)
         (F (max b q) - F b) (F a - F (-(max (-a) q)))
       <= e + (M * inv (1 + r) + M * inv (1 + r)) by fle_add_both K (|F (max b q) - F (-(max (-a) q)) - I|) e (|F (max b q) - F b| + |F a - F (-(max (-a) q))|)
         (M * inv (1 + r) + M * inv (1 + r))
         ((snd j) (-(max (-a) q)) (max b q) (F (max b q) - F (-(max (-a) q))) (fle_neg K q (max (-a) q) (fle_max_right K (-a) q)) (fle_max_right K b q)
-          (growth_is_integral em K complete f F h (-(max (-a) q)) (max b q)))
+          (growth_is_integral K complete f F h (-(max (-a) q)) (max b q)))
         (fle_add_both K (|F (max b q) - F b|) (M * inv (1 + r)) (|F a - F (-(max (-a) q))|) (M * inv (1 + r))
-          (right_rest em K complete f fc M ft F h r b (max b q) r0 k (fle_max_left K b q))
-          (left_rest em K complete f fc M ft F h r a (-(max (-a) q)) r0 l (minus_end_below K a (max (-a) q) (fle_max_left K (-a) q))))
+          (right_rest K complete f fc M ft F h r b (max b q) r0 k (fle_max_left K b q))
+          (left_rest K complete f fc M ft F h r a (-(max (-a) q)) r0 l (fneg_le_swap K a (max (-a) q) (fle_max_left K (-a) q))))
       = M * inv (1 + r) + M * inv (1 + r) + e by algebra)) (i e e0))) ;
 End ;
 End ;

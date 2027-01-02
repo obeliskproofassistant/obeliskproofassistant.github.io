@@ -4,10 +4,11 @@
 #   space_for_hilbert         each space with these equations is a HilbertSpace, if the elements are complete for sequences up to E (IsCompleteUpTo)
 #   hilbert_for_exists        there is such a Hilbert space
 #
-# Premises: excluded middle; countable choice for D (cc), and in space_for_hilbert for the vectors (cv); the supremum law of the real numbers of Z.
+# Used: excluded middle; countable choice for D, and in space_for_hilbert for the vectors (cv); the supremum law of the real numbers of Z.
 use "space_of_classes.obt";
 use "class_space_complete.obt";
-Section (em : ExcludedMiddle) (Z : ComplexField) ;
+use "../common/countable_choice_axiom.obt" ;
+Section (Z : ComplexField) ;
 open scalar_signs (cf_reals Z) ;
 open complex_signs Z ;
 
@@ -16,21 +17,21 @@ Schema space_for_hilbert (D : Large) (S : Predicate D) (E : (Pi (x : D) -> Predi
     (V : (Pi (x y : D) (c : el (additive (cf_ring Z))) -> prop)) (w : IsGroupUpTo D S E add zero neg)
     (i : IsSemiInner Z D S E add zero neg scale V) (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G)
     (B : Form G (additive (cf_ring Z))) (Q : Map G Group) (R : (Pi (x : D) (v : el G) -> prop))
-    (s : IsSpaceFor Z D S E add zero neg scale V G m B Q R) (q : SpaceLaws Z G m B Q) (cc : CountableChoice D)
-    (cv : CountableChoice (el G)) (sup : SupremumLaw (cf_reals Z)) (c : IsCompleteUpTo Z D S add neg V)
+    (s : IsSpaceFor Z D S E add zero neg scale V G m B Q R) (q : SpaceLaws Z G m B Q)
+    (sup : SupremumLaw (cf_reals Z)) (c : IsCompleteUpTo Z D S add neg V)
     : HilbertSpace (mkInnerProductSpace Z G m B Q q) :=
-  (hilbert_from_sequences em (mkInnerProductSpace Z G m B Q q) cv sup
+  (hilbert_from_sequences (mkInnerProductSpace Z G m B Q q) sup
     (built_complete Z G m B Q q
-      (vectors_complete Z D S E add zero neg scale V w i G m R (fst s) B Q (snd s) cc c))) ;
+      (vectors_complete Z D S E add zero neg scale V w i G m R (fst s) B Q (snd s) c))) ;
 
 End ;
 # countable choice for the classes is countable_choice_classes
-Schema classes_of_group (T : prop) (h : (EqualityPremises T)) (D : (LargeType 0)) (S : (Predicate D))
+Schema classes_of_group (D : (LargeType 0)) (S : (Predicate D))
   (E : (Pi (x : D) -> (Predicate D))) (v : (IsEquivalenceOn D S E)) (add : (Pi (x : D) -> (Pi (y : D) -> D)))
   (zero : D) (neg : (Pi (x : D) -> D)) (w : (IsGroupUpTo D S E add zero neg))
-  (cv : (CountableChoice (ClassesOf T D S E))) : (CountableChoice (el (classGroup T h D S E v add zero neg w))) :=
-  cv ;
-Section (em : ExcludedMiddle) (T : prop) (h : (EqualityPremises T)) (Z : ComplexField) ;
+  : (CountableChoice (el (classGroup D S E v add zero neg w))) :=
+  cv where cv := (countable_choice (ClassesOf D S E)) ;
+Section (Z : ComplexField) ;
 open scalar_signs (cf_reals Z) ;
 open complex_signs Z ;
 
@@ -39,37 +40,35 @@ Schema class_hilbert_facts (D : Large) (S : Predicate D) (E : (Pi (x : D) -> Pre
     (scale : (Pi (c : el (additive (cf_ring Z))) (x : D) -> D))
     (V : (Pi (x y : D) (c : el (additive (cf_ring Z))) -> prop)) (w : IsGroupUpTo D S E add zero neg)
     (i : IsSemiInner Z D S E add zero neg scale V)
-    (B : Form (classGroup T h D S E v add zero neg w) (additive (cf_ring Z)))
-    (Q : Map (classGroup T h D S E v add zero neg w) Group) (b : IsClassForm T h Z D S E v add zero neg V w B Q)
-    (cc : CountableChoice D) (sup : SupremumLaw (cf_reals Z)) (c : IsCompleteUpTo Z D S add neg V)
+    (B : Form (classGroup D S E v add zero neg w) (additive (cf_ring Z)))
+    (Q : Map (classGroup D S E v add zero neg w) Group) (b : IsClassForm Z D S E v add zero neg V w B Q)
+    (sup : SupremumLaw (cf_reals Z)) (c : IsCompleteUpTo Z D S add neg V)
     :
       (Exists
-         (q : SpaceLaws Z (classGroup T h D S E v add zero neg w)
-            (classScale T h Z D S E v add zero neg scale w (fst i)) B Q) * HilbertSpace
-         (mkInnerProductSpace Z (classGroup T h D S E v add zero neg w)
-            (classScale T h Z D S E v add zero neg scale w (fst i)) B Q q)) :=
+         (q : SpaceLaws Z (classGroup D S E v add zero neg w)
+            (classScale Z D S E v add zero neg scale w (fst i)) B Q) * HilbertSpace
+         (mkInnerProductSpace Z (classGroup D S E v add zero neg w)
+            (classScale Z D S E v add zero neg scale w (fst i)) B Q q)) :=
   (exists_intro
     (q. (HilbertSpace
-        (mkInnerProductSpace Z (classGroup T h D S E v add zero neg w)
-          (classScale T h Z D S E v add zero neg scale w (fst i))
+        (mkInnerProductSpace Z (classGroup D S E v add zero neg w)
+          (classScale Z D S E v add zero neg scale w (fst i))
           B
           Q
           q)))
-    (class_space_laws T h Z D S E v add zero neg scale V w i B Q b)
-    (space_for_hilbert em Z D S E add zero neg scale V w i (classGroup T h D S E v add zero neg w)
-      (classScale T h Z D S E v add zero neg scale w (fst i))
+    (class_space_laws Z D S E v add zero neg scale V w i B Q b)
+    (space_for_hilbert Z D S E add zero neg scale V w i (classGroup D S E v add zero neg w)
+      (classScale Z D S E v add zero neg scale w (fst i))
       B
       Q
-      (classRelation T D S E)
-      (class_space_facts T h Z D S E v add zero neg scale V w i B Q b)
-      (class_space_laws T h Z D S E v add zero neg scale V w i B Q b)
-      cc
-      (classes_of_group T h D S E v add zero neg w (countable_choice_classes T h D S E cc))
+      (classRelation D S E)
+      (class_space_facts Z D S E v add zero neg scale V w i B Q b)
+      (class_space_laws Z D S E v add zero neg scale V w i B Q b)
       sup
       c)) ;
 
 End ;
-Section (em : ExcludedMiddle) (T : prop) (h : (EqualityPremises T)) (Z : ComplexField) ;
+Section (Z : ComplexField) ;
 open scalar_signs (cf_reals Z) ;
 open complex_signs Z ;
 
@@ -77,10 +76,8 @@ Schema hilbert_for_exists (D : Large) (S : Predicate D) (E : (Pi (x : D) -> Pred
     (v : IsEquivalenceOn D S E) (add : (Pi (x y : D) -> D)) (zero : D) (neg : (Pi (x : D) -> D))
     (scale : (Pi (c : el (additive (cf_ring Z))) (x : D) -> D))
     (V : (Pi (x y : D) (c : el (additive (cf_ring Z))) -> prop)) (w : IsGroupUpTo D S E add zero neg)
-    (i : IsSemiInner Z D S E add zero neg scale V) (cc : CountableChoice D) (sup : SupremumLaw (cf_reals Z))
+    (i : IsSemiInner Z D S E add zero neg scale V) (sup : SupremumLaw (cf_reals Z))
     (c : IsCompleteUpTo Z D S add neg V)
-    (uc : UniqueChoice (Sigma (p : ClassesOf T D S E) * ClassesOf T D S E) (el (additive (cf_ring Z))))
-    (ur : UniqueChoice (ClassesOf T D S E) (el Group))
     :
       (Exists (G : AbelianGroup) (m : Scaling (additive (cf_ring Z)) G) (B : Form G (additive (cf_ring Z)))
          (Q : Map G Group) (R : (Pi (x : D) (v : el G) -> prop)) * Both
@@ -95,86 +92,86 @@ Schema hilbert_for_exists (D : Large) (S : Predicate D) (E : (Pi (x : D) -> Pred
                 (Both
                   (IsSpaceFor Z D S E add zero neg scale V G m B Q R)
                   (Exists (q : SpaceLaws Z G m B Q) * HilbertSpace (mkInnerProductSpace Z G m B Q q)))))
-            (classGroup T h D S E v add zero neg w)
+            (classGroup D S E v add zero neg w)
             (exists_intro
               (m.
-                 (Exists (B : Form (classGroup T h D S E v add zero neg w) (additive (cf_ring Z)))
-                    (Q : Map (classGroup T h D S E v add zero neg w) Group)
-                    (R : (Pi (x : D) (v : el (classGroup T h D S E v add zero neg w)) -> prop)) *
+                 (Exists (B : Form (classGroup D S E v add zero neg w) (additive (cf_ring Z)))
+                    (Q : Map (classGroup D S E v add zero neg w) Group)
+                    (R : (Pi (x : D) (v : el (classGroup D S E v add zero neg w)) -> prop)) *
                   (Both
-                    (IsSpaceFor Z D S E add zero neg scale V (classGroup T h D S E v add zero neg w) m B Q R)
-                    (Exists (q : SpaceLaws Z (classGroup T h D S E v add zero neg w) m B Q) *
-                      HilbertSpace (mkInnerProductSpace Z (classGroup T h D S E v add zero neg w) m B Q q)))))
-              (classScale T h Z D S E v add zero neg scale w (fst i))
+                    (IsSpaceFor Z D S E add zero neg scale V (classGroup D S E v add zero neg w) m B Q R)
+                    (Exists (q : SpaceLaws Z (classGroup D S E v add zero neg w) m B Q) *
+                      HilbertSpace (mkInnerProductSpace Z (classGroup D S E v add zero neg w) m B Q q)))))
+              (classScale Z D S E v add zero neg scale w (fst i))
               (exists_intro
                 (B.
-                   (Exists (Q : Map (classGroup T h D S E v add zero neg w) Group)
-                      (R : (Pi (x : D) (v : el (classGroup T h D S E v add zero neg w)) -> prop)) *
+                   (Exists (Q : Map (classGroup D S E v add zero neg w) Group)
+                      (R : (Pi (x : D) (v : el (classGroup D S E v add zero neg w)) -> prop)) *
                     (Both
-                      (IsSpaceFor Z D S E add zero neg scale V (classGroup T h D S E v add zero neg w)
-                        (classScale T h Z D S E v add zero neg scale w (fst i))
+                      (IsSpaceFor Z D S E add zero neg scale V (classGroup D S E v add zero neg w)
+                        (classScale Z D S E v add zero neg scale w (fst i))
                         B
                         Q
                         R)
-                      (Exists (q : SpaceLaws Z (classGroup T h D S E v add zero neg w) (classScale T h Z D S E v add zero neg scale w (fst i)) B Q) *
+                      (Exists (q : SpaceLaws Z (classGroup D S E v add zero neg w) (classScale Z D S E v add zero neg scale w (fst i)) B Q) *
                         (HilbertSpace
-                          (mkInnerProductSpace Z (classGroup T h D S E v add zero neg w)
-                            (classScale T h Z D S E v add zero neg scale w (fst i))
+                          (mkInnerProductSpace Z (classGroup D S E v add zero neg w)
+                            (classScale Z D S E v add zero neg scale w (fst i))
                             B
                             Q
                             q))))))
                 B
                 (exists_intro
-                  (Q. (Exists (R : (Pi (x : D) (v : el (classGroup T h D S E v add zero neg w)) -> prop)) *
+                  (Q. (Exists (R : (Pi (x : D) (v : el (classGroup D S E v add zero neg w)) -> prop)) *
                       (Both
-                        (IsSpaceFor Z D S E add zero neg scale V (classGroup T h D S E v add zero neg w)
-                          (classScale T h Z D S E v add zero neg scale w (fst i))
+                        (IsSpaceFor Z D S E add zero neg scale V (classGroup D S E v add zero neg w)
+                          (classScale Z D S E v add zero neg scale w (fst i))
                           B
                           Q
                           R)
                         (Exists
-                           (q : SpaceLaws Z (classGroup T h D S E v add zero neg w)
-                              (classScale T h Z D S E v add zero neg scale w (fst i)) B Q) *
+                           (q : SpaceLaws Z (classGroup D S E v add zero neg w)
+                              (classScale Z D S E v add zero neg scale w (fst i)) B Q) *
                           (HilbertSpace
-                            (mkInnerProductSpace Z (classGroup T h D S E v add zero neg w)
-                              (classScale T h Z D S E v add zero neg scale w (fst i))
+                            (mkInnerProductSpace Z (classGroup D S E v add zero neg w)
+                              (classScale Z D S E v add zero neg scale w (fst i))
                               B
                               Q
                               q))))))
                   Q
                   (exists_intro
                     (R. (Both
-                        (IsSpaceFor Z D S E add zero neg scale V (classGroup T h D S E v add zero neg w)
-                          (classScale T h Z D S E v add zero neg scale w (fst i))
+                        (IsSpaceFor Z D S E add zero neg scale V (classGroup D S E v add zero neg w)
+                          (classScale Z D S E v add zero neg scale w (fst i))
                           B
                           Q
                           R)
                         (Exists
-                           (q : SpaceLaws Z (classGroup T h D S E v add zero neg w)
-                              (classScale T h Z D S E v add zero neg scale w (fst i)) B Q) *
+                           (q : SpaceLaws Z (classGroup D S E v add zero neg w)
+                              (classScale Z D S E v add zero neg scale w (fst i)) B Q) *
                           (HilbertSpace
-                            (mkInnerProductSpace Z (classGroup T h D S E v add zero neg w)
-                              (classScale T h Z D S E v add zero neg scale w (fst i))
+                            (mkInnerProductSpace Z (classGroup D S E v add zero neg w)
+                              (classScale Z D S E v add zero neg scale w (fst i))
                               B
                               Q
                               q)))))
-                    (classRelation T D S E)
+                    (classRelation D S E)
                     (both
-                      (IsSpaceFor Z D S E add zero neg scale V (classGroup T h D S E v add zero neg w)
-                        (classScale T h Z D S E v add zero neg scale w (fst i))
+                      (IsSpaceFor Z D S E add zero neg scale V (classGroup D S E v add zero neg w)
+                        (classScale Z D S E v add zero neg scale w (fst i))
                         B
                         Q
-                        (classRelation T D S E))
-                      (Exists (q : SpaceLaws Z (classGroup T h D S E v add zero neg w) (classScale T h Z D S E v add zero neg scale w (fst i)) B Q) *
+                        (classRelation D S E))
+                      (Exists (q : SpaceLaws Z (classGroup D S E v add zero neg w) (classScale Z D S E v add zero neg scale w (fst i)) B Q) *
                         (HilbertSpace
-                          (mkInnerProductSpace Z (classGroup T h D S E v add zero neg w)
-                            (classScale T h Z D S E v add zero neg scale w (fst i))
+                          (mkInnerProductSpace Z (classGroup D S E v add zero neg w)
+                            (classScale Z D S E v add zero neg scale w (fst i))
                             B
                             Q
                             q)))
-                      (class_space_facts T h Z D S E v add zero neg scale V w i B Q b)
-                      (class_hilbert_facts em T h Z D S E v add zero neg scale V w i B Q b cc sup c))))))))
+                      (class_space_facts Z D S E v add zero neg scale V w i B Q b)
+                      (class_hilbert_facts Z D S E v add zero neg scale V w i B Q b sup c))))))))
         b))
-    (class_forms_exist T h Z D S E v add zero neg scale V w i uc ur)) ;
+    (class_forms_exist Z D S E v add zero neg scale V w i)) ;
 
 End ;

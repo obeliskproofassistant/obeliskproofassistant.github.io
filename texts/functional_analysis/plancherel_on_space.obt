@@ -18,6 +18,7 @@
 use "transform_moves_on_space.obt" ;
 use "fourier_on_space.obt" ;
 use "../integration/power_translation.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (V : AbelianGroup) (B : (Pi (x y : el V) -> rel (ring K))) ;
 open normed_signs K ;
@@ -73,8 +74,7 @@ Schema undone_adjoint (P Q : (Pi (s : Couple) -> Couple)) (h : IsAdjointFor K V 
 End ;
 
 # ---- one variable after the other, on a space E with coordinates ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
-  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (uo : UniqueChoice (OrderAndTime K) (rel (ring K)))
+Section (K : OrderedField) (complete : SupremumLaw K)
   (E : NormedSpace K) (a : (Pi (i : Nat) -> el (vecs E))) (V : AbelianGroup)
   (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K (el (vecs E)) Nat))
   (p : (Pi (n : Nat) -> SizeOn K V m)) (ss : IsSchwartzSpaceOn K E Nat a V m ev p) (d : (Pi (i : Nat) (x : el V) -> el V))
@@ -85,7 +85,6 @@ Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc 
   (C S : (Pi (y : el U) -> el U)) (gC gS : (Pi (r : rel (ring K)) -> rel (ring K))) (tC : IsLineTransform K U mU eU gC C) (tS : IsLineTransform K U mU eU gS S)
   (kC : IsTameKernel K gC) (kS : IsTameKernel K gS)
   (I : (Pi (q : NumFun K (el (vecs E))) -> rel (ring K))) (w : BumpIntegral K E I)
-  (cs : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (ux : UniqueChoice (el (vecs E)) (rel (ring K)))
   (ti : TranslationInvariant K E I) (l : Nat) (it : IsIntegrable K (el (vecs E)) (fn (q : NumFun K (el (vecs E))) => IsBump K E q) I (normTail K E l))
   (al : IsAxisLipschitz K E a) (B : (Pi (x y : el V) -> rel (ring K))) (hb : IsSpaceProduct K E V ev I B) ;
 open normed_signs K ;
@@ -93,30 +92,28 @@ let Couple := (Sigma (x : el V) * el V) ;
 let Self := (Pi (s : Couple) -> Couple) ;
 let Step k W W' := (IsCoordinateStep K E a f V ev U eU C S k W W') ;
 Schema space_product_symmetric : IsSymmetricForm K V B m :=
-  (both (fn (x y : el V) => space_product_flips em complete vl ss dd w hb x y)
-    (both (fn (x y z : el V) => space_product_sum_left em complete vl ss dd w hb x y z)
-      (fn (c : Scalar) (x z : el V) => space_product_multiple_left em complete vl ss dd w hb c x z))) ;
+  (both (fn (x y : el V) => space_product_flips complete vl ss dd w hb x y)
+    (both (fn (x y z : el V) => space_product_sum_left complete vl ss dd w hb x y z)
+      (fn (c : Scalar) (x z : el V) => space_product_multiple_left complete vl ss dd w hb c x z))) ;
 Schema one_coordinate_alone (k : Nat) : IsOneVariable K E Nat a k (f k) :=
-  (fn (j : Nat) => or_elim (e. or_left (eq_map (z. a z) e)) (o. or_right (((snd co) j k) o)) (em (Id Nat j k))) ;
+  (fn (j : Nat) => or_elim (e. or_left (eq_map (z. a z) e)) (o. or_right (((snd co) j k) o)) (excluded_middle (Id Nat j k))) ;
 Schema coordinate_step_adjoint (k : Nat) (W W' : Self) (h : Step k W W') : IsAdjointFor K V B W W' :=
   (exists_elim (R. a'. exists_elim (CC. b'. exists_elim (SS. g.
       transport (z. IsAdjointFor K V B W z) (eq_sym (snd (snd g))) (transport (z. IsAdjointFor K V B z (turnBack V CC SS)) (eq_sym (fst (snd g)))
-        (turn_has_adjoint (space_product_symmetric em complete cc us uo vl ss dd vU sU hU co tC tS kC kS w cs un ux ti it al hb)
-          (fn (x y : el V) => transform_moves_on_space em complete cc us uo vl ss dd vU sU hU ((fst co) k) (fst h) (fst a') kC tC (fst (fst g)) w cs un ux ti it
-            (one_coordinate_alone em complete cc us uo vl ss dd vU sU hU co tC tS kC kS w cs un ux ti it al hb k) al hb x y)
-          (fn (x y : el V) => transform_moves_on_space em complete cc us uo vl ss dd vU sU hU ((fst co) k) (fst h) (fst a') kS tS (snd (fst g)) w cs un ux ti it
-            (one_coordinate_alone em complete cc us uo vl ss dd vU sU hU co tC tS kC kS w cs un ux ti it al hb k) al hb x y)))) b') (snd a')) (snd h)) ;
+        (turn_has_adjoint (space_product_symmetric complete vl ss dd vU sU hU co tC tS kC kS w ti it al hb)
+          (fn (x y : el V) => transform_moves_on_space complete vl ss dd vU sU hU ((fst co) k) (fst h) (fst a') kC tC (fst (fst g)) w ti it
+            (one_coordinate_alone complete vl ss dd vU sU hU co tC tS kC kS w ti it al hb k) al hb x y)
+          (fn (x y : el V) => transform_moves_on_space complete vl ss dd vU sU hU ((fst co) k) (fst h) (fst a') kS tS (snd (fst g)) w ti it
+            (one_coordinate_alone complete vl ss dd vU sU hU co tC tS kC kS w ti it al hb k) al hb x y)))) b') (snd a')) (snd h)) ;
 Schema adjoint_in_turn (n : Nat) (P Q : Self) (h : IsTransformInTurn K E a f V ev U eU C S n P Q) : IsAdjointFor K V B P Q :=
   ((((in_turn_induction Couple (fn (k : Nat) (W W' : Self) => Step k W W') (fn (n : Nat) (P Q : Self) => IsAdjointFor K V B P Q)
     (fn (s u : Couple) => refl)
     (fn (k : Nat) (P Q W W' : Self) (i : IsAdjointFor K V B P Q) (j : Step k W W') (s u : Couple) =>
-      eq_trans ((coordinate_step_adjoint em complete cc us uo vl ss dd vU sU hU co tC tS kC kS w cs un ux ti it al hb j) (P s) u) (i s (W' u))) n) P) Q) h) ;
+      eq_trans ((coordinate_step_adjoint complete vl ss dd vU sU hU co tC tS kC kS w ti it al hb j) (P s) u) (i s (W' u))) n) P) Q) h) ;
 End ;
 
 # ---- functions on K^n ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
-  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (uo : UniqueChoice (OrderAndTime K) (rel (ring K)))
-  (ud : UniqueChoice (Sigma (t : (rel (ring K))) * (rel (ring K))) (rel (ring K)))
+Section (K : OrderedField) (complete : SupremumLaw K)
   (U : AbelianGroup) (mU : (Pi (c : rel (ring K)) (x : el U) -> el U)) (vU : VectorSpaceLaws K U (c. x. mU c x)) (eU : (Pi (x : el U) -> Derivatives K))
   (pU : (Pi (n : Nat) -> SizeOn K U mU)) (sU : IsSchwartzLine K U mU eU pU)
   (TU D : (Pi (y : el U) -> el U)) (mt : IsMultiplication K U mU eU pU (timeChain K (rzero (ring K))) TU) (dU : IsDifferentiation K U mU eU D)
@@ -127,40 +124,37 @@ Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc 
   (ss : IsSchwartzSpaceOn K (normedPower K n) Nat (axes K n) V m ev p)
   (d : (Pi (i : Nat) (x : el V) -> el V)) (dd : AreDerivativesBy K (normedPower K n) Nat (axes K n) V m ev d) (T : (Pi (i : Nat) (x : el V) -> el V))
   (pw : (Forall (i : Nat) -> IsProductWith K (normedPower K n) Nat (axes K n) V m ev (coordinateMap K n i) (T i)))
-  (I : (Pi (q : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (ci : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K))))
-  (cn : (Forall (n : Nat) -> CountableChoice (Pi (i : Nat) -> NumFun K (el (vecs (normedPower K n)))))) (un : UniqueChoice Nat (rel (ring K)))
-  (ux : (Forall (n : Nat) -> UniqueChoice (el (vecs (normedPower K n))) (rel (ring K)))) ;
+  (I : (Pi (q : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) ;
 open normed_signs K ;
 let Couple := (Sigma (x : el V) * el V) ;
 let Self := (Pi (s : Couple) -> Couple) ;
 let E := (normedPower K n) ;
 let Total := (powerIntegral K I n) ;
-let law := (power_integral K I (line_integral_laws em K complete I v) n) ;
-Schema product_on_powers (up : UniqueChoice (Sigma (x : el V) * el V) Scalar) : (Exists (B : (Pi (x y : el V) -> Scalar)) * IsSpaceProduct K E V ev Total B) :=
-  (exists_elim (l. it. space_product_exists em complete vl ss dd axis_lipschitz law (cn n) un (ux n) it up)
-    (power_tail_integrable em complete v cc us ci cn un ux n)) ;
+let law := (power_integral K I (line_integral_laws excluded_middle K complete I v) n) ;
+Schema product_on_powers : (Exists (B : (Pi (x y : el V) -> Scalar)) * IsSpaceProduct K E V ev Total B) :=
+  (exists_elim (l. it. space_product_exists complete vl ss dd axis_lipschitz law it)
+    (power_tail_integrable complete v n)) ;
 Section (B : (Pi (x y : el V) -> rel (ring K))) (hb : IsSpaceProduct K (normedPower K n) V ev (powerIntegral K I n) B)
-  (P Q : (Pi (s : (Sigma (x : el V) * el V)) -> (Sigma (x : el V) * el V))) (fo : IsFourierTransformOn K n V ev U eU C S P Q)
-  (uu : UniqueChoice (Sigma (x : el U) * el U) (rel (ring K))) ;
+  (P Q : (Pi (s : (Sigma (x : el V) * el V)) -> (Sigma (x : el V) * el V))) (fo : IsFourierTransformOn K n V ev U eU C S P Q) ;
 let form s u := (pairForm K V B s u) ;
 Schema space_adjoint : IsAdjointFor K V B P Q :=
-  (exists_elim (l. it. exists_elim (BU. hU. adjoint_in_turn em complete cc us uo vl ss dd vU sU hU coordinates_of_space
-        (line_cosine em complete cc us uo ud vU sU mt dU cs qt wC wS) (line_sine em complete cc us uo ud vU sU mt dU cs qt wC wS)
-        (cosine_is_tame em complete cs) (sine_is_tame em complete cs) law (cn n) un (ux n) (power_translated em complete v n) it axis_lipschitz hb fo)
-      (product_exists em complete cc us uo vU (fst sU) (snd sU) uu))
-    (power_tail_integrable em complete v cc us ci cn un ux n)) ;
+  (exists_elim (l. it. exists_elim (BU. hU. adjoint_in_turn complete vl ss dd vU sU hU coordinates_of_space
+        (line_cosine complete vU sU mt dU cs qt wC wS) (line_sine complete vU sU mt dU cs qt wC wS)
+        (cosine_is_tame complete cs) (sine_is_tame complete cs) law (power_translated excluded_middle complete v n) it axis_lipschitz hb fo)
+      (product_exists complete vU (fst sU) (snd sU)))
+    (power_tail_integrable complete v n)) ;
 Schema space_form_symmetric : IsSymmetricForm K V B m :=
-  (both (fn (x y : el V) => space_product_flips em complete vl ss dd law hb x y)
-    (both (fn (x y z : el V) => space_product_sum_left em complete vl ss dd law hb x y z)
-      (fn (c : Scalar) (x z : el V) => space_product_multiple_left em complete vl ss dd law hb c x z))) ;
+  (both (fn (x y : el V) => space_product_flips complete vl ss dd law hb x y)
+    (both (fn (x y z : el V) => space_product_sum_left complete vl ss dd law hb x y z)
+      (fn (c : Scalar) (x z : el V) => space_product_multiple_left complete vl ss dd law hb c x z))) ;
 # See the head of the file.
 Schema plancherel_on_space (s u : Couple) : form (P s) (P u) = powered K (fullTurn K h) 1 n * form s u :=
-  (undone_adjoint (space_form_symmetric em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb fo uu)
-    (space_adjoint em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb fo uu)
-    (fn (u : Couple) => fst (fourier_space_inversion em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw fo u))) ;
+  (undone_adjoint (space_form_symmetric complete vU sU mt dU cs qt wC wS vl ss dd pw v hb fo)
+    (space_adjoint complete vU sU mt dU cs qt wC wS vl ss dd pw v hb fo)
+    (fn (u : Couple) => fst (fourier_space_inversion complete vU sU mt dU cs qt wC wS vl ss dd pw fo u))) ;
 Schema plancherel_square_on_space (x y : el V) : B (fst (P (pair (x. el V) x y))) (fst (P (pair (x. el V) x y))) + B (snd (P (pair (x. el V) x y)))
   (snd (P (pair (x. el V) x y))) =
   powered K (fullTurn K h) 1 n * (B x x + B y y) :=
-  (plancherel_on_space em complete cc us uo ud vU sU mt dU cs qt wC wS vl ss dd pw v ci cn un ux hb fo uu (pair x y) (pair x y)) ;
+  (plancherel_on_space complete vU sU mt dU cs qt wC wS vl ss dd pw v hb fo (pair x y) (pair x y)) ;
 End ;
 End ;

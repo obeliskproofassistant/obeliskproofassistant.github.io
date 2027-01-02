@@ -12,10 +12,12 @@
 # - line_integral_above: if 0 <= f, and c <= f on [0, 1], then c <= I.
 #
 # [WHY] This is the integral of calculus. The Lebesgue integral of texts/integration is not needed for functions that fall this fast.
-# Premises: excluded middle, the supremum law, countable choice for the integral over [a, b], and unique choice for the function r -> the integral over [-r, r].
+# Used: excluded middle, the supremum law, countable choice for the integral over [a, b], and unique choice for the function r -> the integral over [-r, r].
 use "curve_integral_exists.obt" ;
 use "endpoint_space.obt" ;
 use "nets_of_numbers.obt" ;
+use "../common/number_steps.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -52,12 +54,8 @@ Schema far_end_small (C : Scalar) (C0 : 0 <= C) (e : Scalar) (e0 : 0 < e) : (Exi
         (1 + inv t) * t by algebra))) (snd i))))
     (short_enough K C C0 e e0)) ;
 Schema minus_end_above (a r : Scalar) (l : a <= -r) : r <= -a := (calc r = -(-r) by algebra <= -a by fle_neg K a (-r) l) ;
-Schema second_term_le (c x y : Scalar) (l : x <= y) : c + x <= c + y := (fle_add_both K c c x y (fle_refl K c) l) ;
-Schema minus_end_below (a r : Scalar) (l : -a <= r) : -r <= a := (calc -r <= -(-a) by fle_neg K (-a) r l = a by algebra) ;
 Schema inverse_of_one_start : inv (1 + 0) = 1 := (calc inv (1 + 0) = inv (1 + 0) * (1 + 0) by algebra = 1 by finv_left K (1 + 0)
   (fpos_ne_zero K (1 + 0) (one_and_more_pos K 0 (fle_refl K 0)))) ;
-Schema half_under_itself (e : Scalar) (e0 : 0 < e) : half * e < e := (transport Scalar (z. half * e < z) (half * e + half * e) e (fhalf_sum K e)
-  (fabove K (half * e) (half * e) (fhalf_of_pos K e e0))) ;
 Schema size_of_opposite (t : Scalar) : |0 - t| = |t| := (eq_trans Scalar (|0 - t|) (| -t|) (|t|)
   (eq_map Scalar Scalar (z. |z|) (0 - t) (-t) (calc 0 - t = -t by algebra)) (fabs_neg K t)) ;
 Schema mirrored_continuous (f : RealMap) (a b : Scalar) (h : CurveContinuous K Line f (0 - b) (0 - a)) : CurveContinuous K Line
@@ -65,8 +63,8 @@ Schema mirrored_continuous (f : RealMap) (a b : Scalar) (h : CurveContinuous K L
   (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) => exists_elim
     (d. i. exists_intro (d. Both (0 < d) (CurveNear K Line (fn (t : Scalar) => f (0 - t)) a b r e d)) d
     (both (0 < d) (CurveNear K Line (fn (t : Scalar) => f (0 - t)) a b r e d) (fst i) (fn (s : Scalar) (as : a <= s) (sb : s <= b) (n : |s - r| < d) =>
-      (snd i) (0 - s) (sub_falls K Line 0 s b sb) (sub_falls K Line 0 a s as) (mirror_distance K Line 0 s r d n))))
-    (h (0 - r) (sub_falls K Line 0 r b rb) (sub_falls K Line 0 a r ar) e e0)) ;
+      (snd i) (0 - s) (fsub_le_sub_left K 0 s b sb) (fsub_le_sub_left K 0 a s as) (mirror_distance K Line 0 s r d n))))
+    (h (0 - r) (fsub_le_sub_left K 0 r b rb) (fsub_le_sub_left K 0 a r ar) e e0)) ;
 # Example: f t = 1/(1 + |t|)^2 and M = 1.
 # Counterexample: f t = 1/(1 + |t|), for each M.
 abbrevFm FallsTwice (f : RealMap) (M : Scalar) := (Forall (t : Scalar) -> (1 + |t|) * ((1 + |t|) * |f t|) <= M) ;
@@ -86,7 +84,7 @@ Schema mirrored_falls (M : Scalar) (f : RealMap) (h : FallsTwice K f M) : FallsT
   (fn (t : Scalar) => transport Scalar (z. (1 + z) * ((1 + z) * |f (0 - t)|) <= M) (|0 - t|) (|t|) (size_of_opposite K t) (h (0 - t))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let RealMap := (Pi (t : Scalar) -> Scalar) ;
@@ -94,7 +92,7 @@ Schema left_growth (f : RealMap) (M : Scalar) (h : FallsTwice K f M) (p q : Scal
   (1 - p) :=
   ((fn (Q0 : 0 < 1 - q) (P0 : 0 < 1 - p) (s : |p| = -p) =>
     (calc (q - p) * |f p| = (1 - p - (1 - q)) * |f p| by algebra <= M * inv (1 - q) - M * inv (1 - p) by falling_step K (|f p|) M (1 - p) (1 - q) P0 Q0
-      (sub_falls K Line 1 p q pq) (fabs_nonneg K (f p))
+      (fsub_le_sub_left K 1 p q pq) (fabs_nonneg K (f p))
       (transport Scalar (z. (1 + z) * ((1 + z) * |f p|) <= M) (|p|) (-p) s (h p))))
     (one_and_more_pos K (-q) (fneg_nonneg K q q0)) (one_and_more_pos K (-p) (fneg_nonneg K p (fle_trans K p q 0 pq q0)))
       (fabs_of_nonpos K p (fle_trans K p q 0 pq q0))) ;
@@ -104,33 +102,33 @@ Section (f : (Pi (t : rel (ring K)) -> rel (ring K))) (M : rel (ring K)) (h : Fa
   (a b : rel (ring K)) (c : CurveContinuous K (fieldNormed K) f a b)
   (p : IsCurvePrimitive K (fieldNormed K) f F a b) (ab : fle K a b) ;
 Schema left_tail (b0 : b <= 0) : |F b - F a| <= M * inv (1 - b) :=
-  (calc |F b - F a| <= M * inv (1 - b) - M * inv (1 - a) by primitive_bound em K Line complete f F (t. M * inv (1 - t)) a b ab c p
-    (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) => left_growth em K complete f M h p q pq (fle_trans K q b 0 qb b0))
+  (calc |F b - F a| <= M * inv (1 - b) - M * inv (1 - a) by primitive_bound K Line complete f F (t. M * inv (1 - t)) a b ab c p
+    (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) => left_growth K complete f M h p q pq (fle_trans K q b 0 qb b0))
     <= M * inv (1 - b) by fle_trans K (M * inv (1 - b) - M * inv (1 - a)) (M * inv (1 - b) - 0) (M * inv (1 - b))
-      (sub_falls K Line (M * inv (1 - b)) 0 (M * inv (1 - a)) (fmul_nonneg K M (inv (1 - a)) (at_least_zero K M f h)
+      (fsub_le_sub_left K (M * inv (1 - b)) 0 (M * inv (1 - a)) (fmul_nonneg K M (inv (1 - a)) (at_least_zero K M f h)
       (fst (finv_pos K (1 - a) (one_and_more_pos K (-a) (fneg_nonneg K a (fle_trans K a b 0 ab b0)))))))
         (fle_of_eq K (M * inv (1 - b) - 0) (M * inv (1 - b)) (calc M * inv (1 - b) - 0 = M * inv (1 - b) by algebra))) ;
 End ;
 Schema twice_mirrored (x : Scalar) : 0 - (0 - x) = x := (calc 0 - (0 - x) = x by algebra) ;
 Schema mirrored_ends (F : RealMap) (a b : Scalar) : F b - F a = -(F (0 - (0 - a))) - (-(F (0 - (0 - b)))) :=
-  (calc F b - F a = -(F a) - (-(F b)) by algebra = -(F (0 - (0 - a))) - (-(F b)) by sym twice_mirrored em K complete a
-    = -(F (0 - (0 - a))) - (-(F (0 - (0 - b)))) by sym twice_mirrored em K complete b) ;
+  (calc F b - F a = -(F a) - (-(F b)) by algebra = -(F (0 - (0 - a))) - (-(F b)) by sym twice_mirrored K complete a
+    = -(F (0 - (0 - a))) - (-(F (0 - (0 - b)))) by sym twice_mirrored K complete b) ;
 Schema right_tail (f : RealMap) (M : Scalar) (h : FallsTwice K f M) (F : RealMap) (a b : Scalar) (c : CurveContinuous K Line f a b)
   (p : IsCurvePrimitive K Line f F a b) (ab : a <= b) (a0 : 0 <= a) : |F b - F a| <= M * inv (1 + a) :=
   (fle_eq K (| -(F (0 - (0 - a))) - (-(F (0 - (0 - b))))|) (|F b - F a|) (M * inv (1 - (0 - a))) (M * inv (1 + a))
     (eq_map Scalar Scalar (z. |z|) (-(F (0 - (0 - a))) - (-(F (0 - (0 - b))))) (F b - F a)
-      (eq_sym Scalar (F b - F a) (-(F (0 - (0 - a))) - (-(F (0 - (0 - b))))) (mirrored_ends em K complete F a b)))
+      (eq_sym Scalar (F b - F a) (-(F (0 - (0 - a))) - (-(F (0 - (0 - b))))) (mirrored_ends K complete F a b)))
     (eq_map Scalar Scalar (z. M * inv z) (1 - (0 - a)) (1 + a) (calc 1 - (0 - a) = 1 + a by algebra))
-    (left_tail em K complete (fn (t : Scalar) => f (0 - t)) M (mirrored_falls K M f h) (fn (t : Scalar) => -(F (0 - t))) (0 - b) (0 - a)
+    (left_tail K complete (fn (t : Scalar) => f (0 - t)) M (mirrored_falls K M f h) (fn (t : Scalar) => -(F (0 - t))) (0 - b) (0 - a)
       (mirrored_continuous K f (0 - b) (0 - a) (transport Scalar (z. CurveContinuous K Line f z (0 - (0 - b))) a (0 - (0 - a))
-        (eq_sym Scalar (0 - (0 - a)) a (twice_mirrored em K complete a))
-        (transport Scalar (z. CurveContinuous K Line f a z) b (0 - (0 - b)) (eq_sym Scalar (0 - (0 - b)) b (twice_mirrored em K complete b)) c)))
-      (primitive_mirrored K Line f F a b 0 (0 - b) (0 - a) (fle_of_eq K a (0 - (0 - a)) (eq_sym Scalar (0 - (0 - a)) a (twice_mirrored em K complete a)))
-        (fle_of_eq K (0 - (0 - b)) b (twice_mirrored em K complete b)) p)
-      (sub_falls K Line 0 a b ab) (fle_trans K (0 - a) (0 - 0) 0 (sub_falls K Line 0 0 a a0) (fle_of_eq K (0 - 0) 0 (calc 0 - 0 = 0 by algebra))))) ;
+        (eq_sym Scalar (0 - (0 - a)) a (twice_mirrored K complete a))
+        (transport Scalar (z. CurveContinuous K Line f a z) b (0 - (0 - b)) (eq_sym Scalar (0 - (0 - b)) b (twice_mirrored K complete b)) c)))
+      (primitive_mirrored K Line f F a b 0 (0 - b) (0 - a) (fle_of_eq K a (0 - (0 - a)) (eq_sym Scalar (0 - (0 - a)) a (twice_mirrored K complete a)))
+        (fle_of_eq K (0 - (0 - b)) b (twice_mirrored K complete b)) p)
+      (fsub_le_sub_left K 0 a b ab) (fle_trans K (0 - a) (0 - 0) 0 (fsub_le_sub_left K 0 0 a a0) (fle_of_eq K (0 - 0) 0 (calc 0 - 0 = 0 by algebra))))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (f : (Pi (t : rel (ring K)) -> rel (ring K))) (M : rel (ring K))
+Section (K : OrderedField) (complete : SupremumLaw K) (f : (Pi (t : rel (ring K)) -> rel (ring K))) (M : rel (ring K))
   (h : FallsTwice K f M) (fc : (Forall (a b : rel (ring K)) -> CurveContinuous K (fieldNormed K) f a b)) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
@@ -142,25 +140,26 @@ Schema wider_close (r a b a' b' w w' : Scalar) (r0 : 0 <= r) (al : a' <= a) (l :
   (i' : IsCurveIntegral K Line f a' b' w')
   : |w' - w| <= (M + M) * inv (1 + r) :=
   (exists_elim (F. j. ((fn (a0 : a <= 0) (b0 : 0 <= b) => ((fn (ab : a <= b) =>
-      (calc |w' - w| = |F b' - F b + (F a - F a')| by growth_in_parts em K complete f M h fc F a b a' b' w w'
-          (curve_integral_unique em K Line complete f f a b ab w (F b - F a) i
+      (calc |w' - w| = |F b' - F b + (F a - F a')| by growth_in_parts K complete f M h fc F a b a' b' w w'
+          (curve_integral_unique K Line complete f f a b ab w (F b - F a) i
             (exists_intro (F'. Both (IsCurvePrimitive K Line f F' a b) (F b - F a = F' b - F' a)) F
             (both (IsCurvePrimitive K Line f F a b) (F b - F a = F b - F a) (primitive_within K Line f F a' b' a b al bl (fst j)) (refl (F b - F a))))
               (fn (r : Scalar) (ar : a <= r) (rb : r <= b) => refl (f r))) (snd j)
         <= |F b' - F b| + |F a - F a'| by fabs_triangle K (F b' - F b) (F a - F a')
         <= M * inv (1 + b) + M * inv (1 - a) by fle_add_both K (|F b' - F b|) (M * inv (1 + b)) (|F a - F a'|) (M * inv (1 - a))
-          (right_tail em K complete f M h F b b' (fc b b') (primitive_within K Line f F a' b' b b' (fle_trans K a' a b al ab) (fle_refl K b') (fst j)) bl b0)
-          (left_tail em K complete f M h F a' a (fc a' a) (primitive_within K Line f F a' b' a' a (fle_refl K a') (fle_trans K a b b' ab bl) (fst j)) al a0)
+          (right_tail K complete f M h F b b' (fc b b') (primitive_within K Line f F a' b' b b' (fle_trans K a' a b al ab) (fle_refl K b') (fst j)) bl b0)
+          (left_tail K complete f M h F a' a (fc a' a) (primitive_within K Line f F a' b' a' a (fle_refl K a') (fle_trans K a b b' ab bl) (fst j)) al a0)
         <= M * inv (1 + r) + M * inv (1 + r) by fle_add_both K (M * inv (1 + b)) (M * inv (1 + r)) (M * inv (1 - a)) (M * inv (1 + r))
-          (fmul_le K (inv (1 + b)) (inv (1 + r)) M (at_least_zero K M f h) (inverse_antitone K (1 + r) (1 + b) (one_and_more_pos K r r0) (second_term_le K 1 r b l')))
+          (fmul_le K (inv (1 + b)) (inv (1 + r)) M (at_least_zero K M f h) (inverse_antitone K (1 + r) (1 + b) (one_and_more_pos K r r0) (fle_add_left K 1 r b l')))
           (fmul_le K (inv (1 - a)) (inv (1 + r)) M (at_least_zero K M f h)
-            (inverse_antitone K (1 + r) (1 - a) (one_and_more_pos K r r0) (second_term_le K 1 r (-a) (minus_end_above K a r l))))
+            (inverse_antitone K (1 + r) (1 - a) (one_and_more_pos K r r0) (fle_add_left K 1 r (-a) (minus_end_above K a r l))))
         = (M + M) * inv (1 + r) by algebra))
       (fle_trans K a 0 b a0 b0))) (fle_trans K a (-r) 0 l (fneg_nonpos K r r0)) (fle_trans K 0 r b r0 l'))) i') ;
 
-Section (cc : CountableChoice (Path K (fieldNormed K))) (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) ;
+Section ;
+let us := (unique_choice (rel (ring K)) (el (vecs (fieldNormed K)))) ;
 Schema interval_integral (a b : Scalar) (ab : a <= b) : (Exists (w : Scalar) * IsCurveIntegral K Line f a b w) :=
-  (curve_integral_exists em K Line complete (field_banach K complete) cc us f a b ab (fc a b)) ;
+  (curve_integral_exists K Line complete (field_banach K complete) f a b ab (fc a b)) ;
 Schema opposite_ends (s : Scalar) : -|s| <= |s| := (fle_trans K (-|s|) 0 (|s|) (fneg_nonpos K (|s|) (fabs_nonneg K s)) (fabs_nonneg K s)) ;
 Schema centred_values : (Exists (W : (Pi (s : Scalar) -> Vec Line)) * (Forall (s : Scalar) -> IsCurveIntegral K Line f (-|s|) (|s|) (W s))) :=
   (exists_elim (W. i. exists_intro (W. (Forall (s : Scalar) -> IsCurveIntegral K Line f (-|s|) (|s|) (W s))) W (fn (s : Scalar) => i s))
@@ -168,9 +167,9 @@ Schema centred_values : (Exists (W : (Pi (s : Scalar) -> Vec Line)) * (Forall (s
       (fn (s : Scalar) => exists_elim (w. i. exists_intro (w. Both (IsCurveIntegral K Line f (-|s|) (|s|) w)
         (Forall (z : Vec Line) (k : IsCurveIntegral K Line f (-|s|) (|s|) z) -> Id (Vec Line) z w)) w
       (both (IsCurveIntegral K Line f (-|s|) (|s|) w) (Forall (z : Vec Line) (k : IsCurveIntegral K Line f (-|s|) (|s|) z) -> Id (Vec Line) z w) i
-        (fn (z : Vec Line) (k : IsCurveIntegral K Line f (-|s|) (|s|) z) => curve_integral_unique em K Line complete f f (-|s|) (|s|)
-          (opposite_ends em K complete f M h fc cc us s) z w k i (fn (r : Scalar) (ar : -|s| <= r) (rb : r <= |s|) => refl (f r)))))
-      (interval_integral em K complete f M h fc cc us (-|s|) (|s|) (opposite_ends em K complete f M h fc cc us s))))) ;
+        (fn (z : Vec Line) (k : IsCurveIntegral K Line f (-|s|) (|s|) z) => curve_integral_unique K Line complete f f (-|s|) (|s|)
+          (opposite_ends K complete f M h fc s) z w k i (fn (r : Scalar) (ar : -|s| <= r) (rb : r <= |s|) => refl (f r)))))
+      (interval_integral K complete f M h fc (-|s|) (|s|) (opposite_ends K complete f M h fc s))))) ;
 let NumLe := (fn (x y : Scalar) => x <= y) ;
 Schema numbers_directed : IsDirected Scalar NumLe :=
   (both (Exists (a : Scalar) * a <= a) (Both (Forall (a : Scalar) -> a <= a)
@@ -184,19 +183,19 @@ Schema numbers_directed : IsDirected Scalar NumLe :=
 Section (W : (Pi (s : rel (ring K)) -> rel (ring K))) (i : (Forall (s : rel (ring K)) -> IsCurveIntegral K (fieldNormed K) f (rneg (ring K) (fabs K s))
   (fabs K s) (W s))) ;
 Schema centred_step (r s t : Scalar) (r0 : 0 <= r) (l : r <= |s|) (l' : |s| <= |t|) : |W t - W s| <= (M + M) * inv (1 + r) :=
-  (wider_close em K complete f M h fc r (-|s|) (|s|) (-|t|) (|t|) (W s) (W t) r0 (fle_neg K (|s|) (|t|) l') (fle_neg K r (|s|) l) l l' (i s) (i t)) ;
+  (wider_close K complete f M h fc r (-|s|) (|s|) (-|t|) (|t|) (W s) (W t) r0 (fle_neg K (|s|) (|t|) l') (fle_neg K r (|s|) l) l l' (i s) (i t)) ;
 Schema centred_close (r s t : Scalar) (r0 : 0 <= r) (l : r <= s) (l' : r <= t) : |W s - W t| <= (M + M) * inv (1 + r) :=
   (or_elim (|s| <= |t|) (|t| <= |s|) (|W s - W t| <= (M + M) * inv (1 + r))
-    (k. fle_eq K (|W t - W s|) (|W s - W t|) ((M + M) * inv (1 + r)) ((M + M) * inv (1 + r)) (distance_flipped K (W t) (W s)) (refl ((M + M) * inv (1 + r)))
-      (centred_step em K complete f M h fc cc us W i r s t r0 (fle_trans K r s (|s|) l (fle_abs K s)) k))
-    (k. centred_step em K complete f M h fc cc us W i r t s r0 (fle_trans K r t (|t|) l' (fle_abs K t)) k) (fle_total K (|s|) (|t|))) ;
+    (k. fle_eq K (|W t - W s|) (|W s - W t|) ((M + M) * inv (1 + r)) ((M + M) * inv (1 + r)) (fabs_sub_comm K (W t) (W s)) (refl ((M + M) * inv (1 + r)))
+      (centred_step K complete f M h fc W i r s t r0 (fle_trans K r s (|s|) l (fle_abs K s)) k))
+    (k. centred_step K complete f M h fc W i r t s r0 (fle_trans K r t (|t|) l' (fle_abs K t)) k) (fle_total K (|s|) (|t|))) ;
 Schema twice_nonneg : 0 <= M + M := (fadd_nonneg K M M (at_least_zero K M f h) (at_least_zero K M f h)) ;
 Schema centred_cauchy : NumbersCauchy K Scalar NumLe W :=
   (fn (e : Scalar) (e0 : 0 < e) => exists_elim (r. j. exists_intro (a. (Forall (b c : Scalar) (h : a <= b) (k : a <= c) -> |W b - W c| < e)) r
     (fn (b c : Scalar) (l : r <= b) (l' : r <= c) => fle_lt_trans K (|W b - W c|) (half * e) e
-      (fle_trans K (|W b - W c|) ((M + M) * inv (1 + r)) (half * e) (centred_close em K complete f M h fc cc us W i r b c (fst j) l l') (snd j))
-      (half_under_itself K e e0)))
-    (far_end_small K (M + M) (twice_nonneg em K complete f M h fc cc us W i) (half * e) (fhalf_of_pos K e e0))) ;
+      (fle_trans K (|W b - W c|) ((M + M) * inv (1 + r)) (half * e) (centred_close K complete f M h fc W i r b c (fst j) l l') (snd j))
+      (fhalf_lt_self K e e0)))
+    (far_end_small K (M + M) (twice_nonneg K complete f M h fc W i) (half * e) (fhalf_of_pos K e e0))) ;
 Schema limit_is_line_integral (I : Scalar) (l : NumbersTendTo K Scalar NumLe W I) : IsLineIntegral K f I :=
   (fn (e : Scalar) (e0 : 0 < e) => exists_elim (r. j. exists_elim (q. m. exists_intro
     (r. Both (0 <= r) (Forall (a b w : Scalar) (l : a <= -r) (l' : r <= b) (h : IsCurveIntegral K Line f a b w) -> |w - I| <= e)) r
@@ -207,35 +206,35 @@ Schema limit_is_line_integral (I : Scalar) (l : NumbersTendTo K Scalar NumLe W I
           <= half * e + half * e by fle_add_both K (|w - W (max (max (-a) b) q)|) (half * e) (|W (max (max (-a) b) q) - I|) (half * e)
             (fle_trans K (|w - W (max (max (-a) b) q)|) ((M + M) * inv (1 + r)) (half * e)
               (fle_eq K (|W (max (max (-a) b) q) - w|) (|w - W (max (max (-a) b) q)|) ((M + M) * inv (1 + r)) ((M + M) * inv (1 + r))
-              (distance_flipped K (W (max (max (-a) b) q)) w)
-              (refl ((M + M) * inv (1 + r))) (wider_close em K complete f M h fc r a b (-|max (max (-a) b) q|) (|max (max (-a) b) q|) w
-                (W (max (max (-a) b) q)) (fst j) (minus_end_below K a (|max (max (-a) b) q|) sa) l l' sb g (i (max (max (-a) b) q)))) (snd j))
+              (fabs_sub_comm K (W (max (max (-a) b) q)) w)
+              (refl ((M + M) * inv (1 + r))) (wider_close K complete f M h fc r a b (-|max (max (-a) b) q|) (|max (max (-a) b) q|) w
+                (W (max (max (-a) b) q)) (fst j) (fneg_le_swap K a (|max (max (-a) b) q|) sa) l l' sb g (i (max (max (-a) b) q)))) (snd j))
             (fst (m (max (max (-a) b) q) (fle_max_right K (max (-a) b) q)))
           = e by fhalf_sum K e))
         (fle_trans K (-a) (max (max (-a) b) q) (|max (max (-a) b) q|) (fle_trans K (-a) (max (-a) b) (max (max (-a) b) q) (fle_max_left K (-a) b)
           (fle_max_left K (max (-a) b) q)) (fle_abs K (max (max (-a) b) q)))
         (fle_trans K b (max (max (-a) b) q) (|max (max (-a) b) q|) (fle_trans K b (max (-a) b) (max (max (-a) b) q) (fle_max_right K (-a) b)
           (fle_max_left K (max (-a) b) q)) (fle_abs K (max (max (-a) b) q)))))))
-      (l (half * e) (fhalf_of_pos K e e0))) (far_end_small K (M + M) (twice_nonneg em K complete f M h fc cc us W i) (half * e) (fhalf_of_pos K e e0))) ;
+      (l (half * e) (fhalf_of_pos K e e0))) (far_end_small K (M + M) (twice_nonneg K complete f M h fc W i) (half * e) (fhalf_of_pos K e e0))) ;
 End ;
 Schema whole_integral_exists : (Exists (I : Scalar) * IsLineIntegral K f I) :=
-  (exists_elim (W. i. exists_elim (I. l. exists_intro (I. IsLineIntegral K f I) I (limit_is_line_integral em K complete f M h fc cc us W i I l))
-    (cauchy_numbers_converge K Scalar NumLe (numbers_directed em K complete f M h fc cc us) W complete (centred_cauchy em K complete f M h fc cc us W i)))
-      (centred_values em K complete f M h fc cc us)) ;
+  (exists_elim (W. i. exists_elim (I. l. exists_intro (I. IsLineIntegral K f I) I (limit_is_line_integral K complete f M h fc W i I l))
+    (cauchy_numbers_converge K Scalar NumLe (numbers_directed K complete f M h fc) W complete (centred_cauchy K complete f M h fc W i)))
+      (centred_values K complete f M h fc)) ;
 Schema line_integral_bound (I : Scalar) (l : IsLineIntegral K f I) : |I| <= M + M :=
-  (fle_with_room K (|I|) (M + M) (fn (e : Scalar) (e0 : 0 < e) => exists_elim (r. j. exists_elim (w. i. exists_elim (z. k.
+  (fle_of_all_room K (|I|) (M + M) (fn (e : Scalar) (e0 : 0 < e) => exists_elim (r. j. exists_elim (w. i. exists_elim (z. k.
       (calc |I| <= |w| + |w - I| by size_from_difference K w I <= M + M + e by fle_add_both K (|w|) (M + M) (|w - I|) e
-        (fle_eq K (|w - z|) (|w|) ((M + M) * inv (1 + 0)) (M + M) (calc |w - z| = |w - 0| by empty_interval_integral em K complete f z k = |w| by algebra)
+        (fle_eq K (|w - z|) (|w|) ((M + M) * inv (1 + 0)) (M + M) (calc |w - z| = |w - 0| by empty_interval_integral K complete f z k = |w| by algebra)
           (calc (M + M) * inv (1 + 0) = (M + M) * 1 by inverse_of_one_start K = M + M by algebra)
-          (wider_close em K complete f M h fc 0 0 0 (-r) r z w (fle_refl K 0) (fneg_nonpos K r (fst j)) (fle_of_eq K 0 (-0) (calc 0 = -0 by algebra))
+          (wider_close K complete f M h fc 0 0 0 (-r) r z w (fle_refl K 0) (fneg_nonpos K r (fst j)) (fle_of_eq K 0 (-0) (calc 0 = -0 by algebra))
             (fle_refl K 0) (fst j) k i)) ((snd j) (-r) r w (fle_refl K (-r)) (fle_refl K r) i)))
-      (interval_integral em K complete f M h fc cc us 0 0 (fle_refl K 0)))
-        (interval_integral em K complete f M h fc cc us (-r) r (fle_trans K (-r) 0 r (fneg_nonpos K r (fst j)) (fst j)))) (l e e0))) ;
+      (interval_integral K complete f M h fc 0 0 (fle_refl K 0)))
+        (interval_integral K complete f M h fc (-r) r (fle_trans K (-r) 0 r (fneg_nonpos K r (fst j)) (fst j)))) (l e e0))) ;
 End ;
 End ;
 
 # ---- laws of the integral ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let RealMap := (Pi (t : Scalar) -> Scalar) ;
@@ -244,7 +243,7 @@ Schema line_integral_same (f g : RealMap) (I : Scalar) (e : (Forall (t : Scalar)
     (Forall (a b w : Scalar) (l : a <= -r) (l' : r <= b) (h : IsCurveIntegral K Line g a b w) -> |w - I| <= d)) r
     (both (0 <= r) (Forall (a b w : Scalar) (l : a <= -r) (l' : r <= b) (h : IsCurveIntegral K Line g a b w) -> |w - I| <= d) (fst j)
       (fn (a b w : Scalar) (l : a <= -r) (l' : r <= b) (h : IsCurveIntegral K Line g a b w) =>
-        ((snd j) a b w l l' (curve_integral_same em K Line g f a b w (fn (t : Scalar) (at' : a <= t) (tb : t <= b) => eq_sym Scalar (f t) (g t) (e t)) h)))))
+        ((snd j) a b w l l' (curve_integral_same K Line g f a b w (fn (t : Scalar) (at' : a <= t) (tb : t <= b) => eq_sym Scalar (f t) (g t) (e t)) h)))))
         (l d d0)) ;
 # |F t| <= N/(1 + r) for r <= |t|
 Schema falling_once (F : RealMap) (N r t : Scalar) (h : (1 + |t|) * |F t| <= N) (r0 : 0 <= r) (l : r <= |t|) : |F t| <= N * inv (1 + r) :=
@@ -253,22 +252,22 @@ Schema falling_once (F : RealMap) (N r t : Scalar) (h : (1 + |t|) * |F t| <= N) 
     <= inv (1 + |t|) * N by fmul_le K ((1 + |t|) * |F t|) N (inv (1 + |t|)) (fst (finv_pos K (1 + |t|) p)) h = N * inv (1 + |t|) by algebra
     <= N * inv (1 + r) by fmul_le K (inv (1 + |t|)) (inv (1 + r)) N (fle_trans K 0 ((1 + |t|) * |F t|) N
       (fmul_nonneg K (1 + |t|) (|F t|) (fst p) (fabs_nonneg K (F t))) h)
-      (inverse_antitone K (1 + r) (1 + |t|) (one_and_more_pos K r r0) (second_term_le K 1 r (|t|) l))))
+      (inverse_antitone K (1 + r) (1 + |t|) (one_and_more_pos K r r0) (fle_add_left K 1 r (|t|) l))))
     (one_and_more_pos K (|t|) (fabs_nonneg K t))) ;
 Schema slope_ends (F : RealMap) (N r a b w e : Scalar) (h : (Forall (t : Scalar) -> (1 + |t|) * |F t| <= N)) (r0 : 0 <= r) (l : a <= -r) (l' : r <= b)
   (q : w = F b - F a) (n : (N + N) * inv (1 + r) <= e) : |w - 0| <= e :=
   (calc |w - 0| = |F b - F a - 0| by q = |F b + (-F a)| by algebra <= |F b| + | -F a| by fabs_triangle K (F b) (-F a) = |F b| + |F a| by fabs_neg K
     (F a) at | -F a|
         <= N * inv (1 + r) + N * inv (1 + r) by fle_add_both K (|F b|) (N * inv (1 + r)) (|F a|) (N * inv (1 + r))
-          (falling_once em K complete F N r b (h b) r0 (fle_trans K r b (|b|) l' (fle_abs K b)))
-          (falling_once em K complete F N r a (h a) r0 (fle_trans K r (-a) (|a|) (minus_end_above K a r l) (fneg_le_abs K a)))
+          (falling_once K complete F N r b (h b) r0 (fle_trans K r b (|b|) l' (fle_abs K b)))
+          (falling_once K complete F N r a (h a) r0 (fle_trans K r (-a) (|a|) (minus_end_above K a r l) (fneg_le_abs K a)))
         = (N + N) * inv (1 + r) by algebra <= e by n) ;
 Schema wide_order (a b r : Scalar) (r0 : 0 <= r) (l : a <= -r) (l' : r <= b) : a <= b :=
   (fle_trans K a (-r) b l (fle_trans K (-r) 0 b (fneg_nonpos K r r0) (fle_trans K 0 r b r0 l'))) ;
 Schema slope_integral_value (f F : RealMap) (a b w : Scalar) (ab : a <= b) (p : IsCurvePrimitive K Line f F a b) (i : IsCurveIntegral K Line f a b w)
   : w = F b - F a :=
   (exists_elim (P. q. eq_trans Scalar w (P b - P a) (F b - F a) (snd q)
-    (primitives_agree em K Line complete f f P F a b ab (fst q) p (fn (t : Scalar) (at' : a <= t) (tb : t <= b) => refl (f t)))) i) ;
+    (primitives_agree K Line complete f f P F a b ab (fst q) p (fn (t : Scalar) (at' : a <= t) (tb : t <= b) => refl (f t)))) i) ;
 Schema once_bound_nonneg (F : RealMap) (N : Scalar) (h : (Forall (t : Scalar) -> (1 + |t|) * |F t| <= N)) : 0 <= N :=
   (fle_trans K 0 ((1 + |0|) * |F 0|) N (fmul_nonneg K (1 + |0|) (|F 0|) (fst (one_and_more_pos K (|0|) (fabs_nonneg K 0))) (fabs_nonneg K (F 0))) (h 0)) ;
 Schema line_integral_of_slope (f F : RealMap) (N : Scalar) (p : (Forall (a b : Scalar) -> IsCurvePrimitive K Line f F a b))
@@ -277,28 +276,28 @@ Schema line_integral_of_slope (f F : RealMap) (N : Scalar) (p : (Forall (a b : S
     (Forall (a b w : Scalar) (l : a <= -r) (l' : r <= b) (h : IsCurveIntegral K Line f a b w) -> |w - 0| <= e)) r
     (both (0 <= r) (Forall (a b w : Scalar) (l : a <= -r) (l' : r <= b) (h : IsCurveIntegral K Line f a b w) -> |w - 0| <= e) (fst j)
       (fn (a b w : Scalar) (l : a <= -r) (l' : r <= b) (i : IsCurveIntegral K Line f a b w) =>
-      slope_ends em K complete F N r a b w e h (fst j) l l' (slope_integral_value em K complete f F a b w (wide_order em K complete a b r (fst j) l l')
+      slope_ends K complete F N r a b w e h (fst j) l l' (slope_integral_value K complete f F a b w (wide_order K complete a b r (fst j) l l')
         (p a b) i) (snd j))))
-    (far_end_small K (N + N) (fadd_nonneg K N N (once_bound_nonneg em K complete F N h) (once_bound_nonneg em K complete F N h)) e e0)) ;
+    (far_end_small K (N + N) (fadd_nonneg K N N (once_bound_nonneg K complete F N h) (once_bound_nonneg K complete F N h)) e e0)) ;
 Schema product_with_linear (c : Scalar) : IsLinear K Line Line (fn (x : Scalar) => c * x) :=
   (both (Forall (x y : Vec Line) -> c * (x + y) = c * x + c * y) (Forall (d : Scalar) (x : Vec Line) -> c * (d * x) = d * (c * x))
     (fn (x y : Scalar) => calc c * (x + y) = c * x + c * y by algebra) (fn (d x : Scalar) => calc c * (d * x) = d * (c * x) by algebra)) ;
 Schema multiple_of_integral (c : Scalar) (f : RealMap) (a b x : Scalar) (h : IsCurveIntegral K Line f a b x) : IsCurveIntegral K Line
   (fn (t : Scalar) => c * f t) a b (c * x) :=
-  (integral_through em K Line (fn (x : Scalar) => c * x) (product_with_linear em K complete c) (|c|) (fabs_nonneg K c)
+  (integral_through K Line (fn (x : Scalar) => c * x) (product_with_linear K complete c) (|c|) (fabs_nonneg K c)
     (fn (x : Scalar) => fle_of_eq K (|c * x|) (|c| * |x|) (fabs_mul K c x)) f a b x h) ;
 # (b - a) (m - k) <= F b - F a, if the slope of F is between m - k and m + k
 Schema growth_above (f F : RealMap) (m k a b : Scalar) (ab : a <= b) (p : IsCurvePrimitive K Line f F a b)
   (h : (Forall (t : Scalar) (l : a <= t) (l' : t <= b) -> Both (m - k <= f t) (f t <= m + k))) : (b - a) * (m - k) <= F b - F a :=
-  (calc (b - a) * (m - k) = (b - a) * m - (b - a) * k by algebra <= (b - a) * m - |F b - b * m - (F a - a * m)| by sub_falls K Line ((b - a) * m)
+  (calc (b - a) * (m - k) = (b - a) * m - (b - a) * k by algebra <= (b - a) * m - |F b - b * m - (F a - a * m)| by fsub_le_sub_left K ((b - a) * m)
     (|F b - b * m - (F a - a * m)|) ((b - a) * k)
-      (flat_bound em K Line complete (fn (t : Scalar) => f t - m) (fn (t : Scalar) => F t - t * m) k a b ab
-        (curve_primitive_difference em K Line f (fn (t : Scalar) => m) F (fn (t : Scalar) => t * m) a b p (primitive_constant K Line m a b))
+      (flat_bound K Line complete (fn (t : Scalar) => f t - m) (fn (t : Scalar) => F t - t * m) k a b ab
+        (curve_primitive_difference K Line f (fn (t : Scalar) => m) F (fn (t : Scalar) => t * m) a b p (primitive_constant K Line m a b))
         (fn (t : Scalar) (l : a <= t) (l' : t <= b) => fabs_le K (f t - m) k
           (calc f t - m <= m + k - m by fle_add K (f t) (m + k) (-m) (snd (h t l l')) = k by algebra)
           (calc -(f t - m) = -(f t) + m by algebra <= -(m - k) + m by fle_add K (-(f t)) (-(m - k)) m
             (fle_neg K (m - k) (f t) (fst (h t l l'))) = k by algebra)))
-    <= (b - a) * m - (-(F b - b * m - (F a - a * m))) by sub_falls K Line ((b - a) * m) (-(F b - b * m - (F a - a * m))) (|F b - b * m - (F a - a * m)|)
+    <= (b - a) * m - (-(F b - b * m - (F a - a * m))) by fsub_le_sub_left K ((b - a) * m) (-(F b - b * m - (F a - a * m))) (|F b - b * m - (F a - a * m)|)
       (fneg_le_abs K (F b - b * m - (F a - a * m))) = F b - F a by algebra) ;
 Schema middle_minus (c N : Scalar) : half * (c + N) - half * (N - c) = c :=
   (calc half * (c + N) - half * (N - c) = half * (c + c) by algebra = c by fhalf_double K c) ;
@@ -306,47 +305,47 @@ Schema middle_plus (c N : Scalar) : half * (c + N) + half * (N - c) = N :=
   (calc half * (c + N) + half * (N - c) = half * (N + N) by algebra = N by fhalf_double K N) ;
 Schema growth_at_least (f F : RealMap) (c N a b : Scalar) (ab : a <= b) (p : IsCurvePrimitive K Line f F a b)
   (h : (Forall (t : Scalar) (l : a <= t) (l' : t <= b) -> Both (c <= f t) (f t <= N))) : (b - a) * c <= F b - F a :=
-  (calc (b - a) * c = (b - a) * (half * (c + N) - half * (N - c)) by sym middle_minus em K complete c N <= F b - F a by growth_above em K complete f F
+  (calc (b - a) * c = (b - a) * (half * (c + N) - half * (N - c)) by sym middle_minus K complete c N <= F b - F a by growth_above K complete f F
     (half * (c + N)) (half * (N - c)) a b ab p (fn (t : Scalar) (l : a <= t) (l' : t <= b) =>
     both (half * (c + N) - half * (N - c) <= f t) (f t <= half * (c + N) + half * (N - c))
-      (fle_eq K c (half * (c + N) - half * (N - c)) (f t) (f t) (eq_sym Scalar (half * (c + N) - half * (N - c)) c (middle_minus em K complete c N))
+      (fle_eq K c (half * (c + N) - half * (N - c)) (f t) (f t) (eq_sym Scalar (half * (c + N) - half * (N - c)) c (middle_minus K complete c N))
       (refl (f t)) (fst (h t l l')))
       (fle_eq K (f t) (f t) N (half * (c + N) + half * (N - c)) (refl (f t))
-        (eq_sym Scalar (half * (c + N) + half * (N - c)) N (middle_plus em K complete c N)) (snd (h t l l'))))) ;
+        (eq_sym Scalar (half * (c + N) + half * (N - c)) N (middle_plus K complete c N)) (snd (h t l l'))))) ;
 Schema integral_above (f : RealMap) (c N a b w : Scalar) (h : (Forall (t : Scalar) -> Both (0 <= f t) (f t <= N)))
   (g : (Forall (t : Scalar) (l : 0 <= t) (l' : t <= 1) -> c <= f t)) (a0 : a <= 0) (b1 : 1 <= b) (i : IsCurveIntegral K Line f a b w) : c <= w :=
   (exists_elim (F. j. ((fn (z1 : 0 <= 1) => (calc c = (b - 1) * 0 + (1 - 0) * c + (0 - a) * 0 by algebra <= F b - F 1 + (F 1 - F 0) +
     (F 0 - F a) by fle_add_both K ((b - 1) * 0 + (1 - 0) * c) (F b - F 1 + (F 1 - F 0)) ((0 - a) * 0) (F 0 - F a)
       (fle_add_both K ((b - 1) * 0) (F b - F 1) ((1 - 0) * c) (F 1 - F 0)
-        (growth_at_least em K complete f F 0 N 1 b b1 (primitive_within K Line f F a b 1 b (fle_trans K a 0 1 a0 z1) (fle_refl K b) (fst j))
+        (growth_at_least K complete f F 0 N 1 b b1 (primitive_within K Line f F a b 1 b (fle_trans K a 0 1 a0 z1) (fle_refl K b) (fst j))
         (fn (t : Scalar) (l : 1 <= t) (l' : t <= b) => h t))
-        (growth_at_least em K complete f F c N 0 1 z1 (primitive_within K Line f F a b 0 1 a0 b1 (fst j))
+        (growth_at_least K complete f F c N 0 1 z1 (primitive_within K Line f F a b 0 1 a0 b1 (fst j))
           (fn (t : Scalar) (l : 0 <= t) (l' : t <= 1) => both (c <= f t) (f t <= N) (g t l l') (snd (h t)))))
-      (growth_at_least em K complete f F 0 N a 0 a0 (primitive_within K Line f F a b a 0 (fle_refl K a) (fle_trans K 0 1 b z1 b1) (fst j))
+      (growth_at_least K complete f F 0 N a 0 a0 (primitive_within K Line f F a b a 0 (fle_refl K a) (fle_trans K 0 1 b z1 b1) (fst j))
         (fn (t : Scalar) (l : a <= t) (l' : t <= 0) => h t))
       = F b - F a by algebra = w by sym snd j)) (fst (fzero_lt_one K)))) i) ;
-Section (cc : CountableChoice (Path K (fieldNormed K))) (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) ;
+Section ;
 let IsEverywhereContinuous := (fn (f : RealMap) => (Forall (a b : Scalar) -> CurveContinuous K Line f a b)) ;
 Schema continuous_integral (f : RealMap) (fc : (Forall (a b : Scalar) -> CurveContinuous K Line f a b)) (r : Scalar) (r0 : 0 <= r) :
   (Exists (w : Scalar) * IsCurveIntegral K Line f (-r) r w) :=
-  (curve_integral_exists em K Line complete (field_banach K complete) cc us f (-r) r (fle_trans K (-r) 0 r (fneg_nonpos K r r0) r0) (fc (-r) r)) ;
+  (curve_integral_exists K Line complete (field_banach K complete) f (-r) r (fle_trans K (-r) 0 r (fneg_nonpos K r r0) r0) (fc (-r) r)) ;
 Schema line_integral_above (f : RealMap) (fc : (Forall (a b : Scalar) -> CurveContinuous K Line f a b)) (c N I : Scalar)
   (h : (Forall (t : Scalar) -> Both (0 <= f t) (f t <= N))) (g : (Forall (t : Scalar) (l : 0 <= t) (l' : t <= 1) -> c <= f t)) (l : IsLineIntegral K f I)
   : c <= I :=
-  (fle_with_room K c I (fn (e : Scalar) (e0 : 0 < e) => exists_elim (r. j. exists_elim (w. i. ((fn (m0 : 0 <= max r 1) =>
-      (calc c <= w by integral_above em K complete f c N (-max r 1) (max r 1) w h g (fneg_nonpos K (max r 1) m0) (fle_max_right K r 1) i = I +
-        (w - I) by algebra <= I + e by second_term_le K I (w - I) e (fle_trans K (w - I) (|w - I|) e (fle_abs K (w - I))
+  (fle_of_all_room K c I (fn (e : Scalar) (e0 : 0 < e) => exists_elim (r. j. exists_elim (w. i. ((fn (m0 : 0 <= max r 1) =>
+      (calc c <= w by integral_above K complete f c N (-max r 1) (max r 1) w h g (fneg_nonpos K (max r 1) m0) (fle_max_right K r 1) i = I +
+        (w - I) by algebra <= I + e by fle_add_left K I (w - I) e (fle_trans K (w - I) (|w - I|) e (fle_abs K (w - I))
         ((snd j) (-max r 1) (max r 1) w (fle_neg K r (max r 1) (fle_max_left K r 1)) (fle_max_left K r 1) i))))
-      (fle_trans K 0 r (max r 1) (fst j) (fle_max_left K r 1)))) (continuous_integral em K complete cc us f fc (max r 1)
+      (fle_trans K 0 r (max r 1) (fst j) (fle_max_left K r 1)))) (continuous_integral K complete f fc (max r 1)
         (fle_trans K 0 r (max r 1) (fst j) (fle_max_left K r 1)))) (l e e0))) ;
 Schema line_integral_unique (f : RealMap) (fc : (Forall (a b : Scalar) -> CurveContinuous K Line f a b)) (I I' : Scalar) (l : IsLineIntegral K f I)
   (l' : IsLineIntegral K f I') : I = I' :=
   (equal_from_distance K I I' (fn (e : Scalar) (e0 : 0 < e) => exists_elim
-    (r. j. exists_elim (q. k. exists_elim (w. i. (calc |I - I'| <= |I - w| + |w - I'| by distance_between K I w I' = |w - I| + |w - I'| by distance_flipped K I w at |I - w|
+    (r. j. exists_elim (q. k. exists_elim (w. i. (calc |I - I'| <= |I - w| + |w - I'| by distance_between K I w I' = |w - I| + |w - I'| by fabs_sub_comm K I w at |I - w|
       <= half * e + half * e by fle_add_both K (|w - I|) (half * e) (|w - I'|) (half * e)
         ((snd j) (-max r q) (max r q) w (fle_neg K r (max r q) (fle_max_left K r q)) (fle_max_left K r q) i)
         ((snd k) (-max r q) (max r q) w (fle_neg K q (max r q) (fle_max_right K r q)) (fle_max_right K r q) i) = e by fhalf_sum K e))
-    (continuous_integral em K complete cc us f fc (max r q) (fle_trans K 0 r (max r q) (fst j) (fle_max_left K r q)))) (l' (half * e) (fhalf_of_pos K e e0)))
+    (continuous_integral K complete f fc (max r q) (fle_trans K 0 r (max r q) (fst j) (fle_max_left K r q)))) (l' (half * e) (fhalf_of_pos K e e0)))
       (l (half * e) (fhalf_of_pos K e e0)))) ;
 Schema summed_integral_near (x y w I I' d : Scalar) (e : w = x + y) (h : |x - I| <= d) (k : |y - I'| <= d) : |w - (I + I')| <= d + d :=
   (calc |w - (I + I')| = |x + y - (I + I')| by e = |x - I + (y - I')| by algebra <= |x - I| + |y - I'| by fabs_triangle K (x - I)
@@ -361,16 +360,16 @@ Schema line_integral_sum (f g : RealMap) (fc : (Forall (a b : Scalar) -> CurveCo
       (h : IsCurveIntegral K Line (fn (t : Scalar) => f t + g t) a b w) -> |w - (I + I')| <= e) (fle_trans K 0 r (max r q) (fst j) (fle_max_left K r q))
       (fn (a b w : Scalar) (l : a <= -max r q) (l' : max r q <= b) (h : IsCurveIntegral K Line (fn (t : Scalar) => f t + g t) a b w) =>
         ((fn (ab : a <= b) => exists_elim (x. i. exists_elim (y. i'.
-          (calc |w - (I + I')| <= half * e + half * e by summed_integral_near em K complete cc us x y w I I' (half * e)
-            (curve_integral_unique em K Line complete (fn (t : Scalar) => f t + g t) (fn (t : Scalar) => f t + g t) a b ab w (x + y) h
-            (curve_integral_sum em K Line f g a b x y i i') (fn (t : Scalar) (at' : a <= t) (tb : t <= b) => refl (f t + g t)))
+          (calc |w - (I + I')| <= half * e + half * e by summed_integral_near K complete x y w I I' (half * e)
+            (curve_integral_unique K Line complete (fn (t : Scalar) => f t + g t) (fn (t : Scalar) => f t + g t) a b ab w (x + y) h
+            (curve_integral_sum K Line f g a b x y i i') (fn (t : Scalar) (at' : a <= t) (tb : t <= b) => refl (f t + g t)))
               ((snd j) a b x (fle_trans K a (-max r q) (-r) l (fle_neg K r (max r q) (fle_max_left K r q)))
                 (fle_trans K r (max r q) b (fle_max_left K r q) l') i)
               ((snd k) a b y (fle_trans K a (-max r q) (-q) l (fle_neg K q (max r q) (fle_max_right K r q)))
                 (fle_trans K q (max r q) b (fle_max_right K r q) l') i') = e by fhalf_sum K e))
-          (curve_integral_exists em K Line complete (field_banach K complete) cc us g a b ab (gc a b)))
-            (curve_integral_exists em K Line complete (field_banach K complete) cc us f a b ab (fc a b)))
-        (wide_order em K complete a b (max r q) (fle_trans K 0 r (max r q) (fst j) (fle_max_left K r q)) l l'))))) (l' (half * e) (fhalf_of_pos K e e0)))
+          (curve_integral_exists K Line complete (field_banach K complete) g a b ab (gc a b)))
+            (curve_integral_exists K Line complete (field_banach K complete) f a b ab (fc a b)))
+        (wide_order K complete a b (max r q) (fle_trans K 0 r (max r q) (fst j) (fle_max_left K r q)) l l'))))) (l' (half * e) (fhalf_of_pos K e e0)))
           (l (half * e) (fhalf_of_pos K e e0))) ;
 Schema scaled_integral_near (c x I w d e : Scalar) (q : w = c * x) (h : |x - I| <= d) (n : |c| * d <= e) : |w - c * I| <= e :=
   (calc |w - c * I| = |c * x - c * I| by q = |c * (x - I)| by algebra = |c| * |x - I| by fabs_mul K c (x - I) <= |c| * d by fmul_le K (|x - I|) d (|c|)
@@ -384,11 +383,11 @@ Schema line_integral_multiple (c : Scalar) (f : RealMap) (fc : (Forall (a b : Sc
       (fst j)
       (fn (a b w : Scalar) (l : a <= -r) (l' : r <= b) (h : IsCurveIntegral K Line (fn (t : Scalar) => c * f t) a b w) =>
         ((fn (ab : a <= b) => exists_elim (x. i.
-          (scaled_integral_near em K complete cc us c x I w d e (curve_integral_unique em K Line complete (fn (t : Scalar) => c * f t)
-            (fn (t : Scalar) => c * f t) a b ab w (c * x) h (multiple_of_integral em K complete c f a b x i)
+          (scaled_integral_near K complete c x I w d e (curve_integral_unique K Line complete (fn (t : Scalar) => c * f t)
+            (fn (t : Scalar) => c * f t) a b ab w (c * x) h (multiple_of_integral K complete c f a b x i)
             (fn (t : Scalar) (at' : a <= t) (tb : t <= b) => refl (c * f t)))
             ((snd j) a b x l l' i) (snd n)))
-          (curve_integral_exists em K Line complete (field_banach K complete) cc us f a b ab (fc a b))) (wide_order em K complete a b r (fst j) l l')))))
+          (curve_integral_exists K Line complete (field_banach K complete) f a b ab (fc a b))) (wide_order K complete a b r (fst j) l l')))))
             (l d (fst n))) (short_enough K (|c|) (fabs_nonneg K c) e e0)) ;
 End ;
 End ;

@@ -1,0 +1,61 @@
+# texts/schroedinger/l2_constants_exist.obt
+# For each r there are the space L^2(K^r) with its laws, a norm, translations, heat semigroups, the integrals of the Gauss functions and the classes of the heat kernel.
+# the_square_integrable_functions.obt makes constants of them, in this order: each theorem takes those before it.
+# Letters: as in heat_family.obt.
+use "heat_family.obt" ;
+use "l2_translation_action.obt" ;
+use "l2_laplacian.obt" ;
+use "../integration/l2_power_space.obt" ;
+use "../functional_analysis/norm.obt" ;
+use "../functional_analysis/scalar_decay.obt" ;
+use "../common/equality_axioms.obt" ;
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../integration/the_complex_numbers.obt" ;
+
+Section ;
+open the_complex_numbers ;
+let K := (cf_reals Z) ;
+Schema a_decay_exists (M : (rel (ring K))) (M0 : (fle K (rzero (ring K)) M)) : (Exists (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) * (IsDecay K M d)) :=
+  (decay_exists K complete M M0) ;
+
+Section (r : Nat) ;
+let F := (normedPower (cf_reals Z) r) ;
+let X := (el (vecs (normedPower (cf_reals Z) r))) ;
+let Whole := (powerIntegral (cf_reals Z) J r) ;
+let Bump := (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) ;
+let simple := (power_simple_integral excluded_middle Z complete rpart ipart join p J v r) ;
+let moves := (power_translated excluded_middle (cf_reals Z) complete J v r) ;
+let laws := (power_l2_laws excluded_middle Z complete rpart ipart join p J v r (countable_choice (Pi (n : Nat) -> (NumFun (cf_reals Z) X))) (unique_choice Nat (rel (ring (cf_reals Z)))) (unique_choice X (rel (ring (cf_reals Z))))) ;
+let ax := (fn (j : Nat) => (gadd (vecs F) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) ;
+
+Schema l2_choices : (L2Choices Z X Bump Whole rpart ipart) :=
+  (both _ _ (both _ _ (countable_choice _) (both _ _ (countable_choice _) (countable_choice _)))
+    (both _ _ (both _ _ (unique_choice _ _) (unique_choice _ _)) (both _ _ (unique_choice _ _) (unique_choice _ _)))) ;
+Schema l2_with_laws : (Exists (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) *
+    (And (s : (IsL2Space Z X Bump Whole rpart ipart G m B Q R)) * (And (q : (SpaceLaws Z G m B Q)) * (HilbertSpace (mkInnerProductSpace Z G m B Q q))))) :=
+  (exists_elim (G. a. (exists_elim (m. b. (exists_elim (B. c. (exists_elim (Q. e. (exists_elim (R. k. (exists_elim (q. hE.
+    (exists_intro _ G (exists_intro _ m (exists_intro _ B (exists_intro _ Q (exists_intro _ R (pair _ (fst k) (pair _ q hE)))))))) (snd k))) e)) c)) b)) a))
+    (power_l2_hilbert excluded_middle Z complete rpart ipart join p J v r (l2_choices r))) ;
+
+Section (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop))
+  (s : (IsL2Space Z X Bump Whole rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q)) ;
+Schema l2_norm_exists : (Exists (n : (Map G (additive (ring (cf_reals Z))))) * (NormOf (mkInnerProductSpace Z G m B Q q) n)) :=
+  (norm_exists (mkInnerProductSpace Z G m B Q q) complete) ;
+Schema l2_translations_exist : (Exists (V : (Pi (c : X) -> (Map G G))) * (AreTranslations Z F Whole rpart ipart G R V)) :=
+  (translations_exist F Whole simple moves G m B Q R s q laws) ;
+Section (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
+  (d : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (i : IsDecay (cf_reals Z) (rone (ring (cf_reals Z))) d) ;
+Schema l2_heats_exist : (Exists (D : (Pi (j : Nat) -> (Pi (y : (rel (ring (cf_reals Z)))) -> (Map G G)))) * (IsHeatOf Z F Whole rpart ipart G m B Q R q n nq d J ax D)) :=
+  (heats_exist Z rpart ipart join p F Whole simple moves G m B Q R s q laws ax hE n nq d i J v) ;
+Section (V : (Pi (c : X) -> (Map G G))) (jV : (AreTranslations Z F Whole rpart ipart G R V)) (D : (Pi (j : Nat) -> (Pi (y : (rel (ring (cf_reals Z)))) -> (Map G G)))) (h : (IsHeatOf Z F Whole rpart ipart G m B Q R q n nq d J ax D))
+  (a : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (ja : (Forall (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) -> (IntegralIs (cf_reals Z) (rel (ring (cf_reals Z))) (fn (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) => (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) J (bell (cf_reals Z) d (heatRate (cf_reals Z) t)) (a t)))) ;
+Schema l2_heat_rows_exist : (Exists (rho : (Pi (t : (rel (ring (cf_reals Z)))) -> (el G))) * (Forall (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) ->
+    (IsHeatRow Z F Whole rpart ipart G m B Q R q n nq V ((familyProduct (mkInnerProductSpace Z G m B Q q) n nq D r) t) (powerWeight (cf_reals Z) (gaussWeight (cf_reals Z) d (a t) (heatRate (cf_reals Z) t)) r) (rho t)))) :=
+  (exists_elim (rho. jr. (exists_intro _ rho (fn (t : _) (t0 : _) => (heat_rows_hold r G m B Q R s q hE n nq d i V jV D h a ja rho jr t t0))))
+    (heat_classes_exist r G m B Q R s q hE n nq d i V jV D h a ja)) ;
+End ;
+End ;
+End ;
+End ;
+End ;

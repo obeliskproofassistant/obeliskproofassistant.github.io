@@ -14,10 +14,12 @@
 #
 # [WHY] The operators gramCut are defined by recursion and not the vectors, because v(n) needs all earlier vectors.
 use "orthonormal_sequences.obt";
+use "../common/number_steps.obt" ;
+use "vector_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open scalar_signs K ;
-Schema squares_paired (a b : Scalar) : a * a * (b * b) = a * b * (a * b) := (calc a * a * (b * b) = a * b * (a * b) by algebra) ;
 End ;
 
 Section (E : InnerProductSpace) ;
@@ -47,7 +49,7 @@ Schema both_beside (u y z : Vec) (c : Complex) (h : inner u y =_C 0_C) (k : inne
     =_C 0_C -_C 0_C by ring_mul_zero (cf_ring (field_of E)) c =_C 0_C by group_neg_right) ;
 Schema unit_part_beside (u y : Vec) (o : Or (sqnorm u =_R 1_R) (u = 0)) : inner u (y - inner u y \Scaling u) =_C 0_C :=
   (or_elim (h. (eq_trans (less_multiple u y u (inner u y)) (eq_trans (eq_map (t. inner u y -_C t) (times_unit_square u y h)) group_neg_right)))
-    (h. (turned_orthogonal (transport (z. inner (y - inner u y \Scaling u) z =_C 0_C) (eq_sym h) right_nothing))) o) ;
+    (h. (ip_zero_turned (transport (z. inner (y - inner u y \Scaling u) z =_C 0_C) (eq_sym h) ip_zero_right))) o) ;
 Schema multiple_beside (u y z : Vec) (h : inner u y =_C 0_C) (k : (Exists (c : Complex) * z = c \Scaling y)) : inner u z =_C 0_C :=
   (exists_elim (c. e. (calc inner u z =_C inner u (c \Scaling y) by e in Vec =_C c *_C inner u y by ip_scale_right =_C c *_C 0_C by h =_C 0_C by ring_mul_zero (cf_ring (field_of E)) c)) k) ;
 
@@ -65,12 +67,12 @@ Section (x : Vec) (o : (Forall (n : Nat) -> inner (v n) x =_C 0_C)) ;
 Schema cut_keeps_products (n : Nat) : (Forall (y : Vec) -> inner x ((Cut n) y) =_C inner x y) :=
   (nat_rec (n. (Forall (y : Vec) -> inner x ((Cut n) y) =_C inner x y)) (fn (y : Vec) => refl)
     (n. h. (fn (y : Vec) => (eq_trans (less_multiple x ((Cut n) y) (v n) (inner (v n) ((Cut n) y)))
-      (eq_trans (calc inner x ((Cut n) y) -_C inner (v n) ((Cut n) y) *_C inner x (v n) =_C inner x ((Cut n) y) -_C inner (v n) ((Cut n) y) *_C 0_C by turned_orthogonal (o n)
+      (eq_trans (calc inner x ((Cut n) y) -_C inner (v n) ((Cut n) y) *_C inner x (v n) =_C inner x ((Cut n) y) -_C inner (v n) ((Cut n) y) *_C 0_C by ip_zero_turned (o n)
         =_C inner x ((Cut n) y) -_C 0_C by ring_mul_zero (cf_ring (field_of E)) (inner (v n) ((Cut n) y)) =_C inner x ((Cut n) y) by algebra) (h y))))) n) ;
 End ;
 Schema gram_total (t : IsTotalSequence E w) : IsTotalSequence E v :=
   (fn (x : Vec) (o : (Forall (n : Nat) -> inner (v n) x =_C 0_C)) => (t x (fn (n : Nat) =>
-    (turned_orthogonal (eq_trans (eq_sym ((cut_keeps_products nz o (succ n)) (w n))) (eq_trans (eq_map (z. inner x z) (own_cut_nothing nz w n)) right_nothing)))))) ;
+    (ip_zero_turned (eq_trans (eq_sym ((cut_keeps_products nz o (succ n)) (w n))) (eq_trans (eq_map (z. inner x z) (own_cut_nothing nz w n)) ip_zero_right)))))) ;
 End ;
 End ;
 
@@ -82,8 +84,8 @@ Schema length_not_zero (y : Vec) (d : Not (y = 0)) (e : n y =_R 0_R) : False :=
 Schema norm_makes_unit (y : Vec) (d : Not (y = 0)) : sqnorm (one y) =_R 1_R :=
   (eq_trans (calc sqnorm (one y) =_R finv Reals (n y) *_R finv Reals (n y) *_R sqnorm y by square_real_multiple
     =_R finv Reals (n y) *_R finv Reals (n y) *_R (n y *_R n y) by sym (fst (nq y))
-    =_R (finv Reals (n y) *_R n y) *_R (finv Reals (n y) *_R n y) by squares_paired (finv Reals (n y)) (n y))
-    (eq_trans (eq_map (z. z *_R z) (finv_left Reals (n y) (fn (e : n y =_R 0_R) => (length_not_zero nq d e)))) (times_one Reals 1_R))) ;
+    =_R (finv Reals (n y) *_R n y) *_R (finv Reals (n y) *_R n y) by ring_squares_paired (finv Reals (n y)) (n y))
+    (eq_trans (eq_map (z. z *_R z) (finv_left Reals (n y) (fn (e : n y =_R 0_R) => (length_not_zero nq d e)))) (ring_one_right (ring Reals) 1_R))) ;
 Schema unit_times_length (y : Vec) (d : Not (y = 0)) : y = complex (n y) \Scaling one y :=
   (eq_sym (calc complex (n y) \Scaling (complex (finv Reals (n y)) \Scaling y) = (complex (n y) *_C complex (finv Reals (n y))) \Scaling y by scale_product
     = complex (n y *_R finv Reals (n y)) \Scaling y by sym creal_mul in Complex
@@ -94,7 +96,7 @@ Schema nothing_beside_unit (y u : Vec) (c : Complex) (a : sqnorm u =_R 1_R) (e :
   proof
     let z := (y - inner u y \Scaling u)
     have o : Or (sqnorm u =_R 1_R) (u = 0) by or_left a
-    have p : inner z u =_C 0_C by turned_orthogonal (unit_part_beside o)
+    have p : inner z u =_C 0_C by ip_zero_turned (unit_part_beside o)
     have q : inner z y =_C 0_C by multiple_beside p (exists_intro c e)
     show z = 0 by ip_definite (both_beside q p)
   qed ;
@@ -103,9 +105,9 @@ Schema nothing_less_part (y u : Vec) (e : y = 0) (g : u = 0) : y - inner u y \Sc
   (eq_trans (eq_map (z. y - inner u y \Scaling z) g) (eq_trans (eq_map (z. z - inner u y \Scaling 0) e)
     (eq_trans (eq_map (z. 0 - z) (group_hom_zero (vectors E) (r. s. scale_sum_of_vectors (inner u y) r s))) (group_neg_right 0)))) ;
 # See the head of the file.
-Schema normalizer_from_norm (em : ExcludedMiddle) : IsNormalizer E one :=
+Schema normalizer_from_norm : IsNormalizer E one :=
   (fn (y : Vec) => (or_elim
     (e. (both (or_right (nothing_from_nothing nq e)) (both (nothing_less_part nq e (nothing_from_nothing nq e)) (exists_intro (complex (finv Reals (n y))) refl))))
     (d. (both (or_left (norm_makes_unit nq d)) (both (nothing_beside_unit nq (norm_makes_unit nq d) (unit_times_length nq d)) (exists_intro (complex (finv Reals (n y))) refl))))
-    (em (y = 0)))) ;
+    (excluded_middle (y = 0)))) ;
 End ;

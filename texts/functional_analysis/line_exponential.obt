@@ -10,6 +10,7 @@
 # - line_decay_inverse, line_decay_far: E(t) E(-t) = 1, and E(t) <= e for all large t.
 use "compact_slopes.obt" ;
 use "../integration/decay_far.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) ;
 open normed_signs K ;
@@ -30,18 +31,16 @@ Schema sizes_at_most (c x h : Scalar) (c0 : 0 <= c) (x0 : 0 <= x) (x1 : x <= 1) 
   (calc |c * (x * y)| = |c| * (|x| * |y|) by eq_trans (fabs_mul c (x * y)) (eq_map (r. |c| * r) (fabs_mul x y))
     = c * (|x| * |y|) by fabs_of_nonneg c0 = c * (x * |y|) by fabs_of_nonneg x0 <= c * (1 * h) by fmul_le c0
       (fmul_le_both x0 x1 fabs_nonneg n) = c * h by algebra) ;
-Schema nonneg_of_minus (t : Scalar) (h : t <= 0) : 0 <= -t := (order_from_gap h (calc 0 - t = -t - 0 by algebra)) ;
-Schema nonpos_of_minus (t : Scalar) (h : 0 <= t) : -t <= 0 := (order_from_gap h (calc t - 0 = 0 - (-t) by algebra)) ;
 Schema line_decay_right (t : Scalar) (t0 : 0 <= t) : E t = d t :=
   proof
     have e1 : d (max t 0) = d t by eq_map (z. d z) (fmax_left t0)
-    have e2 : d (max (-t) 0) = 1 by eq_trans (eq_map (z. d z) (fmax_right (nonpos_of_minus i t0))) (fst (fst i))
+    have e2 : d (max (-t) 0) = 1 by eq_trans (eq_map (z. d z) (fmax_right (fneg_nonpos t0))) (fst (fst i))
     show E t = d t by eq_trans (divided_by_one i e2) e1
   qed ;
 Schema line_decay_left (t : Scalar) (h : t <= 0) : E t = inv (d (-t)) :=
   proof
     have e1 : d (max t 0) = 1 by eq_trans (eq_map (z. d z) (fmax_right h)) (fst (fst i))
-    have e2 : d (max (-t) 0) = d (-t) by eq_map (z. d z) (fmax_left (nonneg_of_minus i h))
+    have e2 : d (max (-t) 0) = d (-t) by eq_map (z. d z) (fmax_left (fneg_nonneg h))
     show E t = inv (d (-t)) by eq_trans (eq_map2 (r. s. r * inv s) e1 e2) (calc 1 * inv (d (-t)) = inv (d (-t)) by algebra)
   qed ;
 Schema line_decay_shifted (N t : Scalar) (N0 : 0 <= N) (l : -N <= t) : E t = inv (d N) * d (t + N) :=
@@ -51,7 +50,7 @@ Schema line_decay_shifted (N t : Scalar) (N0 : 0 <= N) (l : -N <= t) : E t = inv
     have e : E t * d N = d (t + N) by or_elim
       (t0. (eq_trans (eq_map (r. r * d N) (line_decay_right i t0)) (eq_sym (add t N t0 N0))))
       (h. proof
-        have m0 : 0 <= -t by nonneg_of_minus i h
+        have m0 : 0 <= -t by fneg_nonneg h
         have dm : 0 < d (-t) by fst (range (-t) m0)
         have q : d N = d (t + N) * d (-t) by eq_trans (eq_map (z. d z) (calc N = t + N + (-t) by algebra)) (add (t + N) (-t) tN m0)
         show E t * d N = d (t + N) by eq_trans (eq_map2 (r. s. r * s) (line_decay_left i h) q)
@@ -60,15 +59,15 @@ Schema line_decay_shifted (N t : Scalar) (N0 : 0 <= N) (l : -N <= t) : E t = inv
     show E t = inv (d N) * d (t + N) by eq_trans (eq_sym (quotient_cancels i dN)) (eq_trans (eq_map (r. r * inv (d N)) e) (rmul_comm (d (t + N)) (inv (d N))))
   qed ;
 Schema line_decay_positive (t : Scalar) : 0 < E t := (or_elim (t0. transport (r. 0 < r) (eq_sym (line_decay_right i t0)) (fst (range t t0)))
-  (h. transport (r. 0 < r) (eq_sym (line_decay_left i h)) (finv_pos (fst (range (-t) (nonneg_of_minus i h))))) (fle_total 0 t)) ;
+  (h. transport (r. 0 < r) (eq_sym (line_decay_left i h)) (finv_pos (fst (range (-t) (fneg_nonneg h))))) (fle_total 0 t)) ;
 Schema line_decay_inverse (t : Scalar) : E t * E (-t) = 1 :=
   proof
     let step t h := (proof
-      have m0 : 0 <= -t by nonneg_of_minus i h
+      have m0 : 0 <= -t by fneg_nonneg h
       show E t * E (-t) = 1 by eq_trans (eq_map2 (r. s. r * s) (line_decay_left i h) (line_decay_right i m0)) (finv_left (fpos_ne_zero (fst (range (-t) m0))))
     qed)
     show E t * E (-t) = 1 by or_elim (t0. eq_trans (rmul_comm (E t) (E (-t)))
-      (eq_trans (eq_map (r. E (-t) * E r) (calc t = -(-t) by algebra)) (step (-t) (nonpos_of_minus i t0)))) (h. step t h) (fle_total 0 t)
+      (eq_trans (eq_map (r. E (-t) * E r) (calc t = -(-t) by algebra)) (step (-t) (fneg_nonpos t0)))) (h. step t h) (fle_total 0 t)
   qed ;
 Section (N : Scalar) (N0 : 0 <= N) ;
 let c := (inv (d N)) ;
@@ -118,15 +117,15 @@ End ;
 # See the head of the file.
 Schema line_decay_primitive (a b : Scalar) : IsCurvePrimitive K Line (fn (t : Scalar) => -E t) (fn (t : Scalar) => E t) a b :=
   (line_decay_primitive_from fabs_nonneg (minus_size_below a)) ;
-Schema line_growth_primitive (em : ExcludedMiddle) (a b : Scalar) : IsCurvePrimitive K Line (fn (t : Scalar) => E (-t)) (fn (t : Scalar) => E (-t)) a b :=
+Schema line_growth_primitive (a b : Scalar) : IsCurvePrimitive K Line (fn (t : Scalar) => E (-t)) (fn (t : Scalar) => E (-t)) a b :=
   (primitive_same_both
     (fn (t : Scalar) => eq_trans (calc -(-E (0 - t)) = E (0 - t) by algebra) (eq_map (r. E r) (calc 0 - t = -t by algebra)))
     (fn (t : Scalar) => eq_trans (calc -(-E (0 - t)) = E (0 - t) by algebra) (eq_map (r. E r) (calc 0 - t = -t by algebra)))
-    (primitive_minus em
+    (primitive_minus
       (primitive_mirrored (fle_refl (0 - b)) (fle_refl (0 - a)) (line_decay_primitive i (0 - b) (0 - a))))) ;
-Schema line_decay_far (em : ExcludedMiddle) (complete : SupremumLaw K) (e : Scalar) (e0 : 0 < e) :
+Schema line_decay_far (complete : SupremumLaw K) (e : Scalar) (e0 : 0 < e) :
   (Exists (z : Scalar) * Both (0 <= z) (Forall (s : Scalar) (l : z <= s) -> E s <= e)) :=
   (exists_elim (z. p. exists_intro z (both (fst p) (fn (s : Scalar) (l : z <= s) =>
     (calc E s = d s by line_decay_right (fle_trans (fst p) l) = 1 * d s by algebra
-    = |1| * d s by sym fabs_of_nonneg (fst (fzero_lt_one K)) <= e by (snd p) s l)))) (decay_far i em complete 1 e0)) ;
+    = |1| * d s by sym fabs_of_nonneg (fst (fzero_lt_one K)) <= e by (snd p) s l)))) (decay_far i excluded_middle complete 1 e0)) ;
 End ;

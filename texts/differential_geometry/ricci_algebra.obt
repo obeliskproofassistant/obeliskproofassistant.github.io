@@ -10,7 +10,7 @@
 # Main statements: ricci_symmetric (3.3.3 (i)), ricci_orthonormal (3.3.3 (ii)), ricci_from_planes (3.3.4), symmetric_from_squares (3.3.5), ricci_map_unique (3.3.6),
 # scalar_orthonormal and scalar_from_components (3.3.8), ricci_constant and scalar_constant (constant curvature).
 # [WHY] The symmetry is proved with the dual frame T(w(i)), not with an orthonormal basis as in the notes, because the existence of such a basis is not proved here.
-use "trace.obt";
+use "../analysis/trace.obt";
 use "plane_curvature.obt";
 
 Section (K : OrderedField) ;
@@ -56,12 +56,12 @@ Schema skew_pair_form (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (s 
     : (g (((C u) v) w)) z = 0 - (g (((C v) u) w)) z :=
   calc (g (((C u) v) w)) z
     = (g (0_E -_E ((C v) u) w)) z
-        by eq_map (Vec E) Scalar (y. (g y) z) (((C u) v) w) (0_E -_E ((C v) u) w) ((((fst (snd r)) u) v) w)
+        by eq_map (y. (g y) z) ((((fst (snd r)) u) v) w)
     = nsub K (fieldNormed K) ((fn (y : Vec E) => (g y) z) 0_E) ((fn (y : Vec E) => (g y) z) (((C v) u) w))
-        by linear_sub K E (fieldNormed K) (fn (y : Vec E) => (g y) z) ((fst s) z) 0_E (((C v) u) w)
+        by linear_sub ((fst s) z) 0_E (((C v) u) w)
     = 0 - (g (((C v) u) w)) z
-        by (eq_map Scalar Scalar (x. x - (g (((C v) u) w)) z) ((fn (y : Vec E) => (g y) z) 0_E) 0
-          (linear_zero K E (fieldNormed K) (fn (y : Vec E) => (g y) z) ((fst s) z))) ;
+        by (eq_map (x. x - (g (((C v) u) w)) z)
+          (linear_zero ((fst s) z))) ;
 Schema two_signs (a b c : Scalar) (e : a = 0 - b) (h : b = 0 - c) : a = c :=
   calc a
     = 0 - b        by e
@@ -71,8 +71,8 @@ Schema two_signs (a b c : Scalar) (e : a = 0 - b) (h : b = 0 - c) : a = c :=
 Schema both_skew (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (s : SymmetricBilinear K E g)
     (C : (Pi (u v w : Vec E) -> Vec E)) (r : CurvatureRules K E g C) (e x y z : Vec E)
     : (g (((C e) x) y)) z = (g (((C x) e) z)) y :=
-  (two_signs K ((g (((C e) x) y)) z) ((g (((C x) e) y)) z) ((g (((C x) e) z)) y)
-    (skew_pair_form K E g s C r e x y z)
+  (two_signs
+    (skew_pair_form s r)
     (((((fst (snd (snd r))) x) e) y) z)) ;
 
 # ---- Definition 3.3.1 ----
@@ -86,79 +86,41 @@ Schema ricci_same_frames (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec
     (w : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (h : IsFrame K E m e w) (n : Nat) (f : (Pi (i : Nat) -> Vec E))
     (z : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (h' : IsFrame K E n f z) (C : (Pi (u v w : Vec E) -> Vec E))
     (l : LinearSlots K E C) (x y : Vec E) : ricciOf K E n f z C x y = ricciOf K E m e w C x y :=
-  trace_same_frames K E m e w h n f z h' (fn (u : Vec E) => ((C u) x) y) (((fst l) x) y) ;
+  trace_same_frames h h' (((fst l) x) y) ;
 Schema ricci_linear_left (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E))
     (w : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (h : IsFrame K E m e w) (C : (Pi (u v w : Vec E) -> Vec E))
     (l : LinearSlots K E C) (y : Vec E) : IsLinear K E (fieldNormed K) (fn (x : Vec E) => ricciOf K E m e w C x y) :=
   (both
-    (Forall (x y' : Vec E) ->
-      (Id (Vec (fieldNormed K))
-        ((fn (x : Vec E) => ricciOf K E m e w C x y) (x +_E y'))
-        (gadd (vecs (fieldNormed K))
-          ((fn (x : Vec E) => ricciOf K E m e w C x y) x)
-          ((fn (x : Vec E) => ricciOf K E m e w C x y) y'))))
-    (Forall (c : Scalar) (x : Vec E) ->
-      (Id (Vec (fieldNormed K))
-        ((fn (x : Vec E) => ricciOf K E m e w C x y) (c \Scaling_E x))
-        (scaled (fieldNormed K) c ((fn (x : Vec E) => ricciOf K E m e w C x y) x))))
     (fn (a b : Vec E) =>
-      (eq_trans (Vec (fieldNormed K))
-        ((fn (x : Vec E) => ricciOf K E m e w C x y) (a +_E b))
-        (frameTrace K E m e w
-          (mapSum K E E (fn (u : Vec E) => ((C u) a) y) (fn (u : Vec E) => ((C u) b) y)))
-        (gadd (vecs (fieldNormed K))
-          ((fn (x : Vec E) => ricciOf K E m e w C x y) a)
-          ((fn (x : Vec E) => ricciOf K E m e w C x y) b))
+      (eq_trans
         (trace_equal_maps K E m e w (fn (u : Vec E) => ((C u) (a +_E b)) y)
           (mapSum K E E (fn (u : Vec E) => ((C u) a) y) (fn (u : Vec E) => ((C u) b) y))
           (fn (u : Vec E) => ((fst (((fst (snd l)) u) y)) a) b))
-        (trace_adds K E m e w h (fn (u : Vec E) => ((C u) a) y) (fn (u : Vec E) => ((C u) b) y))))
+        (trace_adds h (fn (u : Vec E) => ((C u) a) y) (fn (u : Vec E) => ((C u) b) y))))
     (fn (c : Scalar) (a : Vec E) =>
-      (eq_trans (Vec (fieldNormed K))
-        ((fn (x : Vec E) => ricciOf K E m e w C x y) (c \Scaling_E a))
-        (frameTrace K E m e w (fn (u : Vec E) => c \Scaling_E ((C u) a) y))
-        (scaled (fieldNormed K) c ((fn (x : Vec E) => ricciOf K E m e w C x y) a))
+      (eq_trans
         (trace_equal_maps K E m e w
           (fn (u : Vec E) => ((C u) (c \Scaling_E a)) y)
           (fn (u : Vec E) => c \Scaling_E ((C u) a) y)
           (fn (u : Vec E) => ((snd (((fst (snd l)) u) y)) c) a))
-        (trace_scales K E m e w h c (fn (u : Vec E) => ((C u) a) y))))) ;
+        (trace_scales h c (fn (u : Vec E) => ((C u) a) y))))) ;
 Schema ricci_linear_right (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E))
     (w : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (h : IsFrame K E m e w) (C : (Pi (u v w : Vec E) -> Vec E))
     (l : LinearSlots K E C) (x : Vec E) : IsLinear K E (fieldNormed K) (fn (y : Vec E) => ricciOf K E m e w C x y) :=
   (both
-    (Forall (x' y : Vec E) ->
-      (Id (Vec (fieldNormed K))
-        ((fn (y : Vec E) => ricciOf K E m e w C x y) (x' +_E y))
-        (gadd (vecs (fieldNormed K))
-          ((fn (y : Vec E) => ricciOf K E m e w C x y) x')
-          ((fn (y : Vec E) => ricciOf K E m e w C x y) y))))
-    (Forall (c : Scalar) (x' : Vec E) ->
-      (Id (Vec (fieldNormed K))
-        ((fn (y : Vec E) => ricciOf K E m e w C x y) (c \Scaling_E x'))
-        (scaled (fieldNormed K) c ((fn (y : Vec E) => ricciOf K E m e w C x y) x'))))
     (fn (a b : Vec E) =>
-      (eq_trans (Vec (fieldNormed K))
-        ((fn (y : Vec E) => ricciOf K E m e w C x y) (a +_E b))
-        (frameTrace K E m e w
-          (mapSum K E E (fn (u : Vec E) => ((C u) x) a) (fn (u : Vec E) => ((C u) x) b)))
-        (gadd (vecs (fieldNormed K))
-          ((fn (y : Vec E) => ricciOf K E m e w C x y) a)
-          ((fn (y : Vec E) => ricciOf K E m e w C x y) b))
+      (eq_trans
         (trace_equal_maps K E m e w (fn (u : Vec E) => ((C u) x) (a +_E b))
           (mapSum K E E (fn (u : Vec E) => ((C u) x) a) (fn (u : Vec E) => ((C u) x) b))
           (fn (u : Vec E) => ((fst (((snd (snd l)) u) x)) a) b))
-        (trace_adds K E m e w h (fn (u : Vec E) => ((C u) x) a) (fn (u : Vec E) => ((C u) x) b))))
+        (trace_adds h (fn (u : Vec E) => ((C u) x) a) (fn (u : Vec E) => ((C u) x) b))))
     (fn (c : Scalar) (a : Vec E) =>
-      (eq_trans (Vec (fieldNormed K))
-        ((fn (y : Vec E) => ricciOf K E m e w C x y) (c \Scaling_E a))
-        (frameTrace K E m e w (fn (u : Vec E) => c \Scaling_E ((C u) x) a))
-        (scaled (fieldNormed K) c ((fn (y : Vec E) => ricciOf K E m e w C x y) a))
+      (eq_trans
         (trace_equal_maps K E m e w
           (fn (u : Vec E) => ((C u) x) (c \Scaling_E a))
           (fn (u : Vec E) => c \Scaling_E ((C u) x) a)
           (fn (u : Vec E) => ((snd (((snd (snd l)) u) x)) c) a))
-        (trace_scales K E m e w h c (fn (u : Vec E) => ((C u) x) a))))) ;
+        (trace_scales h c (fn (u : Vec E) => ((C u) x) a))))) ;
 
 # ---- the metric turns linear forms into vectors ----
 
@@ -178,32 +140,20 @@ abbrevFm FormDecides (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) :=
 Schema form_linear_right (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (s : SymmetricBilinear K E g)
     (u : Vec E) : IsLinear K E (fieldNormed K) (g u) :=
   (both
-    (Forall (x y : Vec E) ->
-      Id (Vec (fieldNormed K)) ((g u) (x +_E y)) (gadd (vecs (fieldNormed K)) ((g u) x) ((g u) y)))
-    (Forall (c : Scalar) (x : Vec E) ->
-      Id (Vec (fieldNormed K)) ((g u) (c \Scaling_E x)) (scaled (fieldNormed K) c ((g u) x)))
     (fn (a b : Vec E) =>
-      (eq_trans (Vec (fieldNormed K)) ((g u) (a +_E b)) ((g (a +_E b)) u)
-        (gadd (vecs (fieldNormed K)) ((g u) a) ((g u) b))
+      (eq_trans
         (((snd s) u) (a +_E b))
-        (eq_trans (Vec (fieldNormed K)) ((g (a +_E b)) u)
-          (gadd (vecs (fieldNormed K)) ((fn (u' : Vec E) => (g u') u) a) ((fn (u' : Vec E) => (g u') u) b))
-          (gadd (vecs (fieldNormed K)) ((g u) a) ((g u) b))
+        (eq_trans
           (((fst ((fst s) u)) a) b)
-          (eq_map2 Scalar Scalar Scalar (x. y. x + y) ((fn (u' : Vec E) => (g u') u) a) ((g u) a)
-            ((fn (u' : Vec E) => (g u') u) b)
-            ((g u) b)
+          (eq_map2 (x. y. x + y)
             (((snd s) a) u)
             (((snd s) b) u)))))
     (fn (c : Scalar) (a : Vec E) =>
-      (eq_trans (Vec (fieldNormed K)) ((g u) (c \Scaling_E a)) ((g (c \Scaling_E a)) u)
-        (scaled (fieldNormed K) c ((g u) a))
+      (eq_trans
         (((snd s) u) (c \Scaling_E a))
-        (eq_trans (Vec (fieldNormed K)) ((g (c \Scaling_E a)) u)
-          (scaled (fieldNormed K) c ((fn (u' : Vec E) => (g u') u) a))
-          (scaled (fieldNormed K) c ((g u) a))
+        (eq_trans
           (((snd ((fst s) u)) c) a)
-          (eq_map (el Group) (el Group) (z. c * z) ((fn (u' : Vec E) => (g u') u) a) ((g u) a)
+          (eq_map (z. c * z)
             (((snd s) a) u)))))) ;
 # the dual frame: the vectors g^(-1) w(i) with the linear forms g(e(i), .)
 Schema dual_frame (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E))
@@ -211,18 +161,14 @@ Schema dual_frame (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E))
     (s : SymmetricBilinear K E g) (sp : FormDecides K E g) (T : (Pi (f : Fun K E (fieldNormed K)) -> Vec E))
     (t : TurnsForms K E g T) : IsFrame K E m (fn (i : Nat) => T (w i)) (fn (i : Nat) => g (e i)) :=
   (both
-    (Forall (i : Nat) -> IsLinear K E (fieldNormed K) ((fn (i : Nat) => g (e i)) i))
-    (Forall (x : Vec E) -> x =_E frameSum K E m (fn (i : Nat) => T (w i)) (fn (i : Nat) => g (e i)) x)
     (fn (i : Nat) => form_linear_right K E g s (e i))
     (fn (x : Vec E) =>
       (((sp x) (frameSum K E m (fn (i : Nat) => T (w i)) (fn (i : Nat) => g (e i)) x))
         (fn (y : Vec E) =>
-          (eq_sym Scalar
-            ((g (frameSum K E m (fn (i : Nat) => T (w i)) (fn (i : Nat) => g (e i)) x)) y)
-            ((g x) y)
+          (eq_sym
             (calc (g (frameSum K E m (fn (i : Nat) => T (w i)) (fn (i : Nat) => g (e i)) x)) y
               = sumOver (vecs (fieldNormed K)) m (fn (i : Nat) => scaled (fieldNormed K) ((fn (i : Nat) => (g (e i)) x) i) ((fn (z : Vec E) => (g z) y) ((fn (i : Nat) => T (w i)) i)))
-                  by (((map_of_sum K E (fieldNormed K) (fn (z : Vec E) => (g z) y) ((fst s) y) m)
+                  by (((map_of_sum ((fst s) y) m)
                      (fn (i : Nat) => (g (e i)) x))
                     (fn (i : Nat) => T (w i)))
               = sumOver Group m (fn (i : Nat) => (w i) y * (g x) (e i))
@@ -231,15 +177,12 @@ Schema dual_frame (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E))
                     (fn (i : Nat) =>
                       (calc (fn (i : Nat) => (g (e i)) x * (g (T (w i))) y) i
                         = (g x) (e i) * (w i) y
-                            by (eq_map2 (el Group) (el Group) (el Group) (p. q. p * q) ((g (e i)) x)
-                              ((g x) (e i))
-                              ((g (T (w i))) y)
-                              ((w i) y)
+                            by (eq_map2 (p. q. p * q)
                               (((snd s) (e i)) x)
                               (((t (w i)) ((fst h) i)) y))
-                        = (fn (i : Nat) => (w i) y * (g x) (e i)) i  by swap_factors K ((g x) (e i)) ((w i) y))))
+                        = (fn (i : Nat) => (w i) y * (g x) (e i)) i  by swap_factors)))
               = (g x) y
-                  by sym linear_by_frame K E m e w h (g x) (form_linear_right K E g s x) y)))))) ;
+                  by sym linear_by_frame h (form_linear_right s))))))) ;
 # Lemma 3.3.3 (i)
 Schema ricci_symmetric (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E))
     (w : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (h : IsFrame K E m e w) (g : (Pi (u w : Vec E) -> Scalar))
@@ -248,13 +191,9 @@ Schema ricci_symmetric (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E
     : ricciOf K E m e w C x y = ricciOf K E m e w C y x :=
   calc ricciOf K E m e w C x y
     = frameTrace K E m (fn (i : Nat) => T (w i)) (fn (i : Nat) => g (e i)) (fn (u : Vec E) => ((C u) x) y)
-        by (trace_same_frames K E m (fn (i : Nat) => T (w i)) (fn (i : Nat) => g (e i))
-          (dual_frame K E m e w h g s sp T t)
-          m
-          e
-          w
+        by (trace_same_frames
+          (dual_frame h s sp t)
           h
-          (fn (u : Vec E) => ((C u) x) y)
           (((fst (fst r)) x) y))
     = ricciOf K E m e w C y x
         by ((((equal_sums K m) (fn (i : Nat) => (g (e i)) (((C (T (w i))) x) y)))
@@ -263,7 +202,7 @@ Schema ricci_symmetric (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E
             (calc (fn (i : Nat) => (g (e i)) (((C (T (w i))) x) y)) i
               = (g (((C (T (w i))) x) y)) (e i)              by ((snd s) (e i)) (((C (T (w i))) x) y)
               = (g (((C y) (e i)) (T (w i)))) x              by ((((snd (snd (snd r))) (T (w i))) x) y) (e i)
-              = (g (((C (e i)) y) x)) (T (w i))              by both_skew K E g s C r y (e i) (T (w i)) x
+              = (g (((C (e i)) y) x)) (T (w i))              by both_skew s r
               = (g (T (w i))) (((C (e i)) y) x)              by ((snd s) (((C (e i)) y) x)) (T (w i))
               = (fn (i : Nat) => (w i) (((C (e i)) y) x)) i  by ((t (w i)) ((fst h) i)) (((C (e i)) y) x)))) ;
 
@@ -276,14 +215,13 @@ Schema ricci_orthogonal (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (
     : ricciOf K E n f z C x y = sumOver Group m (fn (i : Nat) => inv ((g (e i)) (e i)) * (g (((C x) (e i)) (e i))) y) :=
   calc ricciOf K E n f z C x y
     = sumOver Group m (fn (i : Nat) => inv ((g (e i)) (e i)) * (g ((fn (u : Vec E) => ((C u) x) y) (e i))) (e i))
-        by trace_orthogonal K E g s m e b n f z h (fn (u : Vec E) => ((C u) x) y) (((fst (fst r)) x) y)
+        by trace_orthogonal s b h (((fst (fst r)) x) y)
     = sumOver Group m (fn (i : Nat) => inv ((g (e i)) (e i)) * (g (((C x) (e i)) (e i))) y)
         by ((((equal_sums K m) (fn (i : Nat) => inv ((g (e i)) (e i)) * (g (((C (e i)) x) y)) (e i)))
            (fn (i : Nat) => inv ((g (e i)) (e i)) * (g (((C x) (e i)) (e i))) y))
           (fn (i : Nat) =>
-            (eq_map (el Group) (el Group) (t. inv ((g (e i)) (e i)) * t) ((g (((C (e i)) x) y)) (e i))
-              ((g (((C x) (e i)) (e i))) y)
-              (both_skew K E g s C r (e i) x y (e i)))))
+            (eq_map (t. inv ((g (e i)) (e i)) * t)
+              (both_skew s r (e i) x y (e i)))))
         at sumOver Group m (fn (i : Nat) => inv ((g (e i)) (e i)) * (g ((fn (u : Vec E) => ((C u) x) y) (e i))) (e i)) ;
 Schema ricci_orthonormal (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (s : SymmetricBilinear K E g)
     (m : Nat) (e : (Pi (i : Nat) -> Vec E)) (b : IsOrthonormalBasis K E g m e) (n : Nat)
@@ -292,9 +230,9 @@ Schema ricci_orthonormal (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) 
     : ricciOf K E n f z C x y = sumOver Group m (fn (i : Nat) => (g (e i)) (e i) * (g (((C x) (e i)) (e i))) y) :=
   calc ricciOf K E n f z C x y
     = sumOver Group m (fn (i : Nat) => inv ((g (e i)) (e i)) * (g (((C x) (e i)) (e i))) y)
-        by ricci_orthogonal K E g s m e (fst b) n f z h C r x y
+        by ricci_orthogonal s (fst b) h r
     = sumOver Group m (fn (i : Nat) => (g (e i)) (e i) * (g (((C x) (e i)) (e i))) y)
-        by orthonormal_sum K E g m e b (fn (i : Nat) => (g (((C x) (e i)) (e i))) y)
+        by orthonormal_sum b (fn (i : Nat) => (g (((C x) (e i)) (e i))) y)
         at sumOver Group m (fn (i : Nat) => inv ((g (e i)) (e i)) * (g (((C x) (e i)) (e i))) y) ;
 
 # The sectional curvature of the plane of x and y: g(C(x, y) y, x) / (g(x, x) g(y, y) - g(x, y)^2).
@@ -306,15 +244,15 @@ Schema product_inverse_part (a b : Scalar) (na : a ≠ 0) (nb : b ≠ 0) (p : Sc
   calc a * inv p
     = a * inv p * 1  by algebra
     = a * inv p * (b * inv b)
-        by (eq_map (el Group) (el Group) (z. a * inv p * z) 1 (b * inv b)
-          (eq_sym (el Group) (b * inv b) 1 (finv_right K b nb))) at a * inv p * 1
+        by (eq_map (z. a * inv p * z)
+          (eq_sym (finv_right nb))) at a * inv p * 1
     = a * b * inv p * inv b  by algebra
     = p * inv p * inv b
-        by eq_map (el Group) (el Group) (z. z * inv p * inv b) (a * b) p (eq_sym (el Group) p (a * b) e)
+        by eq_map (z. z * inv p * inv b) (eq_sym e)
         at a * b * inv p * inv b
     = 1 * inv b
-        by eq_map (el Group) (el Group) (z. z * inv b) (p * inv p) 1 (finv_right K p np) at p * inv p * inv b
-    = inv b                    by rone_left Ring (inv b) ;
+        by eq_map (z. z * inv b) (finv_right np) at p * inv p * inv b
+    = inv b                    by rone_left ;
 Schema area_orthogonal (a b p q : Scalar) (e : p = 0) : a * b - p * q = a * b :=
   calc a * b - p * q
     = a * b - 0 * q  by e in el Group
@@ -323,18 +261,18 @@ Schema one_plane (a b : Scalar) (na : a ≠ 0) (nb : b ≠ 0) (p : Scalar) (e : 
     : inv b * c = a * (c * inv p) :=
   calc inv b * c
     = a * inv p * c
-        by (eq_map (el Group) (el Group) (z. z * c) (inv b) (a * inv p)
-          (eq_sym (el Group) (a * inv p) (inv b)
-            (product_inverse_part K a b na nb p
+        by (eq_map (z. z * c)
+          (eq_sym
+            (product_inverse_part na nb
               (fn (o : p = 0) =>
-                ((fmul_ne_zero K a b na nb)
+                ((fmul_ne_zero na nb)
                   (calc a * b
                     = p  by sym e
                     = 0  by o)))
               e))) at inv b * c
     = a * (c * inv p)  by algebra ;
 Schema opposite_of_itself (x : Scalar) (e : x = 0 - x) : x = 0 :=
-  (fdouble_cancel K x 0
+  (fdouble_cancel
     (calc x + x
       = x + (0 - x)  by e
       = 0 + 0  by algebra)) ;
@@ -342,21 +280,19 @@ Schema plane_term (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (s : Sy
     (e : (Pi (i : Nat) -> Vec E)) (b : IsOrthogonalBasis K E g (succ m) e) (C : (Pi (u v w : Vec E) -> Vec E))
     (i : Nat) (l : IndexBelow i m)
     : inv ((g (e (succ i))) (e (succ i))) * (g (((C (e zero)) (e (succ i))) (e (succ i)))) (e zero) = (g (e zero)) (e zero) * sectionalOf K E g C (e zero) (e (succ i)) :=
-  (one_plane K ((g (e zero)) (e zero)) ((g (e (succ i))) (e (succ i)))
-    (((fst (snd b)) zero) (below_first m))
-    (((fst (snd b)) (succ i)) (below_next i m l))
-    (areaForm Ring (vecs E) (u. w. (g u) w) (e zero) (e (succ i)))
-    (area_orthogonal K ((g (e zero)) (e zero)) ((g (e (succ i))) (e (succ i))) ((g (e zero)) (e (succ i)))
+  (one_plane
+    (((fst (snd b)) zero) below_first)
+    (((fst (snd b)) (succ i)) (below_next l))
+    (area_orthogonal ((g (e zero)) (e zero)) ((g (e (succ i))) (e (succ i)))
       ((g (e (succ i))) (e zero))
-      ((((((snd (snd b)) zero) (below_first m)) (succ i)) (below_next i m l))
-        (fn (o : Id Nat zero (succ i)) => (succ_not_zero i) (eq_sym Nat zero (succ i) o))))
-    ((g (((C (e zero)) (e (succ i))) (e (succ i)))) (e zero))) ;
+      ((((((snd (snd b)) zero) below_first) (succ i)) (below_next l))
+        (fn (o : Id Nat zero (succ i)) => (succ_not_zero i) (eq_sym o))))) ;
 Schema same_vectors_zero (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (s : SymmetricBilinear K E g)
     (C : (Pi (u v w : Vec E) -> Vec E)) (r : CurvatureRules K E g C) (x y z : Vec E) : (g (((C x) x) y)) z = 0 :=
-  opposite_of_itself K ((g (((C x) x) y)) z) (skew_pair_form K E g s C r x x y z) ;
+  opposite_of_itself (skew_pair_form s r) ;
 Schema last_term_zero (a b c d t : Scalar) (e : a = c * d) (h : b = 0) : a + t * b = c * d :=
   calc a + t * b
-    = c * d + t * 0  by eq_map2 Scalar (el Group) Scalar (x. y. x + t * y) a (c * d) b 0 e h
+    = c * d + t * 0  by eq_map2 (x. y. x + t * y) e h
     = c * d  by algebra ;
 # Lemma 3.3.4: for an orthogonal basis x = e(0), e(1), ..., e(m)   ric(x, x) = g(x, x) (K(x, e(1)) + ... + K(x, e(m)))
 Schema ricci_from_planes (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (s : SymmetricBilinear K E g)
@@ -366,15 +302,9 @@ Schema ricci_from_planes (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) 
     : ricciOf K E n f z C (e zero) (e zero) = (g (e zero)) (e zero) * sumOver Group m (fn (i : Nat) => sectionalOf K E g C (e zero) (e (succ i))) :=
   calc ricciOf K E n f z C (e zero) (e zero)
     = sumOver Group (succ m) (fn (i : Nat) => inv ((g (e i)) (e i)) * (g (((C (e zero)) (e i)) (e i))) (e zero))
-        by ricci_orthogonal K E g s (succ m) e b n f z h C r (e zero) (e zero)
+        by ricci_orthogonal s b h r
     = (g (e zero)) (e zero) * sumOver Group m (fn (i : Nat) => sectionalOf K E g C (e zero) (e (succ i)))
-        by (last_term_zero K
-          (sumOver Group m
-            (fn (i : Nat) =>
-              inv ((g (e (succ i))) (e (succ i))) * (g (((C (e zero)) (e (succ i))) (e (succ i)))) (e zero)))
-          ((g (((C (e zero)) (e zero)) (e zero))) (e zero))
-          ((g (e zero)) (e zero))
-          (sumOver Group m (fn (i : Nat) => sectionalOf K E g C (e zero) (e (succ i))))
+        by (last_term_zero
           (inv ((g (e zero)) (e zero)))
           (calc sumOver Group m (fn (i : Nat) => inv ((g (e (succ i))) (e (succ i))) * (g (((C (e zero)) (e (succ i))) (e (succ i)))) (e zero))
             = sumOver Group m (fn (i : Nat) => (g (e zero)) (e zero) * sectionalOf K E g C (e zero) (e (succ i)))
@@ -382,35 +312,30 @@ Schema ricci_from_planes (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) 
                     (fn (i : Nat) =>
                       inv ((g (e (succ i))) (e (succ i))) * (g (((C (e zero)) (e (succ i))) (e (succ i)))) (e zero)))
                    (fn (i : Nat) => (g (e zero)) (e zero) * sectionalOf K E g C (e zero) (e (succ i))))
-                  (fn (i : Nat) (l : IndexBelow i m) => plane_term K E g s m e b C i l))
+                  (fn (i : Nat) (l : IndexBelow i m) => plane_term s b C l))
                 at sumOver Group m (fn (i : Nat) => inv ((g (e (succ i))) (e (succ i))) * (g (((C (e zero)) (e (succ i))) (e (succ i)))) (e zero))
             = (g (e zero)) (e zero) * sumOver Group m (fn (i : Nat) => sectionalOf K E g C (e zero) (e (succ i)))
                 by (((scaled_sums K m) ((g (e zero)) (e zero)))
                   (fn (i : Nat) => sectionalOf K E g C (e zero) (e (succ i)))))
-          (same_vectors_zero K E g s C r (e zero) (e zero) (e zero))) ;
+          (same_vectors_zero s r (e zero) (e zero) (e zero))) ;
 
 # ---- Remarks 3.3.5 and 3.3.6, Definition 3.3.7, Lemma 3.3.8 ----
 
 # ric(x, y) = (ric(x + y, x + y) - ric(x, x) - ric(y, y)) / 2, in the form 2 ric(x, y) = ...
 Schema symmetric_from_squares (E : NormedSpace K) (B : (Pi (u w : Vec E) -> Scalar)) (s : SymmetricBilinear K E B)
     (x y : Vec E) : (B x) y + (B x) y = (B (x +_E y)) (x +_E y) - (B x) x - (B y) y :=
-  (eq_sym Scalar
-    ((B (x +_E y)) (x +_E y) - (B x) x - (B y) y)
-    ((B x) y + (B x) y)
+  (eq_sym
     (calc (B (x +_E y)) (x +_E y) - (B x) x - (B y) y
       = gadd (vecs (fieldNormed K)) ((B x) x) ((B x) y) + ((B x) y + (B y) y) - (B x) x - (B y) y
           by (calc (B (x +_E y)) (x +_E y)
             = gadd (vecs (fieldNormed K)) ((fn (u : Vec E) => (B u) (x +_E y)) x) ((fn (u : Vec E) => (B u) (x +_E y)) y)  by ((fst ((fst s) (x +_E y))) x) y
             = gadd (vecs (fieldNormed K)) ((B x) x) ((B x) y) + ((B x) y + (B y) y)
-                by (eq_map2 Scalar Scalar Scalar (p. q. p + q) ((fn (u : Vec E) => (B u) (x +_E y)) x)
-                  (gadd (vecs (fieldNormed K)) ((B x) x) ((B x) y))
-                  ((fn (u : Vec E) => (B u) (x +_E y)) y)
-                  ((B x) y + (B y) y)
-                  (((fst (form_linear_right K E B s x)) x) y)
+                by (eq_map2 (p. q. p + q)
+                  (((fst (form_linear_right s x)) x) y)
                   (calc (fn (u : Vec E) => (B u) (x +_E y)) y
-                    = gadd (vecs (fieldNormed K)) ((B y) x) ((B y) y)  by ((fst (form_linear_right K E B s y)) x) y
+                    = gadd (vecs (fieldNormed K)) ((B y) x) ((B y) y)  by ((fst (form_linear_right s y)) x) y
                     = (B x) y + (B y) y
-                        by eq_map Scalar Scalar (z. z + (B y) y) ((B y) x) ((B x) y) (((snd s) y) x))))
+                        by eq_map (z. z + (B y) y) (((snd s) y) x))))
       = (B x) y + (B x) y
           by (calc (B x) x + (B x) y + ((B x) y + (B y) y) + (-(B x) x) + (-(B y) y) = (B x) y + (B x) y by algebra))) ;
 
@@ -424,7 +349,7 @@ Schema ricci_map_value (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E
     (w : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (h : IsFrame K E m e w) (g : (Pi (u w : Vec E) -> Scalar))
     (T : (Pi (f : Fun K E (fieldNormed K)) -> Vec E)) (t : TurnsForms K E g T) (C : (Pi (u v w : Vec E) -> Vec E))
     (l : LinearSlots K E C) (x y : Vec E) : (g ((ricciMap K E T m e w C) x)) y = ricciOf K E m e w C x y :=
-  ((t (fn (y : Vec E) => ricciOf K E m e w C x y)) (ricci_linear_right K E m e w h C l x)) y ;
+  ((t (fn (y : Vec E) => ricciOf K E m e w C x y)) (ricci_linear_right h l)) y ;
 Schema ricci_map_unique (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E))
     (w : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (h : IsFrame K E m e w) (g : (Pi (u w : Vec E) -> Scalar))
     (sp : FormDecides K E g) (T : (Pi (f : Fun K E (fieldNormed K)) -> Vec E)) (t : TurnsForms K E g T)
@@ -435,55 +360,45 @@ Schema ricci_map_unique (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec 
     (fn (y : Vec E) =>
       (calc (g (A x)) y
         = ricciOf K E m e w C x y             by (a x) y
-        = (g ((ricciMap K E T m e w C) x)) y  by sym ricci_map_value K E m e w h g T t C l x y))) ;
+        = (g ((ricciMap K E T m e w C) x)) y  by sym ricci_map_value h t l))) ;
 Schema ricci_map_linear (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E))
     (w : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (h : IsFrame K E m e w) (g : (Pi (u w : Vec E) -> Scalar))
     (s : SymmetricBilinear K E g) (sp : FormDecides K E g) (T : (Pi (f : Fun K E (fieldNormed K)) -> Vec E))
     (t : TurnsForms K E g T) (C : (Pi (u v w : Vec E) -> Vec E)) (l : LinearSlots K E C)
     : IsLinear K E E (ricciMap K E T m e w C) :=
   (both
-    (Forall (x y : Vec E) ->
-      (ricciMap K E T m e w C) (x +_E y) =_E (ricciMap K E T m e w C) x +_E (ricciMap K E T m e w C) y)
-    (Forall (c : Scalar) (x : Vec E) ->
-      (ricciMap K E T m e w C) (c \Scaling_E x) =_E c \Scaling_E (ricciMap K E T m e w C) x)
     (fn (a b : Vec E) =>
       (((sp ((ricciMap K E T m e w C) (a +_E b)))
          ((ricciMap K E T m e w C) a +_E (ricciMap K E T m e w C) b))
         (fn (y : Vec E) =>
           (calc (g ((ricciMap K E T m e w C) (a +_E b))) y
             = ricciOf K E m e w C (a +_E b) y
-                by ricci_map_value K E m e w h g T t C l (a +_E b) y
+                by ricci_map_value h t l
             = gadd (vecs (fieldNormed K)) ((fn (x : Vec E) => ricciOf K E m e w C x y) a) ((fn (x : Vec E) => ricciOf K E m e w C x y) b)
-                by ((fst (ricci_linear_left K E m e w h C l y)) a) b
+                by ((fst (ricci_linear_left h l y)) a) b
             = (g ((ricciMap K E T m e w C) a +_E (ricciMap K E T m e w C) b)) y
                 by sym (calc (g ((ricciMap K E T m e w C) a +_E (ricciMap K E T m e w C) b)) y
                   = gadd (vecs (fieldNormed K)) ((fn (u : Vec E) => (g u) y) ((ricciMap K E T m e w C) a)) ((fn (u : Vec E) => (g u) y) ((ricciMap K E T m e w C) b))
                       by ((fst ((fst s) y)) ((ricciMap K E T m e w C) a)) ((ricciMap K E T m e w C) b)
                   = gadd (vecs (fieldNormed K)) ((fn (x : Vec E) => ricciOf K E m e w C x y) a) ((fn (x : Vec E) => ricciOf K E m e w C x y) b)
-                      by (eq_map2 Scalar Scalar Scalar (p. q. p + q)
-                        ((fn (u : Vec E) => (g u) y) ((ricciMap K E T m e w C) a))
-                        ((fn (x : Vec E) => ricciOf K E m e w C x y) a)
-                        ((fn (u : Vec E) => (g u) y) ((ricciMap K E T m e w C) b))
-                        ((fn (x : Vec E) => ricciOf K E m e w C x y) b)
-                        (ricci_map_value K E m e w h g T t C l a y)
-                        (ricci_map_value K E m e w h g T t C l b y)))))))
+                      by (eq_map2 (p. q. p + q)
+                        (ricci_map_value h t l a y)
+                        (ricci_map_value h t l b y)))))))
     (fn (c : Scalar) (a : Vec E) =>
       (((sp ((ricciMap K E T m e w C) (c \Scaling_E a))) (c \Scaling_E (ricciMap K E T m e w C) a))
         (fn (y : Vec E) =>
           (calc (g ((ricciMap K E T m e w C) (c \Scaling_E a))) y
             = ricciOf K E m e w C (c \Scaling_E a) y
-                by ricci_map_value K E m e w h g T t C l (c \Scaling_E a) y
+                by ricci_map_value h t l
             = scaled (fieldNormed K) c ((fn (x : Vec E) => ricciOf K E m e w C x y) a)
-                by ((snd (ricci_linear_left K E m e w h C l y)) c) a
+                by ((snd (ricci_linear_left h l y)) c) a
             = (g (c \Scaling_E (ricciMap K E T m e w C) a)) y
                 by sym (calc (g (c \Scaling_E (ricciMap K E T m e w C) a)) y
                   = scaled (fieldNormed K) c ((fn (u : Vec E) => (g u) y) ((ricciMap K E T m e w C) a))
                       by ((snd ((fst s) y)) c) ((ricciMap K E T m e w C) a)
                   = scaled (fieldNormed K) c ((fn (x : Vec E) => ricciOf K E m e w C x y) a)
-                      by (eq_map (el Group) (el Group) (z. c * z)
-                        ((fn (u : Vec E) => (g u) y) ((ricciMap K E T m e w C) a))
-                        ((fn (x : Vec E) => ricciOf K E m e w C x y) a)
-                        (ricci_map_value K E m e w h g T t C l a y))
+                      by (eq_map (z. c * z)
+                        (ricci_map_value h t l a y))
                       at scaled (fieldNormed K) c ((fn (u : Vec E) => (g u) y) ((ricciMap K E T m e w C) a)))))))) ;
 
 # The scalar curvature: the trace of the map Ric.
@@ -500,17 +415,15 @@ Schema scalar_orthogonal (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) 
     : scalarOf K E T n f z C = sumOver Group m (fn (i : Nat) => inv ((g (e i)) (e i)) * ricciOf K E n f z C (e i) (e i)) :=
   calc scalarOf K E T n f z C
     = sumOver Group m (fn (i : Nat) => inv ((g (e i)) (e i)) * (g ((ricciMap K E T n f z C) (e i))) (e i))
-        by (trace_orthogonal K E g s m e b n f z h (ricciMap K E T n f z C)
-          (ricci_map_linear K E n f z h g s sp T t C l))
+        by (trace_orthogonal s b h
+          (ricci_map_linear h s sp t l))
     = sumOver Group m (fn (i : Nat) => inv ((g (e i)) (e i)) * ricciOf K E n f z C (e i) (e i))
         by ((((equal_sums K m)
             (fn (i : Nat) => inv ((g (e i)) (e i)) * (g ((ricciMap K E T n f z C) (e i))) (e i)))
            (fn (i : Nat) => inv ((g (e i)) (e i)) * ricciOf K E n f z C (e i) (e i)))
           (fn (i : Nat) =>
-            (eq_map (el Group) (el Group) (y. inv ((g (e i)) (e i)) * y)
-              ((g ((ricciMap K E T n f z C) (e i))) (e i))
-              (ricciOf K E n f z C (e i) (e i))
-              (ricci_map_value K E n f z h g T t C l (e i) (e i)))))
+            (eq_map (y. inv ((g (e i)) (e i)) * y)
+              (ricci_map_value h t l (e i) (e i)))))
         at sumOver Group m (fn (i : Nat) => inv ((g (e i)) (e i)) * (g ((ricciMap K E T n f z C) (e i))) (e i)) ;
 Schema scalar_orthonormal (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (s : SymmetricBilinear K E g)
     (sp : FormDecides K E g) (m : Nat) (e : (Pi (i : Nat) -> Vec E)) (b : IsOrthonormalBasis K E g m e) (n : Nat)
@@ -520,9 +433,9 @@ Schema scalar_orthonormal (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar))
     : scalarOf K E T n f z C = sumOver Group m (fn (i : Nat) => (g (e i)) (e i) * ricciOf K E n f z C (e i) (e i)) :=
   calc scalarOf K E T n f z C
     = sumOver Group m (fn (i : Nat) => inv ((g (e i)) (e i)) * ricciOf K E n f z C (e i) (e i))
-        by scalar_orthogonal K E g s sp m e (fst b) n f z h T t C l
+        by scalar_orthogonal s sp (fst b) h t l
     = sumOver Group m (fn (i : Nat) => (g (e i)) (e i) * ricciOf K E n f z C (e i) (e i))
-        by orthonormal_sum K E g m e b (fn (i : Nat) => ricciOf K E n f z C (e i) (e i))
+        by orthonormal_sum b (fn (i : Nat) => ricciOf K E n f z C (e i) (e i))
         at sumOver Group m (fn (i : Nat) => inv ((g (e i)) (e i)) * ricciOf K E n f z C (e i) (e i)) ;
 # Lemma 3.3.8 (i): scal = sum_ij ric(e_i, e_j) g^ij with g^ij = w_j(T(w_i))
 Schema scalar_from_components (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E))
@@ -539,11 +452,10 @@ Schema scalar_from_components (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -
         = (g ((ricciMap K E T m e w C) (e i))) (T (w i))
             by ((snd s) (T (w i))) ((ricciMap K E T m e w C) (e i))
         = ricciOf K E m e w C (e i) (T (w i))
-            by ricci_map_value K E m e w h g T t C l (e i) (T (w i))
+            by ricci_map_value h t l
         = (fn (i : Nat) => sumOver Group m (fn (j : Nat) => (w j) (T (w i)) * ricciOf K E m e w C (e i) (e j))) i
-            by (linear_by_frame K E m e w h
-              (fn (y : Vec E) => ricciOf K E m e w C (e i) y)
-              (ricci_linear_right K E m e w h C l (e i))
+            by (linear_by_frame h
+              (ricci_linear_right h l (e i))
               (T (w i)))))) ;
 Schema ricci_components (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E))
     (w : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (h : IsFrame K E m e w) (g : (Pi (u w : Vec E) -> Scalar))
@@ -552,9 +464,9 @@ Schema ricci_components (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec 
     : ricciOf K E m e w C (e i) (e j) = sumOver Group m (fn (k : Nat) => (w k) ((ricciMap K E T m e w C) (e i)) * (g (e k)) (e j)) :=
   calc ricciOf K E m e w C (e i) (e j)
     = (g ((ricciMap K E T m e w C) (e i))) (e j)
-        by sym ricci_map_value K E m e w h g T t C l (e i) (e j)
+        by sym ricci_map_value h t l
     = sumOver Group m (fn (k : Nat) => (w k) ((ricciMap K E T m e w C) (e i)) * (g (e k)) (e j))
-        by (linear_by_frame K E m e w h (fn (y : Vec E) => (g y) (e j)) ((fst s) (e j))
+        by (linear_by_frame h ((fst s) (e j))
           ((ricciMap K E T m e w C) (e i))) ;
 
 # ---- constant curvature (Remark 3.3.9) ----
@@ -578,9 +490,9 @@ Schema trace_rank_one (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E)
           (fn (i : Nat) =>
             (calc (fn (i : Nat) => (w i) ((g (e i)) y \Scaling_E x)) i
               = scaled (fieldNormed K) ((g (e i)) y) ((w i) x)  by ((snd ((fst h) i)) ((g (e i)) y)) x
-              = (fn (i : Nat) => (w i) x * (g (e i)) y) i       by swap_factors K ((g (e i)) y) ((w i) x))))
+              = (fn (i : Nat) => (w i) x * (g (e i)) y) i       by swap_factors)))
     = (g x) y
-        by sym linear_by_frame K E m e w h (fn (u : Vec E) => (g u) y) ((fst s) y) x ;
+        by sym linear_by_frame h ((fst s) y) x ;
 Schema constant_tensor (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (s : SymmetricBilinear K E g)
     (sp : FormDecides K E g) (C : (Pi (u v w : Vec E) -> Vec E)) (c : Scalar)
     (cc : (Forall (u v w z : Vec E) -> (g (((C u) v) w)) z = c * ((g u) z * (g v) w - (g u) w * (g v) z)))
@@ -594,19 +506,13 @@ Schema constant_tensor (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (s
               = gadd (vecs (fieldNormed K)) ((fn (u : Vec E) => (g u) z) (c * (g x) y \Scaling_E u)) ((fn (u : Vec E) => (g u) z) ((0 - c) \Scaling_E (rankOne K E g x y) u))
                   by ((fst ((fst s) z)) (c * (g x) y \Scaling_E u)) ((0 - c) \Scaling_E (rankOne K E g x y) u)
               = scaled (fieldNormed K) (c * (g x) y) ((fn (u : Vec E) => (g u) z) u) + (0 - c) * scaled (fieldNormed K) ((g u) y) ((fn (u : Vec E) => (g u) z) x)
-                  by (eq_map2 Scalar Scalar Scalar (p. q. p + q)
-                    ((fn (u : Vec E) => (g u) z) (c * (g x) y \Scaling_E u))
-                    (scaled (fieldNormed K) (c * (g x) y) ((fn (u : Vec E) => (g u) z) u))
-                    ((fn (u : Vec E) => (g u) z) ((0 - c) \Scaling_E (rankOne K E g x y) u))
-                    ((0 - c) * scaled (fieldNormed K) ((g u) y) ((fn (u : Vec E) => (g u) z) x))
+                  by (eq_map2 (p. q. p + q)
                     (((snd ((fst s) z)) (c * (g x) y)) u)
                     (calc (fn (u : Vec E) => (g u) z) ((0 - c) \Scaling_E (rankOne K E g x y) u)
                       = scaled (fieldNormed K) (0 - c) ((fn (u : Vec E) => (g u) z) ((rankOne K E g x y) u))
                           by ((snd ((fst s) z)) (0 - c)) ((rankOne K E g x y) u)
                       = (0 - c) * scaled (fieldNormed K) ((g u) y) ((fn (u : Vec E) => (g u) z) x)
-                          by (eq_map (el Group) (el Group) (t. (0 - c) * t)
-                            ((fn (u : Vec E) => (g u) z) ((rankOne K E g x y) u))
-                            (scaled (fieldNormed K) ((g u) y) ((fn (u : Vec E) => (g u) z) x))
+                          by (eq_map (t. (0 - c) * t)
                             (((snd ((fst s) z)) ((g u) y)) x))))
               = c * ((g u) z * (g x) y - (g u) y * (g x) z)
                   by (calc c * (g x) y * (g u) z + (0 + (-c)) * ((g u) y * (g x) z) = c * ((g u) z * (g x) y + (-((g u) y * (g x) z))) by algebra))))) ;
@@ -618,30 +524,19 @@ Schema ricci_constant (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E)
     (x y : Vec E) : ricciOf K E m e w C x y = (frameSize K E m e w - 1) * c * (g x) y :=
   calc ricciOf K E m e w C x y
     = frameTrace K E m e w (mapSum K E E (fn (u : Vec E) => c * (g x) y \Scaling_E u) (fn (u : Vec E) => (0 - c) \Scaling_E (rankOne K E g x y) u))
-        by (trace_equal_maps K E m e w (fn (u : Vec E) => ((C u) x) y)
-          (mapSum K E E
-            (fn (u : Vec E) => c * (g x) y \Scaling_E u)
-            (fn (u : Vec E) => (0 - c) \Scaling_E (rankOne K E g x y) u))
-          (fn (u : Vec E) => constant_tensor K E g s sp C c cc u x y))
+        by (trace_equal_maps
+          (fn (u : Vec E) => constant_tensor s sp cc))
     = frameTrace K E m e w (fn (u : Vec E) => c * (g x) y \Scaling_E u) + frameTrace K E m e w (fn (u : Vec E) => (0 - c) \Scaling_E (rankOne K E g x y) u)
-        by (trace_adds K E m e w h
-          (fn (u : Vec E) => c * (g x) y \Scaling_E u)
-          (fn (u : Vec E) => (0 - c) \Scaling_E (rankOne K E g x y) u))
+        by (trace_adds h)
     = c * (g x) y * frameTrace K E m e w (fn (u : Vec E) => u) + (0 - c) * (g x) y
-        by (eq_map2 Scalar Scalar Scalar (p. q. p + q)
-          (frameTrace K E m e w (fn (u : Vec E) => c * (g x) y \Scaling_E u))
-          (c * (g x) y * frameTrace K E m e w (fn (u : Vec E) => u))
-          (frameTrace K E m e w (fn (u : Vec E) => (0 - c) \Scaling_E (rankOne K E g x y) u))
-          ((0 - c) * (g x) y)
-          (trace_scales K E m e w h (c * (g x) y) (fn (u : Vec E) => u))
+        by (eq_map2 (p. q. p + q)
+          (trace_scales h (c * (g x) y) (fn (u : Vec E) => u))
           (calc frameTrace K E m e w (fn (u : Vec E) => (0 - c) \Scaling_E (rankOne K E g x y) u)
             = (0 - c) * frameTrace K E m e w (rankOne K E g x y)
-                by trace_scales K E m e w h (0 - c) (rankOne K E g x y)
+                by trace_scales h
             = (0 - c) * (g x) y
-                by (eq_map (el Group) (el Group) (t. (0 - c) * t)
-                  (frameTrace K E m e w (rankOne K E g x y))
-                  ((g x) y)
-                  (trace_rank_one K E m e w h g s x y))
+                by (eq_map (t. (0 - c) * t)
+                  (trace_rank_one h s x y))
                 at (0 - c) * frameTrace K E m e w (rankOne K E g x y)))
     = (frameSize K E m e w - 1) * c * (g x) y
         by (calc c * (g x) y * frameSize K E m e w + (0 + (-c)) * (g x) y = (frameSize K E m e w + (-1)) * c * (g x) y by algebra) ;
@@ -653,18 +548,17 @@ Schema scalar_constant (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E
     : scalarOf K E T m e w C = (frameSize K E m e w - 1) * c * frameSize K E m e w :=
   calc scalarOf K E T m e w C
     = frameTrace K E m e w (fn (x : Vec E) => (frameSize K E m e w - 1) * c \Scaling_E x)
-        by (trace_equal_maps K E m e w (ricciMap K E T m e w C)
-          (fn (x : Vec E) => (frameSize K E m e w - 1) * c \Scaling_E x)
+        by (trace_equal_maps
           (fn (x : Vec E) =>
             (((sp ((ricciMap K E T m e w C) x)) ((frameSize K E m e w - 1) * c \Scaling_E x))
               (fn (y : Vec E) =>
                 (calc (g ((ricciMap K E T m e w C) x)) y
-                  = ricciOf K E m e w C x y                             by ricci_map_value K E m e w h g T t C l x y
+                  = ricciOf K E m e w C x y                             by ricci_map_value h t l
                   = (frameSize K E m e w - 1) * c * (g x) y
-                      by ricci_constant K E m e w h g s sp C c cc x y
+                      by ricci_constant h s sp cc
                   = (g ((frameSize K E m e w - 1) * c \Scaling_E x)) y
                       by sym ((snd ((fst s) y)) ((frameSize K E m e w - 1) * c)) x)))))
     = (frameSize K E m e w - 1) * c * frameSize K E m e w
-        by trace_scales K E m e w h ((frameSize K E m e w - 1) * c) (fn (x : Vec E) => x) ;
+        by trace_scales h ((frameSize K E m e w - 1) * c) (fn (x : Vec E) => x) ;
 
 End ;

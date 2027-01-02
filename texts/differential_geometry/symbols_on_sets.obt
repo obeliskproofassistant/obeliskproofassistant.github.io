@@ -1,0 +1,103 @@
+# The Christoffel symbols of a metric on an open set W are unique, and what they and their derivatives satisfy depends only on their values on W.
+#
+#   symbols_unique              two Levi-Civita connections of one metric on W have the same symbols at each point of W
+#   symbol_derivative_unique    so have the derivatives of one family of symbols
+#   connection_same, levi_civita_same, symbol_derivative_same    the properties pass to symbols with the same values on W
+#   connection_on_part, symbol_derivative_on_part                and to a smaller set
+#
+# With these, connection_exists.obt makes one family of symbols for all charts of a manifold.
+use "chart_curvature.obt";
+
+Section (K : OrderedField) (E : NormedSpace K) (W : Sets (el (vecs E))) ;
+open normed_signs K ;
+
+# G and G2 have the same values at the points of W.
+# Example: W the numbers above 0, G x u v = u v / x, and G2 the same there and 0 elsewhere.
+# Counterexample: G2 = 2 G there.
+abbrevFm SameSymbolsOn (G G2 : ConnectionMap K E) := (Forall (x : Vec E) (i : W x) (u v : Vec E) -> ((G x) u) v =_E ((G2 x) u) v) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema symbols_unique (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar)) (G G2 : ConnectionMap K E)
+    (lc : LeviCivitaIn K E W g G) (lc2 : LeviCivitaIn K E W g G2) : SameSymbolsOn K E W G G2 :=
+  (fn (x : Vec E) (i : W x) (u v : Vec E) =>
+    (levi_civita_unique (p. q. e. fdouble_cancel K p q e) (a. b. ((g x) a) b)
+      (a. b. e. (((((snd (snd (fst lc))) x) i) a) b) e)
+      (k. a. ((((fst (snd lc)) x) i) k) a)
+      (k. a. b. (eq_map (z. ((g x) (((G x) k) a)) b + z)
+        (metric_symmetric (fst lc) i a (((G x) k) b))))
+      (k. a. ((((fst (snd lc2)) x) i) k) a)
+      (k. a. b. (eq_trans
+        (map_derivative_unique
+          ((((((snd (snd lc)) x) i) a) b)) ((((((snd (snd lc2)) x) i) a) b)) k)
+        (eq_map (z. ((g x) (((G2 x) k) a)) b + z)
+          (metric_symmetric (fst lc) i a (((G2 x) k) b)))))
+      u v)) ;
+Schema symbol_derivative_unique (E : NormedSpace K) (W : Sets (Vec E)) (G : ConnectionMap K E) (GG HH : (Pi (x t u v : Vec E) -> Vec E))
+    (d : IsSymbolDerivative K E W G GG) (d2 : IsSymbolDerivative K E W G HH) (x : Vec E) (i : W x) (t u v : Vec E)
+    : (((GG x) t) u) v =_E (((HH x) t) u) v :=
+  (map_derivative_unique K E E (symbolValue K E G u v) x ((symbolField K E GG u v) x) ((symbolField K E HH u v) x)
+    (symbol_change d i) (symbol_change d2 i) t) ;
+
+Schema connection_same (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (G H : ConnectionMap K E) (k : IsConnectionMap K E W G)
+    (e : SameSymbolsOn K E W G H) : IsConnectionMap K E W H :=
+  (both
+    (both
+      (fn (v x : Vec E) (i : W x) => (equal_map_linear (fn (w : Vec E) => (((e x) i) v) w) ((((fst (fst k)) v) x) i)))
+      (fn (w x : Vec E) (i : W x) =>
+        (equal_map_linear (fn (v : Vec E) => (((e x) i) v) w) ((((snd (fst k)) w) x) i))))
+    (fn (v w : Vec E) =>
+      (smooth_same o (fn (x : Vec E) (i : W x) => (((e x) i) v) w) (((snd k) v) w)))) ;
+Schema levi_civita_same (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar)) (G H : ConnectionMap K E)
+    (lc : LeviCivitaIn K E W g G) (e : SameSymbolsOn K E W G H) : LeviCivitaIn K E W g H :=
+  (both (fst lc)
+    (both
+      (fn (x : Vec E) (i : W x) (u v : Vec E) =>
+        (eq_trans (eq_sym ((((e x) i) u) v))
+          (eq_trans (((((fst (snd lc)) x) i) u) v) ((((e x) i) v) u))))
+      (fn (x : Vec E) (i : W x) (v w : Vec E) =>
+        (derivative_equal_map
+          (fn (u : Vec E) => (eq_map2 (p. q. ((g x) p) w + ((g x) v) q)
+            ((((e x) i) u) v) ((((e x) i) u) w)))
+          (((((snd (snd lc)) x) i) v) w))))) ;
+Schema symbol_derivative_same (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) (G : ConnectionMap K E) (GG HH : (Pi (x t u v : Vec E) -> Vec E))
+    (d : IsSymbolDerivative K E W G GG) (e : (Forall (x : Vec E) (i : W x) (t u v : Vec E) -> (((GG x) t) u) v =_E (((HH x) t) u) v))
+    : IsSymbolDerivative K E W G HH :=
+  (both
+    (fn (u v x : Vec E) (i : W x) =>
+      (both
+        (derivative_equal_map
+          (fn (t : Vec E) => ((((e x) i) t) u) v) (fst (((((fst d) u) v) x) i)))
+        (exists_elim (C. b. (exists_intro C
+            (both (fst b)
+              (fn (t : Vec E) => (transport (z. |z|_E <= C * |t|_E) ((((((e x) i) t) u) v)) ((snd b) t))))))
+          (snd (((((fst d) u) v) x) i)))))
+    (fn (t u v : Vec E) =>
+      (smooth_same o (fn (x : Vec E) (i : W x) => ((((e x) i) t) u) v) ((((snd d) t) u) v)))) ;
+
+Schema connection_on_part (E : NormedSpace K) (Q W : Sets (Vec E)) (s : Within (Vec E) Q W) (G : ConnectionMap K E) (k : IsConnectionMap K E W G)
+    : IsConnectionMap K E Q G :=
+  (both
+    (both
+      (fn (v x : Vec E) (i : Q x) => (((fst (fst k)) v) x) ((s x) i))
+      (fn (w x : Vec E) (i : Q x) => (((snd (fst k)) w) x) ((s x) i)))
+    (fn (v w : Vec E) => (smooth_restrict s (((snd k) v) w)))) ;
+Schema symbol_derivative_on_part (E : NormedSpace K) (Q W : Sets (Vec E)) (s : Within (Vec E) Q W) (G : ConnectionMap K E)
+    (GG : (Pi (x t u v : Vec E) -> Vec E)) (d : IsSymbolDerivative K E W G GG) : IsSymbolDerivative K E Q G GG :=
+  (both
+    (fn (u v x : Vec E) (i : Q x) => ((((fst d) u) v) x) ((s x) i))
+    (fn (t u v : Vec E) => (smooth_restrict s ((((snd d) t) u) v)))) ;
+Schema twice_on_part (E F : NormedSpace K) (Q W : Sets (Vec E)) (s : Within (Vec E) Q W) (f : Fun K E F) (D : MapField K E E F)
+    (DD : (Pi (x u : Vec E) -> Fun K E F)) (t : TwiceOn K E F W f D DD) : TwiceOn K E F Q f D DD :=
+  (both (smooth_restrict s (fst t))
+    (both
+      (both (field_restrict s (fst (fst (snd t))))
+        (fn (v : Vec E) => (smooth_restrict s ((snd (fst (snd t))) v))))
+      (both
+        (fn (v : Vec E) => (field_restrict s ((fst (snd (snd t))) v)))
+        (fn (u v : Vec E) => (smooth_restrict s (((snd (snd (snd t))) u) v)))))) ;
+
+End ;

@@ -12,6 +12,8 @@
 use "axis_cut.obt" ;
 use "../integration/product_tents.obt" ;
 use "../integration/measurable_products.obt" ;
+use "../common/number_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (E F : NormedSpace K) ;
 open normed_signs K ;
@@ -60,8 +62,8 @@ Schema second_slope_of_bump (g : (Pi (p : Points) -> Scalar)) (N : Scalar) (s : 
 Schema three_bounds_below (N B R : Scalar) (N0 : 0 <= N) (B0 : 0 <= B) (R0 : 0 <= R) : Both (N <= N + (B + R)) (Both (B <= N + (B + R)) (R <= N + (B + R))) :=
   (both (N <= N + (B + R)) (Both (B <= N + (B + R)) (R <= N + (B + R))) (fle_add_nonneg K N (B + R) (fadd_nonneg K B R B0 R0))
     (both (B <= N + (B + R)) (R <= N + (B + R))
-    (fle_trans K B (B + R) (N + (B + R)) (fle_add_nonneg K B R R0) (second_bound_below_sum K N (B + R) N0))
-      (fle_trans K R (B + R) (N + (B + R)) (second_bound_below_sum K B R B0) (second_bound_below_sum K N (B + R) N0)))) ;
+    (fle_trans K B (B + R) (N + (B + R)) (fle_add_nonneg K B R R0) (fle_add_before K N (B + R) N0))
+      (fle_trans K R (B + R) (N + (B + R)) (fle_add_before K B R B0) (fle_add_before K N (B + R) N0)))) ;
 Schema bump_is_tame_by (g : (Pi (p : Points) -> Scalar)) (N R B : Scalar) (N0 : 0 <= N) (R0 : 0 <= R) (B0 : 0 <= B) (s : BumpSlope K Plane g N)
   (z : VanishesFrom K Plane g R) (b : (Forall (p : Points) -> |g p| <= B)) : IsTame K (ofTwo K g) :=
   ((fn (t : Both (N <= N + (B + R)) (Both (B <= N + (B + R)) (R <= N + (B + R)))) => tame_from K (N + (B + R)) (ofTwo K g)
@@ -90,7 +92,6 @@ Schema zero_square_at_most (a H c : Scalar) (e : a = 0) (c0 : 0 <= c) : a * a <=
   (calc a * a = 0 * a by e at a = 0 by algebra <= H * H * c by fmul_nonneg K (H * H) c (fsquare_nonneg K H) c0) ;
 Schema inside_half_width (r x : Scalar) (k : |x| <= r) : |x + (-0)| <= half * (r + r) :=
   (calc |x + (-0)| = |x| by algebra <= r by k = half * r + half * r by sym fhalf_sum K r = half * (r + r) by algebra) ;
-Schema doubled_positive_width (r : Scalar) (r0 : 0 < r) : 0 < r + r := (flt_le_trans K 0 r (r + r) r0 (fle_add_nonneg K r r (fst r0))) ;
 Schema below_tents (r r' x y a H : Scalar) (r0 : 0 < r) (r1 : 0 < r') (h : |a| <= H) (z : (Forall (k : r <= |x|) -> a = 0))
   (z' : (Forall (k : r' <= |y|) -> a = 0)) : a * a <= H * H * ((highTent K (r + r) 0) x * (highTent K (r' + r') 0) y) :=
   ((fn (t : 0 <= (highTent K (r + r) 0) x) (t' : 0 <= (highTent K (r' + r') 0) y) =>
@@ -102,9 +103,9 @@ Schema below_tents (r r' x y a H : Scalar) (r0 : 0 < r) (r1 : 0 < r') (h : |a| <
         (fmul_nonneg K ((highTent K (r + r) 0) x) ((highTent K (r' + r') 0) y) t t'))
       (l. square_below_height K a H ((highTent K (r + r) 0) x * (highTent K (r' + r') 0) y) h
         (product_above_one K ((highTent K (r + r) 0) x) ((highTent K (r' + r') 0) y)
-        (high_tent_near K (r + r) (doubled_positive_width K r r0) 0 x (inside_half_width K r x k))
-          (high_tent_near K (r' + r') (doubled_positive_width K r' r1) 0 y (inside_half_width K r' y l)))) (fle_total K r' (|y|))) (fle_total K r (|x|))))
-    (high_tent_nonneg K (r + r) (doubled_positive_width K r r0) 0 x) (high_tent_nonneg K (r' + r') (doubled_positive_width K r' r1) 0 y)) ;
+        (high_tent_near K (r + r) (fdouble_positive K r r0) 0 x (inside_half_width K r x k))
+          (high_tent_near K (r' + r') (fdouble_positive K r' r1) 0 y (inside_half_width K r' y l)))) (fle_total K r' (|y|))) (fle_total K r (|x|))))
+    (high_tent_nonneg K (r + r) (fdouble_positive K r r0) 0 x) (high_tent_nonneg K (r' + r') (fdouble_positive K r' r1) 0 y)) ;
 Schema sixteen_out (r s : Scalar) : (r + r + (r + r)) * (s + s + (s + s)) = (1 + 1 + (1 + 1)) * (1 + 1 + (1 + 1)) * (r * s) :=
   (calc (r + r + (r + r)) * (s + s + (s + s)) = (1 + 1 + (1 + 1)) * (1 + 1 + (1 + 1)) * (r * s) by algebra) ;
 End ;
@@ -113,7 +114,6 @@ Section (K : OrderedField) ;
 open normed_signs K ;
 let Four := (1 + 1 + (1 + 1)) ;
 let PlaneMap := (Pi (x y : Scalar) -> Scalar) ;
-Schema zero_times_itself (a : Scalar) (e : a = 0) : a * a = 0 := (calc a * a = 0 * a by e at a = 0 by algebra) ;
 Schema two_sided_sum (s d : Scalar) : |s + d| + |s + (-d)| + (-(|s| + |s|)) <= |d| + |d| :=
   (order_from_gap K (|s + d| + |s + (-d)|) (|s| + |d| + (|s| + |d|)) (|s + d| + |s + (-d)| + (-(|s| + |s|))) (|d| + |d|)
     (fle_add_both K (|s + d|) (|s| + |d|) (|s + (-d)|) (|s| + |d|) (fabs_triangle K s d)
@@ -125,7 +125,7 @@ Schema high_tent_below_two (d : Scalar) (d0 : 0 < d) (z y : Scalar) : (highTent 
     = inv d * |d| + inv d * |d| by algebra = 1 + 1 by eq_map Scalar Scalar (z. z + z) (inv d * |d|) 1
       (calc inv d * |d| = inv d * d by fabs_of_nonneg K d (fst d0) = 1 by finv_left K d (fpos_ne_zero K d d0))) ;
 Schema high_tent_far (d : Scalar) (d0 : 0 < d) (z y : Scalar) (l : d <= |y + (-z)|) : (highTent K d z) y = 0 :=
-  (multiple_of_zero_value K (inv d) (wideTent K d (y + (-z))) (tent_far K d (y + (-z))
+  (ring_zero_factor_right K (inv d) (wideTent K d (y + (-z))) (tent_far K d (y + (-z))
     (transport Scalar (w. w <= |y + (-z)|) d (|d|) (eq_sym Scalar (|d|) d (fabs_of_nonneg K d (fst d0))) l))) ;
 Schema zero_tent_term (h u w a : Scalar) (e : u * w = 0) : h * h * (u * w) <= Four * (a * a) :=
   (calc h * h * (u * w) = h * h * 0 by e = 0 by algebra <= Four * (a * a) by fmul_nonneg K Four (a * a) (four_at_least_zero K) (fsquare_nonneg K a)) ;
@@ -146,10 +146,10 @@ Schema tents_under_value (f : PlaneMap) (N : Scalar) (N0 : 0 <= N) (l : Lipschit
     : half * |f x y| * (half * |f x y|) * ((highTent K d x) p * (highTent K d y) q) <= Four * (f p q * f p q) :=
   (or_elim (d <= |p + (-x)|) (|p + (-x)| <= d) (half * |f x y| * (half * |f x y|) * ((highTent K d x) p * (highTent K d y) q) <= Four * (f p q * f p q))
     (a. zero_tent_term K (half * |f x y|) ((highTent K d x) p) ((highTent K d y) q) (f p q)
-      (first_zero_value K ((highTent K d x) p) ((highTent K d y) q) (high_tent_far K d d0 x p a)))
+      (ring_zero_factor (ring K) ((highTent K d x) p) ((highTent K d y) q) (high_tent_far K d d0 x p a)))
     (a. or_elim (d <= |q + (-y)|) (|q + (-y)| <= d) (half * |f x y| * (half * |f x y|) * ((highTent K d x) p * (highTent K d y) q) <= Four * (f p q * f p q))
       (b. zero_tent_term K (half * |f x y|) ((highTent K d x) p) ((highTent K d y) q) (f p q)
-        (multiple_of_zero_value K ((highTent K d x) p) ((highTent K d y) q) (high_tent_far K d d0 y q b)))
+        (ring_zero_factor_right K ((highTent K d x) p) ((highTent K d y) q) (high_tent_far K d d0 y q b)))
       (b. full_tent_term K (half * |f x y|) ((highTent K d x) p) ((highTent K d y) q) (f p q)
         (fmul_nonneg K half (|f x y|) (fst (fhalf_pos K)) (fabs_nonneg K (f x y)))
         (half_survives K (f x y) (f p q) (half * |f x y|) (fhalf_sum K (|f x y|))
@@ -160,7 +160,7 @@ Schema tents_under_value (f : PlaneMap) (N : Scalar) (N0 : 0 <= N) (l : Lipschit
           (fle_total K d (|q + (-y)|))) (fle_total K d (|p + (-x)|))) ;
 Schema square_mass_absurd (h d A : Scalar) (h0 : 0 < h) (d0 : 0 < d) (e : A = 0) (l : h * h * ((d + d) * (d + d)) <= Four * A) : False :=
   (flt_not_le K 0 (h * h * ((d + d) * (d + d)))
-    (fmul_pos K (h * h) ((d + d) * (d + d)) (fmul_pos K h h h0 h0) (fmul_pos K (d + d) (d + d) (doubled_positive_width K d d0) (doubled_positive_width K d d0)))
+    (fmul_pos K (h * h) ((d + d) * (d + d)) (fmul_pos K h h h0 h0) (fmul_pos K (d + d) (d + d) (fdouble_positive K d d0) (fdouble_positive K d d0)))
     (calc h * h * ((d + d) * (d + d)) <= Four * A by l = Four * 0 by e at A = 0 by algebra)) ;
 End ;
 
@@ -183,7 +183,7 @@ Schema multiple_below_multiple (q k : NumFun K X) (b c r : Scalar) (lq : L q) (l
   qed ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (J : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K))))
+Section (K : OrderedField) (complete : SupremumLaw K) (J : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K))))
   (v : GivesLineValues K J) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
@@ -193,37 +193,37 @@ let Points := (XYPairs Scalar Scalar) ;
 let Bump g := (IsBump K Plane g) ;
 # Example: J the usual integral on the line: the integral of g over the plane.
 abbrevTerm planeIntegral : (Pi (g : (Pi (p : Points) -> Scalar)) -> Scalar) := (fn (g : (Pi (p : Points) -> Scalar)) => iterated K Scalar Scalar J J g) ;
-let I := (planeIntegral em K complete J v) ;
-Schema line_bump_laws : BumpIntegral K Line J := (line_integral_laws em K complete J v) ;
-Schema plane_integral_laws : BumpIntegral K Plane I := (bump_product K Line Line J (line_bump_laws em K complete J v) J (line_bump_laws em K complete J v)) ;
+let I := (planeIntegral K complete J v) ;
+Schema line_bump_laws : BumpIntegral K Line J := (line_integral_laws excluded_middle K complete J v) ;
+Schema plane_integral_laws : BumpIntegral K Plane I := (bump_product K Line Line J (line_bump_laws K complete J v) J (line_bump_laws K complete J v)) ;
 let Sq f := (fn (p : Points) => (onPlane K f) p * (onPlane K f) p) ;
 Schema square_is_bump (f : PlaneMap) (t : IsTame K f) : Bump (Sq f) := (bump_product_is_bump K Plane (onPlane K f) (tame_is_bump K f t) (onPlane K f)
   (tame_is_bump K f t)) ;
 let Four := (1 + 1 + (1 + 1)) ;
 Schema product_of_bumps_bound (u w : (Pi (x : Scalar) -> Scalar)) (k : (Pi (p : Points) -> Scalar)) (c : Scalar) (bk : Bump k) (bu : IsBump K Line u)
   (bw : IsBump K Line w) (l : (Forall (p : Points) -> k p <= c * (u (fst p) * w (snd p)))) : I k <= c * (J u * J w) :=
-  (integral_below_multiple K Points (fn (g : (Pi (p : Points) -> Scalar)) => Bump g) I (plane_integral_laws em K complete J v) k (timesBumps K Line Line u w) c
+  (integral_below_multiple K Points (fn (g : (Pi (p : Points) -> Scalar)) => Bump g) I (plane_integral_laws K complete J v) k (timesBumps K Line Line u w) c
     (J u * J w) bk (times_bump K Line Line u w bu bw)
-    (times_integral K Line Line J (line_bump_laws em K complete J v) J (line_bump_laws em K complete J v) u w bu bw) l) ;
+    (times_integral K Line Line J (line_bump_laws K complete J v) J (line_bump_laws K complete J v) u w bu bw) l) ;
 Schema tent_areas (r r' : Scalar) (r0 : 0 < r) (r1 : 0 < r') : J (highTent K (r + r) 0) * J (highTent K (r' + r') 0) = Four * Four * (r * r') :=
-  (calc J (highTent K (r + r) 0) * J (highTent K (r' + r') 0) = (r + r + (r + r)) * J (highTent K (r' + r') 0) by high_tent_integral em K complete J v (r + r)
-    (doubled_positive_width K r r0) 0 at J (highTent K (r + r) 0)
-    = (r + r + (r + r)) * (r' + r' + (r' + r')) by high_tent_integral em K complete J v (r' + r') (doubled_positive_width K r' r1) 0 at J
+  (calc J (highTent K (r + r) 0) * J (highTent K (r' + r') 0) = (r + r + (r + r)) * J (highTent K (r' + r') 0) by high_tent_integral excluded_middle K complete J v (r + r)
+    (fdouble_positive K r r0) 0 at J (highTent K (r + r) 0)
+    = (r + r + (r + r)) * (r' + r' + (r' + r')) by high_tent_integral excluded_middle K complete J v (r' + r') (fdouble_positive K r' r1) 0 at J
       (highTent K (r' + r') 0) = Four * Four * (r * r') by sixteen_out K r r') ;
 Schema area_bound_positive (f : PlaneMap) (t : IsTame K f) (H r r' : Scalar) (r0 : 0 < r) (r1 : 0 < r') (b : (Forall (x y : Scalar) -> |f x y| <= H))
   (z : (Forall (x y : Scalar) (k : r <= |x|) -> f x y = 0)) (z' : (Forall (x y : Scalar) (k : r' <= |y|) -> f x y = 0))
     : I (Sq f) <= H * H * (Four * Four * (r * r')) :=
   (transport Scalar (q. I (Sq f) <= H * H * q) (J (highTent K (r + r) 0) * J (highTent K (r' + r') 0)) (Four * Four * (r * r'))
-    (tent_areas em K complete J v r r' r0 r1)
-    (product_of_bumps_bound em K complete J v (highTent K (r + r) 0) (highTent K (r' + r') 0) (Sq f) (H * H) (square_is_bump em K complete J v f t)
+    (tent_areas K complete J v r r' r0 r1)
+    (product_of_bumps_bound K complete J v (highTent K (r + r) 0) (highTent K (r' + r') 0) (Sq f) (H * H) (square_is_bump K complete J v f t)
       (high_tent_bump K (r + r) 0) (high_tent_bump K (r' + r') 0)
       (fn (p : Points) => below_tents K r r' (fst p) (snd p) (f (fst p) (snd p)) H r0 r1 (b (fst p) (snd p)) (z (fst p) (snd p)) (z' (fst p) (snd p))))) ;
 Schema zero_square_integral (f : PlaneMap) (z : (Forall (x y : Scalar) -> f x y = 0)) : I (Sq f) = 0 :=
-  (bump_zero_integral K Plane I (plane_integral_laws em K complete J v) (Sq f)
-    (fn (p : Points) => zero_times_itself K (f (fst p) (snd p)) (z (fst p) (snd p)))) ;
+  (bump_zero_integral K Plane I (plane_integral_laws K complete J v) (Sq f)
+    (fn (p : Points) => ring_zero_square K (f (fst p) (snd p)) (z (fst p) (snd p)))) ;
 Schema area_bound_zero (f : PlaneMap) (z : (Forall (x y : Scalar) -> f x y = 0)) (H r r' : Scalar) (r0 : 0 <= r) (r1 : 0 <= r') : I (Sq f) <= H * H *
   (Four * Four * (r * r')) :=
-  (transport Scalar (q. q <= H * H * (Four * Four * (r * r'))) 0 (I (Sq f)) (eq_sym Scalar (I (Sq f)) 0 (zero_square_integral em K complete J v f z))
+  (transport Scalar (q. q <= H * H * (Four * Four * (r * r'))) 0 (I (Sq f)) (eq_sym Scalar (I (Sq f)) 0 (zero_square_integral K complete J v f z))
     (fmul_nonneg K (H * H) (Four * Four * (r * r')) (fsquare_nonneg K H)
       (fmul_nonneg K (Four * Four) (r * r') (fsquare_nonneg K Four) (fmul_nonneg K r r' r0 r1)))) ;
 # See the head of the file.
@@ -231,30 +231,30 @@ Schema area_bound (f : PlaneMap) (t : IsTame K f) (H r r' : Scalar) (r0 : 0 <= r
   (z : (Forall (x y : Scalar) (k : r <= |x|) -> f x y = 0)) (z' : (Forall (x y : Scalar) (k : r' <= |y|) -> f x y = 0))
     : I (Sq f) <= H * H * (Four * Four * (r * r')) :=
   (or_elim (r <= 0) (0 < r) (I (Sq f) <= H * H * (Four * Four * (r * r')))
-    (k. area_bound_zero em K complete J v f (fn (x y : Scalar) => z x y (fle_trans K r 0 (|x|) k (fabs_nonneg K x))) H r r' r0 r1)
+    (k. area_bound_zero K complete J v f (fn (x y : Scalar) => z x y (fle_trans K r 0 (|x|) k (fabs_nonneg K x))) H r r' r0 r1)
     (k. or_elim (r' <= 0) (0 < r') (I (Sq f) <= H * H * (Four * Four * (r * r')))
-      (l. area_bound_zero em K complete J v f (fn (x y : Scalar) => z' x y (fle_trans K r' 0 (|y|) l (fabs_nonneg K y))) H r r' r0 r1)
-      (l. area_bound_positive em K complete J v f t H r r' k l b z z') (fle_or_lt K r' 0)) (fle_or_lt K r 0)) ;
+      (l. area_bound_zero K complete J v f (fn (x y : Scalar) => z' x y (fle_trans K r' 0 (|y|) l (fabs_nonneg K y))) H r r' r0 r1)
+      (l. area_bound_positive K complete J v f t H r r' k l b z z') (fle_or_lt K r' 0)) (fle_or_lt K r 0)) ;
 Schema single_tent_areas (x0 y0 d : Scalar) (d0 : 0 < d) : I (timesBumps K Line Line (highTent K d x0) (highTent K d y0)) = (d + d) * (d + d) :=
   (calc I (timesBumps K Line Line (highTent K d x0) (highTent K d y0)) = J (highTent K d x0) * J (highTent K d y0) by times_integral K Line Line J
-    (line_bump_laws em K complete J v) J (line_bump_laws em K complete J v) (highTent K d x0) (highTent K d y0) (high_tent_bump K d x0) (high_tent_bump K d y0)
-    = (d + d) * J (highTent K d y0) by high_tent_integral em K complete J v d d0 x0 at J (highTent K d x0) = (d + d) *
-      (d + d) by high_tent_integral em K complete J v d d0 y0 at J (highTent K d y0)) ;
+    (line_bump_laws K complete J v) J (line_bump_laws K complete J v) (highTent K d x0) (highTent K d y0) (high_tent_bump K d x0) (high_tent_bump K d y0)
+    = (d + d) * J (highTent K d y0) by high_tent_integral excluded_middle K complete J v d d0 x0 at J (highTent K d x0) = (d + d) *
+      (d + d) by high_tent_integral excluded_middle K complete J v d d0 y0 at J (highTent K d y0)) ;
 Schema tents_under_square (f : PlaneMap) (t : IsTame K f) (x0 y0 h d : Scalar) (d0 : 0 < d)
   (l : (Forall (x y : Scalar) -> h * h * ((highTent K d x0) x * (highTent K d y0) y) <= Four * (f x y * f x y))) : h * h * ((d + d) * (d + d)) <= Four * I
     (Sq f) :=
-  (multiple_below_multiple K Points (fn (g : (Pi (p : Points) -> Scalar)) => Bump g) I (plane_integral_laws em K complete J v)
+  (multiple_below_multiple K Points (fn (g : (Pi (p : Points) -> Scalar)) => Bump g) I (plane_integral_laws K complete J v)
     (timesBumps K Line Line (highTent K d x0) (highTent K d y0)) (Sq f) (h * h) Four ((d + d) * (d + d))
-    (times_bump K Line Line (highTent K d x0) (highTent K d y0) (high_tent_bump K d x0) (high_tent_bump K d y0)) (square_is_bump em K complete J v f t)
-      (single_tent_areas em K complete J v x0 y0 d d0) (fn (p : Points) => l (fst p) (snd p))) ;
+    (times_bump K Line Line (highTent K d x0) (highTent K d y0) (high_tent_bump K d x0) (high_tent_bump K d y0)) (square_is_bump K complete J v f t)
+      (single_tent_areas K complete J v x0 y0 d d0) (fn (p : Points) => l (fst p) (snd p))) ;
 Schema no_value_from_square (f : PlaneMap) (t : IsTame K f) (z : I (Sq f) = 0) (N : Scalar) (i : IsTameBy K N f) (x y : Scalar) (h0 : 0 < half * |f x y|)
   : False :=
   (exists_elim (d. a. square_mass_absurd K (half * |f x y|) d (I (Sq f)) h0 (fst a) z
-      (tents_under_square em K complete J v f t x y (half * |f x y|) d (fst a)
+      (tents_under_square K complete J v f t x y (half * |f x y|) d (fst a)
         (fn (p q : Scalar) => tents_under_value K f N (fst i) (fst (snd i)) x y d (fst a) (snd a) p q)))
     (strip_width K N (half * |f x y|) (fst i) h0)) ;
 # See the head of the file.
 Schema tame_zero_from_square (f : PlaneMap) (t : IsTame K f) (z : I (Sq f) = 0) (x y : Scalar) : f x y = 0 :=
   (or_elim (f x y = 0) (Not (f x y = 0)) (f x y = 0) (e. e) (o. exists_elim (N. i. false_elim (f x y = 0)
-    (no_value_from_square em K complete J v f t z N i x y (fmul_pos K half (|f x y|) (fhalf_pos K) (fabs_pos K (f x y) o)))) t) (em (f x y = 0))) ;
+    (no_value_from_square K complete J v f t z N i x y (fmul_pos K half (|f x y|) (fhalf_pos K) (fabs_pos K (f x y) o)))) t) (excluded_middle (f x y = 0))) ;
 End ;

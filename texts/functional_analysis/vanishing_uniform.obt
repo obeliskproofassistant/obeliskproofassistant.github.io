@@ -7,29 +7,30 @@
 use "vanishing_functions.obt" ;
 use "bounded_continuous.obt" ;
 use "../analysis/uniform_on_balls.obt" ;
+use "../common/number_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (F : NormedSpace K) (cl : AlwaysClusters K F) (f : (Pi (x : el (vecs F)) -> rel (ring K))) (cf : IsContinuousMap K F (fieldNormed K) f) (sf : IsSmallFar K F f) ;
+Section (K : OrderedField) (F : NormedSpace K) (cl : AlwaysClusters K F) (f : (Pi (x : el (vecs F)) -> rel (ring K))) (cf : IsContinuousMap K F (fieldNormed K) f) (sf : IsSmallFar K F f) ;
 open normed_signs K ;
 Schema value_by_shift (x y : Vec F) : f (x +_F (y -_F x)) = f y := (eq_map (z. f z) (calc x +_F (y -_F x) =_F y by algebra)) ;
 Schema shift_split (y u z : Vec F) : |(y +_F z) -_F u|_F <= |y -_F u|_F + |z|_F := (fle_trans (fle_of_eq (norm_eq (calc (y +_F z) -_F u =_F (y -_F u) +_F z by algebra))) norm_triangle) ;
 Schema errors_halved_within (a b d : Scalar) (h : a < half * d) (k : b < half * d) : a + b < d := (flt_eq refl fhalf_sum (flt_add_both h k)) ;
 Schema both_shifts_within : DistortedContinuousAt K F (Vec F) (fn (u z : Vec F) => f (u +_F z)) (fn (z : Vec F) => |z|_F) 0_F :=
   (fn (u : Vec F) (e : Scalar) (e0 : 0 < e) => (exists_elim (d. hd. (exists_intro (half * d) (both (fhalf_of_pos (fst hd)) (fn (y z : Vec F) (h : |y -_F u|_F < half * d) (g : |z|_F < half * d) =>
-      (transport (a. |f (y +_F z) - f a| <= e) (calc u =_F u +_F 0_F by algebra) (fst ((snd hd) (y +_F z) (fle_lt_trans (shift_split em cl cf sf) (errors_halved_within em cl cf sf h g))))))))) (cf u e e0))) ;
+      (transport (a. |f (y +_F z) - f a| <= e) (calc u =_F u +_F 0_F by algebra) (fst ((snd hd) (y +_F z) (fle_lt_trans (shift_split cl cf sf) (errors_halved_within cl cf sf h g))))))))) (cf u e e0))) ;
 Schema near_in_ball (d r e : Scalar) (h : (Forall (u z : Vec F) (l : |u|_F <= r) (g : |z|_F < d) -> |f (u +_F z) - f (u +_F 0_F)| <= e)) (x y : Vec F) (l : |x|_F <= r) (g : |y -_F x|_F < d) : |f y - f x| <= e :=
-  (fle_eq (eq_trans (eq_map (a. |a - f (x +_F 0_F)|) (value_by_shift em cl cf sf x y)) (eq_map (a. |f y - f a|) (calc x +_F 0_F =_F x by algebra))) refl (h x (y -_F x) l g)) ;
-Schema value_gap_turned (a b : Scalar) : |a - b| = |b - a| := (eq_trans (eq_sym fabs_neg) (eq_map (z. |z|) (calc (-(a - b)) = b - a by algebra))) ;
+  (fle_eq (eq_trans (eq_map (a. |a - f (x +_F 0_F)|) (value_by_shift cl cf sf x y)) (eq_map (a. |f y - f a|) (calc x +_F 0_F =_F x by algebra))) refl (h x (y -_F x) l g)) ;
 Schema step_size_turned (x y : Vec F) : |y -_F x|_F = |x -_F y|_F := (eq_trans (eq_sym norm_neg) (norm_eq (calc -_F (y -_F x) =_F x -_F y by algebra))) ;
 Schema both_small (a b e : Scalar) (h : |a| <= half * e) (k : |b| <= half * e) : |a - b| <= e :=
   (fle_trans fabs_triangle (fle_trans (fle_add_both h (fle_trans (fle_of_eq (fabs_neg b)) k)) (fle_of_eq (fhalf_sum e)))) ;
 Schema values_near_everywhere (d r e : Scalar) (h : (Forall (u z : Vec F) (l : |u|_F <= r) (g : |z|_F < d) -> |f (u +_F z) - f (u +_F 0_F)| <= e)) (s : (Forall (x : Vec F) (l : r <= |x|_F) -> |f x| <= half * e)) (x y : Vec F) (g : |y -_F x|_F < d) : |f y - f x| <= e :=
-  (or_elim (l. (near_in_ball em cl cf sf h l g))
-    (l. (or_elim (j. (fle_eq (value_gap_turned em cl cf sf) refl (near_in_ball em K F cl f cf sf d r e h y x j (flt_eq (step_size_turned em cl cf sf) refl g))))
-      (j. (both_small em cl cf sf (s y (fst j)) (s x (fst l)))) (fle_or_lt (|y|_F) r)))
+  (or_elim (l. (near_in_ball cl cf sf h l g))
+    (l. (or_elim (j. (fle_eq (fabs_sub_comm) refl (near_in_ball K F cl f cf sf d r e h y x j (flt_eq (step_size_turned cl cf sf) refl g))))
+      (j. (both_small cl cf sf (s y (fst j)) (s x (fst l)))) (fle_or_lt (|y|_F) r)))
     (fle_or_lt (|x|_F) r)) ;
 Schema vanishing_is_uniform : UniformlyContinuous K F (fieldNormed K) f :=
   (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (r. hr. (exists_elim (d. hd. (exists_intro d (both (fst hd) (fn (x y : Vec F) (l : |y -_F x|_F < d) =>
-        (fle_lt_trans (values_near_everywhere em cl cf sf (snd hd) hr l) (fhalf_less e0))))))
-      (uniform_on_balls em (fle_of_eq norm_zero) (both_shifts_within em cl cf sf) r (fhalf_of_pos e0) cl)))
+        (fle_lt_trans (values_near_everywhere cl cf sf (snd hd) hr l) (fhalf_lt_self e0))))))
+      (uniform_on_balls excluded_middle (fle_of_eq norm_zero) (both_shifts_within cl cf sf) r (fhalf_of_pos e0) cl)))
     (sf (half * (half * e)) (fhalf_of_pos (fhalf_of_pos e0))))) ;
 End ;

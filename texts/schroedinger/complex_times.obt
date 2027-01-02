@@ -13,6 +13,7 @@
 use "smoothing_semigroup.obt";
 use "../functional_analysis/isometric_flow.obt";
 use "../common/excluded_middle.obt" ;
+use "../analysis/compare_paths.obt" ;
 
 Section (K : OrderedField) (E : NormedSpace K) ;
 open normed_signs K ;
@@ -26,7 +27,6 @@ Schema opposite_twice (a : Scalar) : -(-a) = a := (calc -(-a) = a by algebra) ;
 Schema time_and_back (s a : Scalar) : (s + a) + (-a) = s := (calc (s + a) + (-a) = s by algebra) ;
 Schema opposite_step (a : Scalar) (y : Vec E) : (-a) \Scaling_E (-_E y) =_E a \Scaling_E y :=
   (eq_trans (Vec E) ((-a) \Scaling_E (-_E y)) (-_E (a \Scaling_E (-_E y))) (a \Scaling_E y) (neg_scaled K E a (-_E y)) (eq_trans (Vec E) (-_E (a \Scaling_E (-_E y))) (-_E (-_E (a \Scaling_E y))) (a \Scaling_E y) (eq_map (Vec E) (Vec E) (v. -_E v) (a \Scaling_E (-_E y)) (-_E (a \Scaling_E y)) (scaled_neg K E a y)) (calc -_E (-_E (a \Scaling_E y)) =_E a \Scaling_E y by algebra))) ;
-Schema subtracted_and_added (x y : Vec E) : x -_E y +_E y =_E x := (calc x -_E y +_E y =_E x by algebra) ;
 Schema slope_opposite (T : TimeFamily K E) (l : FamilyLinear K E T) (x y : Vec E) (h : HasSlope0 K E T x y) : HasSlope0 K E T (-_E x) (-_E y) :=
   (transport (Vec E) (v. HasSlope0 K E T v (-_E y)) ((-1) x) (-_E x) (scaled_minus_one K E x) (transport (Vec E) (v. HasSlope0 K E T ((-1) x) v) ((-1) y) (-_E y) (scaled_minus_one K E y) (slope0_scaled K E T l (-1) x y h))) ;
 Section (T : TimeFamily K E) (l : FamilyLinear K E T) (g : IsSemigroup K E T) (s a : Scalar) (b0 : 0 <= s + a) (a0 : 0 <= -a) ;
@@ -47,9 +47,9 @@ Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (R Z :
 open normed_signs K ;
 Section (T : TimeFamily K E) (l : FamilyLinear K E T) (g : IsSemigroup K E T) (c : IsContraction K E T) ;
 Schema second_order_within (x y z : Vec E) (h : HasSlope0 K E T x y) (k : HasSlope0 K E T y z) (zZ : |z|_E <= Z) (t : Scalar) (t0 : 0 <= t) (tR : t <= R) : IsNear K E (R * (R * Z)) ((T t) x) (x -_E t \Scaling_E y) :=
-  (near_less K E (t * (t * |z|_E)) (R * (R * Z)) (time_square_within K E t R (|z|_E) Z t0 tR (norm_nonneg K E z) zZ) ((T t) x) (x -_E t \Scaling_E y) (semigroup_second excluded_middle K E complete T l g c x y z h k t t0)) ;
+  (near_less K E (t * (t * |z|_E)) (R * (R * Z)) (time_square_within K E t R (|z|_E) Z t0 tR (norm_nonneg K E z) zZ) ((T t) x) (x -_E t \Scaling_E y) (semigroup_second K E complete T l g c x y z h k t t0)) ;
 Schema first_order_within (y z : Vec E) (k : HasSlope0 K E T y z) (zZ : |z|_E <= Z) (t : Scalar) (t0 : 0 <= t) (tR : t <= R) : IsNear K E (R * Z) ((T t) y) y :=
-  (near_less K E (t * |z|_E) (R * Z) (fmul_le_both K t R (|z|_E) Z t0 tR (norm_nonneg K E z) zZ) ((T t) y) y (semigroup_start excluded_middle K E complete T l g c y z k t t0)) ;
+  (near_less K E (t * |z|_E) (R * Z) (fmul_le_both K t R (|z|_E) Z t0 tR (norm_nonneg K E z) zZ) ((T t) y) y (semigroup_start K E complete T l g c y z k t t0)) ;
 Schema scaled_first_order_within (y z : Vec E) (k : HasSlope0 K E T y z) (zZ : |z|_E <= Z) (t : Scalar) (t0 : 0 <= t) (tR : t <= R) : IsNear K E (R * (R * Z)) (t \Scaling_E ((T t) y)) (t \Scaling_E y) :=
   (near_less K E (|t| * (R * Z)) (R * (R * Z)) (fmul_le_right K (|t|) R (R * Z) (fmul_nonneg K R Z (fle_trans K 0 t R t0 tR) (fle_trans K 0 (|z|_E) Z (norm_nonneg K E z) zZ)) (transport Scalar (z. z <= R) t (|t|) (eq_sym Scalar (|t|) t (fabs_of_nonneg K t t0)) tR)) (t \Scaling_E ((T t) y)) (t \Scaling_E y) (near_scaled K E t (R * Z) ((T t) y) y (first_order_within K complete E R Z T l g c y z k zZ t t0 tR))) ;
 Schema moved_time_first (y z : Vec E) (k : HasSlope0 K E T y z) (zZ : |z|_E <= Z) (s a : Scalar) (s0 : 0 <= s) (b0 : 0 <= s + a) (aR : |a| <= R) : IsNear K E (R * Z) ((T (s + a)) y) ((T s) y) :=
@@ -64,7 +64,7 @@ Schema moved_time_first (y z : Vec E) (k : HasSlope0 K E T y z) (zZ : |z|_E <= Z
 Section (x y z : Vec E) (h : HasSlope0 K E T x y) (k : HasSlope0 K E T y z) (zZ : |z|_E <= Z) ;
 # x is near T(t) x + t T(t) y
 Schema start_from_later (t : Scalar) (t0 : 0 <= t) (tR : t <= R) : IsNear K E (R * (R * Z) + R * (R * Z)) x ((T t) x +_E t \Scaling_E ((T t) y)) :=
-  (near_flip K E (R * (R * Z) + R * (R * Z)) ((T t) x +_E t \Scaling_E ((T t) y)) x (transport (Vec E) (v. IsNear K E (R * (R * Z) + R * (R * Z)) ((T t) x +_E t \Scaling_E ((T t) y)) v) (x -_E t \Scaling_E y +_E t \Scaling_E y) x (subtracted_and_added K E x (t \Scaling_E y))
+  (near_flip K E (R * (R * Z) + R * (R * Z)) ((T t) x +_E t \Scaling_E ((T t) y)) x (transport (Vec E) (v. IsNear K E (R * (R * Z) + R * (R * Z)) ((T t) x +_E t \Scaling_E ((T t) y)) v) (x -_E t \Scaling_E y +_E t \Scaling_E y) x (vector_sub_add K E x (t \Scaling_E y))
     (near_sum K E (R * (R * Z)) (R * (R * Z)) ((T t) x) (x -_E t \Scaling_E y) (t \Scaling_E ((T t) y)) (t \Scaling_E y) (second_order_within K complete E R Z T l g c x y z h k zZ t t0 tR) (scaled_first_order_within K complete E R Z T l g c y z k zZ t t0 tR)))) ;
 Section (s a : Scalar) (s0 : 0 <= s) (b0 : 0 <= s + a) (aR : |a| <= R) ;
 Schema moved_forward (a0 : 0 <= a) : IsNear K E (R * (R * Z) + R * (R * Z)) ((T (s + a)) x) ((T s) x -_E a \Scaling_E ((T s) y)) :=

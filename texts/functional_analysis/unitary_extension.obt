@@ -15,13 +15,14 @@
 # [WHY] W is a relation and not a map, because an L^2 function has many representatives: the map in the notes goes from functions to vectors.
 use "friedrichs_form.obt";
 use "adjoint_between_spaces.obt";
+use "../common/number_steps.obt" ;
+use "vector_steps.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
 Schema two_halves_added (a e : Scalar) : a + half * e + half * e = a + e := (eq_trans Scalar (a + half * e + half * e) (a + (half * e + half * e)) (a + e) (calc a + half * e + half * e = a + (half * e + half * e) by algebra) (eq_map Scalar Scalar (z. a + z) (half * e + half * e) e (fhalf_sum K e))) ;
-Schema positive_below_two (a b : Scalar) (a0 : 0 < a) (b0 : 0 < b) : (Exists (d : Scalar) * Both (0 < d) (Both (d <= a) (d <= b))) :=
-  (or_elim (a <= b) (b <= a) (Exists (d : Scalar) * Both (0 < d) (Both (d <= a) (d <= b))) (h. exists_intro (d. Both (0 < d) (Both (d <= a) (d <= b))) a (both (0 < a) (Both (a <= a) (a <= b)) a0 (both (a <= a) (a <= b) (fle_refl K a) h)))
-    (h. exists_intro (d. Both (0 < d) (Both (d <= a) (d <= b))) b (both (0 < b) (Both (b <= a) (b <= b)) b0 (both (b <= a) (b <= b) h (fle_refl K b)))) (fle_total K a b)) ;
 End ;
 
 Section (H : AbelianGroup) ;
@@ -44,9 +45,6 @@ Schema length_above_near (x : Vec) (e : Real) (p : pos E e) : (Exists (d : Real)
       (eq_trans Real (sqabs (inner y y -_C inner x x)) (sqabs (gneg C (inner y y -_C inner x x))) (sqabs (inner x x -_C inner y y)) (eq_sym Real (sqabs (gneg C (inner y y -_C inner x x))) (sqabs (inner y y -_C inner x x)) (square_abs_neg E (inner y y -_C inner x x)))
         (eq_map Complex Real (z. sqabs z) (gneg C (inner y y -_C inner x x)) (inner x x -_C inner y y) (group_neg_sub C (inner y y) (inner x x)))) (refl (e *_R e)) ((snd s) y y h h)))))
     (inner_product_continuous E x x (e *_R e) (fmul_pos Reals e e p p))) ;
-# products do not change by the factor 1
-Schema product_times_one (x z : Vec) : complex 1_R *_C inner x z =_C inner x z :=
-  (eq_trans Complex (complex 1_R *_C inner x z) (inner x (complex 1_R \Scaling z)) (inner x z) (eq_sym Complex (inner x (complex 1_R \Scaling z)) (complex 1_R *_C inner x z) (ip_scale_right E (complex 1_R) x z)) (eq_map Vec Complex (t. inner x t) (complex 1_R \Scaling z) z (scale_one E z))) ;
 Schema difference_times (a b e : Complex) (h : e *_C a =_C a) (k : e *_C b =_C b) : e *_C (a -_C b) =_C a -_C b :=
   (eq_trans Complex (e *_C (a -_C b)) (e *_C a -_C e *_C b) (a -_C b) (numbers_difference_scaled (cf_ring (field_of E)) a b e) (eq_map2 Complex Complex Complex (s. t. s -_C t) (e *_C a) a (e *_C b) b h k)) ;
 Schema product_with_nothing_left (x z : Vec) (o : sqnorm x =_R 0_R) : inner x z =_C 0_C := (eq_trans Complex (inner x z) (inner 0 z) 0_C (eq_map Vec Complex (t. inner t z) x 0 (square_definite E x o)) (group_hom_zero (vectors E) C (t. inner t z) (t. w. ip_add_left E t w z))) ;
@@ -74,13 +72,13 @@ Schema products_from_crosses (x z : Vec) (y w : VecF) (h : (Forall (c : Complex)
   qed ;
 # See the head of the file.
 Schema products_from_lengths (x z : Vec) (y w : VecF) (lx : sqnorm x =_R lengthF y) (lz : (Forall (c : Complex) -> sqnorm (c \Scaling z) =_R lengthF (timesF c w))) (ls : (Forall (c : Complex) -> sqnorm (x + c \Scaling z) =_R lengthF (gadd (vectors Other) y (timesF c w))))
-    (em : ExcludedMiddle) : inner x z =_C innerF y w :=
+    : inner x z =_C innerF y w :=
   proof
     have q : sqabs (inner x z -_C innerF y w) =_R 0_R by products_from_crosses E F x z y w (fn (c : Complex) => eq_map2 Real Real Real (s. t. s -_R t) (sqnorm (x + c \Scaling z)) (lengthF (gadd (vectors Other) y (timesF c w))) (sqnorm x +_R sqnorm (c \Scaling z)) (lengthF y +_R lengthF (timesF c w)) (ls c)
       (eq_map2 Real Real Real (s. t. s +_R t) (sqnorm x) (lengthF y) (sqnorm (c \Scaling z)) (lengthF (timesF c w)) lx (lz c)))
     show inner x z =_C innerF y w by or_elim (sqnorm x =_R 0_R) (Not (sqnorm x =_R 0_R)) (inner x z =_C innerF y w)
       (o. eq_trans Complex (inner x z) 0_C (innerF y w) (product_with_nothing_left E x z o) (eq_sym Complex (innerF y w) 0_C (product_with_nothing_left Other y w (eq_trans Real (lengthF y) (sqnorm x) 0_R (eq_sym Real (sqnorm x) (lengthF y) lx) o))))
-      (n. group_sub_zero C (inner x z) (innerF y w) (scalar_zero E (inner x z -_C innerF y w) x q (difference_times E (inner x z) (innerF y w) (complex 1_R) (product_times_one E x z) (product_times_one Other y w)) n)) (em (sqnorm x =_R 0_R))
+      (n. group_sub_zero C (inner x z) (innerF y w) (scalar_zero E (inner x z -_C innerF y w) x q (difference_times E (inner x z) (innerF y w) (complex 1_R) (ctimes_one_ip E x z) (ctimes_one_ip Other y w)) n)) (excluded_middle (sqnorm x =_R 0_R))
   qed ;
 End ;
 
@@ -144,7 +142,7 @@ Schema extends_length_below (x : Vec) (y : VecF) (a : G x y) : sqnorm x <=_R len
       have r0 : pos E r by fhalf_of_pos Reals e e0
       obtain (d : Real) where hd by square_continuous E x r r0
       obtain (d' : Real) where hd' by length_above_near Other y r r0
-      obtain (t : Real) where ht by positive_below_two Reals d d' (fst hd) (fst hd')
+      obtain (t : Real) where ht by fsmaller_of_two Reals d d' (fst hd) (fst hd')
       obtain (v : Vec) where h' by a t (fst ht)
       obtain (u : VecF) where h by h'
       have k : sqnorm x <=_R sqnorm v +_R r by (snd hd) v (fle_trans Reals (dsq E v x) t d (fst (snd h)) (fst (snd ht)))
@@ -190,9 +188,9 @@ Schema extension_unique (x : Vec) (y y' : VecF) (a : G x y) (b : G x y') : Id Ve
 Schema extends_sum (x z : Vec) (y t : VecF) (a : G x y) (b : G z t) : G (x + z) (gadd (vectorsOver F) y t) :=
   (transport Vec (r. G r (gadd (vectorsOver F) y t)) (vsub E x (vsub E (vsub E z z) z)) (x + z) (group_double_minus (vectors E) x z) (transport VecF (s. G (vsub E x (vsub E (vsub E z z) z)) s) (minusF y (minusF (minusF t t) t)) (gadd (vectorsOver F) y t) (group_double_minus (vectorsOver F) y t)
     (extends_difference E F W w x (vsub E (vsub E z z) z) y (minusF (minusF t t) t) a (extends_difference E F W w (vsub E z z) z (minusF t t) t (extends_difference E F W w z z t t b b) b)))) ;
-Schema extension_keeps_products (em : ExcludedMiddle) (x z : Vec) (y t : VecF) (a : G x y) (b : G z t) : inner x z =_C innerF y t :=
+Schema extension_keeps_products (x z : Vec) (y t : VecF) (a : G x y) (b : G z t) : inner x z =_C innerF y t :=
   (products_from_lengths E F x z y t (extension_isometric E F W w x y a) (fn (c : Complex) => extension_isometric E F W w (c \Scaling z) (timesF c t) (extends_multiple E F W w c z t b))
-    (fn (c : Complex) => extension_isometric E F W w (x + c \Scaling z) (gadd (vectorsOver F) y (timesF c t)) (extends_sum E F W w x (c \Scaling z) y (timesF c t) a (extends_multiple E F W w c z t b))) em) ;
+    (fn (c : Complex) => extension_isometric E F W w (x + c \Scaling z) (gadd (vectorsOver F) y (timesF c t)) (extends_sum E F W w x (c \Scaling z) y (timesF c t) a (extends_multiple E F W w c z t b)))) ;
 # the second members of the pairs whose first member is near to x
 # Example: E = F = l^2 and W v u if v = u is finite: the finite sequences u with |u - x|^2 <= e.
 abbrevTerm imagesNear (x : Vec) : SubsetFamily Other := (fn (e : Real) (u : VecF) => (Exists (v : Vec) * Both (W v u) (dsq E v x <=_R e))) ;
@@ -226,34 +224,34 @@ abbrevFm IsUnitaryBetween (U : MapInto E F) (V : MapFrom E F) :=
 Section (W : (Pi (v : (el (vectors E))) (u : (el (vectorsOver F))) -> prop)) (w : IsIsometricRelation E F W) ;
 let G := (fn (x : Vec) (y : VecF) => ExtendsTo E F W x y) ;
 let Back := (fn (u : VecF) (v : Vec) => W v u) ;
-Schema extension_function (hF : HilbertSpace Other) (ui : UniqueChoice Vec VecF) (d : IsReachedFrom E F W) : (Exists (U : MapInto E F) * (Forall (x : Vec) -> G x (U x))) :=
-  ((ui (fn (x : Vec) (y : VecF) => G x y)) (fn (x : Vec) => exists_elim (y. h. exists_intro (y. Both (G x y) (Forall (z : VecF) (k : G x z) -> Id VecF z y)) y (both (G x y) (Forall (z : VecF) (k : G x z) -> Id VecF z y) h (fn (z : VecF) (k : G x z) => extension_unique E F W w x y z h k))) (extension_exists E F W w hF d x))) ;
+Schema extension_function (hF : HilbertSpace Other) (d : IsReachedFrom E F W) : (Exists (U : MapInto E F) * (Forall (x : Vec) -> G x (U x))) :=
+  ((ui (fn (x : Vec) (y : VecF) => G x y)) (fn (x : Vec) => exists_elim (y. h. exists_intro (y. Both (G x y) (Forall (z : VecF) (k : G x z) -> Id VecF z y)) y (both (G x y) (Forall (z : VecF) (k : G x z) -> Id VecF z y) h (fn (z : VecF) (k : G x z) => extension_unique E F W w x y z h k))) (extension_exists E F W w hF d x))) where ui := (unique_choice Vec VecF) ;
 Schema turned_reached (r : IsReachedInto E F W) : IsReachedFrom Other (overOwn E) Back :=
   (fn (y : VecF) (e : Real) (e0 : pos E e) => exists_elim (v. h'. exists_elim (u. h. exists_intro (u. (Exists (v : Vec) * Both (W v u) (dsq Other u y <=_R e))) u (exists_intro (v. Both (W v u) (dsq Other u y <=_R e)) v h)) h') (r y e e0)) ;
 Schema own_hilbert (hE : HilbertSpace E) : HilbertSpace (asSpace (field_of Other) (overOwn E)) := (transport InnerProductSpace (S. HilbertSpace S) E (asSpace (field_of E) (overOwn E)) (eq_sym InnerProductSpace (asSpace (field_of E) (overOwn E)) E (own_space E)) hE) ;
-Schema back_function (hE : HilbertSpace E) (ub : UniqueChoice VecF Vec) (r : IsReachedInto E F W) : (Exists (V : MapFrom E F) * (Forall (y : VecF) -> ExtendsTo Other (overOwn E) Back y (V y))) :=
-  (extension_function Other (overOwn E) Back (turned_isometric E F W w) (own_hilbert E F W w hE) ub (turned_reached E F W w r)) ;
+Schema back_function (hE : HilbertSpace E) (r : IsReachedInto E F W) : (Exists (V : MapFrom E F) * (Forall (y : VecF) -> ExtendsTo Other (overOwn E) Back y (V y))) :=
+  (extension_function Other (overOwn E) Back (turned_isometric E F W w) (own_hilbert E F W w hE) (turned_reached E F W w r)) ;
 Section (U : MapInto E F) (hU : (Forall (x : (el (vectors E))) -> ExtendsTo E F W x (U x))) ;
 Schema extension_linear : LinearInto E F U :=
   (both (Additive (vectors E) (vectorsOver F) U) (MapKeepsMultiples C (vectors E) (vectorsOver F) (scale_of E) (scaleOver F) U)
     (fn (x z : Vec) => extension_unique E F W w (x + z) (gadd (vectorsOver F) (U x) (U z)) (U (x + z)) (extends_sum E F W w x z (U x) (U z) (hU x) (hU z)) (hU (x + z)))
     (fn (c : Complex) (x : Vec) => extension_unique E F W w (c \Scaling x) (timesF c (U x)) (U (c \Scaling x)) (extends_multiple E F W w c x (U x) (hU x)) (hU (c \Scaling x)))) ;
 Schema extension_on_pairs (v : Vec) (u : VecF) (a : W v u) : Id VecF (U v) u := (extension_unique E F W w v u (U v) (extends_pair E F W v u a) (hU v)) ;
-Schema extension_products (em : ExcludedMiddle) (x z : Vec) : inner x z =_C innerF (U x) (U z) := (extension_keeps_products E F W w em x z (U x) (U z) (hU x) (hU z)) ;
+Schema extension_products (x z : Vec) : inner x z =_C innerF (U x) (U z) := (extension_keeps_products E F W w x z (U x) (U z) (hU x) (hU z)) ;
 Schema extension_inverse_after (V : MapFrom E F) (hV : (Forall (y : VecF) -> ExtendsTo Other (overOwn E) Back y (V y))) (x : Vec) : V (U x) = x :=
   (extension_unique Other (overOwn E) Back (turned_isometric E F W w) (U x) x (V (U x)) (turned_extends E F W w x (U x) (hU x)) (hV (U x))) ;
 Schema extension_inverse_before (V : MapFrom E F) (hV : (Forall (y : VecF) -> ExtendsTo Other (overOwn E) Back y (V y))) (y : VecF) : Id VecF (U (V y)) y :=
   (extension_unique E F W w (V y) y (U (V y)) (turned_extends_back E F W w y (V y) (hV y)) (hU (V y))) ;
-Schema extension_is_unitary (em : ExcludedMiddle) (V : MapFrom E F) (hV : (Forall (y : VecF) -> ExtendsTo Other (overOwn E) Back y (V y))) : IsUnitaryBetween E F U V :=
+Schema extension_is_unitary (V : MapFrom E F) (hV : (Forall (y : VecF) -> ExtendsTo Other (overOwn E) Back y (V y))) : IsUnitaryBetween E F U V :=
   (both (Both (Forall (x : Vec) -> V (U x) = x) (Forall (y : VecF) -> Id VecF (U (V y)) y)) (Both (LinearInto E F U) (Forall (x z : Vec) -> inner x z =_C innerF (U x) (U z)))
     (both (Forall (x : Vec) -> V (U x) = x) (Forall (y : VecF) -> Id VecF (U (V y)) y) (fn (x : Vec) => extension_inverse_after E F W w U hU V hV x) (fn (y : VecF) => extension_inverse_before E F W w U hU V hV y))
-    (both (LinearInto E F U) (Forall (x z : Vec) -> inner x z =_C innerF (U x) (U z)) (extension_linear E F W w U hU) (fn (x z : Vec) => extension_products E F W w U hU em x z))) ;
+    (both (LinearInto E F U) (Forall (x z : Vec) -> inner x z =_C innerF (U x) (U z)) (extension_linear E F W w U hU) (fn (x z : Vec) => extension_products E F W w U hU x z))) ;
 End ;
 # See the head of the file.
-Schema unitary_extension (em : ExcludedMiddle) (hE : HilbertSpace E) (hF : HilbertSpace Other) (ui : UniqueChoice Vec VecF) (ub : UniqueChoice VecF Vec) (d : IsReachedFrom E F W) (r : IsReachedInto E F W)
+Schema unitary_extension (hE : HilbertSpace E) (hF : HilbertSpace Other) (d : IsReachedFrom E F W) (r : IsReachedInto E F W)
     : (Exists (U : MapInto E F) * (Exists (V : MapFrom E F) * Both (IsUnitaryBetween E F U V) (Forall (v : Vec) (u : VecF) (a : W v u) -> Id VecF (U v) u))) :=
   (exists_elim (U. hU. exists_elim (V. hV. exists_intro (U. (Exists (V : MapFrom E F) * Both (IsUnitaryBetween E F U V) (Forall (v : Vec) (u : VecF) (a : W v u) -> Id VecF (U v) u))) U
-      (exists_intro (V. Both (IsUnitaryBetween E F U V) (Forall (v : Vec) (u : VecF) (a : W v u) -> Id VecF (U v) u)) V (both (IsUnitaryBetween E F U V) (Forall (v : Vec) (u : VecF) (a : W v u) -> Id VecF (U v) u) (extension_is_unitary E F W w U hU em V hV) (fn (v : Vec) (u : VecF) (a : W v u) => extension_on_pairs E F W w U hU v u a))))
-    (back_function E F W w hE ub r)) (extension_function E F W w hF ui d)) ;
+      (exists_intro (V. Both (IsUnitaryBetween E F U V) (Forall (v : Vec) (u : VecF) (a : W v u) -> Id VecF (U v) u)) V (both (IsUnitaryBetween E F U V) (Forall (v : Vec) (u : VecF) (a : W v u) -> Id VecF (U v) u) (extension_is_unitary E F W w U hU V hV) (fn (v : Vec) (u : VecF) (a : W v u) => extension_on_pairs E F W w U hU v u a))))
+    (back_function E F W w hE r)) (extension_function E F W w hF d)) ;
 End ;
 End ;

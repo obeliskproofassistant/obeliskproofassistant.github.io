@@ -16,6 +16,8 @@ use "domain_limit.obt";
 use "adjoint_operator.obt";
 use "cyclic_parts.obt";
 use "resolvent_pair.obt";
+use "../common/number_steps.obt" ;
+use "vector_steps.obt" ;
 
 Section (R : CommutativeRing) ;
 open ring_signs R ;
@@ -26,7 +28,6 @@ End ;
 Section (K : OrderedField) ;
 open scalar_signs K ;
 let half := (fhalf K) ;
-Schema four_shares (c q : Scalar) : c * q + c * q + (c * q + c * q) = (c + c + (c + c)) * q := (calc c * q + c * q + (c * q + c * q) = (c + c + (c + c)) * q by algebra) ;
 Schema unit_low (w m a q : Scalar) (w0 : 0 <= w) (e : w * m = 1) (h : fabs K a <= m * q) : 0 <= half * (w * a + q) :=
   proof
     have l : -(m * q) <= a by fle_eq K (-(m * q)) (-(m * q)) (-(-a)) a (refl (-(m * q))) (calc -(-a) = a by algebra) (fle_neg K (-a) (m * q) (fle_trans K (-a) (fabs K a) (m * q) (fneg_le_abs K a) h))
@@ -47,11 +48,8 @@ Section (E : InnerProductSpace) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 let k := (fhalf Reals) ;
-Schema real_multiples_twice (r s : Real) (v : Vec) : complex r \Scaling (complex s \Scaling v) = complex (r *_R s) \Scaling v :=
-  (eq_trans Vec (complex r \Scaling (complex s \Scaling v)) ((complex r *_C complex s) \Scaling v) (complex (r *_R s) \Scaling v) (scale_product E (complex r) (complex s) v)
-    (eq_map Complex Vec (z. z \Scaling v) (complex r *_C complex s) (complex (r *_R s)) (eq_sym Complex (complex (r *_R s)) (complex r *_C complex s) (creal_mul E r s)))) ;
 Schema multiple_undone (r s : Real) (e : r *_R s =_R 1_R) (v : Vec) : complex r \Scaling (complex s \Scaling v) = v :=
-  (eq_trans Vec (complex r \Scaling (complex s \Scaling v)) (complex (r *_R s) \Scaling v) v (real_multiples_twice E r s v) (eq_trans Vec (complex (r *_R s) \Scaling v) (complex 1_R \Scaling v) v (eq_map Real Vec (t. complex t \Scaling v) (r *_R s) 1_R e) (scale_one E v))) ;
+  (eq_trans Vec (complex r \Scaling (complex s \Scaling v)) (complex (r *_R s) \Scaling v) v (real_scales_combine E r s v) (eq_trans Vec (complex (r *_R s) \Scaling v) (complex 1_R \Scaling v) v (eq_map Real Vec (t. complex t \Scaling v) (r *_R s) 1_R e) (scale_one E v))) ;
 
 # ---- into the operators between 0 and 1 and back ----
 Section (X : Op) (s : SymmetricOperator E X) (w : Real) ;
@@ -109,9 +107,9 @@ Schema multiples_commute (r t : Real) (X Y : Op) (sx : SymmetricOperator E X) (s
     proof
       let v := (X (Y x))
       have a : complex r \Scaling X (complex t \Scaling Y x) = complex (r *_R t) \Scaling v by eq_trans Vec (complex r \Scaling X (complex t \Scaling Y x)) (complex r \Scaling (complex t \Scaling v)) (complex (r *_R t) \Scaling v)
-        (eq_map Vec Vec (z. complex r \Scaling z) (X (complex t \Scaling Y x)) (complex t \Scaling v) (symmetric_multiples E X sx (complex t) (Y x))) (real_multiples_twice E r t v)
+        (eq_map Vec Vec (z. complex r \Scaling z) (X (complex t \Scaling Y x)) (complex t \Scaling v) (symmetric_multiples E X sx (complex t) (Y x))) (real_scales_combine E r t v)
       have b : complex t \Scaling Y (complex r \Scaling X x) = complex (t *_R r) \Scaling (Y (X x)) by eq_trans Vec (complex t \Scaling Y (complex r \Scaling X x)) (complex t \Scaling (complex r \Scaling (Y (X x)))) (complex (t *_R r) \Scaling (Y (X x)))
-        (eq_map Vec Vec (z. complex t \Scaling z) (Y (complex r \Scaling X x)) (complex r \Scaling (Y (X x))) (symmetric_multiples E Y sy (complex r) (X x))) (real_multiples_twice E t r (Y (X x)))
+        (eq_map Vec Vec (z. complex t \Scaling z) (Y (complex r \Scaling X x)) (complex r \Scaling (Y (X x))) (symmetric_multiples E Y sy (complex r) (X x))) (real_scales_combine E t r (Y (X x)))
       have d : complex (r *_R t) \Scaling v = complex (t *_R r) \Scaling (Y (X x)) by eq_map2 Real Vec Vec (s. z. complex s \Scaling z) (r *_R t) (t *_R r) v (Y (X x)) (rmul_comm (ring Reals) r t) (c x)
       show complex r \Scaling X (complex t \Scaling Y x) = complex t \Scaling Y (complex r \Scaling X x) by eq_trans Vec (complex r \Scaling X (complex t \Scaling Y x)) (complex (r *_R t) \Scaling v) (complex t \Scaling Y (complex r \Scaling X x)) a
         (eq_trans Vec (complex (r *_R t) \Scaling v) (complex (t *_R r) \Scaling (Y (X x))) (complex t \Scaling Y (complex r \Scaling X x)) d (eq_sym Vec (complex t \Scaling Y (complex r \Scaling X x)) (complex (t *_R r) \Scaling (Y (X x))) b))
@@ -138,7 +136,7 @@ Schema other_symmetric : SymmetricOperator E D :=
       let v' := (vsub E (T y) (T' y))
       let a := (inner x (T y))
       let b := (inner x (T' y))
-      have p : inner v y =_C b -_C a by eq_trans Complex (inner v y) (inner (T x) y -_C inner (T' x) y) (b -_C a) (minus_left E (T x) (T' x) y) (eq_map2 Complex Complex Complex (s. t. s -_C t) (inner (T x) y) b (inner (T' x) y) a ((h x) y) (((adjoint_pair_turned E T T' h) x) y))
+      have p : inner v y =_C b -_C a by eq_trans Complex (inner v y) (inner (T x) y -_C inner (T' x) y) (b -_C a) (ip_sub_left E (T x) (T' x) y) (eq_map2 Complex Complex Complex (s. t. s -_C t) (inner (T x) y) b (inner (T' x) y) a ((h x) y) (((adjoint_pair_turned E T T' h) x) y))
       have q : inner x v' =_C a -_C b by group_hom_sub (vectors E) C (t. inner x t) (t. w. ip_add_right E x t w) (T y) (T' y)
       have l : inner (conj i \Scaling v) y =_C i *_C (b -_C a) by eq_trans Complex (inner (conj i \Scaling v) y) (conj (conj i) *_C inner v y) (i *_C (b -_C a)) (ip_scale_left E (conj i) v y) (eq_map2 Complex Complex Complex (s. t. s *_C t) (conj (conj i)) i (inner v y) (b -_C a) (conj_imaginary E i u) p)
       have r : inner x (conj i \Scaling v') =_C (-_C i) *_C (a -_C b) by eq_trans Complex (inner x (conj i \Scaling v')) (conj i *_C inner x v') ((-_C i) *_C (a -_C b)) (ip_scale_right E (conj i) x v') (eq_map2 Complex Complex Complex (s. t. s *_C t) (conj i) (-_C i) (inner x v') (a -_C b) (fst u) q)
@@ -186,7 +184,7 @@ End ;
 Section (c : Real) (b : OperatorBoundedBy E T c) (b' : OperatorBoundedBy E T' c) ;
 let four := (c +_R c +_R (c +_R c)) ;
 Schema four_not_below_zero : 0_R <=_R four := (fadd_nonneg Reals (c +_R c) (c +_R c) (fadd_nonneg Reals c c (fst b) (fst b)) (fadd_nonneg Reals c c (fst b) (fst b))) ;
-Schema four_bounds (q : Real) : c *_R q +_R c *_R q +_R (c *_R q +_R c *_R q) =_R four *_R q := (four_shares Reals c q) ;
+Schema four_bounds (q : Real) : c *_R q +_R c *_R q +_R (c *_R q +_R c *_R q) =_R four *_R q := (ring_four_times Reals c q) ;
 Schema two_squares_bound (y z : Vec) (q : Real) (hy : sqnorm y <=_R c *_R q) (hz : sqnorm z <=_R c *_R q) : sqnorm (y + z) <=_R four *_R q :=
   (fle_trans Reals (sqnorm (y + z)) (sqnorm y +_R sqnorm y +_R (sqnorm z +_R sqnorm z)) (four *_R q) (square_of_sum_le E y z)
     (fle_eq Reals (sqnorm y +_R sqnorm y +_R (sqnorm z +_R sqnorm z)) (sqnorm y +_R sqnorm y +_R (sqnorm z +_R sqnorm z)) (c *_R q +_R c *_R q +_R (c *_R q +_R c *_R q)) (four *_R q) (refl (sqnorm y +_R sqnorm y +_R (sqnorm z +_R sqnorm z))) (four_bounds E i u T T' h c b b' q)
@@ -210,8 +208,8 @@ let m := (c +_R 1_R) ;
 Schema form_within_more : FormWithin E X m := (fn (x : Vec) => fle_trans Reals (fabs Reals (formValue E X x)) (c *_R sqnorm x) (m *_R sqnorm x) (h x) (fmul_le_both Reals c m (sqnorm x) (sqnorm x) c0 (one_more Reals c) (square_nonneg E x) (fle_refl Reals (sqnorm x)))) ;
 # w = 1/(c + 1) and m = c + 1
 Schema unit_from_bound : (Exists (w : Real) * (Exists (m : Real) * Both (w *_R m =_R 1_R) (ValuesBetween E (intoUnit E X sx w)))) :=
-  (unit_intro E X sx (finv Reals m) m (finv_left Reals m (fpos_ne_zero Reals m (next_pos Reals c c0)))
-    (unit_between E X sx (finv Reals m) m (finv_left Reals m (fpos_ne_zero Reals m (next_pos Reals c c0))) (fst (finv_pos Reals m (next_pos Reals c c0))) (form_within_more E X sx c c0 h))) ;
+  (unit_intro E X sx (finv Reals m) m (finv_left Reals m (fpos_ne_zero Reals m (fsuccessor_pos Reals c c0)))
+    (unit_between E X sx (finv Reals m) m (finv_left Reals m (fpos_ne_zero Reals m (fsuccessor_pos Reals c c0))) (fst (finv_pos Reals m (fsuccessor_pos Reals c c0))) (form_within_more E X sx c c0 h))) ;
 End ;
 Schema unit_exists (X : Op) (b : IsBoundedSymmetric E X) : (Exists (w : Real) * (Exists (m : Real) * Both (w *_R m =_R 1_R) (ValuesBetween E (intoUnit E X (fst b) w)))) :=
   (exists_elim (c. h. unit_from_bound E X (fst b) c (fst h) (snd h)) (snd b)) ;

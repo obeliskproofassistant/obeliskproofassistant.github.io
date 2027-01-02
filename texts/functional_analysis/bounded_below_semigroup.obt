@@ -10,9 +10,10 @@
 # Proved:
 # - raised_selfadjoint, raised_dense, raised_positive: A + M is self-adjoint and >= 0 with the same domain;
 # - bounded_below_semigroup, bounded_below_unique: there is exactly one such T, for a dense domain; it is e^(Mt) e^(-t(A + M)).
-# Premises: excluded middle, unique choice for the pairs (t, x), and a Hilbert space; decay_exists needs unique choice for pairs of numbers.
+# Used: excluded middle, unique choice for the pairs (t, x), and a Hilbert space; decay_exists needs unique choice for pairs of numbers.
 use "selfadjoint_semigroup.obt";
 use "growing_semigroup.obt";
+use "vector_steps.obt" ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
@@ -30,21 +31,16 @@ abbrevFm BoundedBelowGraph (G : Relation E) (M : Real) :=
 # Example: A x = -2 x on R and M = 3: x is related to x.
 abbrevTerm RaisedBy (G : Relation E) (M : Real) : Relation E := (fn (x w : Vec) => G x (vsub E w (complex M \Scaling x))) ;
 
-# <x, M y> = <M x, y>
-Schema real_multiple_moves (M : Real) (x y : Vec) : inner x (complex M \Scaling y) =_C inner (complex M \Scaling x) y :=
-  calc inner x (complex M \Scaling y)
-    =_C complex M *_C inner x y       by ip_scale_right E (complex M) x y
-    =_C inner (complex M \Scaling x) y  by sym real_moves_left E M x y ;
 
 # <x, w> = <v, y>, if <x, w - M y> = <v - M x, y>
 Schema raised_products (M : Real) (x v y w : Vec) (e : inner x (vsub E w (complex M \Scaling y)) =_C inner (vsub E v (complex M \Scaling x)) y)
     : inner x w =_C inner v y :=
   calc inner x w
     =_C inner x w -_C inner x (complex M \Scaling y) +_C inner x (complex M \Scaling y)  by algebra
-    =_C inner x (vsub E w (complex M \Scaling y)) +_C inner x (complex M \Scaling y)     by sym inner_sub_right E x w (complex M \Scaling y)
+    =_C inner x (vsub E w (complex M \Scaling y)) +_C inner x (complex M \Scaling y)     by sym ip_sub_right E x w (complex M \Scaling y)
     =_C inner (vsub E v (complex M \Scaling x)) y +_C inner x (complex M \Scaling y)     by e
-    =_C inner (vsub E v (complex M \Scaling x)) y +_C inner (complex M \Scaling x) y     by real_multiple_moves E M x y
-    =_C inner v y -_C inner (complex M \Scaling x) y +_C inner (complex M \Scaling x) y  by inner_sub_left E v (complex M \Scaling x) y
+    =_C inner (vsub E v (complex M \Scaling x)) y +_C inner (complex M \Scaling x) y     by real_scale_moves E M x y
+    =_C inner v y -_C inner (complex M \Scaling x) y +_C inner (complex M \Scaling x) y  by ip_sub_left E v (complex M \Scaling x) y
     =_C inner v y                                                                        by algebra ;
 
 # the reverse direction
@@ -54,8 +50,8 @@ Schema lowered_products (M : Real) (w v x z : Vec) (e : inner w (z + complex M \
     =_C inner w z +_C inner w (complex M \Scaling x) -_C inner w (complex M \Scaling x)  by algebra
     =_C inner w (z + complex M \Scaling x) -_C inner w (complex M \Scaling x)  by sym ip_add_right E w z (complex M \Scaling x)
     =_C inner v x -_C inner w (complex M \Scaling x)                           by e
-    =_C inner v x -_C inner (complex M \Scaling w) x                           by real_multiple_moves E M w x
-    =_C inner (vsub E v (complex M \Scaling w)) x                              by sym inner_sub_left E v (complex M \Scaling w) x ;
+    =_C inner v x -_C inner (complex M \Scaling w) x                           by real_scale_moves E M w x
+    =_C inner (vsub E v (complex M \Scaling w)) x                              by sym ip_sub_left E v (complex M \Scaling w) x ;
 
 Schema raised_pair (G : Relation E) (M : Real) (x z : Vec) (g : G x z) : (RaisedBy E G M) x (z + complex M \Scaling x) :=
   (relation_same_value E G x z (vsub E (z + complex M \Scaling x) (complex M \Scaling x))
@@ -83,7 +79,7 @@ Schema raised_value_real (M a : Real) (x w : Vec) (e : complex a =_C inner x (vs
     =_C complex a +_C inner x (complex M \Scaling x)        by sym ip_scale_right E (complex M) x x
     =_C inner x (vsub E w (complex M \Scaling x)) +_C inner x (complex M \Scaling x)  by e
     =_C inner x w -_C inner x (complex M \Scaling x) +_C inner x (complex M \Scaling x)
-        by inner_sub_right E x w (complex M \Scaling x)
+        by ip_sub_right E x w (complex M \Scaling x)
     =_C inner x w                                           by algebra ;
 
 Schema raised_positive (G : Relation E) (M : Real) (b : BoundedBelowGraph E G M) : PositiveGraph E (RaisedBy E G M) :=
@@ -128,26 +124,26 @@ Schema symmetric_growing_from_raised (n : Map (vectors E) R) (nq : NormOf E n) (
 
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+Section (E : InnerProductSpace) ;
 open inner_signs E ;
 
 # A self-adjoint operator A with a dense domain and <x, A x> >= -M |x|^2 on a Hilbert space generates a semigroup e^(-tA) of symmetric operators with
 # |e^(-tA)| <= e^(Mt), and only one; d(t) is e^(-Mt), and decay_exists has the existence of d.
-Schema bounded_below_semigroup (h : HilbertSpace E) (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec) (n : Map (vectors E) R) (nq : NormOf E n)
+Schema bounded_below_semigroup (h : HilbertSpace E) (n : Map (vectors E) R) (nq : NormOf E n)
     (G : Relation E) (s : SelfAdjointGraph E G) (e : DenseDomain E G) (M : Real) (m : 0_R <=_R M) (b : BoundedBelowGraph E G M)
     (d : (Pi (t : Real) -> Real)) (i : IsDecay Reals M d) : (Exists (T : (Pi (t : Real) -> Operator E)) * IsSymmetricGrowing E n nq G d T) :=
   (exists_elim
     (S. g. (exists_intro (T. IsSymmetricGrowing E n nq G d T) (timesNumbers Reals (normedFrom E n nq) (fn (t : Real) => finv Reals (d t)) S)
         (symmetric_growing_from_raised E n nq G M m d i S g)))
-    (selfadjoint_semigroup em E h uc n nq (RaisedBy E G M) (raised_selfadjoint E G s M) (raised_dense E G M e) (raised_positive E G M b))) ;
+    (selfadjoint_semigroup E h n nq (RaisedBy E G M) (raised_selfadjoint E G s M) (raised_dense E G M e) (raised_positive E G M b))) ;
 
-Schema bounded_below_unique (h : HilbertSpace E) (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec) (n : Map (vectors E) R) (nq : NormOf E n)
+Schema bounded_below_unique (h : HilbertSpace E) (n : Map (vectors E) R) (nq : NormOf E n)
     (G : Relation E) (s : SelfAdjointGraph E G) (e : DenseDomain E G) (M : Real) (m : 0_R <=_R M) (b : BoundedBelowGraph E G M)
     (d : (Pi (t : Real) -> Real)) (i : IsDecay Reals M d) (S T : (Pi (t : Real) -> Operator E))
     (g : IsGrowingSemigroup Reals (normedFrom E n nq) (x. y. G x y) d S) (k : IsGrowingSemigroup Reals (normedFrom E n nq) (x. y. G x y) d T)
     (t : Real) (t0 : 0_R <=_R t) (x : Vec) : (S t) x = (T t) x :=
-  (growing_unique em Reals (normedFrom E n nq) (fst h) M m d i (x. y. G x y)
-    (selfadjoint_square_dense em E h uc n nq (RaisedBy E G M) (raised_selfadjoint E G s M) (raised_dense E G M e) (raised_positive E G M b))
+  (growing_unique Reals (normedFrom E n nq) (fst h) M m d i (x. y. G x y)
+    (selfadjoint_square_dense E h n nq (RaisedBy E G M) (raised_selfadjoint E G s M) (raised_dense E G M e) (raised_positive E G M b))
     S T g k t t0 x) ;
 
 End ;

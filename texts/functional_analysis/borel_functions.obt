@@ -15,10 +15,13 @@
 # [WHY] A sigma-algebra is not needed: the class of the Borel functions is the smallest class with these two properties, and a theorem on all of them is proved by
 # showing that its functions form such a class. The operators f(A) are defined for the larger class IsBoundedMeasurable, because sums and products of its
 # functions are in it by the theorems on measurable functions.
-# Premises: excluded middle, the supremum law, countable choice for sequences of functions, unique choice for numbers.
+# Used: excluded middle, the supremum law, countable choice for sequences of functions, unique choice for numbers.
 use "bounded_real_functions.obt";
 use "../integration/l2_dense.obt";
 use "../integration/l2_limits.obt";
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
@@ -61,7 +64,7 @@ Schema below_limit_and_room (x g e : Scalar) (h : |x - g| <= e) (k : g <= 0) : x
 Schema square_of_error_tends (v : (Pi (n : Nat) -> Scalar)) (a : Scalar) (l : TendsTo K v a) : TendsTo K (fn (n : Nat) => (v n - a) * (v n - a)) 0 :=
   (transport Scalar (z. TendsTo K (fn (n : Nat) => (v n - a) * (v n - a)) z) ((a - a) * (a - a)) 0 (calc (a - a) * (a - a) = 0 by algebra) (tends_square K v a a l)) ;
 Schema limit_within_bound (v : (Pi (n : Nat) -> Scalar)) (a m : Scalar) (h : (Forall (n : Nat) -> |v n| <= m)) (l : TendsTo K v a) : |a| <= m :=
-  (fle_with_room K (|a|) m (fn (e : Scalar) (e0 : 0 < e) =>
+  (fle_of_all_room K (|a|) m (fn (e : Scalar) (e0 : 0 < e) =>
     proof
       obtain (N : Nat) where hN by l e e0
       let x := (v (nadd N zero))
@@ -70,59 +73,62 @@ Schema limit_within_bound (v : (Pi (n : Nat) -> Scalar)) (a m : Scalar) (h : (Fo
     qed)) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E))) ;
+Section (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) ;
+let cc := (countable_choice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) ;
+let un := (unique_choice Nat (el (Rx E))) ;
+let ur := (unique_choice (el (Rx E)) (el (Rx E))) ;
 open inner_signs E ;
 let RealFun := (Pi (r : Real) -> Real) ;
 let L := (fn (f : RealFun) => IsBoundedContinuous E f) ;
 let nothing := (fn (r : Real) => False) ;
 Schema continuous_measurable_for_all (f : RealFun) (k : IsBoundedContinuous E f) : IsMeasurableForAll E f :=
-  (fn (I : (Pi (g : RealFun) -> Real)) (w : IsSimpleIntegral Reals Real L I) => fst (simple_square_integrable em Reals sup Real L I w (simple_products_continuous E) f k)) ;
+  (fn (I : (Pi (g : RealFun) -> Real)) (w : IsSimpleIntegral Reals Real L I) => fst (simple_square_integrable excluded_middle Reals sup Real L I w (simple_products_continuous E) f k)) ;
 Schema limit_measurable_for_all (F : (Pi (n : Nat) -> RealFun)) (f : RealFun) (h : (Forall (n : Nat) -> IsMeasurableForAll E (F n))) (l : (Forall (r : Real) -> TendsTo Reals (fn (n : Nat) => (F n) r) (f r))) : IsMeasurableForAll E f :=
-  (fn (I : (Pi (g : RealFun) -> Real)) (w : IsSimpleIntegral Reals Real L I) => measurable_limit em Reals sup Real L I w cc un ur F (fn (n : Nat) => h n I w) nothing (null_empty Reals Real L I w) f (fn (r : Real) (t : Not (nothing r)) => l r)) ;
+  (fn (I : (Pi (g : RealFun) -> Real)) (w : IsSimpleIntegral Reals Real L I) => measurable_limit excluded_middle Reals sup Real L I w cc un ur F (fn (n : Nat) => h n I w) nothing (null_empty Reals Real L I w) f (fn (r : Real) (t : Not (nothing r)) => l r)) ;
 Schema borel_measurable_for_all (f : RealFun) (b : IsBorelFunction E f) : IsMeasurableForAll E f :=
-  (b (fn (g : RealFun) => IsMeasurableForAll E g) (fn (g : RealFun) (k : IsBoundedContinuous E g) => continuous_measurable_for_all em E sup cc un ur g k)
-    (fn (F : (Pi (n : Nat) -> RealFun)) (g : RealFun) (h : (Forall (n : Nat) -> IsMeasurableForAll E (F n))) (l : (Forall (r : Real) -> TendsTo Reals (fn (n : Nat) => (F n) r) (g r))) => limit_measurable_for_all em E sup cc un ur F g h l)) ;
+  (b (fn (g : RealFun) => IsMeasurableForAll E g) (fn (g : RealFun) (k : IsBoundedContinuous E g) => continuous_measurable_for_all E sup g k)
+    (fn (F : (Pi (n : Nat) -> RealFun)) (g : RealFun) (h : (Forall (n : Nat) -> IsMeasurableForAll E (F n))) (l : (Forall (r : Real) -> TendsTo Reals (fn (n : Nat) => (F n) r) (g r))) => limit_measurable_for_all E sup F g h l)) ;
 Section (f g : RealFun) (m n : Real) (hf : IsBoundedMeasurable E f m) (hg : IsBoundedMeasurable E g n) ;
 Schema bounded_measurable_sum : IsBoundedMeasurable E (fn (r : Real) => f r +_R g r) (m +_R n) :=
   (both (IsMeasurableForAll E (fn (r : Real) => f r +_R g r)) (Forall (r : Real) -> fabs Reals (f r +_R g r) <=_R m +_R n)
-    (fn (I : (Pi (g : RealFun) -> Real)) (w : IsSimpleIntegral Reals Real L I) => measurable_sum em Reals sup Real L I w cc un ur f ((fst hf) I w) g ((fst hg) I w))
+    (fn (I : (Pi (g : RealFun) -> Real)) (w : IsSimpleIntegral Reals Real L I) => measurable_sum excluded_middle Reals sup Real L I w cc un ur f ((fst hf) I w) g ((fst hg) I w))
     (fn (r : Real) => fle_trans Reals (fabs Reals (f r +_R g r)) (fabs Reals (f r) +_R fabs Reals (g r)) (m +_R n) (fabs_triangle Reals (f r) (g r)) (fle_add_both Reals (fabs Reals (f r)) m (fabs Reals (g r)) n ((snd hf) r) ((snd hg) r)))) ;
 Schema bounded_measurable_product : IsBoundedMeasurable E (fn (r : Real) => f r *_R g r) (m *_R n) :=
   (both (IsMeasurableForAll E (fn (r : Real) => f r *_R g r)) (Forall (r : Real) -> fabs Reals (f r *_R g r) <=_R m *_R n)
-    (fn (I : (Pi (g : RealFun) -> Real)) (w : IsSimpleIntegral Reals Real L I) => measurable_product em Reals sup Real L I w cc un ur (simple_products_continuous E) f ((fst hf) I w) g ((fst hg) I w))
+    (fn (I : (Pi (g : RealFun) -> Real)) (w : IsSimpleIntegral Reals Real L I) => measurable_product excluded_middle Reals sup Real L I w cc un ur (simple_products_continuous E) f ((fst hf) I w) g ((fst hg) I w))
     (fn (r : Real) => fle_eq Reals (fabs Reals (f r) *_R fabs Reals (g r)) (fabs Reals (f r *_R g r)) (m *_R n) (m *_R n) (eq_sym Real (fabs Reals (f r *_R g r)) (fabs Reals (f r) *_R fabs Reals (g r)) (fabs_mul Reals (f r) (g r))) (refl (m *_R n))
       (fmul_le_both Reals (fabs Reals (f r)) m (fabs Reals (g r)) n (fabs_nonneg Reals (f r)) ((snd hf) r) (fabs_nonneg Reals (g r)) ((snd hg) r)))) ;
 End ;
 Schema continuous_bounded_measurable (f : RealFun) (k : IsBoundedContinuous E f) (m : Real) (b : (Forall (r : Real) -> fabs Reals (f r) <=_R m)) : IsBoundedMeasurable E f m :=
-  (both (IsMeasurableForAll E f) (Forall (r : Real) -> fabs Reals (f r) <=_R m) (continuous_measurable_for_all em E sup cc un ur f k) b) ;
+  (both (IsMeasurableForAll E f) (Forall (r : Real) -> fabs Reals (f r) <=_R m) (continuous_measurable_for_all E sup f k) b) ;
 Schema bounded_measurable_multiple (b : Real) (f : RealFun) (m : Real) (hf : IsBoundedMeasurable E f m) : IsBoundedMeasurable E (fn (r : Real) => b *_R f r) (fabs Reals b *_R m) :=
-  (bounded_measurable_product em E sup cc un ur (fn (r : Real) => b) f (fabs Reals b) m (continuous_bounded_measurable em E sup cc un ur (fn (r : Real) => b) (bounded_continuous_constant E b) (fabs Reals b) (fn (r : Real) => fle_refl Reals (fabs Reals b))) hf) ;
+  (bounded_measurable_product E sup (fn (r : Real) => b) f (fabs Reals b) m (continuous_bounded_measurable E sup (fn (r : Real) => b) (bounded_continuous_constant E b) (fabs Reals b) (fn (r : Real) => fle_refl Reals (fabs Reals b))) hf) ;
 Schema bounded_measurable_limit (F : (Pi (n : Nat) -> RealFun)) (f : RealFun) (m : Real) (h : (Forall (n : Nat) -> IsBoundedMeasurable E (F n) m)) (l : (Forall (r : Real) -> TendsTo Reals (fn (n : Nat) => (F n) r) (f r))) : IsBoundedMeasurable E f m :=
-  (both (IsMeasurableForAll E f) (Forall (r : Real) -> fabs Reals (f r) <=_R m) (limit_measurable_for_all em E sup cc un ur F f (fn (n : Nat) => fst (h n)) l)
+  (both (IsMeasurableForAll E f) (Forall (r : Real) -> fabs Reals (f r) <=_R m) (limit_measurable_for_all E sup F f (fn (n : Nat) => fst (h n)) l)
     (fn (r : Real) => limit_within_bound Reals (fn (n : Nat) => (F n) r) (f r) m (fn (n : Nat) => (snd (h n)) r) (l r))) ;
 
 Section (I : (Pi (g : RealFun) -> Real)) (w : IsSimpleIntegral Reals Real L I) ;
 Schema bounded_measurable_integrable (f : RealFun) (m : Real) (hf : IsBoundedMeasurable E f m) : IsIntegrable Reals Real L I f :=
-  (measurable_is_integrable em Reals sup Real L I w nothing (null_empty Reals Real L I w) f ((fst hf) I w) (fn (r : Real) => m)
-    (exists_intro (J. IntegralIs Reals Real L I (fn (r : Real) => m) J) (I (fn (r : Real) => m)) (integral_is_simple em Reals sup Real L I w (fn (r : Real) => m) (bounded_continuous_constant E m)))
+  (measurable_is_integrable excluded_middle Reals sup Real L I w nothing (null_empty Reals Real L I w) f ((fst hf) I w) (fn (r : Real) => m)
+    (exists_intro (J. IntegralIs Reals Real L I (fn (r : Real) => m) J) (I (fn (r : Real) => m)) (integral_is_simple excluded_middle Reals sup Real L I w (fn (r : Real) => m) (bounded_continuous_constant E m)))
     (fn (r : Real) (t : Not (nothing r)) => (snd hf) r)) ;
 Schema bounded_square_integrable (f : RealFun) (m : Real) (hf : IsBoundedMeasurable E f m) : IsSquareIntegrable Reals Real L I f :=
   (both (IsMeasurable Reals Real L I f) (IsIntegrable Reals Real L I (fn (r : Real) => f r *_R f r)) ((fst hf) I w)
-    (bounded_measurable_integrable em E sup cc un ur I w (fn (r : Real) => f r *_R f r) (m *_R m) (bounded_measurable_product em E sup cc un ur f f m m hf hf))) ;
+    (bounded_measurable_integrable E sup I w (fn (r : Real) => f r *_R f r) (m *_R m) (bounded_measurable_product E sup f f m m hf hf))) ;
 Section (F : (Pi (n : Nat) -> RealFun)) (f : RealFun) (m : Real) (h : (Forall (n : Nat) -> IsBoundedMeasurable E (F n) m)) (l : (Forall (r : Real) -> TendsTo Reals (fn (n : Nat) => (F n) r) (f r))) ;
 let D := (fn (n : Nat) (r : Real) => ((F n) r -_R f r) *_R ((F n) r -_R f r)) ;
 Schema limit_difference_bounded (n : Nat) (r : Real) : fabs Reals ((D n) r) <=_R (m +_R m) *_R (m +_R m) :=
-  (square_of_bounded Reals ((F n) r) (f r) m ((snd (h n)) r) ((snd (bounded_measurable_limit em E sup cc un ur F f m h l)) r)) ;
+  (square_of_bounded Reals ((F n) r) (f r) m ((snd (h n)) r) ((snd (bounded_measurable_limit E sup F f m h l)) r)) ;
 Schema limit_difference_integrable (n : Nat) : IsIntegrable Reals Real L I (D n) :=
-  (snd (square_integrable_difference em Reals sup Real L I w cc un ur (simple_products_continuous E) (F n) (bounded_square_integrable em E sup cc un ur I w (F n) m (h n)) f (bounded_square_integrable em E sup cc un ur I w f m (bounded_measurable_limit em E sup cc un ur F f m h l)))) ;
+  (snd (square_integrable_difference excluded_middle Reals sup Real L I w cc un ur (simple_products_continuous E) (F n) (bounded_square_integrable E sup I w (F n) m (h n)) f (bounded_square_integrable E sup I w f m (bounded_measurable_limit E sup F f m h l)))) ;
 Schema bounded_limit_near (e : Real) (e0 : pos E e) : Eventually (n. SquareNear Reals Real L I (F n) f e) :=
   proof
     let B := ((m +_R m) *_R (m +_R m))
-    obtain (J : (Pi (n : Nat) -> Real)) where j by integrals_exist em Reals sup Real L I w un D (fn (n : Nat) => limit_difference_integrable em E sup cc un ur I w F f m h l n)
-    obtain G where hG by dominated_convergence em Reals sup Real L I w cc un ur D J j nothing (null_empty Reals Real L I w) (fn (r : Real) => B) (I (fn (r : Real) => B)) (integral_is_simple em Reals sup Real L I w (fn (r : Real) => B) (bounded_continuous_constant E B))
-      (fn (r : Real) (t : Not (nothing r)) (n : Nat) => limit_difference_bounded em E sup cc un ur I w F f m h l n r) (fn (r : Real) => 0_R)
+    obtain (J : (Pi (n : Nat) -> Real)) where j by integrals_exist excluded_middle Reals sup Real L I w un D (fn (n : Nat) => limit_difference_integrable E sup I w F f m h l n)
+    obtain G where hG by dominated_convergence excluded_middle Reals sup Real L I w cc un ur D J j nothing (null_empty Reals Real L I w) (fn (r : Real) => B) (I (fn (r : Real) => B)) (integral_is_simple excluded_middle Reals sup Real L I w (fn (r : Real) => B) (bounded_continuous_constant E B))
+      (fn (r : Real) (t : Not (nothing r)) (n : Nat) => limit_difference_bounded E sup I w F f m h l n r) (fn (r : Real) => 0_R)
       (fn (r : Real) (t : Not (nothing r)) => square_of_error_tends Reals (fn (n : Nat) => (F n) r) (f r) (l r))
-    have g0 : G <=_R 0_R by integral_is_monotone em Reals sup Real L I w (fn (r : Real) => 0_R) G (fst hG) (fn (r : Real) => 0_R) 0_R (integral_of_zero_function em Reals sup Real L I w) (fn (r : Real) => fle_refl Reals 0_R)
+    have g0 : G <=_R 0_R by integral_is_monotone excluded_middle Reals sup Real L I w (fn (r : Real) => 0_R) G (fst hG) (fn (r : Real) => 0_R) 0_R (integral_of_zero_function excluded_middle Reals sup Real L I w) (fn (r : Real) => fle_refl Reals 0_R)
     show Eventually (n. SquareNear Reals Real L I (F n) f e) by eventually_map (n. fabs Reals (J n -_R G) <=_R e) (n. SquareNear Reals Real L I (F n) f e)
       (n. i. exists_intro (d. Both (IntegralIs Reals Real L I (D n) d) (d <=_R e)) (J n) (both (IntegralIs Reals Real L I (D n) (J n)) (J n <=_R e) (j n) (below_limit_and_room Reals (J n) G e i g0))) ((snd hG) e e0)
   qed ;

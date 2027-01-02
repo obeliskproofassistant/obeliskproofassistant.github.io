@@ -15,6 +15,7 @@ use "tame_chains.obt" ;
 use "smooth_test_functions.obt" ;
 use "self_similar_exists.obt" ;
 use "partial_continuity.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -42,30 +43,29 @@ Schema bound_of_lipschitz (f : (Pi (t : Scalar) -> Scalar)) (L : Scalar) (L0 : 0
   (or_elim (l. (calc |f x| = |f x - f 1| by (calc f x = f x - 0 by algebra = f x - f 1 by sym z 1 (fle_of_eq (eq_sym (fabs_of_nonneg (fst (fzero_lt_one K))))) at 0) <= L * |x - 1| by m x 1
       <= L * (1 + 1) by fmul_le L0 (calc |x - 1| = |x + (-1)| by algebra <= |x| + | -1| by fabs_triangle = |x| + |1| by fabs_neg at | -1| = |x| + 1 by fabs_of_nonneg (fst (fzero_lt_one K)) at |1| <= 1 + 1 by fle_add l)))
     (l. (calc |f x| = |0| by z x l at f x = 0 by fabs_zero <= L * (1 + 1) by fmul_nonneg L0 (fst (ftwo_pos K)))) (fle_total (|x|) 1)) ;
-Schema own_gap_zero (b : Scalar) : |b - b| = 0 := (eq_trans (eq_map (z. |z|) (calc b - b = 0 by algebra)) (fabs_zero K)) ;
 Schema far_or_one (r n : Scalar) (l : n <= r) (o : r + 1 <= n) : False := (flt_not_le fzero_lt_one (order_from_gap K (r + 1) r 1 0 (fle_trans o l) (calc r - (r + 1) = 0 - 1 by algebra))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsHump K F) (av : Averages K F F) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (F : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsHump K F) (av : Averages K F F) ;
 open normed_signs K ;
-let D := (humpChain em K complete F h av) ;
-let Copy s b := (copyChain em K complete F h av s b) ;
+let D := (humpChain K complete F h av) ;
+let Copy s b := (copyChain K complete F h av s b) ;
 Schema hump_chain_bounded (k : Nat) : (Exists (C : Scalar) * Both (0 <= C) (Forall (x : Scalar) -> |(D k) x| <= C)) :=
   (exists_elim (L. i. exists_intro (L * (1 + 1)) (both (fmul_nonneg (fst i) (fst (ftwo_pos K)))
-    (fn (x : Scalar) => bound_of_lipschitz (fst i) (snd i) chain_far))) (chain_moves em complete h av k)) ;
+    (fn (x : Scalar) => bound_of_lipschitz (fst i) (snd i) chain_far))) (chain_moves complete h av k)) ;
 Schema copy_bounded (s b : Scalar) : IsBoundedEach K (Copy s b) :=
   (fn (k : Nat) => exists_elim (C. i. exists_intro (|powered K s 1 k| * C) (both (fmul_nonneg fabs_nonneg (fst i))
     (fn (t : Scalar) => (calc |powered K s 1 k * (D k) (s * t + b)| = |powered K s 1 k| * |(D k) (s * t + b)| by fabs_mul <= |powered K s 1 k| * C by fmul_le fabs_nonneg ((snd i) (s * t + b))))))
-    (hump_chain_bounded em complete h av k)) ;
+    (hump_chain_bounded complete h av k)) ;
 Schema copy_gone (s b R : Scalar) (s1 : 1 <= s) (near : |inv s * b| <= R) (k : Nat) (x : Scalar) (l : R + 1 + 1 <= |x|) : ((Copy s (-b)) k) x = 0 :=
   (or_elim (m. false_elim (far_or_one near (node_beyond h s1 m l)))
-    (m. (calc powered K s 1 k * (D k) (s * x + (-b)) = powered K s 1 k * 0 by (chain_far em complete h av k) (s * x + (-b)) m = 0 by algebra))
+    (m. (calc powered K s 1 k * (D k) (s * x + (-b)) = powered K s 1 k * 0 by (chain_far complete h av k) (s * x + (-b)) m = 0 by algebra))
     (fle_total (|s * x + (-b)|) 1)) ;
 # See the head of the file.
 Schema copy_is_tame (s b R : Scalar) (s1 : 1 <= s) (near : |inv s * b| <= R) : IsTameLine K (Copy s (-b)) (R + 1 + 1) :=
   (both copy_chain_slope
     (both (fn (k : Nat) (t : Scalar) (l : R + 1 + 1 <= |t|) => copy_gone s1 near l)
-      (fn (n : Nat) => bounded_to_order (copy_bounded em complete h av s (-b)) n))) ;
+      (fn (n : Nat) => bounded_to_order (copy_bounded complete h av s (-b)) n))) ;
 End ;
 
 # ---- bumps on E × K ----
@@ -88,7 +88,7 @@ let duo y t := (vpair K E (fieldNormed K) y t) ;
 # Example: E = K, f (y, t) = y t^2 and b = 3: the function 9 y.
 abbrevTerm rowAt (f : Fun K Longer Line) (b : Scalar) : Fun K E Line := (fn (y : Vec E) => f (duo y b)) ;
 Schema gap_of_rows (x y : Vec E) (b : Scalar) : |duo x b -_Longer duo y b|_Longer = |x -_E y|_E :=
-  (eq_trans (duo_distance K E (duo x b) (duo y b)) (eq_trans (eq_map (q. |x -_E y|_E + q) (own_gap_zero b)) (calc |x -_E y|_E + 0 = |x -_E y|_E by algebra))) ;
+  (eq_trans (duo_distance K E (duo x b) (duo y b)) (eq_trans (eq_map (q. |x -_E y|_E + q) (fabs_sub_self b)) (calc |x -_E y|_E + 0 = |x -_E y|_E by algebra))) ;
 Schema gap_of_columns (y : Vec E) (p q : Scalar) : |duo y p -_Longer duo y q|_Longer = |p - q| :=
   (eq_trans (duo_distance K E (duo y p) (duo y q)) (eq_trans (eq_map (v. |v|_E + |p - q|) (calc y -_E y =_E 0_E by algebra)) (eq_trans (eq_map (v. v + |p - q|) (norm_zero E)) (calc 0 + |p - q| = |p - q| by algebra)))) ;
 # Example: E = K, f (y, t) = y t^2 and y = 3: the function 3 t^2.
@@ -106,18 +106,6 @@ End ;
 Section (K : OrderedField) ;
 open normed_signs K ;
 Schema gap_of_equals (x y : Scalar) (e : x = y) : y - x = 0 := (calc y - x = y - y by e at x = 0 by algebra) ;
-Schema scale_with_room (N e : Scalar) (N0 : 0 <= N) (e0 : 0 < e) : (Exists (s : Scalar) * Both (1 <= s) (N * inv s <= e)) :=
-  proof
-    let q := (N * inv e)
-    have q0 : 0 <= q by fmul_nonneg N0 (fst (finv_pos e0))
-    have s1 : 1 <= 1 + q by fle_add_nonneg q0
-    have sp : 0 < 1 + q by flt_le_trans fzero_lt_one s1
-    have l : N <= e * (1 + q) by (calc N = 1 * N by algebra = inv e * e * N by sym finv_left
-      (fpos_ne_zero e0) at 1 = e * q by algebra <= e * q + e by fle_add_nonneg (fst e0) = e * (1 + q) by algebra)
-    show (Exists (s : Scalar) * Both (1 <= s) (N * inv s <= e)) by exists_intro (1 + q) (both s1
-      (calc N * inv (1 + q) <= e * (1 + q) * inv (1 + q) by fmul_le_right (fst (finv_pos sp)) l = e * ((1 + q) * inv (1 + q)) by algebra = e * 1 by finv_right
-        (fpos_ne_zero sp) = e by algebra))
-  qed ;
 Schema grid_line_near (F : (Pi (t : Scalar) -> Scalar)) (h : IsHump K F) (f : (Pi (t : Scalar) -> Scalar)) (N s R : Scalar) (N0 : 0 <= N) (s1 : 1 <= s)
   (sl : (Forall (p q : Scalar) -> |f p - f q| <= N * |p - q|)) (z : (Forall (b : Scalar) (l : R <= |b|) -> f b = 0)) (M : Nat) (big : s * R + s * R <= fnat K M) (t : Scalar) :
   |gridSum K F f s R (succ M) t - f t| <= N * inv s :=
@@ -132,7 +120,7 @@ Schema near_zero_product (w c e : Scalar) (w0 : 0 <= w) (e0 : 0 <= e) (c0 : c = 
 Schema near_through_sum (x y z T e q N : Scalar) (h : |x - y| <= e * T) (t1 : T <= 1) (e0 : 0 <= e) (k : |y - z| <= q) (l : q <= e) (m : e + e <= N) : |x - z| <= N :=
   (calc |x - z| <= |x - y| + |y - z| by distance_between <= e * T + q by fle_add_both h k <= e * 1 + e by fle_add_both (fmul_le e0 t1) l = e + e by algebra <= N by m) ;
 End ;
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsHump K F) (av : Averages K F F)
+Section (K : OrderedField) (complete : SupremumLaw K) (F : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsHump K F) (av : Averages K F F)
   (E : NormedSpace K) (u : (Pi (i : Nat) -> el (vecs E))) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
@@ -140,7 +128,7 @@ let Longer := (normedProduct K E (fieldNormed K)) ;
 let next := (nextFamily K E u) ;
 let duo y t := (vpair K E (fieldNormed K) y t) ;
 Schema natural_beyond (t : Scalar) : (Exists (n : Nat) * t <= fnat K n) :=
-  (exists_elim (N. a. exists_intro (nadd N zero) (calc t <= fnat K (nadd N zero) * 1 by a zero = fnat K (nadd N zero) by algebra)) (naturals_reach em complete t (fzero_lt_one K))) ;
+  (exists_elim (N. a. exists_intro (nadd N zero) (calc t <= fnat K (nadd N zero) * 1 by a zero = fnat K (nadd N zero) by algebra)) (naturals_reach complete t (fzero_lt_one K))) ;
 Section (f : Fun K (normedProduct K E (fieldNormed K)) (fieldNormed K)) (N s R r e : rel (ring K)) (sl : BumpSlope K (normedProduct K E (fieldNormed K)) f N)
   (z : VanishesFrom K (normedProduct K E (fieldNormed K)) f R) (s1 : fle K (rone (ring K)) s) (e0 : fle K (rzero (ring K)) e)
   (near : (Forall (f1 : Fun K E (fieldNormed K)) (sl1 : BumpSlope K E f1 N) (z1 : VanishesFrom K E f1 R) -> IsTameNear K E u f1 r e)) ;
@@ -153,14 +141,14 @@ Schema grid_weight_nonneg (j : Nat) (t : Scalar) : 0 <= w j t := (fst ((fst h) (
 # Counterexample: no j, by the next theorem.
 abbrevFm HasTermNear (j : Nat) := (Exists (g : WordValues K (Vec Longer) Nat) * Both (IsTameChain K Longer next g rad)
   (Forall (y : Vec E) (t : Scalar) -> |(g (nil Nat)) (duo y t) - w j t * f (duo y (node j))| <= e * w j t)) ;
-Schema term_near_inside (j : Nat) (o : |node j| <= R) (g : WordValues K (Vec E) Nat) (t1 : IsTameChain K E u g r) (d : (Forall (y : Vec E) -> |(g (nil Nat)) y - f (duo y (node j))| <= e)) : HasTermNear em K complete F h av E u f N s R r e sl z s1 e0 near j :=
-  (exists_intro (spaceLineChain K E g (copyChain em K complete F h av s (-gridShift K s R j)))
-      (both (product_of_tame em complete t1 (copy_is_tame s1 o))
-        (fn (y : Vec E) (t : Scalar) => near_product (grid_weight_nonneg em complete h av sl z s1 e0 near) (d y)))) ;
-Schema term_near_outside (j : Nat) (o : R <= |node j|) : HasTermNear em K complete F h av E u f N s R r e sl z s1 e0 near j :=
-  (exists_intro (fn (a : (List Nat)) (v : Vec Longer) => 0) (both (tame_zero em complete)
-      (fn (y : Vec E) (t : Scalar) => near_zero_product (grid_weight_nonneg em complete h av sl z s1 e0 near) e0 (column_vanishes z o)))) ;
-Schema term_near (j : Nat) : HasTermNear em K complete F h av E u f N s R r e sl z s1 e0 near j :=
+Schema term_near_inside (j : Nat) (o : |node j| <= R) (g : WordValues K (Vec E) Nat) (t1 : IsTameChain K E u g r) (d : (Forall (y : Vec E) -> |(g (nil Nat)) y - f (duo y (node j))| <= e)) : HasTermNear K complete F h av E u f N s R r e sl z s1 e0 near j :=
+  (exists_intro (spaceLineChain K E g (copyChain K complete F h av s (-gridShift K s R j)))
+      (both (product_of_tame complete t1 (copy_is_tame s1 o))
+        (fn (y : Vec E) (t : Scalar) => near_product (grid_weight_nonneg complete h av sl z s1 e0 near) (d y)))) ;
+Schema term_near_outside (j : Nat) (o : R <= |node j|) : HasTermNear K complete F h av E u f N s R r e sl z s1 e0 near j :=
+  (exists_intro (fn (a : (List Nat)) (v : Vec Longer) => 0) (both (tame_zero complete)
+      (fn (y : Vec E) (t : Scalar) => near_zero_product (grid_weight_nonneg complete h av sl z s1 e0 near) e0 (column_vanishes z o)))) ;
+Schema term_near (j : Nat) : HasTermNear K complete F h av E u f N s R r e sl z s1 e0 near j :=
   (or_elim (o. exists_elim (g. i. term_near_inside o (fst i) (snd i))
       (near (rowAt K E f (node j)) (row_moves sl) (row_vanishes z)))
     (o. term_near_outside o) (fle_total (|node j|) R)) ;
@@ -169,66 +157,66 @@ Schema term_near (j : Nat) : HasTermNear em K complete F h av E u f N s R r e sl
 # Counterexample: no n, by the next theorem.
 abbrevFm HasSumNear (n : Nat) := (Exists (g : WordValues K (Vec Longer) Nat) * Both (IsTameChain K Longer next g rad)
   (Forall (y : Vec E) (t : Scalar) -> |(g (nil Nat)) (duo y t) - gridSum K F (columnAt K E f y) s R n t| <= e * psum K (fn (j : Nat) => w j t) n)) ;
-Schema grid_part_start : HasSumNear em K complete F h av E u f N s R r e sl z s1 e0 near zero :=
-  (exists_intro (fn (a : (List Nat)) (v : Vec Longer) => 0) (both (tame_zero em complete)
-      (fn (y : Vec E) (t : Scalar) => fle_of_eq (eq_trans own_gap_zero (calc 0 = e * 0 by algebra))))) ;
+Schema grid_part_start : HasSumNear K complete F h av E u f N s R r e sl z s1 e0 near zero :=
+  (exists_intro (fn (a : (List Nat)) (v : Vec Longer) => 0) (both (tame_zero complete)
+      (fn (y : Vec E) (t : Scalar) => fle_of_eq (eq_trans fabs_sub_self (calc 0 = e * 0 by algebra))))) ;
 Schema sum_value_step (n : Nat) (y : Vec E) (t a b : Scalar) (i : |a - gridSum K F (columnAt K E f y) s R n t| <= e * psum K (fn (j : Nat) => w j t) n) (k : |b - w n t * f (duo y (node n))| <= e * w n t) :
   |a + b - gridSum K F (columnAt K E f y) s R (succ n) t| <= e * psum K (fn (j : Nat) => w j t) (succ n) :=
   (near_sum_step i k) ;
-Schema grid_part_step (n : Nat) (i : HasSumNear em K complete F h av E u f N s R r e sl z s1 e0 near n) : HasSumNear em K complete F h av E u f N s R r e sl z s1 e0 near (succ n) :=
+Schema grid_part_step (n : Nat) (i : HasSumNear K complete F h av E u f N s R r e sl z s1 e0 near n) : HasSumNear K complete F h av E u f N s R r e sl z s1 e0 near (succ n) :=
   (exists_elim (g. j. exists_elim (g'. j'. exists_intro (fn (a : (List Nat)) (v : Vec Longer) => (g a) v + (g' a) v)
-      (both (sum_of_tame em complete (fst j) (fst j'))
-        (fn (y : Vec E) (t : Scalar) => sum_value_step em complete h av sl z s1 e0 near ((snd j) y t) ((snd j') y t)))) (term_near em complete h av sl z s1 e0 near n)) i) ;
-Schema grid_part_near (n : Nat) : HasSumNear em K complete F h av E u f N s R r e sl z s1 e0 near n := (nat_rec (n. HasSumNear em K complete F h av E u f N s R r e sl z s1 e0 near n) grid_part_start (n. i. grid_part_step i) n) ;
+      (both (sum_of_tame complete (fst j) (fst j'))
+        (fn (y : Vec E) (t : Scalar) => sum_value_step complete h av sl z s1 e0 near ((snd j) y t) ((snd j') y t)))) (term_near complete h av sl z s1 e0 near n)) i) ;
+Schema grid_part_near (n : Nat) : HasSumNear K complete F h av E u f N s R r e sl z s1 e0 near n := (nat_rec (n. HasSumNear K complete F h av E u f N s R r e sl z s1 e0 near n) grid_part_start (n. i. grid_part_step i) n) ;
 Schema grid_weights_total (M : Nat) (t : Scalar) : psum K (fn (j : Nat) => w j t) (succ M) <= 1 := (fle_trans (fle_of_eq grid_weights) (shifted_sum_unit h M (s * t + s * R))) ;
 Schema grid_row_near (N0 : 0 <= N) (M : Nat) (big : s * R + s * R <= fnat K M) (y : Vec E) (t : Scalar) :
   |gridSum K F (columnAt K E f y) s R (succ M) t - (columnAt K E f y) t| <= N * inv s :=
   (grid_line_near h N0 s1 (fn (p q : Scalar) => column_moves sl) (fn (b : Scalar) (l : R <= |b|) => column_vanishes z l) big) ;
 Schema grid_value_near (N0 : 0 <= N) (d : Scalar) (k : N * inv s <= e) (m : e + e <= d) (M : Nat) (big : s * R + s * R <= fnat K M) (y : Vec E) (t a : Scalar)
   (i : |a - gridSum K F (columnAt K E f y) s R (succ M) t| <= e * psum K (fn (j : Nat) => w j t) (succ M)) : |a - f (duo y t)| <= d :=
-  (near_through_sum i (grid_weights_total em complete h av sl z s1 e0 near) e0
-    (grid_row_near em complete h av sl z s1 e0 near N0 big y t) k m) ;
+  (near_through_sum i (grid_weights_total complete h av sl z s1 e0 near) e0
+    (grid_row_near complete h av sl z s1 e0 near N0 big y t) k m) ;
 Schema grid_value_everywhere (q : (Pi (v : Vec Longer) -> Scalar)) (d : Scalar) (i : (Forall (y : Vec E) (t : Scalar) -> |q (duo y t) - f (duo y t)| <= d)) (v : Vec Longer) : |q v - f v| <= d :=
   (transport (v. |q v - f v| <= d) (duo_of_parts v) (i (fst v) (snd v))) ;
 Schema all_terms_near (N0 : 0 <= N) (d : Scalar) (k : N * inv s <= e) (m : e + e <= d) (M : Nat) (big : s * R + s * R <= fnat K M) : IsTameNear K Longer next f rad d :=
-  (exists_elim (g. i. exists_intro g (both (fst i) (fn (v : Vec Longer) => grid_value_everywhere em complete h av sl z s1 e0 near
-    (fn (y : Vec E) (t : Scalar) => grid_value_near em complete h av sl z s1 e0 near N0 k m big ((snd i) y t))))) (grid_part_near em complete h av sl z s1 e0 near (succ M))) ;
+  (exists_elim (g. i. exists_intro g (both (fst i) (fn (v : Vec Longer) => grid_value_everywhere complete h av sl z s1 e0 near
+    (fn (y : Vec E) (t : Scalar) => grid_value_near complete h av sl z s1 e0 near N0 k m big ((snd i) y t))))) (grid_part_near complete h av sl z s1 e0 near (succ M))) ;
 End ;
 # See the head of the file.
 Schema tame_near_next (ih : HasTameNear K E u) : HasTameNear K Longer next :=
   (fn (R : Scalar) (R0 : 0 <= R) => exists_elim (r. i. exists_intro (r + (R + 1 + 1)) (both (fadd_nonneg (fst i) (fadd_nonneg (fadd_nonneg R0 (fst (fzero_lt_one K))) (fst (fzero_lt_one K))))
     (fn (f : Fun K Longer Line) (N d : Scalar) (N0 : 0 <= N) (sl : BumpSlope K Longer f N) (z : VanishesFrom K Longer f R) (d0 : 0 < d) =>
-      exists_elim (s. j. exists_elim (M. big. all_terms_near em complete h av sl z (fst j) (fst (fhalf_of_pos d0))
+      exists_elim (s. j. exists_elim (M. big. all_terms_near complete h av sl z (fst j) (fst (fhalf_of_pos d0))
         (fn (f1 : Fun K E Line) (sl1 : BumpSlope K E f1 N) (z1 : VanishesFrom K E f1 R) => (snd i) f1 N (half * d) N0 sl1 z1 (fhalf_of_pos d0))
-        N0 (snd j) (fle_of_eq (fhalf_sum d)) big) (natural_beyond em complete h av u (s * R + s * R)))
-        (scale_with_room N0 (fhalf_of_pos d0))))) (ih R R0)) ;
+        N0 (snd j) (fle_of_eq (fhalf_sum d)) big) (natural_beyond complete h av u (s * R + s * R)))
+        (fscale_with_room N0 (fhalf_of_pos d0))))) (ih R R0)) ;
 End ;
 
 # ---- K^n ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let Point := (normedPower K zero) ;
 let none := (axes K zero) ;
 # Example: f = 3: the word nil gives 3, all others 0.
 abbrevTerm pointChain (f : Fun K Point Line) : WordValues K (Vec Point) Nat := (fn (a : (List Nat)) (t : Vec Point) => list_rec (a. Scalar) (f t) (i. a. r. 0) a) ;
-Schema point_chain_far (f : Fun K Point Line) (a : (List Nat)) (t : Vec Point) (l : 1 <= |t|_Point) : ((pointChain em K complete f) a) t = 0 := (false_elim (flt_not_le fzero_lt_one l)) ;
-Schema point_chain_slope (f : Fun K Point Line) : IsPartialChain K (Vec Point) Nat (axisMove K Point Nat none) (pointChain em K complete f) :=
+Schema point_chain_far (f : Fun K Point Line) (a : (List Nat)) (t : Vec Point) (l : 1 <= |t|_Point) : ((pointChain K complete f) a) t = 0 := (false_elim (flt_not_le fzero_lt_one l)) ;
+Schema point_chain_slope (f : Fun K Point Line) : IsPartialChain K (Vec Point) Nat (axisMove K Point Nat none) (pointChain K complete f) :=
   (fn (a : (List Nat)) (i : Nat) (t : Vec Point) (p q : Scalar) => exact_slope
     (fn (p q r : Scalar) => eq_trans (gap_of_equals
-      (eq_map (v. ((pointChain em K complete f) a) v) (one_point_eq ((axisMove K Point Nat none) i p t) ((axisMove K Point Nat none) i q t)))) (calc 0 = (q - p) * 0 by algebra))) ;
-Schema point_chain_bound (f : Fun K Point Line) (a : (List Nat)) (t : Vec Point) : |((pointChain em K complete f) a) t| <= |f (gzero (vecs Point))| :=
-  (list_rec (a. |((pointChain em K complete f) a) t| <= |f (gzero (vecs Point))|) (fle_of_eq (eq_map (v. |f v|) (one_point_eq t (gzero (vecs Point)))))
+      (eq_map (v. ((pointChain K complete f) a) v) (one_point_eq ((axisMove K Point Nat none) i p t) ((axisMove K Point Nat none) i q t)))) (calc 0 = (q - p) * 0 by algebra))) ;
+Schema point_chain_bound (f : Fun K Point Line) (a : (List Nat)) (t : Vec Point) : |((pointChain K complete f) a) t| <= |f (gzero (vecs Point))| :=
+  (list_rec (a. |((pointChain K complete f) a) t| <= |f (gzero (vecs Point))|) (fle_of_eq (eq_map (v. |f v|) (one_point_eq t (gzero (vecs Point)))))
     (i. a. r. fle_trans (fle_of_eq (fabs_zero K)) fabs_nonneg) a) ;
 Schema tame_near_point : HasTameNear K Point none :=
   (fn (R : Scalar) (R0 : 0 <= R) => exists_intro 1 (both (fst (fzero_lt_one K))
     (fn (f : Fun K Point Line) (N e : Scalar) (N0 : 0 <= N) (sl : BumpSlope K Point f N) (z : VanishesFrom K Point f R) (e0 : 0 < e) =>
-      exists_intro (pointChain em K complete f) (both (both point_chain_slope (both (fn (a : (List Nat)) (t : Vec Point) (l : 1 <= |t|_Point) => point_chain_far l)
+      exists_intro (pointChain K complete f) (both (both point_chain_slope (both (fn (a : (List Nat)) (t : Vec Point) (l : 1 <= |t|_Point) => point_chain_far l)
         (fn (n : Nat) => exists_intro (|f (gzero (vecs Point))|) (both fabs_nonneg
           (fn (a : (List Nat)) (j : Nat) (l : Id Nat n (nadd (wordLength Nat a) j)) (t : Vec Point) => point_chain_bound)))))
-        (fn (y : Vec Point) => fle_trans (fle_of_eq own_gap_zero) (fst e0)))))) ;
+        (fn (y : Vec Point) => fle_trans (fle_of_eq fabs_sub_self) (fst e0)))))) ;
 # See the head of the file.
-Schema tame_near_power (cc : CountableChoice (Path K Line)) (us : UniqueChoice (rel (ring K)) (el (vecs Line))) (n : Nat) : HasTameNear K (normedPower K n) (axes K n) :=
-  (exists_elim (F. i. nat_rec (n. HasTameNear K (normedPower K n) (axes K n)) (tame_near_point em complete)
-    (n. r. tame_near_next em complete (fst i) (snd i) r) n) (self_similar_exists em complete cc us)) ;
+Schema tame_near_power (n : Nat) : HasTameNear K (normedPower K n) (axes K n) :=
+  (exists_elim (F. i. nat_rec (n. HasTameNear K (normedPower K n) (axes K n)) (tame_near_point complete)
+    (n. r. tame_near_next complete (fst i) (snd i) r) n) (self_similar_exists complete)) ;
 End ;

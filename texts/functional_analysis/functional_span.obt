@@ -10,11 +10,12 @@
 # [WHY] The proof goes along the finite sums of seminorms. For a linear L with |L x| <= C (q x + r x) the theorem of Hahn and Banach extends L from the
 # diagonal of V × V, where L (x, x) = L x, to M with |M (x, y)| <= C (q x + r y). So L x = M (x, 0) + M (0, x), where the first part is below C q and the
 # second below C r. No lists of indices and no linear algebra with n functionals are needed.
-# Premises: em (excluded middle), complete (the law of the supremum), and for V × V the lemma of Zorn and unique choice.
+# Used: excluded middle, complete (the law of the supremum), and for V × V the lemma of Zorn and unique choice.
 # Compared with E. Rosenberger, Functional Analysis 2 (lecture notes, University of Potsdam, Summer Term 2020): Corollary 3.27 on the dual
 # space of a weak topology. The notes prove it with Lemma 3.26 on n functionals, of which (i) <=> (ii) is contained here, with sums for maxima.
 use "seminorm_functionals.obt";
 use "../analysis/normed_product.obt";
+use "../common/excluded_middle.obt" ;
 
 # ---- the pairs of vectors ----
 
@@ -158,11 +159,11 @@ Schema split_from_pairs (L q r : SizeOn K V m) (s : IsSeminorm K V m q) (t : IsS
        and (both (IsLinearFunctional K V (c. x. m c x) (partOnSecond K V m vl q r s t M l C)) (Forall (x : el V) -> |(partOnSecond K V m vl q r s t M l C) x| <= C * r x) (second_place_linear K V m vl q r s t M l C) (fn (x : el V) => second_below K V m vl q r s t M l C b x))
        and (fn (x : el V) => eq_trans Scalar (L x) (M (sumPair V V x x)) (M (sumPair V V x 0_V) + M (sumPair V V 0_V x)) (e x) (parts_sum K V m vl q r s t M l C x)) qed))) ;
 
-Schema functional_splits (em : ExcludedMiddle) (complete : SupremumLaw K) (zorn : ZornLaw (GraphOn K (pairsOf K V m))) (uc : UniqueChoice (SumPairs V V) Scalar)
+Schema functional_splits (complete : SupremumLaw K) 
     (L q r : SizeOn K V m) (s : IsSeminorm K V m q) (t : IsSeminorm K V m r) (C : Scalar) (C0 : 0 <= C) (l : IsLinearFunctional K V (c. x. m c x) L) (b : (Forall (x : el V) -> |L x| <= C * (q x + r x))) : IsSplit K V m vl L q r C :=
   (exists_elim
     (M. j. (split_from_pairs K V m vl L q r s t C M (fst j) (fst (snd j)) (fn (x : el V) => eq_sym Scalar (M (sumPair V V x x)) (L x) (((snd (snd j)) (sumPair V V x x)) (refl x)))))
-    (extended_functional K (pairsOf K V m) (pairMultiple K V m) (pairs_laws K V m vl) (pairSize K V m q r) (pair_size_seminorm K V m q r s t) em complete zorn uc (onDiagonal K V m) (diagonal_subspace K V m vl)
+    (extended_functional K (pairsOf K V m) (pairMultiple K V m) (pairs_laws K V m vl) (pairSize K V m q r) (pair_size_seminorm K V m q r s t) complete (onDiagonal K V m) (diagonal_subspace K V m vl)
       (z. L (fst z)) (linear_on_diagonal K V m vl L l) C C0 (fn (z : SumPairs V V) (d : (onDiagonal K V m) z) => below_on_diagonal K V m vl L q r C b z d))) ;
 
 End ;
@@ -232,13 +233,13 @@ Schema value_by_ratio (L g : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m 
         (eq_trans Scalar (g (x -_V m (g x * inv (g w)) w)) (g x - g x * inv (g w) * g w) 0 (value_minus K V m vl I h j g k x w (g x * inv (g w)))
           (calc g x - g x * inv (g w) * g w = g x - g x * (inv (g w) * g w) by algebra = g x - g x * 1 by finv_left K (g w) n = 0 by algebra))
     = L x                                                    by algebra) ;
-Schema below_member_in_span (em : ExcludedMiddle) (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L) (i : I) (C : Scalar) (b : (Forall (x : el V) -> |L x| <= C * |(h i) x|)) : InSpan K V m I h L :=
+Schema below_member_in_span (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L) (i : I) (C : Scalar) (b : (Forall (x : el V) -> |L x| <= C * |(h i) x|)) : InSpan K V m I h L :=
   (or_elim (Exists (w : el V) * (h i) w ≠ 0) (Not (Exists (w : el V) * (h i) w ≠ 0)) (InSpan K V m I h L)
     (a. (exists_elim (w. n. (span_same K V m I h (timesSize K V m (L w * inv ((h i) w)) (h i)) L (fn (x : el V) => value_by_ratio K V m vl I h j L (h i) l (j i) C b w n x)
       (span_multiple K V m I h (L w * inv ((h i) w)) (h i) (span_one K V m I h i)))) a))
     (a. (span_same K V m I h (zeroSize K V m) L (fn (x : el V) => eq_sym Scalar (L x) 0 (zero_where_zero K V m vl I h j L (h i) C b x
-      (by_contradiction em ((h i) x = 0) (n. a (exists_intro (w. (h i) w ≠ 0) x n))))) (span_zero K V m I h)))
-    (em (Exists (w : el V) * (h i) w ≠ 0))) ;
+      (by_contradiction excluded_middle ((h i) x = 0) (n. a (exists_intro (w. (h i) w ≠ 0) x n))))) (span_zero K V m I h)))
+    (excluded_middle (Exists (w : el V) * (h i) w ≠ 0))) ;
 
 # ---- the theorem ----
 
@@ -250,23 +251,23 @@ Schema zero_means_span : BelowMeansSpan K V m vl I h j (zeroSize K V m) :=
   (both (IsSeminorm K V m (zeroSize K V m)) (Forall (L : SizeOn K V m) (C : Scalar) (C0 : 0 <= C) (l : IsLinearFunctional K V (c. x. m c x) L) (b : (Forall (x : el V) -> |L x| <= C * 0)) -> InSpan K V m I h L) (zero_seminorm K V m)
     (fn (L : SizeOn K V m) (C : Scalar) (C0 : 0 <= C) (l : IsLinearFunctional K V (c. x. m c x) L) (b : (Forall (x : el V) -> |L x| <= C * 0)) => (span_same K V m I h (zeroSize K V m) L
       (fn (x : el V) => eq_sym Scalar (L x) 0 (fabs_definite K (L x) (fle_zero K (|L x|) (fabs_nonneg K (L x)) (fle_eq K (|L x|) (|L x|) (C * 0) 0 (refl (|L x|)) (calc C * 0 = 0 by algebra) (b x))))) (span_zero K V m I h)))) ;
-Schema member_means_span (em : ExcludedMiddle) (i : I) : BelowMeansSpan K V m vl I h j ((absFamily K V m I h) i) :=
+Schema member_means_span (i : I) : BelowMeansSpan K V m vl I h j ((absFamily K V m I h) i) :=
   (both (IsSeminorm K V m ((absFamily K V m I h) i)) (Forall (L : SizeOn K V m) (C : Scalar) (C0 : 0 <= C) (l : IsLinearFunctional K V (c. x. m c x) L) (b : (Forall (x : el V) -> |L x| <= C * |(h i) x|)) -> InSpan K V m I h L) ((abs_family K V m vl I h j) i)
-    (fn (L : SizeOn K V m) (C : Scalar) (C0 : 0 <= C) (l : IsLinearFunctional K V (c. x. m c x) L) (b : (Forall (x : el V) -> |L x| <= C * |(h i) x|)) => below_member_in_span K V m vl I h j em L l i C b)) ;
-Schema sum_means_span (em : ExcludedMiddle) (complete : SupremumLaw K) (zorn : ZornLaw (GraphOn K (pairsOf K V m))) (uc : UniqueChoice (SumPairs V V) Scalar) (q r : SizeOn K V m) (a : BelowMeansSpan K V m vl I h j q) (a' : BelowMeansSpan K V m vl I h j r) : BelowMeansSpan K V m vl I h j (sumSize K V m q r) :=
+    (fn (L : SizeOn K V m) (C : Scalar) (C0 : 0 <= C) (l : IsLinearFunctional K V (c. x. m c x) L) (b : (Forall (x : el V) -> |L x| <= C * |(h i) x|)) => below_member_in_span K V m vl I h j L l i C b)) ;
+Schema sum_means_span (complete : SupremumLaw K) (q r : SizeOn K V m) (a : BelowMeansSpan K V m vl I h j q) (a' : BelowMeansSpan K V m vl I h j r) : BelowMeansSpan K V m vl I h j (sumSize K V m q r) :=
   (both (IsSeminorm K V m (sumSize K V m q r)) (Forall (L : SizeOn K V m) (C : Scalar) (C0 : 0 <= C) (l : IsLinearFunctional K V (c. x. m c x) L) (b : (Forall (x : el V) -> |L x| <= C * (q x + r x))) -> InSpan K V m I h L) (sum_seminorm K V m q r (fst a) (fst a'))
     (fn (L : SizeOn K V m) (C : Scalar) (C0 : 0 <= C) (l : IsLinearFunctional K V (c. x. m c x) L) (b : (Forall (x : el V) -> |L x| <= C * (q x + r x))) => (exists_elim (M. i. (exists_elim (N. n.
       (span_same K V m I h (sumSize K V m M N) L (fn (x : el V) => eq_sym Scalar (L x) (M x + N x) ((snd (snd n)) x))
         (span_add K V m I h M N ((((((snd a) M) C) C0) (fst (fst n))) (snd (fst n))) ((((((snd a') N) C) C0) (fst (fst (snd n)))) (snd (fst (snd n))))))) i))
-      (functional_splits K V m vl em complete zorn uc L q r (fst a) (fst a') C C0 l b)))) ;
-Schema sums_mean_span (em : ExcludedMiddle) (complete : SupremumLaw K) (zorn : ZornLaw (GraphOn K (pairsOf K V m))) (uc : UniqueChoice (SumPairs V V) Scalar) (q : SizeOn K V m) (g : IsFiniteSum K V m I (absFamily K V m I h) q) : BelowMeansSpan K V m vl I h j q :=
-  (g (fn (r : SizeOn K V m) => BelowMeansSpan K V m vl I h j r) (zero_means_span K V m vl I h j) (fn (i : I) => member_means_span K V m vl I h j em i)
-    (fn (r r' : SizeOn K V m) (a : BelowMeansSpan K V m vl I h j r) (b : BelowMeansSpan K V m vl I h j r') => sum_means_span K V m vl I h j em complete zorn uc r r' a b)) ;
+      (functional_splits K V m vl complete L q r (fst a) (fst a') C C0 l b)))) ;
+Schema sums_mean_span (complete : SupremumLaw K) (q : SizeOn K V m) (g : IsFiniteSum K V m I (absFamily K V m I h) q) : BelowMeansSpan K V m vl I h j q :=
+  (g (fn (r : SizeOn K V m) => BelowMeansSpan K V m vl I h j r) (zero_means_span K V m vl I h j) (fn (i : I) => member_means_span K V m vl I h j i)
+    (fn (r r' : SizeOn K V m) (a : BelowMeansSpan K V m vl I h j r) (b : BelowMeansSpan K V m vl I h j r') => sum_means_span K V m vl I h j complete r r' a b)) ;
 
 # A continuous linear functional is a linear combination of the h i.
-Schema continuous_in_span (em : ExcludedMiddle) (complete : SupremumLaw K) (zorn : ZornLaw (GraphOn K (pairsOf K V m))) (uc : UniqueChoice (SumPairs V V) Scalar) (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L)
+Schema continuous_in_span (complete : SupremumLaw K) (L : SizeOn K V m) (l : IsLinearFunctional K V (c. x. m c x) L)
     (c : IsContinuousFunctional K V m I (absFamily K V m I h) L) : InSpan K V m I h L :=
-  (exists_elim (q. i. (exists_elim (C. k. (((((snd (sums_mean_span K V m vl I h j em complete zorn uc q (fst i))) L) C) (fst k)) l) (snd k)) (snd i)))
+  (exists_elim (q. i. (exists_elim (C. k. (((((snd (sums_mean_span K V m vl I h j complete q (fst i))) L) C) (fst k)) l) (snd k)) (snd i)))
     (continuous_below_sum K V m vl I (absFamily K V m I h) (abs_family K V m vl I h j) L l c)) ;
 
 # ---- and the other way round ----

@@ -16,11 +16,13 @@
 use "calculus_exists.obt";
 use "cyclic_parts.obt";
 use "../integration/l2_simple_dense.obt";
+use "../common/number_steps.obt" ;
+use "vector_steps.obt" ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
 Schema two_sums_with_imaginary (i : Complex) (a b a' b' : Vec) : (a + i \Scaling b) + (a' + i \Scaling b') = (a + a') + i \Scaling (b + b') :=
-  (eq_trans Vec ((a + i \Scaling b) + (a' + i \Scaling b')) ((a + a') + (i \Scaling b + i \Scaling b')) ((a + a') + i \Scaling (b + b')) (regrouped_sum E a (i \Scaling b) a' (i \Scaling b'))
+  (eq_trans Vec ((a + i \Scaling b) + (a' + i \Scaling b')) ((a + a') + (i \Scaling b + i \Scaling b')) ((a + a') + i \Scaling (b + b')) (vectors_paired E a (i \Scaling b) a' (i \Scaling b'))
     (eq_map Vec Vec (v. (a + a') + v) (i \Scaling b + i \Scaling b') (i \Scaling (b + b')) (eq_sym Vec (i \Scaling (b + b')) (i \Scaling b + i \Scaling b') (scale_sum_of_vectors E i b b')))) ;
 End ;
 
@@ -64,8 +66,6 @@ End ;
 Section (K : OrderedField) ;
 open scalar_signs K ;
 let x - y := (rsub Ring x y) ;
-Schema minus_by_factor (a b : Scalar) : a + (-1) * b = a - b := (calc a + (-1) * b = a - b by algebra) ;
-Schema opposite_by_factor (b : Scalar) : (-1) * b = -b := (calc (-1) * b = -b by algebra) ;
 Schema real_part_of_product_with_i (a b : Scalar) : 0 * a - 1 * b = -b := (calc 0 * a - 1 * b = -b by algebra) ;
 Schema parts_of_i_times_real (a b : Scalar) (h : b = 0) : 0 * a - 1 * b = 0 := (calc 0 * a - 1 * b = 0 * a - 1 * 0 by h = 0 by algebra) ;
 Schema i_times_real_imag (a b : Scalar) (h : b = 0) : 0 * b + 1 * a = a := (calc 0 * b + 1 * a = 0 * 0 + 1 * a by h = a by algebra) ;
@@ -110,7 +110,7 @@ Schema operator_of_sum (x : Vec) : (T fg) x = (T f) x + (T g) x :=
 let pr := (fn (r : Real) => f r *_C g r) ;
 let q := (fn (r : Real) => a r *_R a' r +_R (-_R 1_R) *_R (b r *_R b' r)) ;
 let s := (fn (r : Real) => a r *_R b' r +_R b r *_R a' r) ;
-Schema product_real_values (r : Real) : q r =_R rpart (pr r) := (eq_trans Real (q r) (a r *_R a' r -_R b r *_R b' r) (rpart (pr r)) (minus_by_factor Reals (a r *_R a' r) (b r *_R b' r)) (eq_sym Real (rpart (pr r)) (a r *_R a' r -_R b r *_R b' r) (times_real_part (field_of E) rpart ipart join p (f r) (g r)))) ;
+Schema product_real_values (r : Real) : q r =_R rpart (pr r) := (eq_trans Real (q r) (a r *_R a' r -_R b r *_R b' r) (rpart (pr r)) (ring_add_minus_one Reals (a r *_R a' r) (b r *_R b' r)) (eq_sym Real (rpart (pr r)) (a r *_R a' r -_R b r *_R b' r) (times_real_part (field_of E) rpart ipart join p (f r) (g r)))) ;
 Schema product_imag_values (r : Real) : s r =_R ipart (pr r) := (eq_sym Real (ipart (pr r)) (s r) (times_imag_part (field_of E) rpart ipart join p (f r) (g r))) ;
 Schema product_real_continuous : IsBoundedContinuous E q :=
   (bounded_continuous_sum E (fn (r : Real) => a r *_R a' r) (fn (r : Real) => (-_R 1_R) *_R (b r *_R b' r)) (bounded_continuous_product E a a' (fst hf) (fst hg)) (bounded_continuous_multiple E (fn (r : Real) => b r *_R b' r) (bounded_continuous_product E b b' (snd hf) (snd hg)) (-_R 1_R))) ;
@@ -178,7 +178,7 @@ let bar := (fn (r : Real) => conj (f r)) ;
 let a := (reOf f) ; let b := (imOf f) ;
 let m := (-_R 1_R) ;
 Schema bar_real (r : Real) : a r =_R rpart (bar r) := (eq_sym Real (rpart (bar r)) (a r) (conj_real_part Z rpart ipart join p (f r))) ;
-Schema bar_imag (r : Real) : m *_R b r =_R ipart (bar r) := (eq_trans Real (m *_R b r) (-_R (b r)) (ipart (bar r)) (opposite_by_factor Reals (b r)) (eq_sym Real (ipart (bar r)) (-_R (b r)) (conj_imag_part Z rpart ipart join p (f r)))) ;
+Schema bar_imag (r : Real) : m *_R b r =_R ipart (bar r) := (eq_trans Real (m *_R b r) (-_R (b r)) (ipart (bar r)) (ring_minus_one_mul (ring Reals) (b r)) (eq_sym Real (ipart (bar r)) (-_R (b r)) (conj_imag_part Z rpart ipart join p (f r)))) ;
 Schema good_conjugate : Good bar :=
   (both (IsBoundedContinuous E (reOf bar)) (IsBoundedContinuous E (imOf bar)) (bounded_continuous_same E a (fst hf) (reOf bar) (fn (r : Real) => bar_real E M Phi c rpart ipart join p i u i0 i1 f hf r))
     (bounded_continuous_same E (fn (r : Real) => m *_R b r) (bounded_continuous_multiple E b (snd hf) m) (imOf bar) (fn (r : Real) => bar_imag E M Phi c rpart ipart join p i u i0 i1 f hf r))) ;

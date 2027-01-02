@@ -15,6 +15,9 @@ use "parseval.obt";
 use "../integration/double_series.obt";
 use "../common/next_index.obt";
 use "../common/later_numbers.obt";
+use "vector_steps.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -28,10 +31,10 @@ Schema sum_beside (u p y : Vec) (c : Complex) (h : inner u p =_C 0_C) (k : inner
   (calc inner u (p + c \Scaling y) =_C inner u p +_C inner u (c \Scaling y) by ip_add_right =_C inner u p +_C c *_C inner u y by ip_scale_right
     =_C 0_C +_C c *_C inner u y by h =_C 0_C +_C c *_C 0_C by k =_C 0_C +_C 0_C by ring_mul_zero (cf_ring (field_of E)) c =_C 0_C by algebra) ;
 Schema own_part_length (u x : Vec) (o : Or (sqnorm u =_R 1_R) (u = 0)) : sqnorm (inner u x \Scaling u) =_R sqabs (inner u x) :=
-  (or_elim (h. (eq_trans square_scale (eq_trans (eq_map (z. sqabs (inner u x) *_R z) h) (times_one Reals (sqabs (inner u x))))))
+  (or_elim (h. (eq_trans square_scale (eq_trans (eq_map (z. sqabs (inner u x) *_R z) h) (ring_one_right (ring Reals) (sqabs (inner u x))))))
     (h. (transport (z. sqnorm (inner z x \Scaling z) =_R sqabs (inner z x)) (eq_sym h)
       (eq_trans (eq_map (z. sqnorm z) (group_hom_zero (vectors E) (r. s. scale_sum_of_vectors (inner 0 x) r s)))
-        (eq_trans square_zero (eq_sym (eq_trans (eq_map (z. sqabs z) (turned_orthogonal (right_nothing x))) (modulus_zero E))))))) o) ;
+        (eq_trans square_zero (eq_sym (eq_trans (eq_map (z. sqabs z) (ip_zero_turned (ip_zero_right x))) (modulus_zero E))))))) o) ;
 Schema rest_split (x p y : Vec) : x - (p + y) = x - p - y := (calc x - (p + y) = x - p - y by algebra) ;
 Schema length_at_most_one (u : Vec) (o : Or (sqnorm u =_R 1_R) (u = 0)) : sqnorm u <=_R 1_R :=
   (or_elim (h. (fle_of_eq h)) (h. (fle_eq (eq_sym (eq_trans (eq_map (z. sqnorm z) h) (square_zero E))) refl (fst (fzero_lt_one Reals)))) o) ;
@@ -41,10 +44,10 @@ Section (x : Vec) ;
 let S := (partOfVector E v x) ;
 let mass := (massOfVector E v x) ;
 Schema later_beside_system (m : Nat) : (Forall (k : Nat) -> inner (v (nadd m k)) (S m) =_C 0_C) :=
-  (nat_rec (m. (Forall (k : Nat) -> inner (v (nadd m k)) (S m) =_C 0_C)) (fn (k : Nat) => right_nothing)
+  (nat_rec (m. (Forall (k : Nat) -> inner (v (nadd m k)) (S m) =_C 0_C)) (fn (k : Nat) => ip_zero_right)
     (m. h. (fn (k : Nat) => (sum_beside
       (transport (i. inner (v i) (S m) =_C 0_C) (eq_sym (nadd_succ_left m k)) (h (succ k)))
-      (turned_orthogonal ((snd o) m k))))) m) ;
+      (ip_zero_turned ((snd o) m k))))) m) ;
 Schema own_product_of_rest (n : Nat) : inner (v n) (x - S n) =_C inner (v n) x :=
   (eq_trans minus_right (eq_trans (eq_map (z. inner (v n) x -_C z) ((later_beside_system o x n) zero)) (calc inner (v n) x -_C 0_C =_C inner (v n) x by algebra))) ;
 Schema rest_beside_own (n : Nat) : inner (v n) (x - S (succ n)) =_C 0_C :=
@@ -56,7 +59,7 @@ Schema rest_beside_earlier (n k : Nat) : inner (v n) (x - S (nadd (succ n) k)) =
 Schema rest_and_part (p y : Vec) : x - p = x - (p + y) + y := (calc x - p = x - (p + y) + y by algebra) ;
 Schema mass_of_step (m : Nat) : sqnorm (x - S m) =_R sqnorm (x - S (succ m)) +_R mass m :=
   (eq_trans (eq_map (z. sqnorm z) (rest_and_part o x (S m) (inner (v m) x \Scaling v m)))
-    (eq_trans (square_pythagoras (multiple_beside (turned_orthogonal (rest_beside_own o x m)) (exists_intro (inner (v m) x) refl)))
+    (eq_trans (square_pythagoras (multiple_beside (ip_zero_turned (rest_beside_own o x m)) (exists_intro (inner (v m) x) refl)))
       (eq_map (z. sqnorm (x - S (succ m)) +_R z) (own_part_length x ((fst o) m))))) ;
 # See the head of the file.
 Schema system_mass (m : Nat) : sqnorm (x - S m) +_R psum Reals mass m =_R sqnorm x :=
@@ -65,7 +68,7 @@ Schema system_mass (m : Nat) : sqnorm (x - S m) +_R psum Reals mass m =_R sqnorm
     (m. h. (eq_trans (calc sqnorm (x - S (succ m)) +_R (psum Reals mass m +_R mass m) =_R sqnorm (x - S (succ m)) +_R mass m +_R psum Reals mass m by algebra)
       (eq_trans (eq_map (z. z +_R psum Reals mass m) (eq_sym (mass_of_step o x m))) h))) m) ;
 Section (t : IsTotalSequence E v) (N : Nat) (z0 : (Forall (k : Nat) -> v (nadd N k) = 0)) ;
-Schema nothing_from (n : Nat) (h : v n = 0) (y : Vec) : inner (v n) y =_C 0_C := (eq_trans (eq_map (z. inner z y) h) (turned_orthogonal (right_nothing y))) ;
+Schema nothing_from (n : Nat) (h : v n = 0) (y : Vec) : inner (v n) y =_C 0_C := (eq_trans (eq_map (z. inner z y) h) (ip_zero_turned (ip_zero_right y))) ;
 Schema rest_beside_all (n : Nat) : inner (v n) (x - S N) =_C 0_C :=
   (or_elim (a. (exists_elim (k. e. (nothing_from o x t z0 (eq_trans (eq_map (z. v z) e) (z0 k)))) a))
     (a. (exists_elim (k. e. ((nat_rec (k. (Forall (e : Id Nat N (nadd n k)) -> inner (v n) (x - S N) =_C 0_C))
@@ -90,35 +93,36 @@ Schema counted_twice (N : Nat) (z0 : (Forall (k : Nat) -> v (nadd N k) = 0)) (M 
         (eq_sym (finite_sums_swapped Reals (fn (i n : Nat) => sqabs (inner (v n) (g i))) N M)))
       (psum_below Reals (fn (n : Nat) => psum Reals (fn (i : Nat) => sqabs (inner (v n) (g i))) M) (fn (n : Nat) => 1_R) (fn (n : Nat) => masses_of_one o t og n M) N))) ;
 # See the head of the file.
-Schema system_goes_on (em : ExcludedMiddle) (N : Nat) : (Exists (k : Nat) * (Not (v (nadd N k) = 0))) :=
-  (by_contradiction em
-    (n. (one_more_too_large (counted_twice o t og (fn (k : Nat) => (by_contradiction em (v (nadd N k) = 0) (d. (n (exists_intro k d))))) (succ N))))) ;
-Section (em : ExcludedMiddle) (steps : (Pi (N : Nat) -> Nat)) (h : (Forall (N : Nat) -> IsNextIndex (fn (n : Nat) => (Not (v n = 0))) N (steps N))) ;
+Schema system_goes_on (N : Nat) : (Exists (k : Nat) * (Not (v (nadd N k) = 0))) :=
+  (by_contradiction excluded_middle
+    (n. (one_more_too_large (counted_twice o t og (fn (k : Nat) => (by_contradiction excluded_middle (v (nadd N k) = 0) (d. (n (exists_intro k d))))) (succ N))))) ;
+Section (steps : (Pi (N : Nat) -> Nat)) (h : (Forall (N : Nat) -> IsNextIndex (fn (n : Nat) => (Not (v n = 0))) N (steps N))) ;
 # See the head of the file.
 Schema whole_from_system : IsWholeSequence E (fn (n : Nat) => v (listedIndex steps n)) :=
   (both (both
-      (fn (n : Nat) => (or_elim (i. i) (i. (false_elim ((listed_has_property em h n) i))) ((fst o) (listedIndex steps n))))
-      (fn (n k : Nat) => (exists_elim (c. e. (transport (z. inner (v (listedIndex steps n)) (v z) =_C 0_C) (eq_sym e) ((snd o) (listedIndex steps n) c))) (listed_later em h n k))))
+      (fn (n : Nat) => (or_elim (i. i) (i. (false_elim ((listed_has_property excluded_middle h n) i))) ((fst o) (listedIndex steps n))))
+      (fn (n k : Nat) => (exists_elim (c. e. (transport (z. inner (v (listedIndex steps n)) (v z) =_C 0_C) (eq_sym e) ((snd o) (listedIndex steps n) c))) (listed_later excluded_middle h n k))))
     (fn (x : Vec) (b : (Forall (n : Nat) -> inner (v (listedIndex steps n)) x =_C 0_C)) => (t x (fn (m : Nat) => (or_elim
-      (e. (eq_trans (eq_map (z. inner z x) e) (turned_orthogonal (right_nothing x))))
-      (d. (exists_elim (n. e. (transport (z. inner (v z) x =_C 0_C) (eq_sym e) (b n))) (listed_all em (fn (n : Nat) => (Not (v n = 0))) steps h m d)))
-      (em (v m = 0))))))) ;
+      (e. (eq_trans (eq_map (z. inner z x) e) (ip_zero_turned (ip_zero_right x))))
+      (d. (exists_elim (n. e. (transport (z. inner (v z) x =_C 0_C) (eq_sym e) (b n))) (listed_all excluded_middle (fn (n : Nat) => (Not (v n = 0))) steps h m d)))
+      (excluded_middle (v m = 0))))))) ;
 End ;
 End ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (cc : CountableChoice Nat) (E : InnerProductSpace) (len : (Map (vectors E) (Rx E))) (nq : NormOf E len) ;
+Section (E : InnerProductSpace) (len : (Map (vectors E) (Rx E))) (nq : NormOf E len) ;
+let cc := (countable_choice Nat) ;
 open inner_signs E ;
 # See the head of the file.
 Schema whole_sequence_exists (w : Sequence E) (t : IsTotalSequence E w) (g : Sequence E) (og : IsOrthonormalSequence E g) : (Exists (e : Sequence E) * IsWholeSequence E e) :=
   proof
     let one := (fn (y : Vec) => complex (finv Reals (len y)) \Scaling y)
     let v := (gramVector E one w)
-    have nz : IsNormalizer E one by normalizer_from_norm nq em
+    have nz : IsNormalizer E one by normalizer_from_norm nq
     have o : IsUnitSystem E v by gram_system nz w
     have tv : IsTotalSequence E v by gram_total nz t
-    obtain (steps : (Pi (N : Nat) -> Nat)) where h by next_steps_exist em (fn (n : Nat) => (Not (v n = 0))) cc (fn (N : Nat) => system_goes_on o tv og em N)
-    show (Exists (e : Sequence E) * IsWholeSequence E e) by exists_intro (fn (n : Nat) => v (listedIndex steps n)) (whole_from_system o tv og em h)
+    obtain (steps : (Pi (N : Nat) -> Nat)) where h by next_steps_exist excluded_middle (fn (n : Nat) => (Not (v n = 0))) cc (fn (N : Nat) => system_goes_on o tv og N)
+    show (Exists (e : Sequence E) * IsWholeSequence E e) by exists_intro (fn (n : Nat) => v (listedIndex steps n)) (whole_from_system o tv og h)
   qed ;
 End ;

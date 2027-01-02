@@ -14,6 +14,7 @@ use "bounded_multiplier.obt";
 use "bump_product.obt";
 use "integrable_growth.obt";
 use "../analysis/map_pair.obt";
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -21,8 +22,6 @@ Schema raise_moves (v a b c : Scalar) : v - a + b - (v - c) = c + b - a := (calc
 Schema below_with_step (v a b c : Scalar) (h : a <= c + b) : v - c <= v - a + b :=
   (fle_of_sub K (v - c) (v - a + b) (fle_eq K 0 0 (c + b - a) (v - a + b - (v - c)) (refl 0)
     (eq_sym Scalar (v - a + b - (v - c)) (c + b - a) (raise_moves K v a b c)) (fsub_nonneg K a (c + b) h))) ;
-Schema less_nonneg (v a : Scalar) (h : 0 <= a) : v - a <= v :=
-  (fle_of_sub K (v - a) v (fle_eq K 0 0 a (v - (v - a)) (refl 0) (calc a = v - (v - a) by algebra) h)) ;
 Schema close_from_between (s y d : Scalar) (h : s - d <= y) (k : y <= s + d) : |y - s| <= d :=
   (fabs_le K (y - s) d
     (fle_of_sub K (y - s) d (fle_eq K 0 0 (s + d - y) (d - (y - s)) (refl 0) (calc s + d - y = d - (y - s) by algebra) (fsub_nonneg K y (s + d) k)))
@@ -32,8 +31,6 @@ Schema norm_by_steps (E : NormedSpace K) (x y z : Vec E) : |x -_E z|_E <= |x -_E
   (fle_eq K (|x -_E y +_E (y -_E z)|_E) (|x -_E z|_E) (|x -_E y|_E + |y -_E z|_E) (|x -_E y|_E + |y -_E z|_E)
     (norm_eq K E (x -_E y +_E (y -_E z)) (x -_E z) (calc x -_E y +_E (y -_E z) =_E x -_E z by algebra)) (refl (|x -_E y|_E + |y -_E z|_E))
     (norm_triangle K E (x -_E y) (y -_E z))) ;
-Schema more_nonneg (v a : Scalar) (h : 0 <= a) : v <= v + a :=
-  (fle_of_sub K v (v + a) (fle_eq K 0 0 a (v + a - v) (refl 0) (calc a = v + a - v by algebra) h)) ;
 Schema far_parts (u v c m : Scalar) : (c - u) + (c - (-(v))) + (m - (c + c)) = v - (u - m) :=
   (calc (c - u) + (c - (-(v))) + (m - (c + c)) = v - (u - m) by algebra) ;
 Schema difference_far (u v c m : Scalar) (hu : |u| <= c) (hv : |v| <= c) (h : c + c <= m) : u - m <= v :=
@@ -42,9 +39,6 @@ Schema difference_far (u v c m : Scalar) (hu : |u| <= c) (hv : |v| <= c) (h : c 
       (fadd_nonneg K (c - u) (c - (-(v))) (fsub_nonneg K u c (fle_trans K u (|u|) c (fle_abs K u) hu))
         (fsub_nonneg K (-(v)) c (fle_trans K (-(v)) (|v|) c (fneg_le_abs K v) hv)))
       (fsub_nonneg K (c + c) m h)))) ;
-Schema step_from_close (u v e : Scalar) (h : |u - v| <= e) : u <= v + e :=
-  (fle_of_sub K u (v + e) (fle_eq K 0 0 (e - (u - v)) (v + e - u) (refl 0) (calc e - (u - v) = v + e - u by algebra)
-    (fsub_nonneg K (u - v) e (fle_trans K (u - v) (|u - v|) e (fle_abs K (u - v)) h)))) ;
 Schema cleared_quotient (a r n : Scalar) (r0 : 0 < r) (h : a * inv r <= n) : a <= n * r :=
   (fle_eq K (r * (a * inv r)) a (r * n) (n * r)
     (eq_trans Scalar (r * (a * inv r)) (a * (r * inv r)) a (calc r * (a * inv r) = a * (r * inv r) by algebra)
@@ -60,7 +54,7 @@ abbrevFm IsRaise (N : Scalar) (x : Vec E) (t : Scalar) := (Exists (y : Vec E) * 
 Section (B : (rel (ring K))) (b : (Forall (x : (el (vecs E))) -> |V x| <= B)) ;
 Schema raise_bound (N : Scalar) (N0 : 0 <= N) (x : Vec E) (t : Scalar) (h : IsRaise K E V N x t) : t <= B :=
   (exists_elim (y. e. (transport Scalar (z. z <= B) (V y - N * |x -_E y|_E) t (eq_sym Scalar t (V y - N * |x -_E y|_E) e)
-      (fle_trans K (V y - N * |x -_E y|_E) (V y) B (less_nonneg K (V y) (N * |x -_E y|_E) (fmul_nonneg K N (|x -_E y|_E) N0 (norm_nonneg K E (x -_E y))))
+      (fle_trans K (V y - N * |x -_E y|_E) (V y) B (fsub_le_self K (V y) (N * |x -_E y|_E) (fmul_nonneg K N (|x -_E y|_E) N0 (norm_nonneg K E (x -_E y))))
         (fle_trans K (V y) (|V y|) B (fle_abs K (V y)) (b y))))) h) ;
 Schema raise_exists (complete : SupremumLaw K) (N : Scalar) (N0 : 0 <= N) (x : Vec E) : (Exists (s : Scalar) * IsSupremum K (t. (IsRaise K E V N x t)) s) :=
   ((complete (fn (t : Scalar) => (IsRaise K E V N x t)))
@@ -79,7 +73,7 @@ Schema raise_function (complete : SupremumLaw K) (uc : UniqueChoice (Vec E) Scal
 Section (N : (rel (ring K))) (N0 : 0 <= N) (g : NumFun K (el (vecs E))) (s : (Forall (x : (el (vecs E))) -> IsSupremum K (t. (IsRaise K E V N x t)) (g x))) ;
 Schema raise_above (x : Vec E) : V x <= g x :=
   (transport Scalar (z. z <= g x) (V x - N * |x -_E x|_E) (V x)
-    (eq_trans Scalar (V x - N * |x -_E x|_E) (V x - N * 0) (V x) (eq_map Scalar Scalar (z. V x - N * z) (|x -_E x|_E) 0 (self_distance K E x))
+    (eq_trans Scalar (V x - N * |x -_E x|_E) (V x - N * 0) (V x) (eq_map Scalar Scalar (z. V x - N * z) (|x -_E x|_E) 0 (norm_sub_itself K E x))
       (calc V x - N * 0 = V x by algebra))
     ((fst (s x)) (V x - N * |x -_E x|_E) (exists_intro (y. (V x - N * |x -_E x|_E) = V y - N * |x -_E y|_E) x (refl (V x - N * |x -_E x|_E))))) ;
 Schema raise_below (x : Vec E) : g x <= B := ((snd (s x)) B (fn (t : Scalar) (h : IsRaise K E V N x t) => (raise_bound K E V B b N N0 x t h))) ;
@@ -122,8 +116,8 @@ Schema raise_near (N : Scalar) (N0 : 0 <= N) (g : NumFun K (Vec E)) (s : (Forall
               (difference_far K (V y) (V x) B (N * |x -_E y|_E) (b y) (b x)
                 (fle_trans K (B + B) (N * r) (N * |x -_E y|_E) far (fmul_le K r (|x -_E y|_E) N N0
                   (fle_eq K r r (|y -_E x|_E) (|x -_E y|_E) (refl r) (norm_swap_change K E x y) l))))
-              (more_nonneg K (V x) e e0)))
-          (l. (fle_trans K (V y - N * |x -_E y|_E) (V y) (V x + e) (less_nonneg K (V y) (N * |x -_E y|_E)
+              (fle_add_nonneg K (V x) e e0)))
+          (l. (fle_trans K (V y - N * |x -_E y|_E) (V y) (V x + e) (fsub_le_self K (V y) (N * |x -_E y|_E)
             (fmul_nonneg K N (|x -_E y|_E) N0 (norm_nonneg K E (x -_E y)))) (h y l)))
           (fle_or_lt K r (|y -_E x|_E))))) q))) ;
 End ;
@@ -149,7 +143,7 @@ Schema raises_tend (G : (Pi (n : Nat) -> NumFun K (Vec E))) (s : (Forall (n : Na
   (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (r. h.
       (eventually_map (n. (B + B) * inv r <= count n) (n. |(G n) x - V x| <= e)
         (n. p. (close_from_between K (V x) ((G n) x) e
-            (fle_trans K (V x - e) (V x) ((G n) x) (less_nonneg K (V x) e (fst e0)) (raise_above K E V B b (count n) (ones_nonneg K E n) (G n) (s n) x))
+            (fle_trans K (V x - e) (V x) ((G n) x) (fsub_le_self K (V x) e (fst e0)) (raise_above K E V B b (count n) (ones_nonneg K E n) (G n) (s n) x))
             (raise_near K E V B b (count n) (ones_nonneg K E n) (G n) (s n) x r e (fst e0)
               (snd h)
               (cleared_quotient K (B + B) r (count n) (fst h) p))))
@@ -171,7 +165,7 @@ Schema continuous_is_upper (c : IsContinuousMap K E (fieldNormed K) V) (x : Vec 
   (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (r. h.
       (exists_intro (r. Both (0 < r) (Forall (y : Vec E) (l : |y -_E x|_E < r) -> V y <= V x + e)) r
         (both (0 < r) (Forall (y : Vec E) (l : |y -_E x|_E < r) -> V y <= V x + e) (fst h)
-          (fn (y : Vec E) (l : |y -_E x|_E < r) => (step_from_close K (V y) (V x) e (fst ((snd h) y l))))))) (((c x) e) e0))) ;
+          (fn (y : Vec E) (l : |y -_E x|_E < r) => (fabs_sub_upper K (V y) (V x) e (fst ((snd h) y l))))))) (((c x) e) e0))) ;
 Schema continuous_measurable (I : (Pi (f : NumFun K (Vec E)) -> Scalar)) (w : BumpIntegral K E I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (Vec E)))
   (un : UniqueChoice Nat Scalar) (uc : UniqueChoice (Vec E) Scalar)
     (c : IsContinuousMap K E (fieldNormed K) V) : IsMeasurable K (Vec E) (fn (f : NumFun K (Vec E)) => IsBump K E f) I V :=

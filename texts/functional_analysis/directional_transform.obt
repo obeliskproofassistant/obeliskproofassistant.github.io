@@ -15,6 +15,7 @@
 # [WHY] The derivative of L C x in the direction i is - L S (f x), and that of L S y is L C (f y). So the pairs (x, y) are the states, and the cosine and the sine
 # are treated together.
 use "transform_slopes.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) (E : NormedSpace K) (I : (LargeType 0)) (a : (Pi (i : I) -> el (vecs E))) (i : I) (f : (Pi (t : el (vecs E)) -> rel (ring K))) ;
 open normed_signs K ;
@@ -59,8 +60,8 @@ Schema chosen_along (c x y u v : Scalar) (e : c = 1) : c * x + (1 - c) * y + (c 
 End ;
 
 # ---- a transform with one kernel ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
-  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (E : NormedSpace K) (I : (LargeType 0)) (a : (Pi (i : I) -> el (vecs E))) (V : AbelianGroup)
+Section (K : OrderedField) (complete : SupremumLaw K)
+  (E : NormedSpace K) (I : (LargeType 0)) (a : (Pi (i : I) -> el (vecs E))) (V : AbelianGroup)
   (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K (el (vecs E)) I))
   (p : (Pi (n : Nat) -> SizeOn K V m)) (ss : IsSchwartzSpaceOn K E I a V m ev p) (d : (Pi (i : I) (x : el V) -> el V)) (dd : AreDerivativesBy K E I a V m ev d)
   (U : AbelianGroup) (mU : (Pi (c : rel (ring K)) (x : el U) -> el U)) (vU : VectorSpaceLaws K U (c. x. mU c x)) (eU : (Pi (x : el U) -> Derivatives K))
@@ -77,20 +78,20 @@ let at0 x t := (((ev x) (nil I)) t) ;
 let at1 y s := (((eU y) zero) s) ;
 let L := (lineTransform K E (el V) f U eU R F) ;
 Schema line_transform_sum (x y : el V) (t : Vec E) : L (x +_V y) t = L x t + L y t :=
-  (calc at1 (F (R t (x +_V y))) (f t) = at1 (F (R t x +_U R t y)) (f t) by eq_map (w. at1 (F w) (f t)) (line_reading_sum em vl ss dd vU sU r md lr t x y)
+  (calc at1 (F (R t (x +_V y))) (f t) = at1 (F (R t x +_U R t y)) (f t) by eq_map (w. at1 (F w) (f t)) (line_reading_sum vl ss dd vU sU r md lr t x y)
     = at1 (F (R t x) +_U F (R t y)) (f t) by eq_map (w. at1 w (f t)) (((fst (fst (fst tF))) (R t x)) (R t y))
     = at1 (F (R t x)) (f t) + at1 (F (R t y)) (f t) by evaluated_sum vU (fst (fst sU)) (snd sU)) ;
 Schema line_transform_multiple (c : Scalar) (x : el V) (t : Vec E) : L (m c x) t = c * L x t :=
-  (calc at1 (F (R t (m c x))) (f t) = at1 (F (mU c (R t x))) (f t) by eq_map (w. at1 (F w) (f t)) (line_reading_multiple em vl ss dd vU sU r md lr t c x)
+  (calc at1 (F (R t (m c x))) (f t) = at1 (F (mU c (R t x))) (f t) by eq_map (w. at1 (F w) (f t)) (line_reading_multiple vl ss dd vU sU r md lr t c x)
     = at1 (mU c (F (R t x))) (f t) by eq_map (w. at1 w (f t)) (((snd (fst (fst tF))) c) (R t x))
     = c * at1 (F (R t x)) (f t) by evaluated_multiple vU (fst (fst sU)) (snd sU)) ;
 Schema line_transform_opposite (x : el V) (t : Vec E) : L (-_V x) t = -(L x t) :=
-  (group_hom_neg (x. y. line_transform_sum em complete cc us vl ss dd vU sU r md lr tF x y t) x) ;
-Schema line_transform_zero (t : Vec E) : L 0_V t = 0 := (group_hom_zero V (x. y. line_transform_sum em complete cc us vl ss dd vU sU r md lr tF x y t)) ;
+  (group_hom_neg (x. y. line_transform_sum complete vl ss dd vU sU r md lr tF x y t) x) ;
+Schema line_transform_zero (t : Vec E) : L 0_V t = 0 := (group_hom_zero V (x. y. line_transform_sum complete vl ss dd vU sU r md lr tF x y t)) ;
 Schema line_transform_chosen (c : Scalar) (x y : el V) (t : Vec E) : L (m c x +_V m (1 - c) y) t = c * L x t + (1 - c) * L y t :=
-  (calc L (m c x +_V m (1 - c) y) t = L (m c x) t + L (m (1 - c) y) t by line_transform_sum em complete cc us vl ss dd vU sU r md lr tF
-    = c * L x t + L (m (1 - c) y) t by line_transform_multiple em complete cc us vl ss dd vU sU r md lr tF = c * L x t +
-      (1 - c) * L y t by line_transform_multiple em complete cc us vl ss dd vU sU r md lr tF) ;
+  (calc L (m c x +_V m (1 - c) y) t = L (m c x) t + L (m (1 - c) y) t by line_transform_sum complete vl ss dd vU sU r md lr tF
+    = c * L x t + L (m (1 - c) y) t by line_transform_multiple complete vl ss dd vU sU r md lr tF = c * L x t +
+      (1 - c) * L y t by line_transform_multiple complete vl ss dd vU sU r md lr tF) ;
 Schema line_weighted_value (n : Nat) (y : el U) (s : Scalar) : ((growingWeight K) n) s * |at1 y s| <= (pU n) y :=
   (fle_eq (eq_map (z. z * |at1 y s|) (weight_size n s)) refl
     (((((size_is_bound vU (fst (fst sU)) (snd sU) n y) zero) n) (eq_sym nadd_zero_left)) s)) ;
@@ -98,16 +99,16 @@ Section (st : IsSteadyMap K U mU pU F) ;
 Schema line_transform_step (n N : Nat) (B : Scalar) (h : Both (0 <= B) (Forall (y : el U) -> (pU n) (F y) <= B * (pU N) y)) (t : Vec E) (x : el V) :
   |((spaceWeight K E) n) t| * |L x t| <= B * twiceOften K n * (p (nadd (nadd N n) N)) x :=
   (calc |((spaceWeight K E) n) t| * |L x t| = ((spaceWeight K E) n) t * |L x t| by space_weight_size
-    <= ((spaceWeight K E) n) (foot t) * ((growingWeight K) n) (f t) * |L x t| by fmul_le_right fabs_nonneg (point_and_foot em r md)
+    <= ((spaceWeight K E) n) (foot t) * ((growingWeight K) n) (f t) * |L x t| by fmul_le_right fabs_nonneg (point_and_foot r md)
     = ((spaceWeight K E) n) (foot t) * (((growingWeight K) n) (f t) * |L x t|) by algebra
-    <= ((spaceWeight K E) n) (foot t) * (pU n) (F (R t x)) by fmul_le space_weight_nonneg (line_weighted_value em complete cc us vl ss dd vU sU r md lr tF)
+    <= ((spaceWeight K E) n) (foot t) * (pU n) (F (R t x)) by fmul_le space_weight_nonneg (line_weighted_value complete vl ss dd vU sU r md lr tF)
     <= ((spaceWeight K E) n) (foot t) * (B * (pU N) (R t x)) by fmul_le space_weight_nonneg ((snd h) (R t x))
     = B * (((spaceWeight K E) n) (foot t) * (pU N) (R t x)) by algebra
-    <= B * (twiceOften K n * (p (nadd (nadd N n) N)) x) by fmul_le (fst h) (line_reading_size em vl ss dd vU sU r md lr)
+    <= B * (twiceOften K n * (p (nadd (nadd N n) N)) x) by fmul_le (fst h) (line_reading_size vl ss dd vU sU r md lr)
     = B * twiceOften K n * (p (nadd (nadd N n) N)) x by algebra) ;
 Schema line_transform_size (n : Nat) : IsSizeBounded K (el V) p (Vec E) (fn (t : Vec E) (x : el V) => |((spaceWeight K E) n) t| * |L x t|) :=
   (exists_elim (N. i'. exists_elim (B. h. exists_intro (nadd (nadd N n) N) (exists_intro (B * twiceOften K n) (both (fmul_nonneg (fst h) (twice_often_large E))
-    (fn (t : Vec E) (x : el V) => line_transform_step em complete cc us vl ss dd vU sU r md lr tF st h)))) i') (st n)) ;
+    (fn (t : Vec E) (x : el V) => line_transform_step complete vl ss dd vU sU r md lr tF st h)))) i') (st n)) ;
 End ;
 End ;
 
@@ -131,8 +132,8 @@ Schema steady_bounded (J : Large) (F : (Pi (x : el V) -> el V)) (h : IsSteadyMap
 End ;
 
 # ---- the family of the two transforms ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
-  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (E : NormedSpace K) (I : (LargeType 0)) (a : (Pi (i : I) -> el (vecs E))) (V : AbelianGroup)
+Section (K : OrderedField) (complete : SupremumLaw K)
+  (E : NormedSpace K) (I : (LargeType 0)) (a : (Pi (i : I) -> el (vecs E))) (V : AbelianGroup)
   (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K (el (vecs E)) I))
   (p : (Pi (n : Nat) -> SizeOn K V m)) (ss : IsSchwartzSpaceOn K E I a V m ev p) (d : (Pi (i : I) (x : el V) -> el V)) (dd : AreDerivativesBy K E I a V m ev d)
   (U : AbelianGroup) (mU : (Pi (c : rel (ring K)) (x : el U) -> el U)) (vU : VectorSpaceLaws K U (c. x. mU c x)) (eU : (Pi (x : el U) -> Derivatives K))
@@ -160,148 +161,148 @@ Schema wave_next_value (j : I) (s : Couple) (t : Vec E) : val (next j s) t =
   f (a j) * LC (T (snd s)) t + (1 - f (a j)) * LC (d j (fst s)) t + (f (a j) * (-(LS (T (fst s)) t)) + (1 - f (a j)) * LS (d j (snd s)) t) :=
   (calc LC (m (f (a j)) (T (snd s)) +_V m (1 - f (a j)) (d j (fst s))) t + LS (m (f (a j)) (-_V T (fst s)) +_V m (1 - f (a j)) (d j (snd s))) t
     = f (a j) * LC (T (snd s)) t + (1 - f (a j)) * LC (d j (fst s)) t + LS (m (f (a j)) (-_V T (fst s)) +_V m (1 - f (a j)) (d j (snd s))) t
-      by line_transform_chosen em complete cc us vl ss dd vU sU r md lr tC
+      by line_transform_chosen complete vl ss dd vU sU r md lr tC
     = f (a j) * LC (T (snd s)) t + (1 - f (a j)) * LC (d j (fst s)) t + (f (a j) * LS (-_V T (fst s)) t + (1 - f (a j)) * LS (d j (snd s)) t)
-      by line_transform_chosen em complete cc us vl ss dd vU sU r md lr tS
+      by line_transform_chosen complete vl ss dd vU sU r md lr tS
     = f (a j) * LC (T (snd s)) t + (1 - f (a j)) * LC (d j (fst s)) t + (f (a j) * (-(LS (T (fst s)) t)) + (1 - f (a j)) * LS (d j (snd s)) t)
-      by line_transform_opposite em complete cc us vl ss dd vU sU r md lr tS) ;
+      by line_transform_opposite complete vl ss dd vU sU r md lr tS) ;
 Schema wave_next_across (j : I) (z : f (a j) = 0) (s : Couple) (t : Vec E) : LC (d j (fst s)) t + LS (d j (snd s)) t = val (next j s) t :=
-  (eq_sym (eq_trans (wave_next_value em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov)
+  (eq_sym (eq_trans (wave_next_value complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov)
     (chosen_across (LC (T (snd s)) t) (LC (d j (fst s)) t) (LS (T (fst s)) t) (LS (d j (snd s)) t) z))) ;
 Schema wave_next_along (j : I) (z : f (a j) = 1) (s : Couple) (t : Vec E) : -(LS (T (fst s)) t) + LC (T (snd s)) t = val (next j s) t :=
-  (eq_sym (eq_trans (wave_next_value em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov)
+  (eq_sym (eq_trans (wave_next_value complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov)
     (chosen_along (LC (T (snd s)) t) (LC (d j (fst s)) t) (LS (T (fst s)) t) (LS (d j (snd s)) t) z))) ;
 Schema cosine_derived_value (x : el V) (t : Vec E) : at1 (D (C (R t x))) (f t) = -(LS (T x) t) :=
   (calc at1 (D (C (R t x))) (f t) = at1 (-_U S (TU (R t x))) (f t) by eq_map (w. at1 w (f t)) ((fst (fst (snd tp))) (R t x))
     = -(at1 (S (TU (R t x))) (f t)) by group_hom_neg (y. z. evaluated_sum vU (fst (fst sU)) (snd sU) y z zero (f t)) (S (TU (R t x)))
-    = -(LS (T x) t) by eq_map (w. at1 (S w) (f t)) (eq_sym (line_reading_time em vl ss dd vU sU r md lr pw mt t x))) ;
+    = -(LS (T x) t) by eq_map (w. at1 (S w) (f t)) (eq_sym (line_reading_time vl ss dd vU sU r md lr pw mt t x))) ;
 Schema sine_derived_value (x : el V) (t : Vec E) : at1 (D (S (R t x))) (f t) = LC (T x) t :=
   (calc at1 (D (S (R t x))) (f t) = at1 (C (TU (R t x))) (f t) by eq_map (w. at1 w (f t)) ((fst (snd (snd tp))) (R t x))
-    = LC (T x) t by eq_map (w. at1 (C w) (f t)) (eq_sym (line_reading_time em vl ss dd vU sU r md lr pw mt t x))) ;
+    = LC (T x) t by eq_map (w. at1 (C w) (f t)) (eq_sym (line_reading_time vl ss dd vU sU r md lr pw mt t x))) ;
 Schema wave_slope_main (s : Couple) (t : Vec E) (u v : Scalar) : IsCurvePrimitive K Line
   (fn (h : Scalar) => -(LS (T (fst s)) (move i h t)) + LC (T (snd s)) (move i h t))
   (fn (h : Scalar) => val s (move i h t)) u v :=
-  (primitive_same_curve em
-    (fn (h : Scalar) => group_add_eq (cosine_derived_value em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov (fst s) (move i h t))
-      (sine_derived_value em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov (snd s) (move i h t)))
-    (two_slopes_together em
-      (transform_slope_along em complete cc us vl ss dd vU sU r md lr tC dU (fst s) t u v)
-        (transform_slope_along em complete cc us vl ss dd vU sU r md lr tS dU (snd s) t u v))) ;
+  (primitive_same_curve
+    (fn (h : Scalar) => group_add_eq (cosine_derived_value complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov (fst s) (move i h t))
+      (sine_derived_value complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov (snd s) (move i h t)))
+    (two_slopes_together
+      (transform_slope_along complete vl ss dd vU sU r md lr tC dU (fst s) t u v)
+        (transform_slope_along complete vl ss dd vU sU r md lr tS dU (snd s) t u v))) ;
 Schema wave_slope_across (j : I) (z : f (a j) = 0) (s : Couple) (t : Vec E) (u v : Scalar) : IsCurvePrimitive K Line
   (fn (h : Scalar) => val (next j s) (move j h t))
   (fn (h : Scalar) => val s (move j h t)) u v :=
-  (primitive_same_curve em K Line (fn (h : Scalar) => LC (d j (fst s)) (move j h t) + LS (d j (snd s)) (move j h t))
+  (primitive_same_curve K Line (fn (h : Scalar) => LC (d j (fst s)) (move j h t) + LS (d j (snd s)) (move j h t))
     (fn (h : Scalar) => val (next j s) (move j h t))
-    (fn (h : Scalar) => val s (move j h t)) u v (fn (h : Scalar) => wave_next_across em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov z s
+    (fn (h : Scalar) => val s (move j h t)) u v (fn (h : Scalar) => wave_next_across complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov z s
       (move j h t))
-    (two_slopes_together em
-      (transform_slope_across em complete cc us vl ss dd vU sU r md lr tC z (fst s) t u v)
-        (transform_slope_across em complete cc us vl ss dd vU sU r md lr tS z (snd s) t u v))) ;
+    (two_slopes_together
+      (transform_slope_across complete vl ss dd vU sU r md lr tC z (fst s) t u v)
+        (transform_slope_across complete vl ss dd vU sU r md lr tS z (snd s) t u v))) ;
 Schema wave_slope_along (j : I) (e : Id (Vec E) (a j) (a i)) (s : Couple) (t : Vec E) (u v : Scalar) : IsCurvePrimitive K Line
   (fn (h : Scalar) => val (next j s) (move j h t))
   (fn (h : Scalar) => val s (move j h t)) u v :=
-  (primitive_same_curve em (fn (h : Scalar) => wave_next_along em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov
+  (primitive_same_curve (fn (h : Scalar) => wave_next_along complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov
     (eq_trans (eq_map (w. f w) e) (fst md)) s (move j h t))
     (transport (w. IsCurvePrimitive K Line (fn (h : Scalar) => -(LS (T (fst s)) (gadd (vecs E) t (h \Scaling_E w))) + LC (T (snd s))
       (gadd (vecs E) t (h \Scaling_E w)))
       (fn (h : Scalar) => val s (gadd (vecs E) t (h \Scaling_E w))) u v) (eq_sym e)
-        (wave_slope_main em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov s t u v))) ;
+        (wave_slope_main complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov s t u v))) ;
 Schema wave_family_slope (j : I) (s : Couple) (t : Vec E) (u v : Scalar) : IsCurvePrimitive K Line (fn (h : Scalar) => val (next j s) (move j h t))
   (fn (h : Scalar) => val s (move j h t)) u v :=
-  (or_elim (e. wave_slope_along em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov e)
-    (z. wave_slope_across em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov z) (ov j)) ;
+  (or_elim (e. wave_slope_along complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov e)
+    (z. wave_slope_across complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov z) (ov j)) ;
 Schema chosen_size (n : Nat) (c : Scalar) (c1 : |c| <= 1) (x y : el V) : (p n) (m c x +_V m (1 - c) y) <= (p n) x + (1 + 1) * (p n) y :=
-  (fle_trans (space_size_sum em vl ss) (fle_add_both
-    (calc (p n) (m c x) <= |c| * (p n) x by space_size_multiple em vl ss <= 1 * (p n) x by fmul_le_right (space_size_nonneg em vl ss) c1 = (p n) x by algebra)
-    (fle_trans (space_size_multiple em vl ss n (1 - c) y) (fmul_le_right (space_size_nonneg em vl ss n y) (complement_size c1))))) ;
+  (fle_trans (space_size_sum vl ss) (fle_add_both
+    (calc (p n) (m c x) <= |c| * (p n) x by space_size_multiple vl ss <= 1 * (p n) x by fmul_le_right (space_size_nonneg vl ss) c1 = (p n) x by algebra)
+    (fle_trans (space_size_multiple vl ss n (1 - c) y) (fmul_le_right (space_size_nonneg vl ss n y) (complement_size c1))))) ;
 Schema opposite_size (n : Nat) (x : el V) : (p n) (-_V x) <= (p n) x :=
   (fle_of_eq (seminorm_minus vl ((word_seminorms move (gzero (vecs E)) vl (fst (fst ss)) (snd ss)) n) x)) ;
 Schema wave_next_size (n : Nat) (j : I) (s : Couple) : q n (next j s) <= (p n) (T (snd s)) + (1 + 1) * (p n) (d j (fst s)) +
   ((p n) (T (fst s)) + (1 + 1) * (p n) (d j (snd s))) :=
-  (fle_add_both (chosen_size em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov ((snd (snd r)) j))
-    (fle_trans (chosen_size em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov n ((snd (snd r)) j) (-_V T (fst s)) (d j (snd s)))
-      (fle_add_both (opposite_size em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov) fle_refl))) ;
+  (fle_add_both (chosen_size complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov ((snd (snd r)) j))
+    (fle_trans (chosen_size complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov n ((snd (snd r)) j) (-_V T (fst s)) (d j (snd s)))
+      (fle_add_both (opposite_size complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov) fle_refl))) ;
 Schema wave_part_first (n : Nat) : IsSizeBounded K Couple q I (fn (j : I) (s : Couple) => (p n) (T (snd s))) :=
-  (couple_second_bounded (fn (n : Nat) (x : el V) => space_size_nonneg em vl ss)
-    (steady_bounded (fn (n : Nat) (x : el V) => space_size_nonneg em vl ss) I (coordinate_product_steady em vl ss dd r pw) n)) ;
+  (couple_second_bounded (fn (n : Nat) (x : el V) => space_size_nonneg vl ss)
+    (steady_bounded (fn (n : Nat) (x : el V) => space_size_nonneg vl ss) I (coordinate_product_steady vl ss dd r pw) n)) ;
 Schema wave_part_second (n : Nat) : IsSizeBounded K Couple q I (fn (j : I) (s : Couple) => (1 + 1) * (p n) (d j (fst s))) :=
-  (size_bounded_multiple (pair_sizes_grow em vl ss dd) (pair_first_derived em vl ss dd n) (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K)))) ;
+  (size_bounded_multiple (pair_sizes_grow vl ss dd) (pair_first_derived vl ss dd n) (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K)))) ;
 Schema wave_part_third (n : Nat) : IsSizeBounded K Couple q I (fn (j : I) (s : Couple) => (p n) (T (fst s))) :=
-  (couple_first_bounded (fn (n : Nat) (x : el V) => space_size_nonneg em vl ss)
-    (steady_bounded (fn (n : Nat) (x : el V) => space_size_nonneg em vl ss) I (coordinate_product_steady em vl ss dd r pw) n)) ;
+  (couple_first_bounded (fn (n : Nat) (x : el V) => space_size_nonneg vl ss)
+    (steady_bounded (fn (n : Nat) (x : el V) => space_size_nonneg vl ss) I (coordinate_product_steady vl ss dd r pw) n)) ;
 Schema wave_part_fourth (n : Nat) : IsSizeBounded K Couple q I (fn (j : I) (s : Couple) => (1 + 1) * (p n) (d j (snd s))) :=
-  (size_bounded_multiple (pair_sizes_grow em vl ss dd) (pair_second_derived em vl ss dd n) (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K)))) ;
+  (size_bounded_multiple (pair_sizes_grow vl ss dd) (pair_second_derived vl ss dd n) (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K)))) ;
 Schema wave_parts_first (n : Nat) : IsSizeBounded K Couple q I (fn (j : I) (s : Couple) => (p n) (T (snd s)) + (1 + 1) * (p n) (d j (fst s))) :=
-  (size_bounded_sum (pair_sizes_grow em vl ss dd) (wave_part_first em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov n)
-    (wave_part_second em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov n)) ;
+  (size_bounded_sum (pair_sizes_grow vl ss dd) (wave_part_first complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov n)
+    (wave_part_second complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov n)) ;
 Schema wave_parts_second (n : Nat) : IsSizeBounded K Couple q I (fn (j : I) (s : Couple) => (p n) (T (fst s)) + (1 + 1) * (p n) (d j (snd s))) :=
-  (size_bounded_sum (pair_sizes_grow em vl ss dd) (wave_part_third em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov n)
-    (wave_part_fourth em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov n)) ;
+  (size_bounded_sum (pair_sizes_grow vl ss dd) (wave_part_third complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov n)
+    (wave_part_fourth complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov n)) ;
 Schema wave_parts_all (n : Nat) : IsSizeBounded K Couple q I (fn (j : I) (s : Couple) => (p n) (T (snd s)) + (1 + 1) * (p n) (d j (fst s)) +
   ((p n) (T (fst s)) + (1 + 1) * (p n) (d j (snd s)))) :=
-  (size_bounded_sum (pair_sizes_grow em vl ss dd) (wave_parts_first em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov n)
-    (wave_parts_second em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov n)) ;
+  (size_bounded_sum (pair_sizes_grow vl ss dd) (wave_parts_first complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov n)
+    (wave_parts_second complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov n)) ;
 Schema wave_next_bounded (n : Nat) : IsSizeBounded K Couple q I (fn (j : I) (s : Couple) => q n (next j s)) :=
-  (size_bounded_smaller (pair_sizes_grow em vl ss dd) (wave_parts_all em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov n)
-    (fn (j : I) (s : Couple) => wave_next_size em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov)) ;
+  (size_bounded_smaller (pair_sizes_grow vl ss dd) (wave_parts_all complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov n)
+    (fn (j : I) (s : Couple) => wave_next_size complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov)) ;
 Schema wave_value_size (n : Nat) (t : Vec E) (s : Couple) : |((spaceWeight K E) n) t| * |val s t| <= |((spaceWeight K E) n) t| * |LC
   (fst s) t| + |((spaceWeight K E) n) t| * |LS (snd s) t| :=
   (calc |((spaceWeight K E) n) t| * |val s t| <= |((spaceWeight K E) n) t| *
     (|LC (fst s) t| + |LS (snd s) t|) by fmul_le fabs_nonneg fabs_triangle = |((spaceWeight K E) n) t| * |LC (fst s) t| + |((spaceWeight K E) n) t| * |LS
     (snd s) t| by algebra) ;
 Schema wave_value_bounded (n : Nat) : IsSizeBounded K Couple q (Vec E) (fn (t : Vec E) (s : Couple) => |((spaceWeight K E) n) t| * |val s t|) :=
-  (size_bounded_smaller (pair_sizes_grow em vl ss dd)
-    (size_bounded_sum K Couple q (pair_sizes_grow em vl ss dd) (Vec E) (fn (t : Vec E) (s : Couple) => |((spaceWeight K E) n) t| * |LC (fst s) t|)
+  (size_bounded_smaller (pair_sizes_grow vl ss dd)
+    (size_bounded_sum K Couple q (pair_sizes_grow vl ss dd) (Vec E) (fn (t : Vec E) (s : Couple) => |((spaceWeight K E) n) t| * |LC (fst s) t|)
       (fn (t : Vec E) (s : Couple) => |((spaceWeight K E) n) t| * |LS (snd s) t|)
-      (couple_first_bounded (fn (n : Nat) (x : el V) => space_size_nonneg em vl ss) (line_transform_size em complete cc us vl ss dd vU sU r md lr tC stC n))
-      (couple_second_bounded (fn (n : Nat) (x : el V) => space_size_nonneg em vl ss) (line_transform_size em complete cc us vl ss dd vU sU r md lr tS stS n)))
-    (fn (t : Vec E) (s : Couple) => wave_value_size em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov)) ;
+      (couple_first_bounded (fn (n : Nat) (x : el V) => space_size_nonneg vl ss) (line_transform_size complete vl ss dd vU sU r md lr tC stC n))
+      (couple_second_bounded (fn (n : Nat) (x : el V) => space_size_nonneg vl ss) (line_transform_size complete vl ss dd vU sU r md lr tS stS n)))
+    (fn (t : Vec E) (s : Couple) => wave_value_size complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov)) ;
 Schema wave_family : IsClosedFamily K (Vec E) I move (spaceWeight K E) Couple val next q :=
-  (both (fn (j : I) (s : Couple) (t : Vec E) (u v : Scalar) => wave_family_slope em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov)
-    (both (pair_sizes_grow em vl ss dd)
-    (both (fn (n : Nat) => wave_next_bounded em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov)
-      (fn (n : Nat) => wave_value_bounded em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov)))) ;
+  (both (fn (j : I) (s : Couple) (t : Vec E) (u v : Scalar) => wave_family_slope complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov)
+    (both (pair_sizes_grow vl ss dd)
+    (both (fn (n : Nat) => wave_next_bounded complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov)
+      (fn (n : Nat) => wave_value_bounded complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov)))) ;
 let none := (fn (t : Vec E) (z : (noVector K E) t) => no_vector_empty K E t z) ;
 let stay := (fn (i : I) (t : Vec E) => axis_move_start K E I a i t) ;
 let couple x y := (pair (x. el V) x y) ;
 Schema wave_element (s : Couple) : (Exists (y : el V) * (Forall (t : Vec E) -> at0 y t = val s t)) :=
-  (exists_elim (y. h. exists_intro y (h (nil I))) (closed_family_element em (gzero (vecs E)) stay vl (fst ss) (snd ss) none
-    (wave_family em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov) s)) ;
+  (exists_elim (y. h. exists_intro y (h (nil I))) (closed_family_element (gzero (vecs E)) stay vl (fst ss) (snd ss) none
+    (wave_family complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov) s)) ;
 Schema cosine_state_value (x : el V) (t : Vec E) : val (couple x 0_V) t = LC x t :=
-  (calc LC x t + LS 0_V t = LC x t + 0 by line_transform_zero em complete cc us vl ss dd vU sU r md lr tS = LC x t by algebra) ;
+  (calc LC x t + LS 0_V t = LC x t + 0 by line_transform_zero complete vl ss dd vU sU r md lr tS = LC x t by algebra) ;
 Schema sine_state_value (x : el V) (t : Vec E) : val (couple 0_V x) t = LS x t :=
-  (calc LC 0_V t + LS x t = 0 + LS x t by line_transform_zero em complete cc us vl ss dd vU sU r md lr tC = LS x t by algebra) ;
+  (calc LC 0_V t + LS x t = 0 + LS x t by line_transform_zero complete vl ss dd vU sU r md lr tC = LS x t by algebra) ;
 # a map of V for a transform F, if the functions L F x belong to elements of V
 Schema transform_in_from_elements (F : (Pi (y : el U) -> el U)) (ex : (Forall (x : el V) ->
   (Exists (y : el V) * (Forall (t : Vec E) -> at0 y t = (lineTransform K E (el V) f U eU R F) x t))))
-  (uc : UniqueChoice (el V) (el V)) : (Exists (G : (Pi (x : el V) -> el V)) * IsTransformIn K E I V ev f U eU R F G) :=
+  : (Exists (G : (Pi (x : el V) -> el V)) * IsTransformIn K E I V ev f U eU R F G) :=
   ((uc (fn (x y : el V) => (Forall (t : Vec E) -> at0 y t = (lineTransform K E (el V) f U eU R F) x t)))
     (fn (x : el V) => exists_elim (y. h. exists_intro y (both h
-    (fn (z : el V) (h' : (Forall (t : Vec E) -> at0 z t = (lineTransform K E (el V) f U eU R F) x t)) => space_same_function em vl ss
+    (fn (z : el V) (h' : (Forall (t : Vec E) -> at0 z t = (lineTransform K E (el V) f U eU R F) x t)) => space_same_function vl ss
       (fn (t : Vec E) => eq_trans (h' t) (eq_sym (h t))))))
-    (ex x))) ;
-Schema cosine_transform_in (uc : UniqueChoice (el V) (el V)) : (Exists (G : (Pi (x : el V) -> el V)) * IsTransformIn K E I V ev f U eU R C G) :=
-  (transform_in_from_elements em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov
+    (ex x))) where uc := (unique_choice (el V) (el V)) ;
+Schema cosine_transform_in : (Exists (G : (Pi (x : el V) -> el V)) * IsTransformIn K E I V ev f U eU R C G) :=
+  (transform_in_from_elements complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov
     (fn (x : el V) => exists_elim (y. h. exists_intro y (fn (t : Vec E) => eq_trans (h t)
-    (cosine_state_value em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov)))
-    (wave_element em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov (couple x 0_V))) uc) ;
-Schema sine_transform_in (uc : UniqueChoice (el V) (el V)) : (Exists (G : (Pi (x : el V) -> el V)) * IsTransformIn K E I V ev f U eU R S G) :=
-  (transform_in_from_elements em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov
+    (cosine_state_value complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov)))
+    (wave_element complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov (couple x 0_V)))) ;
+Schema sine_transform_in : (Exists (G : (Pi (x : el V) -> el V)) * IsTransformIn K E I V ev f U eU R S G) :=
+  (transform_in_from_elements complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov
     (fn (x : el V) => exists_elim (y. h. exists_intro y (fn (t : Vec E) => eq_trans (h t)
-    (sine_state_value em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov)))
-    (wave_element em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov (couple 0_V x))) uc) ;
+    (sine_state_value complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov)))
+    (wave_element complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov (couple 0_V x)))) ;
 Schema cosine_transform_steady (G : (Pi (x : el V) -> el V)) (tG : IsTransformIn K E I V ev f U eU R C G) : IsSteadyMap K V m p G :=
   (fn (n : Nat) => exists_elim (N. i'. exists_elim (B. b. exists_intro N (exists_intro B (both (fst b) (fn (x : el V) =>
     (calc (p n) (G x) <= B * ((p N) x + (p N) 0_V) by (((snd b) (couple x 0_V)) (G x))
-      (fn (t : Vec E) => eq_trans ((tG x) t) (eq_sym (cosine_state_value em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov)))
-      = B * ((p N) x + 0) by space_size_of_zero em vl ss = B * (p N) x by algebra))))) i')
-    (closed_family_size em (gzero (vecs E)) stay vl (fst ss) (snd ss) none
-      (wave_family em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov) n)) ;
+      (fn (t : Vec E) => eq_trans ((tG x) t) (eq_sym (cosine_state_value complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov)))
+      = B * ((p N) x + 0) by space_size_of_zero vl ss = B * (p N) x by algebra))))) i')
+    (closed_family_size (gzero (vecs E)) stay vl (fst ss) (snd ss) none
+      (wave_family complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov) n)) ;
 Schema sine_transform_steady (G : (Pi (x : el V) -> el V)) (tG : IsTransformIn K E I V ev f U eU R S G) : IsSteadyMap K V m p G :=
   (fn (n : Nat) => exists_elim (N. i'. exists_elim (B. b. exists_intro N (exists_intro B (both (fst b) (fn (x : el V) =>
     (calc (p n) (G x) <= B * ((p N) 0_V + (p N) x) by (((snd b) (couple 0_V x)) (G x))
-      (fn (t : Vec E) => eq_trans ((tG x) t) (eq_sym (sine_state_value em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov)))
-      = B * (0 + (p N) x) by space_size_of_zero em vl ss = B * (p N) x by algebra))))) i')
-    (closed_family_size em (gzero (vecs E)) stay vl (fst ss) (snd ss) none
-      (wave_family em complete cc us vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov) n)) ;
+      (fn (t : Vec E) => eq_trans ((tG x) t) (eq_sym (sine_state_value complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov)))
+      = B * (0 + (p N) x) by space_size_of_zero vl ss = B * (p N) x by algebra))))) i')
+    (closed_family_size (gzero (vecs E)) stay vl (fst ss) (snd ss) none
+      (wave_family complete vl ss dd vU sU r md lr tC tS stC stS mt dU tp pw ov) n)) ;
 End ;

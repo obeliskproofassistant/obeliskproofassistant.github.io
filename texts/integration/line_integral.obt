@@ -187,28 +187,24 @@ Schema low_of_abs (a S : Scalar) (h : |a| <= S) : -S <= a :=
   (fle_eq K (-S) (-S) (-(-a)) a (refl (-S)) (group_neg_neg Group a)
     (fle_neg K (-a) S (fle_trans K (-a) (|a|) S (fneg_le_abs K a) h))) ;
 Schema high_of_abs (a S : Scalar) (h : |a| <= S) : a <= S := fle_trans K a (|a|) S (fle_abs K a) h ;
-Schema around_zero (S : Scalar) (S0 : 0 <= S) : -S <= S := fle_trans K (-S) 0 S (fneg_nonpos K S S0) S0 ;
-Schema part_first (x y : Scalar) (y0 : 0 <= y) : x <= x + y := fle_add_nonneg K x y y0 ;
-Schema part_second (x y : Scalar) (x0 : 0 <= x) : y <= x + y :=
-  fle_eq K y y (y + x) (x + y) (refl y) (gcomm Group y x) (fle_add_nonneg K y x x0) ;
 Schema abs_two (a b : Scalar) : 0 <= |a| + |b| :=
   fadd_nonneg K (|a|) (|b|) (fabs_nonneg K a) (fabs_nonneg K b) ;
 Schema in_hull_1 (a b c d : Scalar) : |a| <= |a| + |b| + (|c| + |d|) :=
   (fle_trans K (|a|) (|a| + |b|) (|a| + |b| + (|c| + |d|))
-    (part_first K (|a|) (|b|) (fabs_nonneg K b))
-    (part_first K (|a| + |b|) (|c| + |d|) (abs_two K c d))) ;
+    (fle_add_nonneg K (|a|) (|b|) (fabs_nonneg K b))
+    (fle_add_nonneg K (|a| + |b|) (|c| + |d|) (abs_two K c d))) ;
 Schema in_hull_2 (a b c d : Scalar) : |b| <= |a| + |b| + (|c| + |d|) :=
   (fle_trans K (|b|) (|a| + |b|) (|a| + |b| + (|c| + |d|))
-    (part_second K (|a|) (|b|) (fabs_nonneg K a))
-    (part_first K (|a| + |b|) (|c| + |d|) (abs_two K c d))) ;
+    (fle_add_before K (|a|) (|b|) (fabs_nonneg K a))
+    (fle_add_nonneg K (|a| + |b|) (|c| + |d|) (abs_two K c d))) ;
 Schema in_hull_3 (a b c d : Scalar) : |c| <= |a| + |b| + (|c| + |d|) :=
   (fle_trans K (|c|) (|c| + |d|) (|a| + |b| + (|c| + |d|))
-    (part_first K (|c|) (|d|) (fabs_nonneg K d))
-    (part_second K (|a| + |b|) (|c| + |d|) (abs_two K a b))) ;
+    (fle_add_nonneg K (|c|) (|d|) (fabs_nonneg K d))
+    (fle_add_before K (|a| + |b|) (|c| + |d|) (abs_two K a b))) ;
 Schema in_hull_4 (a b c d : Scalar) : |d| <= |a| + |b| + (|c| + |d|) :=
   (fle_trans K (|d|) (|c| + |d|) (|a| + |b| + (|c| + |d|))
-    (part_second K (|c|) (|d|) (fabs_nonneg K c))
-    (part_second K (|a| + |b|) (|c| + |d|) (abs_two K a b))) ;
+    (fle_add_before K (|c|) (|d|) (fabs_nonneg K c))
+    (fle_add_before K (|a| + |b|) (|c| + |d|) (abs_two K a b))) ;
 
 End ;
 
@@ -288,8 +284,8 @@ Schema line_value_exists (complete : SupremumLaw K)
   (exists_elim
     (r. x. (exists_elim
         (J. q. (exists_intro (J. LineValue K f J) J
-            (line_value_from em K complete uc f p (-r) r (around_zero K r (fst x)) (snd x) J q)))
-        (integral_exists em K complete uc f (-r) r (around_zero K r (fst x)) (bump_tame K f p (-r) r))))
+            (line_value_from em K complete uc f p (-r) r (fneg_le_self K r (fst x)) (snd x) J q)))
+        (integral_exists em K complete uc f (-r) r (fneg_le_self K r (fst x)) (bump_tame K f p (-r) r))))
     (bump_beyond K f p)) ;
 Schema line_value_is (complete : SupremumLaw K) (f : NumFun K (Vec (fieldNormed K))) (a b : Scalar) (ab : a <= b)
     (z : ZeroOutside K f a b) (J : Scalar) (v : LineValue K f J) (I : Scalar) (q : IsIntegral K f a b I) : J = I :=
@@ -297,8 +293,8 @@ Schema line_value_is (complete : SupremumLaw K) (f : NumFun K (Vec (fieldNormed 
 Schema line_value_unique (complete : SupremumLaw K) (f : NumFun K (Vec (fieldNormed K)))
     (p : IsBump K (fieldNormed K) f) (J I : Scalar) (v : LineValue K f J) (w : LineValue K f I) : J = I :=
   (exists_elim
-    (r. x. (line_value_is em K complete f (-r) r (around_zero K r (fst x)) (snd x) J v I
-        ((((w (-r)) r) (around_zero K r (fst x))) (snd x))))
+    (r. x. (line_value_is em K complete f (-r) r (fneg_le_self K r (fst x)) (snd x) J v I
+        ((((w (-r)) r) (fneg_le_self K r (fst x))) (snd x))))
     (bump_beyond K f p)) ;
 
 End ;
@@ -316,8 +312,8 @@ Schema two_beyond (f g : NumFun K (Vec (fieldNormed K))) (p : IsBump K (fieldNor
             (r. Both (ZeroBeyond K f r) (ZeroBeyond K g r))
             (r + s)
             (both (ZeroBeyond K f (r + s)) (ZeroBeyond K g (r + s))
-              (zero_beyond_more K f r (r + s) (part_first K r s (fst y)) x)
-              (zero_beyond_more K g s (r + s) (part_second K r s (fst x)) y))))
+              (zero_beyond_more K f r (r + s) (fle_add_nonneg K r s (fst y)) x)
+              (zero_beyond_more K g s (r + s) (fle_add_before K r s (fst x)) y))))
         (bump_beyond K g q)))
     (bump_beyond K f p)) ;
 
@@ -339,7 +335,7 @@ Schema line_sum (complete : SupremumLaw K) (f g : NumFun K (Vec (fieldNormed K))
                    = 0 + 0 by ((snd (snd y)) u) h
                    = 0 by gzero_left Group 0)) L x (J + I)
              (integral_sum K f g (-r) r J I ((((v (-r)) r) l) (snd (fst y))) ((((w (-r)) r) l) (snd (snd y)))))
-        (around_zero K r (fst (fst y)))))
+        (fneg_le_self K r (fst (fst y)))))
     (two_beyond K f g p q)) ;
 Schema line_multiple (complete : SupremumLaw K) (c : Scalar) (f : NumFun K (Vec (fieldNormed K)))
     (p : IsBump K (fieldNormed K) f) (J L : Scalar) (v : LineValue K f J)
@@ -353,7 +349,7 @@ Schema line_multiple (complete : SupremumLaw K) (c : Scalar) (f : NumFun K (Vec 
                    = c * 0 by eq_map (el Group) (el Group) (z. c * z) (f u) 0 (((snd y) u) h)
                    = 0 by ring_mul_zero Ring c)) L x (c * J)
              (integral_multiple K c f (-r) r J ((((v (-r)) r) l) (snd y))))
-        (around_zero K r (fst y))))
+        (fneg_le_self K r (fst y))))
     (bump_beyond K f p)) ;
 Schema line_same (complete : SupremumLaw K) (f g : NumFun K (Vec (fieldNormed K))) (p : IsBump K (fieldNormed K) f)
     (e : (Forall (u : Scalar) -> f u = g u)) (J I : Scalar) (v : LineValue K f J) (w : LineValue K g I) : J = I :=
@@ -365,7 +361,7 @@ Schema line_same (complete : SupremumLaw K) (f g : NumFun K (Vec (fieldNormed K)
                 (fn (u : Scalar) (h : Or (u < -r) (r < u)) => (calc g u = f u by sym e u = 0 by ((snd y) u) h)) I w J
                 (integral_same K f g (-r) r (fn (u : Scalar) (i : -r <= u) (j : u <= r) => e u) J
                    ((((v (-r)) r) l) (snd y)))))
-        (around_zero K r (fst y))))
+        (fneg_le_self K r (fst y))))
     (bump_beyond K f p)) ;
 Schema line_nonneg (complete : SupremumLaw K) (f : NumFun K (Vec (fieldNormed K))) (p : IsBump K (fieldNormed K) f)
     (n : (Forall (u : Scalar) -> 0 <= f u)) (J : Scalar) (v : LineValue K f J) : 0 <= J :=
@@ -374,7 +370,7 @@ Schema line_nonneg (complete : SupremumLaw K) (f : NumFun K (Vec (fieldNormed K)
        ((fn (l : -r <= r) =>
            integral_nonneg em K complete f (-r) r l (fn (u : Scalar) (i : -r <= u) (j : u <= r) => n u) J
              ((((v (-r)) r) l) (snd y)))
-        (around_zero K r (fst y))))
+        (fneg_le_self K r (fst y))))
     (bump_beyond K f p)) ;
 
 End ;
@@ -551,7 +547,7 @@ Schema line_falls (complete : SupremumLaw K) (g : (Pi (n : Nat) -> NumFun K (Vec
                            (share_total K (r - (-r)) C0 e e0))))
                 (falling_low em K complete g p z (inv (r - (-r) + 1) * e) (share_positive K (r - (-r)) C0 e e0) (-r) r
                    l)) (fsub_nonneg K (-r) r l))
-        (around_zero K r (fst y))))
+        (fneg_le_self K r (fst y))))
     (bump_beyond K (g zero) (p zero))) ;
 
 End ;

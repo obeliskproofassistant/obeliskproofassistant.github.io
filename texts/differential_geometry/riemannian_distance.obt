@@ -22,83 +22,74 @@ open normed_signs K ;
 # Example: e = 2: the number 5 becomes 2, and 1 stays 1.
 abbrevTerm cappedAt (e a : Scalar) : Scalar := -max (-a) (-e) ;
 Schema capped_low (e a : Scalar) : cappedAt K e a <= e :=
-  (fle_eq K (cappedAt K e a) (cappedAt K e a) (-(-e)) e (refl (cappedAt K e a)) (double_negative K e)
-    (fle_neg K (-e) (max (-a) (-e)) (fle_max_right K (-a) (-e)))) ;
+  (fle_eq refl double_negative
+    (fle_neg (fle_max_right (-a) (-e)))) ;
 Schema capped_far (e a : Scalar) (h : e <= a) : cappedAt K e a = e :=
   calc cappedAt K e a
     = -(-e)
-        by (eq_map Scalar Scalar (z. -z) (max (-a) (-e)) (-e)
-          (fle_antisym K (max (-a) (-e)) (-e)
-            (fmax_le K (-a) (-e) (-e) (fle_neg K e a h) (fle_refl K (-e)))
-            (fle_max_right K (-a) (-e))))
-    = e      by double_negative K e ;
+        by (eq_map (z. -z)
+          (fle_antisym
+            (fmax_le (fle_neg h) fle_refl)
+            (fle_max_right (-a) (-e))))
+    = e      by double_negative ;
 Schema shifted_negative (a b z : Scalar) (h : a <= b + z) : -b <= -a + z :=
-  (fle_eq K (a + (-b - a)) (-b) (b + z + (-b - a)) (-a + z)
+  (fle_eq
     (calc a + (-b + (-a)) = -b by algebra)
     (calc b + z + (-b + (-a)) = -a + z by algebra)
-    (fle_add K a (b + z) (-b - a) h)) ;
+    (fle_add h)) ;
 Schema capped_grows (e a b z : Scalar) (z0 : 0 <= z) (h : a <= b + z) : cappedAt K e a <= cappedAt K e b + z :=
-  ((fn (m : max (-b) (-e) <= max (-a) (-e) + z) => shifted_negative K (max (-b) (-e)) (max (-a) (-e)) z m)
-    (fmax_le K (-b) (-e) (max (-a) (-e) + z)
-      (fle_trans K (-b) (-a + z) (max (-a) (-e) + z) (shifted_negative K a b z h)
-        (fle_add K (-a) (max (-a) (-e)) z (fle_max_left K (-a) (-e))))
-      (fle_trans K (-e) (max (-a) (-e)) (max (-a) (-e) + z) (fle_max_right K (-a) (-e))
-        (fle_add_nonneg K (max (-a) (-e)) z z0)))) ;
+  ((fn (m : max (-b) (-e) <= max (-a) (-e) + z) => shifted_negative m)
+    (fmax_le
+      (fle_trans (shifted_negative h)
+        (fle_add fle_max_left))
+      (fle_trans fle_max_right
+        (fle_add_nonneg (max (-a) (-e)) z0)))) ;
 Schema below_length_numbers (d : Scalar) (d0 : 0 <= d) (D : Scalar) (D0 : 0 <= D) (A r y C C' X e : Scalar)
     (h : X <= d * A + d * (C * d + 0)) (a : A <= D * r) (l : |y - d * r| <= d * (C' * d + 0))
     (k : (C + D * C') * d <= e) : X <= D * y + e * d :=
   ((fn (l1 : d * r <= y + d * (C' * d + 0)) =>
-      fle_trans K X (d * A + d * (C * d + 0)) (D * y + e * d) h
-        (fle_trans K (d * A + d * (C * d + 0)) (D * (y + d * (C' * d + 0)) + d * (C * d + 0)) (D * y + e * d)
-           (fle_add K (d * A) (D * (y + d * (C' * d + 0))) (d * (C * d + 0))
-              (fle_trans K (d * A) (D * (d * r)) (D * (y + d * (C' * d + 0)))
-                 (fle_eq K (d * A) (d * A) (d * (D * r)) (D * (d * r)) (refl (d * A)) (ring_mul_left_comm Ring d D r)
-                    (fmul_le K A (D * r) d d0 a)) (fmul_le K (d * r) (y + d * (C' * d + 0)) D D0 l1)))
-           (fle_eq K (d * ((C + D * C') * d) + D * y) (D * (y + d * (C' * d + 0)) + d * (C * d + 0)) (d * e + D * y)
-              (D * y + e * d)
+      fle_trans h
+        (fle_trans
+           (fle_add
+              (fle_trans
+                 (fle_eq refl ring_mul_left_comm
+                    (fmul_le d0 a)) (fmul_le D0 l1)))
+           (fle_eq
               (calc d * ((C + D * C') * d) + D * y = D * (y + d * (C' * d + 0)) + d * (C * d + 0)  by algebra)
               (calc d * e + D * y = D * y + e * d  by algebra)
-              (fle_add K (d * ((C + D * C') * d)) (d * e) (D * y) (fmul_le K ((C + D * C') * d) e d d0 k)))))
-    (fle_eq K (-(y - d * r) + y) (d * r) (d * (C' * d + 0) + y) (y + d * (C' * d + 0))
+              (fle_add (fmul_le d0 k)))))
+    (fle_eq
       (calc -(y + (-(d * r))) + y = d * r by algebra)
       (calc d * (C' * d + 0) + y = y + d * (C' * d + 0) by algebra)
-      (fle_add K (-(y - d * r)) (d * (C' * d + 0)) y
-        (fle_trans K (-(y - d * r)) (|y - d * r|) (d * (C' * d + 0)) (fneg_le_abs K (y - d * r)) l)))) ;
+      (fle_add
+        (fle_trans fneg_le_abs l)))) ;
 
 # ---- a curve near p and far from p ----
 Schema moves_at_most (E : NormedSpace K) (x y w : Vec E) (d : Scalar) (d0 : 0 <= d) (B : Scalar)
     (h : |x -_E y -_E d \Scaling_E w|_E <= B) : |x -_E y|_E <= d * |w|_E + B :=
-  (fle_trans K (|x -_E y|_E)
-    (|d \Scaling_E w|_E + |d \Scaling_E w -_E (x -_E y)|_E)
-    (d * |w|_E + B)
-    (norm_from_difference K E (d \Scaling_E w) (x -_E y))
-    (fle_eq K
-      (|d \Scaling_E w -_E (x -_E y)|_E + |d \Scaling_E w|_E)
-      (|d \Scaling_E w|_E + |d \Scaling_E w -_E (x -_E y)|_E)
-      (B + |d \Scaling_E w|_E)
-      (d * |w|_E + B)
-      (sum_flipped K (|d \Scaling_E w -_E (x -_E y)|_E) (|d \Scaling_E w|_E))
+  (fle_trans
+    norm_from_difference
+    (fle_eq
+      (sum_flipped (|d \Scaling_E w -_E (x -_E y)|_E) (|d \Scaling_E w|_E))
       (calc B + |d \Scaling_E w|_E
-        = |d \Scaling_E w|_E + B  by gcomm Group B (|d \Scaling_E w|_E)
+        = |d \Scaling_E w|_E + B  by gcomm
         = d * |w|_E + B
             by (calc |d \Scaling_E w|_E
-              = |d| * |w|_E  by norm_scaled K E d w
+              = |d| * |w|_E  by norm_scaled
               = d * |w|_E
-                  by eq_map (el Group) (el Group) (z. z * |w|_E) (|d|) d (fabs_of_nonneg K d d0) at |d| * |w|_E))
-      (fle_add K (|d \Scaling_E w -_E (x -_E y)|_E) B (|d \Scaling_E w|_E)
-        (fle_eq K (|x -_E y -_E d \Scaling_E w|_E) (|d \Scaling_E w -_E (x -_E y)|_E) B B
-          (norm_sub_flip K E (x -_E y) (d \Scaling_E w))
-          (refl B)
+                  by eq_map (z. z * |w|_E) (fabs_of_nonneg d0) at |d| * |w|_E))
+      (fle_add
+        (fle_eq
+          norm_sub_flip
+          refl
           h)))) ;
 Schema moves_below_length (E : NormedSpace K) (c c' : Path K E) (s l : Path K (fieldNormed K)) (a b C : Scalar)
     (C0 : 0 <= C) (hc : HasVelocity K E c c' a b C) (C' : Scalar) (C0' : 0 <= C')
     (hl : HasVelocity K (fieldNormed K) l s a b C') (s0 t : Scalar) (i : a <= s0) (j : s0 <= t) (k : t <= b)
     (D : Scalar) (D0 : 0 <= D) (n : |c' s0|_E <= D * s s0) (e : Scalar) (q : (C + D * C') * (t - s0) <= e)
     : |c t -_E c s0|_E <= D * (l t - l s0) + e * (t - s0) :=
-  (below_length_numbers K (t - s0) (fsub_nonneg K s0 t j) D D0 (|c' s0|_E) (s s0) (l t - l s0) C C'
-    (|c t -_E c s0|_E)
-    e
-    (moves_at_most K E (c t) (c s0) (c' s0) (t - s0) (fsub_nonneg K s0 t j) ((t - s0) * (C * (t - s0) + 0))
+  (below_length_numbers (fsub_nonneg j) D0
+    (moves_at_most (fsub_nonneg j)
       (((((hc s0) t) i) j) k))
     n
     (((((hl s0) t) i) j) k)
@@ -110,19 +101,18 @@ abbrevTerm cappedRadius (E : NormedSpace K) (p : Vec E) (r : Scalar) (x : Vec E)
   cappedAt K r (|x -_E p|_E) ;
 Schema radius_step (E : NormedSpace K) (p : Vec E) (r : Scalar) (x y : Vec E) (z : Scalar) (h : |y -_E x|_E <= z)
     : cappedRadius K E p r y <= cappedRadius K E p r x + z :=
-  (capped_grows K r (|y -_E p|_E) (|x -_E p|_E) z
-    (fle_trans K 0 (|y -_E x|_E) z (norm_nonneg K E (y -_E x)) h)
-    (norm_through K E y x p z (|x -_E p|_E) (|x -_E p|_E + z) h (fle_refl K (|x -_E p|_E))
-      (fle_of_eq K (z + |x -_E p|_E) (|x -_E p|_E + z) (gcomm Group z (|x -_E p|_E))))) ;
+  (capped_grows
+    (fle_trans norm_nonneg h)
+    (norm_through h fle_refl
+      (fle_of_eq K (z + |x -_E p|_E) (|x -_E p|_E + z) gcomm))) ;
 Schema radius_far (E : NormedSpace K) (p : Vec E) (r : Scalar) (x y : Vec E) (z : Scalar) (z0 : 0 <= z)
     (h : r <= |x -_E p|_E) (h' : r <= |y -_E p|_E) : cappedRadius K E p r y <= cappedRadius K E p r x + z :=
-  (fle_eq K (cappedAt K r (|x -_E p|_E)) (cappedRadius K E p r y) (cappedRadius K E p r x + z)
-    (cappedRadius K E p r x + z)
+  (fle_eq
     (calc cappedAt K r (|x -_E p|_E)
-      = r                       by capped_far K r (|x -_E p|_E) h
-      = cappedRadius K E p r y  by sym capped_far K r (|y -_E p|_E) h')
-    (refl (cappedRadius K E p r x + z))
-    (fle_add_nonneg K (cappedRadius K E p r x) z z0)) ;
+      = r                       by capped_far h
+      = cappedRadius K E p r y  by sym capped_far h')
+    refl
+    (fle_add_nonneg (cappedRadius K E p r x) z0)) ;
 
 # The relation between times s and t that is carried along the curve c: s <= t, and if both times lie in [a, b], then the capped radius grows from s to
 # t by at most D (l(t) - l(s)) + e (t - s). l is the length up to a time, and e is a small number.
@@ -139,26 +129,17 @@ Schema growths_add (x D e lr ls lt r s t : Scalar)
 Schema radius_below_on (E : NormedSpace K) (p : Vec E) (r D e : Scalar) (c : Path K E) (l : Path K (fieldNormed K))
     (a b q s t : Scalar) (h : RadiusBelow K E p r D e c l a b q s) (k : RadiusBelow K E p r D e c l a b s t)
     : RadiusBelow K E p r D e c l a b q t :=
-  (both (q <= t)
-    (Forall (i : a <= q) (j : t <= b) ->
-      cappedRadius K E p r (c t) <= cappedRadius K E p r (c q) + (D * (l t - l q) + e * (t - q)))
-    (fle_trans K q s t (fst h) (fst k))
+  (both
+    (fle_trans (fst h) (fst k))
     (fn (i : a <= q) (j : t <= b) =>
-      (fle_trans K (cappedRadius K E p r (c t))
-        (cappedRadius K E p r (c s) + (D * (l t - l s) + e * (t - s)))
-        (cappedRadius K E p r (c q) + (D * (l t - l q) + e * (t - q)))
-        (((snd k) (fle_trans K a q s i (fst h))) j)
-        (fle_eq K
-          (cappedRadius K E p r (c s) + (D * (l t - l s) + e * (t - s)))
-          (cappedRadius K E p r (c s) + (D * (l t - l s) + e * (t - s)))
-          (cappedRadius K E p r (c q) + (D * (l s - l q) + e * (s - q)) + (D * (l t - l s) + e * (t - s)))
-          (cappedRadius K E p r (c q) + (D * (l t - l q) + e * (t - q)))
-          (refl (cappedRadius K E p r (c s) + (D * (l t - l s) + e * (t - s))))
-          (growths_add K (cappedRadius K E p r (c q)) D e (l q) (l s) (l t) q s t)
-          (fle_add K (cappedRadius K E p r (c s))
-            (cappedRadius K E p r (c q) + (D * (l s - l q) + e * (s - q)))
+      (fle_trans
+        (((snd k) (fle_trans i (fst h))) j)
+        (fle_eq
+          refl
+          growths_add
+          (fle_add
             (D * (l t - l s) + e * (t - s))
-            (((snd h) i) (fle_trans K s t b (fst k) j))))))) ;
+            (((snd h) i) (fle_trans (fst k) j))))))) ;
 
 # ---- the relation holds near each time ----
 Schema radius_below_near (E : NormedSpace K) (p : Vec E) (r D : Scalar) (D0 : 0 <= D) (c c' : Path K E)
@@ -167,15 +148,12 @@ Schema radius_below_near (E : NormedSpace K) (p : Vec E) (r D : Scalar) (D0 : 0 
     (dm : (Forall (u : Scalar) (i : a <= u) (j : u <= b) (n : |c u -_E p|_E < d) -> |c' u|_E <= D * s u))
     (e s1 t1 : Scalar) (j : s1 <= t1) (n : (Forall (i : a <= s1) (k : t1 <= b) -> |c s1 -_E p|_E < d))
     (q : (C + D * C') * (t1 - s1) <= e) : RadiusBelow K E p r D e c l a b s1 t1 :=
-  (both (s1 <= t1)
-    (Forall (i : a <= s1) (j : t1 <= b) ->
-      cappedRadius K E p r (c t1) <= cappedRadius K E p r (c s1) + (D * (l t1 - l s1) + e * (t1 - s1)))
+  (both
     j
     (fn (i : a <= s1) (k : t1 <= b) =>
-      (radius_step K E p r (c s1) (c t1) (D * (l t1 - l s1) + e * (t1 - s1))
-        (moves_below_length K E c c' s l a b C C0 hc C' C0' hl s1 t1 i j k D D0
-          ((((dm s1) i) (fle_trans K s1 t1 b j k)) ((n i) k))
-          e
+      (radius_step
+        (moves_below_length C0 hc C0' hl i j k D0
+          ((((dm s1) i) (fle_trans j k)) ((n i) k))
           q)))) ;
 Schema radius_below_far (E : NormedSpace K) (p : Vec E) (r D : Scalar) (D0 : 0 <= D) (c c' : Path K E)
     (s l : Path K (fieldNormed K)) (a b C : Scalar) (C0 : 0 <= C) (hc : HasVelocity K E c c' a b C) (C' : Scalar)
@@ -184,81 +162,78 @@ Schema radius_below_far (E : NormedSpace K) (p : Vec E) (r D : Scalar) (D0 : 0 <
     (e0 : 0 <= e) (s1 t1 : Scalar) (j : s1 <= t1)
     (n : (Forall (i : a <= s1) (k : t1 <= b) -> Both (r <= |c s1 -_E p|_E) (r <= |c t1 -_E p|_E)))
     : RadiusBelow K E p r D e c l a b s1 t1 :=
-  (both (s1 <= t1)
-    (Forall (i : a <= s1) (j : t1 <= b) ->
-      cappedRadius K E p r (c t1) <= cappedRadius K E p r (c s1) + (D * (l t1 - l s1) + e * (t1 - s1)))
+  (both
     j
     (fn (i : a <= s1) (k : t1 <= b) =>
-      (radius_far K E p r (c s1) (c t1) (D * (l t1 - l s1) + e * (t1 - s1))
-        (fadd_nonneg K (D * (l t1 - l s1)) (e * (t1 - s1))
-          (fmul_nonneg K D (l t1 - l s1) D0 (((((gr s1) t1) i) j) k))
-          (fmul_nonneg K e (t1 - s1) e0 (fsub_nonneg K s1 t1 j)))
+      (radius_far
+        (fadd_nonneg
+          (fmul_nonneg D0 (((((gr s1) t1) i) j) k))
+          (fmul_nonneg e0 (fsub_nonneg j)))
         (fst ((n i) k))
         (snd ((n i) k))))) ;
 Schema share_strict (M : Scalar) (M0 : 0 <= M) (q d : Scalar) (d0 : 0 <= d) (l : d < inv (M + 1) * q) : M * d < q :=
-  (fle_lt_trans K (M * d) ((M + 1) * d) q
-    (fle_eq K (M * d) (M * d) (M * d + d) ((M + 1) * d) (refl (M * d))
-      (eq_sym Scalar ((M + 1) * d) (M * d + d)
+  (fle_lt_trans
+    (fle_eq refl
+      (eq_sym
         (calc (M + 1) * d = M * d + d by algebra))
-      (fle_add_nonneg K (M * d) d d0))
-    (fmul_lt_of_quotient K (M + 1) d q (fadd_pos_right K M 1 M0 (fzero_lt_one K)) l)) ;
+      (fle_add_nonneg (M * d) d0))
+    (fmul_lt_of_quotient (fadd_pos_right M0 fzero_lt_one) l)) ;
 Schema moves_any_order (E : NormedSpace K) (c : Path K E) (a b M : Scalar) (M0 : 0 <= M)
     (mv : SpeedBelow K E c a b M) (s1 t1 : Scalar) (i : a <= s1) (j : s1 <= b) (i' : a <= t1) (j' : t1 <= b)
     : |c t1 -_E c s1|_E <= M * |t1 - s1| :=
-  (or_elim (s1 <= t1) (t1 <= s1) (|c t1 -_E c s1|_E <= M * |t1 - s1|)
-    (l. (fle_eq K (|c t1 -_E c s1|_E) (|c t1 -_E c s1|_E) (M * (t1 - s1)) (M * |t1 - s1|)
-        (refl (|c t1 -_E c s1|_E))
-        (eq_map (el Group) (el Group) (z. M * z) (t1 - s1) (|t1 - s1|)
-          (eq_sym (el Group) (|t1 - s1|) (t1 - s1) (fabs_of_nonneg K (t1 - s1) (fsub_nonneg K s1 t1 l))))
+  (or_elim
+    (l. (fle_eq
+        refl
+        (eq_map (z. M * z)
+          (eq_sym (fabs_of_nonneg (fsub_nonneg l))))
         (((((mv s1) t1) i) l) j')))
-    (l. (fle_eq K (|c s1 -_E c t1|_E) (|c t1 -_E c s1|_E) (M * (s1 - t1)) (M * |t1 - s1|)
-        (norm_sub_flip K E (c s1) (c t1))
-        (eq_map (el Group) (el Group) (z. M * z) (s1 - t1) (|t1 - s1|)
-          (eq_trans (el Group) (s1 - t1) (|s1 - t1|) (|t1 - s1|)
-            (eq_sym (el Group) (|s1 - t1|) (s1 - t1) (fabs_of_nonneg K (s1 - t1) (fsub_nonneg K t1 s1 l)))
-            (abs_swap K s1 t1)))
+    (l. (fle_eq
+        norm_sub_flip
+        (eq_map (z. M * z)
+          (eq_trans
+            (eq_sym (fabs_of_nonneg (fsub_nonneg l)))
+            (fabs_sub_comm s1 t1)))
         (((((mv t1) s1) i') l) j)))
-    (fle_total K s1 t1)) ;
+    (fle_total s1 t1)) ;
 Schema undo_difference (d x : Scalar) : d - x + x = d :=
   calc d - x + x = d by algebra ;
 Schema stays_inside (E : NormedSpace K) (p : Vec E) (c : Path K E) (a b M : Scalar) (M0 : 0 <= M)
     (mv : SpeedBelow K E c a b M) (s1 t1 : Scalar) (i : a <= s1) (j : s1 <= b) (i' : a <= t1) (j' : t1 <= b)
     (q : Scalar) (h : |t1 - s1| < inv (M + 1) * q) (d : Scalar) (e : q = d - |c s1 -_E p|_E) : |c t1 -_E p|_E < d :=
-  (fle_lt_trans K (|c t1 -_E p|_E) (M * |t1 - s1| + |c s1 -_E p|_E) d
-    (norm_through K E (c t1) (c s1) p (M * |t1 - s1|) (|c s1 -_E p|_E) (M * |t1 - s1| + |c s1 -_E p|_E)
-      (moves_any_order K E c a b M M0 mv s1 t1 i j i' j')
-      (fle_refl K (|c s1 -_E p|_E))
-      (fle_refl K (M * |t1 - s1| + |c s1 -_E p|_E)))
-    (flt_eq K (M * |t1 - s1| + |c s1 -_E p|_E) (M * |t1 - s1| + |c s1 -_E p|_E) (q + |c s1 -_E p|_E) d
+  (fle_lt_trans
+    (norm_through
+      (moves_any_order M0 mv i j i' j')
+      fle_refl
+      (fle_refl (M * |t1 - s1| + |c s1 -_E p|_E)))
+    (flt_eq
       (refl (M * |t1 - s1| + |c s1 -_E p|_E))
       (calc q + |c s1 -_E p|_E
         = d - |c s1 -_E p|_E + |c s1 -_E p|_E  by e
-        = d                                    by undo_difference K d (|c s1 -_E p|_E))
-      (flt_add K (M * |t1 - s1|) q (|c s1 -_E p|_E)
-        (share_strict K M M0 q (|t1 - s1|) (fabs_nonneg K (t1 - s1)) h)))) ;
+        = d                                    by undo_difference)
+      (flt_add
+        (share_strict M0 fabs_nonneg h)))) ;
 Schema stays_outside (E : NormedSpace K) (p : Vec E) (c : Path K E) (a b M : Scalar) (M0 : 0 <= M)
     (mv : SpeedBelow K E c a b M) (s1 t1 : Scalar) (i : a <= s1) (j : s1 <= b) (i' : a <= t1) (j' : t1 <= b)
     (q : Scalar) (h : |t1 - s1| < inv (M + 1) * q) (far : q + q <= |c s1 -_E p|_E) : q <= |c t1 -_E p|_E :=
-  (fle_add_cancel K q (|c t1 -_E p|_E) q
-    (fle_trans K (q + q) (|c s1 -_E p|_E) (|c t1 -_E p|_E + q) far
-      (fle_trans K (|c s1 -_E p|_E) (M * |t1 - s1| + |c t1 -_E p|_E) (|c t1 -_E p|_E + q)
-        (norm_through K E (c s1) (c t1) p (M * |t1 - s1|) (|c t1 -_E p|_E) (M * |t1 - s1| + |c t1 -_E p|_E)
+  (fle_add_cancel
+    (fle_trans far
+      (fle_trans
+        (norm_through
           (fle_eq K (|c t1 -_E c s1|_E) (|c s1 -_E c t1|_E) (M * |t1 - s1|) (M * |t1 - s1|)
-            (norm_sub_flip K E (c t1) (c s1))
-            (refl (M * |t1 - s1|))
-            (moves_any_order K E c a b M M0 mv s1 t1 i j i' j'))
-          (fle_refl K (|c t1 -_E p|_E))
-          (fle_refl K (M * |t1 - s1| + |c t1 -_E p|_E)))
-        (fle_eq K (M * |t1 - s1| + |c t1 -_E p|_E) (M * |t1 - s1| + |c t1 -_E p|_E) (q + |c t1 -_E p|_E)
-          (|c t1 -_E p|_E + q)
+            norm_sub_flip
+            refl
+            (moves_any_order M0 mv i j i' j'))
+          (fle_refl (|c t1 -_E p|_E))
+          (fle_refl (M * |t1 - s1| + |c t1 -_E p|_E)))
+        (fle_eq
           (refl (M * |t1 - s1| + |c t1 -_E p|_E))
-          (sum_flipped K q (|c t1 -_E p|_E))
-          (fle_add K (M * |t1 - s1|) q (|c t1 -_E p|_E)
-            (fst (share_strict K M M0 q (|t1 - s1|) (fabs_nonneg K (t1 - s1)) h))))))) ;
+          (sum_flipped q (|c t1 -_E p|_E))
+          (fle_add
+            (fst (share_strict M0 fabs_nonneg h))))))) ;
 Schema below_abs_later (s t q : Scalar) (h : |t - s| < q) : t - s < q :=
-  fle_lt_trans K (t - s) (|t - s|) q (fle_abs K (t - s)) h ;
+  fle_lt_trans fle_abs h ;
 Schema below_abs_before (s t q : Scalar) (h : |t - s| < q) : s - t < q :=
-  below_abs_later K t s q (flt_eq K (|t - s|) (|s - t|) q q (abs_swap K t s) (refl q) h) ;
+  below_abs_later (flt_eq fabs_sub_comm refl h) ;
 Schema local_inside (E : NormedSpace K) (p : Vec E) (r D : Scalar) (D0 : 0 <= D) (c c' : Path K E)
     (s l : Path K (fieldNormed K)) (a b C : Scalar) (C0 : 0 <= C) (hc : HasVelocity K E c c' a b C) (C' : Scalar)
     (C0' : 0 <= C') (hl : HasVelocity K (fieldNormed K) l s a b C')
@@ -269,43 +244,33 @@ Schema local_inside (E : NormedSpace K) (p : Vec E) (r D : Scalar) (D0 : 0 <= D)
     : LocallyRelated K (s. t. RadiusBelow K E p r D e c l a b s t) s0 :=
   (exists_elim
     (x. y. (exists_intro
-        (d. Both (0 < d) (RelatedWithin K (s. t. RadiusBelow K E p r D e c l a b s t) s0 d))
         x
-        (both (0 < x)
-          (RelatedWithin K (s. t. RadiusBelow K E p r D e c l a b s t) s0 x)
+        (both
           (fst y)
           (fn (t : Scalar) (h : |t - s0| < x) =>
             (both
-              (Forall (l' : s0 <= t) -> RadiusBelow K E p r D e c l a b s0 t)
-              (Forall (l' : t <= s0) -> RadiusBelow K E p r D e c l a b t s0)
               (fn (w : s0 <= t) =>
-                (radius_below_near K E p r D D0 c c' s l a b C C0 hc C' C0' hl d dm e s0 t w
+                (radius_below_near D0 C0 hc C0' hl dm w
                   (fn (i : a <= s0) (k : t <= b) => n)
-                  (share_small K (C + D * C')
-                    (fadd_nonneg K C (D * C') C0 (fmul_nonneg K D C' D0 C0'))
-                    e
-                    (t - s0)
-                    (fsub_nonneg K s0 t w)
-                    (below_abs_later K s0 t (inv (C + D * C' + 1) * e)
-                      (flt_le_trans K (|t - s0|) x (inv (C + D * C' + 1) * e) h (snd (snd y)))))))
+                  (share_small
+                    (fadd_nonneg C0 (fmul_nonneg D0 C0'))
+                    (fsub_nonneg w)
+                    (below_abs_later
+                      (flt_le_trans h (snd (snd y)))))))
               (fn (w : t <= s0) =>
-                (radius_below_near K E p r D D0 c c' s l a b C C0 hc C' C0' hl d dm e t s0 w
+                (radius_below_near D0 C0 hc C0' hl dm w
                   (fn (i : a <= t) (k : s0 <= b) =>
-                    (stays_inside K E p c a b M M0 mv s0 t i0 j0 i (fle_trans K t s0 b w j0)
-                      (d - |c s0 -_E p|_E)
-                      (flt_le_trans K (|t - s0|) x (inv (M + 1) * (d - |c s0 -_E p|_E)) h (fst (snd y)))
-                      d
-                      (refl (d - |c s0 -_E p|_E))))
-                  (share_small K (C + D * C')
-                    (fadd_nonneg K C (D * C') C0 (fmul_nonneg K D C' D0 C0'))
-                    e
-                    (s0 - t)
-                    (fsub_nonneg K t s0 w)
-                    (below_abs_before K s0 t (inv (C + D * C' + 1) * e)
-                      (flt_le_trans K (|t - s0|) x (inv (C + D * C' + 1) * e) h (snd (snd y))))))))))))
-    (smaller_above K (inv (M + 1) * (d - |c s0 -_E p|_E)) (inv (C + D * C' + 1) * e) 0
-      (share_positive K M M0 (d - |c s0 -_E p|_E) (fsub_pos K (|c s0 -_E p|_E) d n))
-      (share_positive K (C + D * C') (fadd_nonneg K C (D * C') C0 (fmul_nonneg K D C' D0 C0')) e e0))) ;
+                    (stays_inside M0 mv i0 j0 i (fle_trans w j0)
+                      (flt_le_trans h (fst (snd y)))
+                      refl))
+                  (share_small
+                    (fadd_nonneg C0 (fmul_nonneg D0 C0'))
+                    (fsub_nonneg w)
+                    (below_abs_before
+                      (flt_le_trans h (snd (snd y))))))))))))
+    (smaller_above
+      (share_positive M0 (fsub_pos n))
+      (share_positive (fadd_nonneg C0 (fmul_nonneg D0 C0')) e0))) ;
 Schema local_outside (E : NormedSpace K) (p : Vec E) (r D : Scalar) (D0 : 0 <= D) (c c' : Path K E)
     (s l : Path K (fieldNormed K)) (a b C : Scalar) (C0 : 0 <= C) (hc : HasVelocity K E c c' a b C) (C' : Scalar)
     (C0' : 0 <= C') (hl : HasVelocity K (fieldNormed K) l s a b C')
@@ -316,27 +281,25 @@ Schema local_outside (E : NormedSpace K) (p : Vec E) (r D : Scalar) (D0 : 0 <= D
     : LocallyRelated K (s. t. RadiusBelow K E p r D e c l a b s t) s0 :=
   ((fn (far : r + r <= |c s0 -_E p|_E) =>
       (fn (f0 : r <= |c s0 -_E p|_E) =>
-         exists_intro (d. Both (0 < d) (RelatedWithin K (s. t. RadiusBelow K E p r D e c l a b s t) s0 d))
+         exists_intro
            (inv (M + 1) * r)
-           (both (0 < inv (M + 1) * r)
-              (RelatedWithin K (s. t. RadiusBelow K E p r D e c l a b s t) s0 (inv (M + 1) * r))
-              (share_positive K M M0 r r0)
+           (both
+              (share_positive M0 r0)
               (fn (t : Scalar) (h : |t - s0| < inv (M + 1) * r) =>
-                 both (Forall (l' : s0 <= t) -> RadiusBelow K E p r D e c l a b s0 t)
-                   (Forall (l' : t <= s0) -> RadiusBelow K E p r D e c l a b t s0)
+                 both
                    (fn (w : s0 <= t) =>
-                      radius_below_far K E p r D D0 c c' s l a b C C0 hc C' C0' hl gr e (fst e0) s0 t w
+                      radius_below_far D0 C0 hc C0' hl gr (fst e0) w
                         (fn (i : a <= s0) (k : t <= b) =>
-                           both (r <= |c s0 -_E p|_E) (r <= |c t -_E p|_E) f0
-                             (stays_outside K E p c a b M M0 mv s0 t i0 j0 (fle_trans K a s0 t i0 w) k r h far)))
+                           both f0
+                             (stays_outside M0 mv i0 j0 (fle_trans i0 w) k h far)))
                    (fn (w : t <= s0) =>
-                      radius_below_far K E p r D D0 c c' s l a b C C0 hc C' C0' hl gr e (fst e0) t s0 w
+                      radius_below_far D0 C0 hc C0' hl gr (fst e0) w
                         (fn (i : a <= t) (k : s0 <= b) =>
-                           both (r <= |c t -_E p|_E) (r <= |c s0 -_E p|_E)
-                             (stays_outside K E p c a b M M0 mv s0 t i0 j0 i (fle_trans K t s0 b w j0) r h far)
-                             f0))))) (fle_trans K r (r + r) (|c s0 -_E p|_E) (fle_add_nonneg K r r (fst r0)) far))
-    (fle_eq K d (r + r) (|c s0 -_E p|_E) (|c s0 -_E p|_E) (eq_sym Scalar (r + r) d rr)
-      (refl (|c s0 -_E p|_E))
+                           both
+                             (stays_outside M0 mv i0 j0 i (fle_trans w j0) h far)
+                             f0))))) (fle_trans (fle_add_nonneg (fst r0)) far))
+    (fle_eq (eq_sym rr)
+      refl
       n)) ;
 
 End ;
@@ -351,15 +314,11 @@ Schema radius_along (E : NormedSpace K) (complete : SupremumLaw K) (p : Vec E) (
     (dm : (Forall (u : Scalar) (i : a <= u) (j : u <= b) (n : |c u -_E p|_E < d) -> |c' u|_E <= D * s u))
     (M : Scalar) (M0 : 0 <= M) (mv : SpeedBelow K E c a b M) (rr : r + r = d) (r0 : 0 < r) (ab : a <= b)
     : cappedRadius K E p r (c b) <= cappedRadius K E p r (c a) + D * (l b - l a) :=
-  (below_by_small K (cappedRadius K E p r (c b))
-    (cappedRadius K E p r (c a) + D * (l b - l a))
-    (b - a)
-    (fsub_nonneg K a b ab)
+  (below_by_small
+    (fsub_nonneg ab)
     (fn (e : Scalar) (e0 : 0 < e) =>
-      (fle_eq K (cappedRadius K E p r (c b)) (cappedRadius K E p r (c b))
-        (cappedRadius K E p r (c a) + (D * (l b - l a) + e * (b - a)))
-        (cappedRadius K E p r (c a) + D * (l b - l a) + e * (b - a))
-        (refl (cappedRadius K E p r (c b)))
+      (fle_eq
+        refl
         (calc cappedRadius K E p r (c a) + (D * (l b + (-l a)) + e * (b + (-a)))
           = cappedRadius K E p r (c a) + D * (l b + (-l a)) + e * (b + (-a))  by algebra)
         (((snd
@@ -369,20 +328,19 @@ Schema radius_along (E : NormedSpace K) (complete : SupremumLaw K) (p : Vec E) (
               b
               ab
               (fn (q s t : Scalar) (h : RadiusBelow K E p r D e c l a b q s) (k : RadiusBelow K E p r D e c l a b s t) =>
-                radius_below_on K E p r D e c l a b q s t h k)
+                radius_below_on h k)
               (fn (s0 : Scalar) (i0 : a <= s0) (j0 : s0 <= b) =>
-                (or_elim (d <= |c s0 -_E p|_E) (|c s0 -_E p|_E < d)
-                  (LocallyRelated K (s. t. RadiusBelow K E p r D e c l a b s t) s0)
-                  (n. (local_outside K E p r D D0 c c' s l a b C C0 hc C' C0' hl gr d dm M M0 mv rr e e0 s0 i0
+                (or_elim
+                  (n. (local_outside D0 C0 hc C0' hl gr dm M0 mv rr e0 i0
                       j0
                       r0
                       n))
-                  (n. (local_inside K E p r D D0 c c' s l a b C C0 hc C' C0' hl gr d dm M M0 mv rr e e0 s0 i0
+                  (n. (local_inside D0 C0 hc C0' hl gr dm M0 mv rr e0 i0
                       j0
                       n))
-                  (fle_or_lt K d (|c s0 -_E p|_E))))))
-           (fle_refl K a))
-          (fle_refl K b))))) ;
+                  (fle_or_lt d (|c s0 -_E p|_E))))))
+           fle_refl)
+          fle_refl)))) ;
 
 End ;
 
@@ -392,36 +350,31 @@ open normed_signs K ;
 # ---- pieces ----
 Schema curve_speed_numbers (d : Scalar) (d0 : 0 <= d) (w : Scalar) (dw : d <= w) (C : Scalar) (C0 : 0 <= C)
     (A B : Scalar) (h : A <= B) : d * A + d * (C * d + 0) <= (B + C * w) * d :=
-  (fle_eq K (d * (A + C * d)) (d * A + d * (C * d + 0)) (d * (B + C * w)) ((B + C * w) * d)
+  (fle_eq
     (calc d * (A + C * d) = d * A + d * (C * d + 0) by algebra)
     (calc d * (B + C * w) = (B + C * w) * d by algebra)
-    (fmul_le K (A + C * d) (B + C * w) d d0 (fle_add_both K A B (C * d) (C * w) h (fmul_le K d w C C0 dw)))) ;
+    (fmul_le d0 (fle_add_both h (fmul_le C0 dw)))) ;
 Schema curve_speed (E : NormedSpace K) (c c' : Path K E) (a b C : Scalar) (C0 : 0 <= C)
     (hc : HasVelocity K E c c' a b C) (N : Scalar) (N0 : 0 <= N) (sp : SpeedBelow K E c' a b N)
     : SpeedBelow K E c a b (|c' a|_E + N * (b - a) + C * (b - a)) :=
   (fn (s t : Scalar) (i : a <= s) (j : s <= t) (k : t <= b) =>
-    (fle_trans K (|c t -_E c s|_E)
-      ((t - s) * |c' s|_E + (t - s) * (C * (t - s) + 0))
-      ((|c' a|_E + N * (b - a) + C * (b - a)) * (t - s))
-      (moves_at_most K E (c t) (c s) (c' s) (t - s) (fsub_nonneg K s t j) ((t - s) * (C * (t - s) + 0))
+    (fle_trans
+      (moves_at_most (fsub_nonneg j)
         (((((hc s) t) i) j) k))
-      (curve_speed_numbers K (t - s) (fsub_nonneg K s t j) (b - a) (shorter_part K a b s t i k) C C0
-        (|c' s|_E)
-        (|c' a|_E + N * (b - a))
-        (fle_trans K (|c' s|_E) (|c' a|_E + |c' a -_E c' s|_E) (|c' a|_E + N * (b - a))
-          (norm_from_difference K E (c' a) (c' s))
-          (fle_eq K (|c' a -_E c' s|_E + |c' a|_E) (|c' a|_E + |c' a -_E c' s|_E) (N * (b - a) + |c' a|_E)
-            (|c' a|_E + N * (b - a))
-            (sum_flipped K (|c' a -_E c' s|_E) (|c' a|_E))
-            (sum_flipped K (N * (b - a)) (|c' a|_E))
-            (fle_add K (|c' a -_E c' s|_E) (N * (b - a)) (|c' a|_E)
-              (fle_eq K (|c' s -_E c' a|_E) (|c' a -_E c' s|_E) (N * (b - a)) (N * (b - a))
-                (norm_sub_flip K E (c' s) (c' a))
-                (refl (N * (b - a)))
-                (fle_trans K (|c' s -_E c' a|_E) (N * (s - a)) (N * (b - a))
-                  (((((sp a) s) (fle_refl K a)) i) (fle_trans K s t b j k))
-                  (fmul_le K (s - a) (b - a) N N0
-                    (shorter_part K a b a s (fle_refl K a) (fle_trans K s t b j k))))))))))) ;
+      (curve_speed_numbers (fsub_nonneg j) (shorter_part i k) C0
+        (fle_trans
+          norm_from_difference
+          (fle_eq
+            (sum_flipped (|c' a -_E c' s|_E) (|c' a|_E))
+            (sum_flipped (N * (b - a)) (|c' a|_E))
+            (fle_add
+              (fle_eq
+                norm_sub_flip
+                refl
+                (fle_trans
+                  (((((sp a) s) fle_refl) i) (fle_trans j k))
+                  (fmul_le N0
+                    (shorter_part (fle_refl a) (fle_trans j k))))))))))) ;
 
 # For each x with |x - p| < d the norm of a vector v is at most D times its length in the metric: |v| <= D r for each r >= 0 with r^2 = g(x)(v, v).
 # Example: The numbers above 0 with g(x)(v, w) = v w / x^2 at p = 1: d = 1/2 and D = 3/2.
@@ -433,32 +386,28 @@ abbrevFm DominatesNorm (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : 
 Schema square_of_next (C q : Scalar) : (C + 1) * q * ((C + 1) * q) - C * (q * q) = (C * C + C + 1) * (q * q) :=
   calc (C + 1) * q * ((C + 1) * q) - C * (q * q) = (C * C + C + 1) * (q * q) by algebra ;
 Schema below_next_square (C : Scalar) (C0 : 0 <= C) (r : Scalar) : C * (r * r) <= (C + 1) * r * ((C + 1) * r) :=
-  (fle_of_sub K (C * (r * r)) ((C + 1) * r * ((C + 1) * r))
-    (fle_eq K 0 0 ((C * C + C + 1) * (r * r))
-      ((C + 1) * r * ((C + 1) * r) + (-(C * (r * r))))
-      (refl 0)
-      (eq_sym Scalar
-        ((C + 1) * r * ((C + 1) * r) + (-(C * (r * r))))
-        ((C * C + C + 1) * (r * r))
-        (square_of_next K C r))
-      (fmul_nonneg K (C * C + C + 1) (r * r)
-        (fadd_nonneg K (C * C + C) 1
-          (fadd_nonneg K (C * C) C (fmul_nonneg K C C C0 C0) C0)
+  (fle_of_sub
+    (fle_eq
+      refl
+      (eq_sym
+        (square_of_next C r))
+      (fmul_nonneg
+        (fadd_nonneg
+          (fadd_nonneg (fmul_nonneg C0 C0) C0)
           (fst (fzero_lt_one K)))
-        (fsquare_nonneg K r)))) ;
+        (fsquare_nonneg r)))) ;
 Schema dominates_from_bound (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (p : Vec E)
     (C : Scalar) (C0 : 0 <= C) (d : Scalar)
     (h : (Forall (x : Vec E) (n : |x -_E p|_E < d) -> Both (W x) (Forall (v : Vec E) -> |v|_E * |v|_E <= C * ((g x) v) v)))
     : DominatesNorm K E W g p (C + 1) d :=
   (fn (x : Vec E) (n : |x -_E p|_E < d) (v : Vec E) (r : Scalar) (r0 : 0 <= r) (e : r * r = ((g x) v) v) =>
-    (fle_of_square_le K (|v|_E) ((C + 1) * r)
-      (fmul_nonneg K (C + 1) r (fadd_nonneg K C 1 C0 (fst (fzero_lt_one K))) r0)
-      (fle_trans K (|v|_E * |v|_E) (C * ((g x) v) v) ((C + 1) * r * ((C + 1) * r)) ((snd ((h x) n)) v)
-        (fle_eq K (C * (r * r)) (C * ((g x) v) v) ((C + 1) * r * ((C + 1) * r))
-          ((C + 1) * r * ((C + 1) * r))
-          (eq_map (el Group) (el Group) (z. C * z) (r * r) (((g x) v) v) e)
-          (refl ((C + 1) * r * ((C + 1) * r)))
-          (below_next_square K C C0 r))))) ;
+    (fle_of_square_le
+      (fmul_nonneg (fadd_nonneg C0 (fst (fzero_lt_one K))) r0)
+      (fle_trans ((snd ((h x) n)) v)
+        (fle_eq
+          (eq_map (z. C * z) e)
+          refl
+          (below_next_square C0 r))))) ;
 
 End ;
 
@@ -478,47 +427,38 @@ Schema distance_from_p_grows (complete : SupremumLaw K) (E : NormedSpace K) (W :
                         (C. x1. (exists_elim
                             (N. m. (exists_elim
                                 (l. f. (exists_elim
-                                    (C'. u. (fle_eq K (cappedRadius K E p r (c b)) (cappedRadius K E p r y)
-                                        (cappedRadius K E p r (c a) + D * (l b - l a))
-                                        (cappedRadius K E p r x + D * L)
-                                        (eq_map (Vec E) Scalar (z. cappedRadius K E p r z) (c b) y
+                                    (C'. u. (fle_eq
+                                        (eq_map (z. cappedRadius K E p r z)
                                           (snd (fst (snd q))))
-                                        (eq_map2 (Vec E) Scalar Scalar
+                                        (eq_map2
                                           (z. w. cappedRadius K E p r z + D * w)
-                                          (c a)
-                                          x
-                                          (l b - l a)
-                                          L
                                           (fst (fst (snd q)))
-                                          (eq_sym Scalar L (l b - l a) (snd f)))
-                                        (radius_along em K E complete p r D D0 c c' s l a b C (fst (fst m))
+                                          (eq_sym (snd f)))
+                                        (radius_along em complete D0 (fst (fst m))
                                           (fst (snd m))
-                                          C'
                                           (fst u)
                                           (snd u)
                                           (fn (s1 t1 : Scalar) (i : a <= s1) (j : s1 <= t1) (k : t1 <= b) =>
-                                            (fsub_nonneg K (l s1) (l t1)
-                                              (primitive_grows em K complete s l s1 t1 j
-                                                (primitive_part K s l a b s1 t1 i k (fst f))
+                                            (fsub_nonneg
+                                              (primitive_grows em complete j
+                                                (primitive_part i k (fst f))
                                                 (fn (v : Scalar) (i' : s1 <= v) (j' : v <= t1) =>
                                                   (fst
                                                     ((((snd (snd (snd (fst q)))) v)
-                                                       (fle_trans K a s1 v i i'))
-                                                      (fle_trans K v t1 b j' k)))))))
-                                          d
+                                                       (fle_trans i i'))
+                                                      (fle_trans j' k)))))))
                                           (fn (v : Scalar) (i : a <= v) (j : v <= b) (n : |c v -_E p|_E < d) =>
                                             ((((((dn (c v)) n) (c' v)) (s v))
                                                (fst ((((snd (snd (snd (fst q)))) v) i) j)))
                                               (snd ((((snd (snd (snd (fst q)))) v) i) j))))
-                                          (|c' a|_E + N * (b + (-a)) + C * (b + (-a)))
-                                          (fadd_nonneg K (|c' a|_E + N * (b + (-a))) (C * (b + (-a)))
-                                            (fadd_nonneg K (|c' a|_E) (N * (b + (-a)))
-                                              (norm_nonneg K E (c' a))
-                                              (fmul_nonneg K N (b + (-a)) (snd (fst m))
-                                                (fsub_nonneg K a b (fst (fst q)))))
-                                            (fmul_nonneg K C (b + (-a)) (fst (fst m))
-                                              (fsub_nonneg K a b (fst (fst q)))))
-                                          (curve_speed K E c c' a b C (fst (fst m)) (fst (snd m)) N
+                                          (fadd_nonneg
+                                            (fadd_nonneg
+                                              norm_nonneg
+                                              (fmul_nonneg (snd (fst m))
+                                                (fsub_nonneg (fst (fst q)))))
+                                            (fmul_nonneg (fst (fst m))
+                                              (fsub_nonneg (fst (fst q)))))
+                                          (curve_speed (fst (fst m)) (fst (snd m))
                                             (snd (fst m))
                                             (snd (snd m)))
                                           rr
@@ -541,37 +481,37 @@ open normed_signs K ;
 
 # ---- Theorem 5.1.8 ----
 Schema capped_below (e a : Scalar) : cappedAt K e a <= a :=
-  (fle_eq K (cappedAt K e a) (cappedAt K e a) (-(-a)) a (refl (cappedAt K e a)) (double_negative K a)
-    (fle_neg K (-a) (max (-a) (-e)) (fle_max_left K (-a) (-e)))) ;
+  (fle_eq refl double_negative
+    (fle_neg (fle_max_left (-a) (-e)))) ;
 Schema capped_positive (e a : Scalar) (e0 : 0 < e) (a0 : 0 < a) : 0 < cappedAt K e a :=
-  (or_elim (e <= a) (a < e) (0 < cappedAt K e a)
-    (l. flt_eq K 0 0 e (cappedAt K e a) (refl 0) (eq_sym Scalar (cappedAt K e a) e (capped_far K e a l)) e0)
-    (l. (flt_eq K 0 0 a (cappedAt K e a) (refl 0)
-        (eq_sym Scalar (cappedAt K e a) a
+  (or_elim
+    (l. flt_eq refl (eq_sym (capped_far l)) e0)
+    (l. (flt_eq refl
+        (eq_sym
           (calc cappedAt K e a
             = -(-a)
-                by (eq_map Scalar Scalar (z. -z) (max (-a) (-e)) (-a)
-                  (fle_antisym K (max (-a) (-e)) (-a)
-                    (fmax_le K (-a) (-e) (-a) (fle_refl K (-a)) (fle_neg K a e (fst l)))
-                    (fle_max_left K (-a) (-e))))
-            = a      by double_negative K a))
+                by (eq_map (z. -z)
+                  (fle_antisym
+                    (fmax_le fle_refl (fle_neg (fst l)))
+                    (fle_max_left (-a) (-e))))
+            = a      by double_negative))
         a0))
-    (fle_or_lt K e a)) ;
+    (fle_or_lt e a)) ;
 Schema scaled_growth (D : Scalar) (D0 : 0 < D) (x y L : Scalar) (h : y <= x + D * L) : inv D * y <= inv D * x + L :=
-  (fle_trans K (inv D * y) (inv D * (x + D * L)) (inv D * x + L)
-    (fmul_le K y (x + D * L) (inv D) (fst (finv_pos K D D0)) h)
-    (fle_of_eq K (inv D * (x + D * L)) (inv D * x + L)
+  (fle_trans
+    (fmul_le (fst (finv_pos D0)) h)
+    (fle_of_eq
       (calc inv D * (x + D * L)
         = inv D * x + D * inv D * L  by algebra
-        = inv D * x + 1 * L          by finv_right K D (fpos_ne_zero K D D0) in el Group
-        = inv D * x + L              by rone_left Ring L))) ;
+        = inv D * x + 1 * L          by finv_right (fpos_ne_zero D0) in el Group
+        = inv D * x + L              by rone_left))) ;
 Schema radius_order (i : Scalar) (i0 : 0 < i) (x y : Scalar) (h : x <= 0) (l : 0 < y) : i * x < i * y :=
-  fmul_lt_left K x y i i0 (fle_lt_trans K x 0 y h l) ;
+  fmul_lt_left i0 (fle_lt_trans h l) ;
 Schema different_apart (E : NormedSpace K) (p q : Vec E) (n : p ≠_E q) : 0 < |q -_E p|_E :=
-  (or_elim (|q -_E p|_E <= 0) (0 < |q -_E p|_E) (0 < |q -_E p|_E)
-    (l. false_elim (0 < |q -_E p|_E) (n (eq_sym (Vec E) q p (sub_norm_zero K E q p l))))
+  (or_elim
+    (l. false_elim (n (eq_sym (sub_norm_zero l))))
     (l. l)
-    (fle_or_lt K (|q -_E p|_E) 0)) ;
+    (fle_or_lt (|q -_E p|_E) 0)) ;
 
 End ;
 
@@ -590,27 +530,24 @@ Schema distance_separates (complete : SupremumLaw K) (E : NormedSpace K) (W : Se
                     (fn (x : Vec E) => inv (C + 1) * cappedRadius K E p (half * e) x)
                     (fn (x' y' : Vec E) (L : Scalar)
                        (i : (((fn (x y : Vec E) (l : Scalar) => CurvePiece K E W g x y l) x') y') L) =>
-                       scaled_growth K (C + 1) D0 (cappedRadius K E p (half * e) x')
-                         (cappedRadius K E p (half * e) y') L
-                         (distance_from_p_grows em K complete E W g p (C + 1) (fst D0) e
-                            (dominates_from_bound K E W g p C (fst (fst x)) e (snd x)) (half * e) (fhalf_sum K e) r0
-                            x' y' L i)) p q d h
-                    (radius_order K (inv (C + 1)) (finv_pos K (C + 1) D0) (cappedRadius K E p (half * e) p)
-                       (cappedRadius K E p (half * e) q)
-                       (fle_trans K (cappedRadius K E p (half * e) p) (|p -_E p|_E) 0
-                          (capped_below K (half * e) (|p -_E p|_E))
-                          (fle_of_eq K (|p -_E p|_E) 0 (norm_sub_itself K E p)))
-                       (capped_positive K (half * e) (|q -_E p|_E) r0 (different_apart K E p q n))))
-                 (fhalf_of_pos K e (snd (fst x))))
-            (fadd_pos_right K C 1 (fst (fst x)) (fzero_lt_one K))))
+                       scaled_growth D0
+                         (distance_from_p_grows em complete (fst D0)
+                            (dominates_from_bound (fst (fst x)) (snd x)) fhalf_sum r0 i)) p q d h
+                    (radius_order (finv_pos D0)
+                       (fle_trans
+                          capped_below
+                          (fle_of_eq (norm_sub_itself p)))
+                       (capped_positive r0 (different_apart n))))
+                 (fhalf_of_pos (snd (fst x))))
+            (fadd_pos_right (fst (fst x)) fzero_lt_one)))
         x1))
     low) ;
 Schema zero_distance_same (complete : SupremumLaw K) (E : NormedSpace K) (W : Sets (Vec E))
     (g : (Pi (x v w : Vec E) -> Scalar)) (p : Vec E) (low : BoundedBelowNear K E W g p) (q : Vec E)
     (h : RiemannianDistance K E W g p q 0) : p =_E q :=
-  (or_elim (p =_E q) (p ≠_E q) (p =_E q) (e. e)
-    (n. (false_elim (p =_E q)
-        (flt_not_le K 0 0 (distance_separates em K complete E W g p low q n 0 h) (fle_refl K 0))))
+  (or_elim (e. e)
+    (n. (false_elim
+        (flt_not_le (distance_separates em complete low n h) fle_refl)))
     (em (p =_E q))) ;
 Schema power_metric_bound (n : Nat)
     (uc : UniqueChoice (PairOf K (normedPower K n) (normedPower K n)) (Vec (normedPower K n)))
@@ -619,12 +556,11 @@ Schema power_metric_bound (n : Nat)
     (pos : IsPositive K (normedPower K n) W g) (p : Vec (normedPower K n)) (ip : W p)
     : BoundedBelowNear K (normedPower K n) W g p :=
   (exists_elim
-    (T. t. (metric_lower_bound em K (normedPower K n) (finite_like_power K n) (size_power K n) W o g m pos T t p
+    (T. t. (metric_lower_bound em finite_like_power size_power o m pos t
         ip))
-    (metric_has_inverse em K (normedPower K n) W (finite_like_power K n) o uc
-      (dual_power K (normedPower K n) W n)
-      (reaches_power em K (normedPower K n) n)
-      g
+    (metric_has_inverse em finite_like_power o uc
+      dual_power
+      (reaches_power em)
       m)) ;
 
 End ;
@@ -658,23 +594,23 @@ Schema distance_laws_from_bound (complete : SupremumLaw K) (E : NormedSpace K) (
         (Forall (r : Vec E) (d2 : Scalar) (k : RiemannianDistance K E W g q r d2) (d3 : Scalar) (l : RiemannianDistance K E W g p r d3) ->
           d3 <= d + d2)))
  by (proof show (Both (0 <= d) (Both (Forall (e : d = 0) -> p =_E q) (Forall (e : p =_E q) -> d = 0)))
- by (riemannian_distance_nonneg em K complete E W g m p q d h)
+ by (riemannian_distance_nonneg em complete m h)
  and (fn (e : d = 0) =>
-            (zero_distance_same em K complete E W g p ((low p) ip) q
-              (transport Scalar (z. RiemannianDistance K E W g p q z) d 0 e h)))
+            (zero_distance_same em complete ((low p) ip)
+              (transport (z. RiemannianDistance K E W g p q z) e h)))
  and (fn (e : p =_E q) =>
-            (riemannian_distance_self em K complete E W g m p d
-              (transport (Vec E) (z. RiemannianDistance K E W g p z d) q p (eq_sym (Vec E) p q e) h))) qed)
+            (riemannian_distance_self em complete m
+              (transport (z. RiemannianDistance K E W g p z d) (eq_sym e) h))) qed)
  and (fn (d2 : Scalar) (k : RiemannianDistance K E W g q p d2) =>
-          riemannian_distance_symmetric em K complete E W g m p q d h d2 k)
+          riemannian_distance_symmetric em complete m h k)
  and (fn (r : Vec E) (d2 : Scalar) (k : RiemannianDistance K E W g q r d2) (d3 : Scalar) (l : RiemannianDistance K E W g p r d3) =>
-          riemannian_distance_triangle K E W g p q d h r d2 k d3 l) qed)) ;
+          riemannian_distance_triangle h k l) qed)) ;
 Schema riemannian_metric (complete : SupremumLaw K) (n : Nat)
     (uc : UniqueChoice (PairOf K (normedPower K n) (normedPower K n)) (Vec (normedPower K n)))
     (W : Sets (Vec (normedPower K n))) (o : IsNormOpen K (normedPower K n) W)
     (g : (Pi (x v w : Vec (normedPower K n)) -> Scalar)) (m : IsMetric K (normedPower K n) W g)
     (pos : IsPositive K (normedPower K n) W g) : DistanceLaws K (normedPower K n) W g :=
-  (distance_laws_from_bound em K complete (normedPower K n) W g m
-    (fn (p : Vec (normedPower K n)) (ip : W p) => power_metric_bound em K n uc W o g m pos p ip)) ;
+  (distance_laws_from_bound em complete m
+    (fn (p : Vec (normedPower K n)) (ip : W p) => power_metric_bound em uc o m pos ip)) ;
 
 End ;

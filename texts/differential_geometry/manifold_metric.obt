@@ -1,0 +1,294 @@
+# A Riemannian metric on a manifold, given by one form for each chart, and the change between two charts.
+#
+# How to read the names:
+#   placeIn i m, AtPlace i m x   the coordinates of the point m in the chart c(i); x are these coordinates
+#   ProductsAgree, IsManifoldMetric   the forms g(i) give the same products of tangent vectors in all charts; they are a Riemannian metric on M
+#   ChangesReach                 the derivative of each change of charts reaches each vector. For K^n it does (changes_reach_power)
+#   IsPatch, IsLocalIsometry     a smooth map of an open set of E into another one, with its first two derivatives; it keeps the metric
+#   ChartStep Q h D DD           on the open set Q the change from the chart c(j) to the chart c(a) is the local isometry h
+#
+# Main statements:
+#   chart_step_exists            where two charts overlap, the change between them is a ChartStep
+#   isometry_law                 a local isometry carries the Christoffel symbols of one metric to those of the other
+#
+# [WHY] The files on distances, geodesics and curvature all need this, and it needs none of them.
+use "../analysis/mixed_derivatives.obt";
+use "christoffel_law.obt";
+use "tangent_vectors.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# The metric g is positive definite on W: g(x)(v, v) > 0 for each x of W and each vector v that is not 0.
+# Example: The scalar product of R^2 at each point.
+# Counterexample: R^2 with v_1 w_1 - v_2 w_2: the vector (1, 1) has the value 0.
+abbrevFm IsPositive (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) :=
+  (Forall (x : Vec E) (i : W x) (v : Vec E) (n : v ≠_E 0_E) -> 0 < ((g x) v) v) ;
+
+End ;
+
+Section (K : OrderedField) (M : (LargeType 0)) (E : (NormedSpace K)) (I : type) (c(i : I) : (Chart M (normSpace K E))) ;
+open normed_signs K ;
+
+# The coordinates of the point m in the chart c(i); d is the proof that m lies in its domain.
+# Example: The point (0.6, 0.8) in the chart (x, y) to x of the upper half of the circle: 0.6.
+abbrevTerm placeIn (i : I) (m : M) (d : (domainOf (c i)) m) : Vec E :=
+  fst ((mapOf (c i)) (part M (domainOf (c i)) m d)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# f is a smooth map from the open set Q of the parameters in H to the open set W of E, with the first derivative D and the second derivative DD. It
+# parametrises a piece of a submanifold.
+# Example: f(x) = (cos x, sin x) from R to R^2, the unit circle.
+# Counterexample: f(x) = (x, |x|) with Q = R.
+abbrevFm IsPatch (H E : NormedSpace K) (Q : Sets (Vec H)) (W : Sets (Vec E)) (f : Fun K H E) (D : MapField K H H E)
+    (DD : (Pi (x u : Vec H) -> Fun K H E)) :=
+  Both (Both (IsNormOpen K H Q) (IsNormOpen K E W)) (Both (MapsInto K H E Q W f) (TwiceOn K H E Q f D DD)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema patch_is_change (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W V : Sets (Vec E))
+    (phi : Fun K E E) (L : MapField K E E E) (LL : ConnectionMap K E) (q : IsPatch K E E W V phi L LL)
+    (r : ReachesAll K E W L) : IsSmoothChange K E W V phi L LL :=
+  proof show (Both (Both (Both (IsNormOpen K E W) (IsNormOpen K E V)) (Forall (x : Vec E) (i : W x) -> V (phi x))) (Both
+      (Both (IsDerivativeField K E E W phi L) (SecondDerivative K E W L LL))
+      (Both (SecondSymmetric K E W LL) (ReachesAll K E W L))))
+ by (both
+      (fst q)
+      (fst (snd q)))
+ and (both (fst (fst (snd (snd (snd q)))))
+        (fst (snd (snd (snd (snd q))))))
+ and (fn (x : Vec E) (i : W x) (u v : Vec E) =>
+          mixed_derivatives em complete hE hE (fst (fst q)) (snd (snd q)) i)
+ and r qed ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# phi is a smooth map from W to V with the derivative L and the second derivative LL. Each L(x) reaches all vectors, and g2(phi(x))(L(x) v, L(x) w) =
+# g(x)(v, w).
+# Example: The logarithm, from the numbers above 0 with g(x)(v, w) = v w / x^2 to R with g2(v, w) = v w.
+# Counterexample: x to 2 x on R with g(v, w) = g2(v, w) = v w: it doubles the lengths.
+abbrevFm IsLocalIsometry (E : NormedSpace K) (W V : Sets (Vec E)) (phi : Fun K E E) (L : MapField K E E E)
+    (LL : ConnectionMap K E) (g g2 : (Pi (x v w : Vec E) -> Scalar)) :=
+  Both (IsPatch K E E W V phi L LL) (Both (ReachesAll K E W L) (KeepsMetric K E W phi L g g2)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema isometry_law (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W V : Sets (Vec E))
+    (phi : Fun K E E) (L : MapField K E E E) (LL : ConnectionMap K E) (g g2 : (Pi (x v w : Vec E) -> Scalar))
+    (r : IsLocalIsometry K E W V phi L LL g g2) (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G)
+    (G2 : ConnectionMap K E) (lc2 : LeviCivitaIn K E V g2 G2) : ChristoffelLaw K E W phi L LL G G2 :=
+  (christoffel_law hE
+    (patch_is_change em complete hE (fst r) (fst (snd r)))
+    lc
+    lc2
+    (snd (snd r))) ;
+
+End ;
+
+Section (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : NormedSpace K) (I : type) (c(i : I) : (Chart M (normSpace K E))) ;
+open normed_signs K ;
+
+Schema point_with_place (j : I) (x : Vec E) (h : (codomainOf (c j)) x) : (Exists (m : M) (d : (domainOf (c j)) m) * (placeIn K M E I (i. c i) j m d) =_E x) :=
+  (exists_intro
+    (fst ((inverseOf (c j)) (point (normSpace K E) (codomainOf (c j)) x h)))
+    (exists_intro
+    (snd ((inverseOf (c j)) (point (normSpace K E) (codomainOf (c j)) x h)))
+    (chart_inverse_value (point (normSpace K E) (codomainOf (c j)) x h)))) ;
+
+End ;
+
+Section (K : OrderedField) (M : (LargeType 0)) (E : NormedSpace K) (I : type) (c(i : I) : (Chart M (normSpace K E)))
+  (g : (Pi (i : I) -> (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) ;
+open normed_signs K ;
+
+# In two charts around the point m the products of the same tangent vectors are equal; L is the derivative of the change of charts.
+# Example: the positive numbers with the charts t and log t, g(x)(v, w) = v w / x^2 in the first chart and v w in the second.
+# Counterexample: v w in both charts.
+abbrevFm ProductsAgree := (Forall (m : M) (i j : I) (d : (domainOf (c i)) m) (d' : (domainOf (c j)) m) (L : Fun K E E)
+  (l : IsChange K M E I (i. c i) m (pair (a. (domainOf (c a)) m) i d) (pair (a. (domainOf (c a)) m) j d') L) (v w : Vec E) ->
+  ((g i (placeIn K M E I (i. c i) i m d)) v) w = ((g j (placeIn K M E I (i. c i) j m d')) (L v)) (L w)) ;
+
+# The products g(i) are a Riemannian metric on M, given in the charts: smooth and positive in each chart, and the same in two charts.
+# Example: the sphere with the products of R^3 on the tangent vectors, read in the two projections from the poles.
+# Counterexample: the plane with g((x1, x2), (y1, y2)) = x1 y1 - x2 y2, which is not positive.
+abbrevFm IsManifoldMetric := Both (Forall (i : I) -> Both (IsMetric K E (codomainOf (c i)) (g i)) (IsPositive K E (codomainOf (c i)) (g i)))
+  (ProductsAgree K M E I (i. c i) g) ;
+
+End ;
+
+Section (K : OrderedField) (M : (LargeType 0)) (E : NormedSpace K) (I : type) (c(i : I) : (Chart M (normSpace K E))) ;
+open normed_signs K ;
+
+# The point x lies in the domain of the chart a and has there the coordinates z.
+# Example: the upper half of the circle with (x, y) to x: the point (0, 1) has the coordinate 0.
+# Counterexample: the point (0, -1), which is not in the domain.
+abbrevFm AtPlace (a : I) (x : M) (z : Vec E) := (Exists (k : (domainOf (c a)) x) * (placeIn K M E I (i. c i) a x k) =_E z) ;
+
+End ;
+
+Section (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : NormedSpace K) (I : type) (c(i : I) : (Chart M (normSpace K E)))
+  (g : (Pi (i : I) -> (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K)))))))
+  (gm : IsManifoldMetric K M E I (i. c i) g) (j a : I)
+    (W : Sets (el (vecs E))) (h : Fun K E E) (oW : IsNormOpen K E W) (sW : IsSmooth K E E W h)
+      (rd : (ReadsAs K M E (domainOf (c j)) (reading K M E (c j)) M E (domainOf (c a)) (reading K M E (c a)) (x. x) W h)) (D : MapField K E E E)
+      (dD : IsDerivativeField K E E (meet (el (vecs E)) W (codomainOf (c j))) h D) ;
+open normed_signs K ;
+
+Schema form_into_chart : MapsInto K E E (meet (Vec E) W (codomainOf (c j))) (codomainOf (c a)) h :=
+  (fn (x : Vec E) (w : (meet (Vec E) W (codomainOf (c j))) x) => (exists_elim
+    (m. h1. (exists_elim (d. e. (exists_elim (k. q. (transport (z. (codomainOf (c a)) z)
+        (eq_trans
+          (eq_sym q)
+          (eq_map (z. h z) e)) (snd ((mapOf (c a)) (part M (domainOf (c a)) m k)))))
+      (rd (part M (domainOf (c j)) m d) (transport (z. W z) (eq_sym e)
+        (fst w))))) h1)) (point_with_place irr (i. c i) j (snd w)))) ;
+Schema form_change (m : M) (d : (domainOf (c j)) m) (w : W (placeIn K M E I (i. c i) j m d)) (k : (domainOf (c a)) m) : IsChange K M E I (i. c i) m
+  (pair (a. (domainOf (c a)) m) j d) (pair (a. (domainOf (c a)) m) a k) (D (placeIn K M E I (i. c i) j m d)) :=
+  (exists_intro W
+    (exists_intro h
+    (both
+      (both
+        (both oW w)
+        (both sW rd))
+      (dD (placeIn K M E I (i. c i) j m d) (both w
+        (snd ((mapOf (c j)) (part M (domainOf (c j)) m d)))))))) ;
+Schema form_keeps_metric : KeepsMetric K E (meet (Vec E) W (codomainOf (c j))) h D (g j) (g a) :=
+  (fn (x : Vec E) (w0 : (meet (Vec E) W (codomainOf (c j))) x) (v w : Vec E) =>
+    (exists_elim (m. h1. (exists_elim (d. e. (transport (x. ((g a (h x)) ((D x) v)) ((D x) w) = ((g j x) v) w) e
+      (exists_elim (k. q. (transport (z. ((g a z) ((D (placeIn K M E I (i. c i) j m d)) v)) ((D (placeIn K M E I (i. c i) j m d)) w) =
+        ((g j (placeIn K M E I (i. c i) j m d)) v) w)
+        (eq_sym q)
+          (eq_sym
+            ((snd gm) m j a d k (D (placeIn K M E I (i. c i) j m d)) (form_change irr gm oW sW rd dD
+            (transport (z. W z) (eq_sym e) (fst w0))) v w))))
+        (rd (part M (domainOf (c j)) m d) (transport (z. W z) (eq_sym e)
+          (fst w0)))))) h1)) (point_with_place irr (i. c i) j (snd w0)))) ;
+
+End ;
+
+Section (K : OrderedField) (M : (LargeType 0)) (E : NormedSpace K) (I : type) (c(i : I) : (Chart M (normSpace K E))) ;
+open normed_signs K ;
+
+# The derivative L of a change of charts at a point m reaches each vector y of E.
+# Example: K^n: L has an inverse, the derivative of the change back (changes_reach_power).
+# Counterexample: the maps t to t and t to t^3 as charts of the line: L = 0 at m = 0, and the change back has no derivative there.
+abbrevFm ChangesReach := (Forall (m : M) (i j : I) (d : (domainOf (c i)) m) (d' : (domainOf (c j)) m) (L : Fun K E E)
+  (l : IsChange K M E I (i. c i) m (pair (a. (domainOf (c a)) m) i d) (pair (a. (domainOf (c a)) m) j d') L) (y : Vec E) -> (Exists (w : Vec E) * L w =_E y)) ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (Q W : Sets (el (vecs E))) (sub : Within (el (vecs E)) Q W) ;
+open normed_signs K ;
+
+Schema metric_on_part (g : (Pi (x v w : Vec E) -> Scalar)) (m : IsMetric K E W g) : IsMetric K E Q g :=
+  (both
+    (both (fn (x : Vec E) (i : Q x) => (fst (fst m)) x (sub x i))
+      (fn (v w : Vec E) => (smooth_restrict sub ((snd (fst m)) v w))))
+    (both (fn (x : Vec E) (i : Q x) => (fst (snd m)) x (sub x i))
+      (fn (x : Vec E) (i : Q x) => (snd (snd m)) x (sub x i)))) ;
+Schema levi_civita_on_part (g : (Pi (x v w : Vec E) -> Scalar)) (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G) : LeviCivitaIn K E Q g G :=
+  (both (metric_on_part sub (fst lc))
+    (both (fn (x : Vec E) (i : Q x) => (fst (snd lc)) x (sub x i))
+      (fn (x : Vec E) (i : Q x) => (snd (snd lc)) x (sub x i)))) ;
+
+End ;
+
+Section (K : OrderedField) (M : (LargeType 0)) (E : NormedSpace K) (I : type) (c(i : I) : (Chart M (normSpace K E)))
+  (g : (Pi (i : I) -> (Pi (x : (el (vecs E))) -> (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (j a : I) ;
+open normed_signs K ;
+
+# The change h from the chart j to the chart a, on an open set Q: it keeps the metric, and the place z in j of a point is the place h(z) in a.
+# Example: the sphere without its two poles, with the projections from the poles: h(x) = x / |x|^2.
+# Counterexample: h(x) = 2 x / |x|^2, which does not send places to places of the same point.
+abbrevFm ChartStep (Q : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E) (DD : ConnectionMap K E) := Both
+  (Both (Within (el (vecs E)) Q (codomainOf (c j))) (IsLocalIsometry K E Q (codomainOf (c a)) h D DD (g j) (g a)))
+  (Forall (m : M) (z : Vec E) (w : Q z) (k : (AtPlace K M E I (i. c i) j m z)) -> (AtPlace K M E I (i. c i) a m (h z))) ;
+
+End ;
+
+Section (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (n : Nat) (I : type) (c(i : I) : (Chart M (normSpace K (normedPower K n))))
+  (atl : SmoothChartAtlas K M (normedPower K n) I (i. c i)) ;
+open normed_signs K ;
+
+Schema changes_reach_power : ChangesReach K M (normedPower K n) I (i. c i) :=
+  (fn (m : M) (i j : I) (d : (domainOf (c i)) m) (d' : (domainOf (c j)) m) (L : Fun K (normedPower K n) (normedPower K n))
+    (l : IsChange K M (normedPower K n) I (i. c i) m (pair i d) (pair j d') L) (y : Vec (normedPower K n)) =>
+    (exists_elim (L'. l'. (exists_intro (L' y)
+      (change_back irr (fst atl) l' l)))
+      (change_exists K M (normedPower K n) I (i. c i) m atl (pair j d') (pair i d)))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (irr : ProofIrrelevance) (K : OrderedField) (M : (LargeType 0)) (E : NormedSpace K) (I : type)
+  (c(i : I) : (Chart M (normSpace K E))) (g : (Pi (i : I) -> (Pi (x : (el (vecs E))) ->
+  (Pi (v : (el (vecs E))) -> (Pi (w : (el (vecs E))) -> (rel (ring K))))))) (atl : SmoothChartAtlas K M E I (i. c i))
+  (gm : IsManifoldMetric K M E I (i. c i) g) (complete : SupremumLaw K) (hE : FiniteLike K E) (rev : (ChangesReach K M E I (i. c i))) (j a : I) ;
+open normed_signs K ;
+
+Schema step_from_form (W : Sets (Vec E)) (h : Fun K E E) (oW : IsNormOpen K E W) (sW : IsSmooth K E E W h)
+  (rd : (ReadsAs K M E (domainOf (c j)) (reading K M E (c j)) M E (domainOf (c a)) (reading K M E (c a)) (x. x) W h))
+  (D : MapField K E E E) (DD : ConnectionMap K E) (t : TwiceOn K E E (meet (Vec E) W (codomainOf (c j))) h D DD) :
+    (ChartStep K M E I (i. c i) g j a (meet (Vec E) W (codomainOf (c j))) h D DD) :=
+  proof
+    have oQ : IsNormOpen K E (meet (Vec E) W (codomainOf (c j))) by open_meet (normSpace K E) W (codomainOf (c j)) oW ((fst atl) j)
+    have into : MapsInto K E E (meet (Vec E) W (codomainOf (c j))) (codomainOf (c a)) h by form_into_chart irr gm j a oW sW rd
+      (fst (fst (snd t)))
+    have patch : IsPatch K E E (meet (Vec E) W (codomainOf (c j))) (codomainOf (c a)) h D DD by
+      (both
+        (both oQ ((fst atl) a))
+          (both into t))
+    have reach : ReachesAll K E (meet (Vec E) W (codomainOf (c j))) D by
+      (fn (x : Vec E) (i : (meet (Vec E) W (codomainOf (c j))) x) (y : Vec E) => (exists_elim (m. h1. (exists_elim (d. e. (exists_elim (k. q.
+          (transport (x. (Exists (w : Vec E) * (D x) w =_E y)) e
+            (rev m j a d k (D (placeIn K M E I (i. c i) j m d)) (form_change irr gm oW sW rd (fst (fst (snd t)))
+              (transport (z. W z) (eq_sym e) (fst i))) y)))
+        (rd (part M (domainOf (c j)) m d) (transport (z. W z) (eq_sym e)
+          (fst i))))) h1)) (point_with_place irr (i. c i) j (snd i))))
+    have iso : IsLocalIsometry K E (meet (Vec E) W (codomainOf (c j))) (codomainOf (c a)) h D DD (g j) (g a) by
+      (both patch
+        (both reach
+          (form_keeps_metric irr gm oW sW rd (fst (fst (snd t))))))
+    show (ChartStep K M E I (i. c i) g j a (meet (Vec E) W (codomainOf (c j))) h D DD) by
+      (both
+        (both
+          (fn (z : Vec E) (w : (meet (Vec E) W (codomainOf (c j))) z) => (snd w)) iso)
+        (fn (m : M) (z : Vec E) (w : (meet (Vec E) W (codomainOf (c j))) z) (k : (AtPlace K M E I (i. c i) j m z)) =>
+          (exists_elim (d. e. (exists_elim (k'. q. (exists_intro k'
+            (eq_trans
+              (eq_sym q)
+              (eq_map (z. h z) e))))
+          (rd (part M (domainOf (c j)) m d) (transport (z. W z)
+            (eq_sym e) (fst w))))) k)))
+  qed ;
+Schema chart_step_exists (m : M) (z z' : Vec E) (h1 : (AtPlace K M E I (i. c i) j m z)) (h2 : (AtPlace K M E I (i. c i) a m z')) :
+  (Exists (Q : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E) (DD : ConnectionMap K E) * Both (Q z) (ChartStep K M E I (i. c i) g j a Q h D DD)) :=
+  (exists_elim (d. e. (exists_elim (k. e'. (exists_elim (L. l. (exists_elim (W. l1. (exists_elim (h. f. (exists_elim (D. t1. (exists_elim (DD. t.
+      (exists_intro
+        (meet (Vec E) W (codomainOf (c j)))
+        (exists_intro h
+          (exists_intro D
+            (exists_intro DD
+              (both
+              (transport (z. (meet (Vec E) W (codomainOf (c j))) z) e
+                (both (snd (fst (fst f)))
+                (snd ((mapOf (c j)) (part M (domainOf (c j)) m d)))))
+              (step_from_form em irr atl gm complete hE rev (fst (fst (fst f))) (fst (snd (fst f))) (snd (snd (fst f))) t)))))))
+      t1)) (twice_exists hE (open_meet (normSpace K E) W (codomainOf (c j)) (fst (fst (fst f))) ((fst atl) j))
+        (smooth_restrict K E E (meet (Vec E) W (codomainOf (c j))) W (fn (x : Vec E) (w : (meet (Vec E) W (codomainOf (c j))) x) => (fst w)) h
+        (fst (snd (fst f)))))))
+      l1)) l)) (change_exists K M E I (i. c i) m atl (pair j d) (pair a k)))) h2)) h1) ;
+
+End ;

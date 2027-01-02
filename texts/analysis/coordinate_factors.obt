@@ -1,0 +1,290 @@
+# A smooth function near a point of K^n: Bär, Differential Geometry, Lemma 1.4.9.
+# If f is smooth on an open set that contains q, then near q  f(x) = f(q) + sum_i (x_i - q_i) Y_i(x)  with a smooth Y,
+# and sum_i z_i Y_i(q) is the derivative of f at q along z (coordinate_factors, the last statement).
+#
+# How to read the names:
+#   tupleOf K n c            the point of K^n with the coordinates c(0), ..., c(n-1)
+#   dotOf K n x c            sum_i x_i c(i)
+#   gradientOf K n D         x |-> the tuple of the values D(x)(e_i)
+#   segmentField K E G       the field (z, w, y) |-> (0, z, G(w)); from (z, q, 0) it reaches at the time 1 the integral of G(q + u z), u in [0, 1]
+#   FactorsNear K n f q D    the formula above on an open set around q
+#
+# [WHY] The notes integrate the derivative along the segment from q to x. Integrals are not in the library, so the integral is the value at the time 1
+# of a differential equation; that it depends smoothly on x is the theorem on smooth flows (smooth_flow.obt).
+# Compared with the notes: no chart, f is a function on K^n; the set is any open set, in place of a ball. Premises: excluded middle, the supremum law, unique choice.
+# tupleOf is in coordinate_tuple.obt, and segmentField in segment_field.obt.
+use "segment_field.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the factors near q ----
+
+# The map x to x - q.
+# Example: q = 1 on R: 3 goes to 2.
+abbrevTerm shiftMap (E : NormedSpace K) (q : Vec E) : Fun K E E := (fn (x : Vec E) => x -_E q) ;
+Schema shift_class (E : NormedSpace K) (q : Vec E) (W : Sets (Vec E)) (k : Nat) : IsC K E E W k (shiftMap K E q) :=
+  (class_sum
+    (class_linear W k (identity_bounded_linear E))
+    (class_constant W k (-_E q))) ;
+
+# The map x to the state ((x - q, q), 0): the segment from q to x, with the sum 0.
+# Example: E = R and q = 1: 3 goes to ((2, 1), 0).
+abbrevTerm startAt (E : NormedSpace K) (q : Vec E) : Fun K E (normedProduct K (normedProduct K E E) E) :=
+  (pairMap K E (normedProduct K E E) E
+    (pairMap K E E E (shiftMap K E q) (constantMap K E E q))
+    (constantMap K E E 0_E)) ;
+Schema start_value (E : NormedSpace K) (q x : Vec E)
+    : Id (Vec (normedProduct K (normedProduct K E E) E)) ((startAt K E q) x) (startState K E (x -_E q) q) :=
+  refl ;
+Schema start_class (E : NormedSpace K) (q : Vec E) (W : Sets (Vec E)) (k : Nat)
+    : IsC K E (normedProduct K (normedProduct K E E) E) W k (startAt K E q) :=
+  (class_pair
+    (class_pair shift_class
+      class_constant)
+    class_constant) ;
+Schema start_continuous (E : NormedSpace K) (q : Vec E)
+    : IsContinuousMap K E (normedProduct K (normedProduct K E E) E) (startAt K E q) :=
+  (fn (a : Vec E) =>
+    (((class_continuous
+        (start_class q (fn (x : Vec E) => x =_E x) zero))
+       a)
+      refl)) ;
+
+# The points x for which the segment from q to x lies in W, said by the run of segmentField.
+# Example: W a disc around q: all of W.
+# Counterexample: W the plane without 0 and q = (1, 0): x = (-1, 0) is not in it.
+abbrevTerm FactorSet (E : NormedSpace K) (W : Sets (Vec E)) (G : Fun K E E) (q : Vec E) : Sets (Vec E) :=
+  (fn (x : Vec E) => (EndStates K E W G) ((startAt K E q) x)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema factor_set_open (E : NormedSpace K) (complete : SupremumLaw K) (hE : FiniteLike K E) (B : IsBanach K E)
+    (W : Sets (Vec E)) (o : IsNormOpen K E W) (G : Fun K E E) (sG : IsSmooth K E E W G) (uc : AllUniqueChoice K)
+    (q : Vec E) : IsNormOpen K E (FactorSet K E W G q) :=
+  (preimage_is_open
+    start_continuous
+    (end_states_open em complete hE B o sG uc)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema start_at_center (E : NormedSpace K) (q : Vec E)
+    : Id (Vec (normedProduct K (normedProduct K E E) E)) ((startAt K E q) q) (startState K E 0_E q) :=
+  (eq_trans
+    start_value
+    (eq_map (Vec E)
+      (Vec (normedProduct K (normedProduct K E E) E))
+      (z. startState K E z q)
+      (q -_E q)
+      0_E
+      group_neg_right)) ;
+Schema center_in_factor_set (E : NormedSpace K) (W : Sets (Vec E)) (G : Fun K E E) (q : Vec E) (m : W q)
+    : (FactorSet K E W G q) q :=
+  (transport
+    (p. (EndStates K E W G) p)
+    (eq_sym
+      (start_at_center q))
+    (exists_intro
+      ((centerPath K E G q) 1)
+      (center_runs m))) ;
+
+# The map x to the last part of g((x - q, q), 0). If g sends each state to the end of its run, this is the mean of G on the segment from q to x.
+# Example: E = R, G(w) = 2 w and q = 1: x + 1.
+abbrevTerm factorMap (E : NormedSpace K)
+    (g : Fun K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E)) (q : Vec E)
+    : Fun K E E :=
+  (mapAfter K E
+    (normedProduct K (normedProduct K E E) E)
+    E
+    (secondMap K (normedProduct K E E) E)
+    (mapAfter K E
+      (normedProduct K (normedProduct K E E) E)
+      (normedProduct K (normedProduct K E E) E)
+      g
+      (startAt K E q))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema factor_map_smooth (E : NormedSpace K) (complete : SupremumLaw K) (hE : FiniteLike K E) (B : IsBanach K E)
+    (W : Sets (Vec E)) (o : IsNormOpen K E W) (G : Fun K E E) (sG : IsSmooth K E E W G) (uc : AllUniqueChoice K)
+    (g : Fun K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E))
+    (sg : IsSmooth K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E) (EndStates K E W G) g)
+    (q : Vec E) : IsSmooth K E E (FactorSet K E W G q) (factorMap K E g q) :=
+  (fn (k : Nat) =>
+    (class_linear_after
+      second_bounded_linear
+      (class_compose
+        (((((snd (snd (state_finite hE))) E) (normedProduct K (normedProduct K E E) E))
+           (FactorSet K E W G q))
+          (factor_set_open em complete hE B o sG uc))
+        (fn (x : Vec E) (m : (FactorSet K E W G q) x) => m)
+        (sg k)
+        start_class))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema run_to_factor (E : NormedSpace K) (W : Sets (Vec E)) (G : Fun K E E)
+    (g : Fun K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E))
+    (h : EndMap K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) (EndStates K E W G) 1 g)
+    (q x : Vec E) (m : (FactorSet K E W G q) x)
+    : SegmentRun K E W G (startState K E (x -_E q) q) (g ((startAt K E q) x)) := (h ((startAt K E q) x)) m ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema factor_at_center (E : NormedSpace K) (complete : SupremumLaw K) (W : Sets (Vec E)) (G : Fun K E E)
+    (g : Fun K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E))
+    (h : EndMap K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) (EndStates K E W G) 1 g)
+    (q : Vec E) (m : (FactorSet K E W G q) q) : (factorMap K E g q) q =_E G q :=
+  (exists_elim
+    (X. a. (exists_elim
+        (C. b. exists_elim (N. i. segment_center_end em complete i) b)
+        a))
+    (transport
+      (p. SegmentRun K E W G p (g ((startAt K E q) q)))
+      (start_at_center q)
+      ((h ((startAt K E q) q)) m))) ;
+Schema factor_value (E : NormedSpace K) (complete : SupremumLaw K) (W : Sets (Vec E)) (G : Fun K E E)
+    (g : Fun K (normedProduct K (normedProduct K E E) E) (normedProduct K (normedProduct K E E) E))
+    (h : EndMap K (normedProduct K (normedProduct K E E) E) (segmentDomain K E W) (segmentField K E G) (EndStates K E W G) 1 g)
+    (q x : Vec E) (m : (FactorSet K E W G q) x) (S : Fun K E (fieldNormed K)) (l : IsLinear K E (fieldNormed K) S)
+    (B : Scalar) (B0 : 0 <= B) (b : BoundedBy K E (fieldNormed K) S B) (f : Fun K E (fieldNormed K))
+    (D : MapField K E E (fieldNormed K)) (d : IsDerivativeField K E (fieldNormed K) W f D)
+    (e : (Forall (y : Vec E) (i : W y) -> S (G y) = (D y) (x -_E q))) : f x = f q + S ((factorMap K E g q) x) :=
+  calc f x
+    = f (q +_E (x -_E q))  by algebra
+    = f q + S ((factorMap K E g q) x)
+        by (exists_elim
+          (X. a. (exists_elim
+              (C. j. (exists_elim
+                  (N. i. (segment_value em complete i l B0
+                      b
+                      d
+                      e))
+                  j))
+              a))
+          (run_to_factor h m)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- Lemma 1.4.9 ----
+
+# For x in U: f(x) = f(q) + sum_i (x_i - q_i) Y_i(x), where the Y_i are the coordinates of the map Y.
+# Example: f(x) = x^2 on R with q = 1: Y(x) = x + 1.
+# Counterexample: The same f with Y = 2, the derivative at q: it holds at x = 1 only.
+abbrevFm FactorsOn (n : Nat) (f : Fun K (normedPower K n) (fieldNormed K)) (q : Vec (normedPower K n))
+    (U : Sets (Vec (normedPower K n))) (Y : Fun K (normedPower K n) (normedPower K n)) :=
+  (Forall (x : Vec (normedPower K n)) (m : U x) ->
+    f x = f q + dotOf K n (nsub K (normedPower K n) x q) (coordinateList K n (Y x))) ;
+
+# On an open set around q there is a smooth map Y with f(x) = f(q) + sum_i (x_i - q_i) Y_i(x), and the vector Y(q) gives the linear map D: sum_i z_i
+# Y_i(q) = D z. For smooth f this holds with the derivative D of f at q (Lemma 1.4.9).
+# Example: f(x) = x^2 on R, q = 1 and D z = 2 z, with Y(x) = x + 1.
+# Counterexample: f(x) = |x| on R with q = 0.
+abbrevFm FactorsNear (n : Nat) (f : Fun K (normedPower K n) (fieldNormed K)) (q : Vec (normedPower K n))
+    (D : Fun K (normedPower K n) (fieldNormed K)) :=
+  (Exists (U : Sets (Vec (normedPower K n))) *
+    (Both
+      (Both (IsNormOpen K (normedPower K n) U) (U q))
+      (Exists (Y : Fun K (normedPower K n) (normedPower K n)) *
+        (Both
+          (IsSmooth K (normedPower K n) (normedPower K n) U Y)
+          (Both (FactorsOn K n f q U Y)
+            (Forall (z : Vec (normedPower K n)) -> dotOf K n z (coordinateList K n (Y q)) = D z)))))) ;
+Schema gradient_dots (n : Nat) (W : Sets (Vec (normedPower K n))) (f : Fun K (normedPower K n) (fieldNormed K))
+    (D : MapField K (normedPower K n) (normedPower K n) (fieldNormed K))
+    (d : IsDerivativeField K (normedPower K n) (fieldNormed K) W f D) (z y : Vec (normedPower K n)) (i : W y)
+    : (dotWith K n z) ((gradientOf K n D) y) = (D y) z := gradient_dot (fst (fst ((d y) i))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema factors_formula (n : Nat) (complete : SupremumLaw K) (W : Sets (Vec (normedPower K n)))
+    (f : Fun K (normedPower K n) (fieldNormed K))
+    (D : MapField K (normedPower K n) (normedPower K n) (fieldNormed K))
+    (d : IsDerivativeField K (normedPower K n) (fieldNormed K) W f D) (q : Vec (normedPower K n))
+    (g : Fun K (normedProduct K (normedProduct K (normedPower K n) (normedPower K n)) (normedPower K n))
+       (normedProduct K (normedProduct K (normedPower K n) (normedPower K n)) (normedPower K n)))
+    (h : EndMap K (normedProduct K (normedProduct K (normedPower K n) (normedPower K n)) (normedPower K n))
+       (segmentDomain K (normedPower K n) W) (segmentField K (normedPower K n) (gradientOf K n D))
+       (EndStates K (normedPower K n) W (gradientOf K n D)) 1 g)
+    : FactorsOn K n f q (FactorSet K (normedPower K n) W (gradientOf K n D) q) (factorMap K (normedPower K n) g q) :=
+  (fn (x : Vec (normedPower K n)) (m : (FactorSet K (normedPower K n) W (gradientOf K n D) q) x) =>
+    (exists_elim
+      (B. b. (factor_value em complete h m
+          dot_linear
+          (fst (fst b))
+          (snd b)
+          d
+          (fn (y : Vec (normedPower K n)) (i : W y) =>
+            gradient_dots d i)))
+      (((linear_bounded n (fieldNormed K)) (dotWith K n (nsub K (normedPower K n) x q)))
+        dot_linear))) ;
+Schema factors_with_field (n : Nat) (complete : SupremumLaw K) (uc : AllUniqueChoice K)
+    (W : Sets (Vec (normedPower K n))) (o : IsNormOpen K (normedPower K n) W)
+    (f : Fun K (normedPower K n) (fieldNormed K)) (s : IsSmooth K (normedPower K n) (fieldNormed K) W f)
+    (q : Vec (normedPower K n)) (m : W q) (D : MapField K (normedPower K n) (normedPower K n) (fieldNormed K))
+    (h : FirstPart K (normedPower K n) (fieldNormed K) W f D) : FactorsNear K n f q (D q) :=
+  ((fn (sG : IsSmooth K (normedPower K n) (normedPower K n) W (gradientOf K n D)) =>
+      exists_elim
+        (g. i.
+           exists_intro
+             (FactorSet K (normedPower K n) W (gradientOf K n D) q)
+             (both
+                (both
+                   (factor_set_open em complete finite_like_power
+                      (power_banach complete) o sG uc)
+                   (center_in_factor_set m))
+                (exists_intro
+                   (factorMap K (normedPower K n) g q)
+                   (proof
+                      show
+                        (Both
+                           (IsSmooth K (normedPower K n) (normedPower K n)
+                              (FactorSet K (normedPower K n) W (gradientOf K n D) q)
+                              (factorMap K (normedPower K n) g q))
+                           (Both
+                              (FactorsOn K n f q (FactorSet K (normedPower K n) W (gradientOf K n D) q)
+                                 (factorMap K (normedPower K n) g q))
+                              (Forall (z : Vec (normedPower K n)) -> dotOf K n z
+                                 (coordinateList K n ((factorMap K (normedPower K n) g q) q)) = (D q) z)))
+ by (factor_map_smooth em complete finite_like_power (power_banach complete) o sG uc (snd i))
+ and (factors_formula em complete (fst h) (fst i))
+ and (fn (z : Vec (normedPower K n)) => (calc dotOf K n z (coordinateList K n ((factorMap K (normedPower K n) g q) q)) = (dotWith K n z) ((gradientOf K n D) q) by eq_map (y. (dotWith K n z) y) (factor_at_center em complete (fst i) (center_in_factor_set (gradientOf K n D) m)) = (D q) z by gradient_dots (fst h) m)) qed)))) (segment_end_map em complete finite_like_power (power_banach complete) o sG uc))
+    (gradient_smooth (snd h))) ;
+# Lemma 1.4.9: near q, f(x) = f(q) + sum_i (x_i - q_i) Y_i(x) with Y smooth, and sum_i z_i Y_i(q) is the derivative of f at q along z
+Schema coordinate_factors (n : Nat) (complete : SupremumLaw K) (uc : AllUniqueChoice K)
+    (W : Sets (Vec (normedPower K n))) (o : IsNormOpen K (normedPower K n) W)
+    (f : Fun K (normedPower K n) (fieldNormed K)) (s : IsSmooth K (normedPower K n) (fieldNormed K) W f)
+    (q : Vec (normedPower K n)) (m : W q)
+    :
+      (Exists (D : MapField K (normedPower K n) (normedPower K n) (fieldNormed K)) * Both
+         (FirstPart K (normedPower K n) (fieldNormed K) W f D) (FactorsNear K n f q (D q))) :=
+  (exists_elim
+    (D. h. (exists_intro
+        D
+        (both
+          h
+          (factors_with_field em complete uc o s m h))))
+    (first_exists o s)) ;
+
+End ;

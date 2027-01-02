@@ -17,16 +17,17 @@ use "real_classes.obt" ;
 use "sign_operator.obt" ;
 use "../integration/l2_hilbert.obt" ;
 use "../integration/line_integral.obt" ;
+use "../common/number_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
-  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K))))
-  (I : (Pi (f : (Pi (t : (rel (ring K))) -> (rel (ring K)))) -> (rel (ring K)))) (j : IsUnitIntegral em K (fieldNormed K) I) ;
+Section (K : OrderedField) (complete : SupremumLaw K)
+  (I : (Pi (f : (Pi (t : (rel (ring K))) -> (rel (ring K)))) -> (rel (ring K)))) (j : IsUnitIntegral K (fieldNormed K) I) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let RealMap := (Pi (t : Scalar) -> Scalar) ;
 let Cont f := (CurveContinuous K Line f 0 1) ;
 let OnInterval := (fn (f : RealMap) => Cont f) ;
-let L01 := (over_unit_length em K complete) ;
+let L01 := (over_unit_length K complete) ;
 let cl t := (clampTime K 0 1 t) ;
 Schema same_curve (f g : RealMap) (h : Cont f) (e : (Forall (t : Scalar) -> f t = g t)) : Cont g :=
   (fn (r : Scalar) (ar : 0 <= r) (rb : r <= 1) (e1 : Scalar) (e0 : 0 < e1) => exists_elim
@@ -36,52 +37,49 @@ Schema size_curve (f : RealMap) (h : Cont f) : Cont (fn (t : Scalar) => |f t|) :
   (fn (r : Scalar) (ar : 0 <= r) (rb : r <= 1) (e1 : Scalar) (e0 : 0 < e1) => exists_elim
     (d. k. exists_intro d (both (fst k) (fn (s : Scalar) (as : 0 <= s) (sb : s <= 1) (l : |s - r| < d) =>
     fle_trans (abs_difference (f s) (f r)) ((snd k) s as sb l)))) (h r ar rb e1 e0)) ;
-Schema below_two_halves (x y e : Scalar) (l : y <= half * e) (h : |x - y| <= half * e) : x <= e :=
-  (calc x = y + (x - y) by algebra <= half * e + half * e by fle_add_both l (fle_trans fle_abs h) = e by fhalf_sum) ;
 Section (g : (Pi (n : Nat) -> RealMap)) (c : (Forall (n : Nat) -> Cont (g n))) (z : FallsToZero K Scalar g) (e : (rel (ring K))) (e0 : 0 < e) ;
 let gc := (fn (n : Nat) (t : Scalar) => g n (cl t)) ;
 Schema continued_falls : FallsToZero K Scalar gc := (both (fn (n : Nat) (t : Scalar) => (fst z) n (cl t))
   (fn (t : Scalar) (d : Scalar) (d0 : 0 < d) => (snd z) (cl t) d d0)) ;
 Schema continued_low_near (r : Scalar) : LocallyRelated K (s. t. LowOn K gc e s t) r :=
   (exists_elim (n. l. exists_elim (d. k. exists_intro d (both (fst k) (fn (t : Scalar) (m : |t - r| < d) => both
-    (fn (o : r <= t) => exists_intro n (fn (u : Scalar) (i : r <= u) (i' : u <= t) => below_two_halves complete cc us j l
+    (fn (o : r <= t) => exists_intro n (fn (u : Scalar) (i : r <= u) (i' : u <= t) => fle_by_halves l
       ((snd k) r u (fle_lt_trans (between_near_up i i') m))))
-    (fn (o : t <= r) => exists_intro n (fn (u : Scalar) (i : t <= u) (i' : u <= r) => below_two_halves complete cc us j l
+    (fn (o : t <= r) => exists_intro n (fn (u : Scalar) (i : t <= u) (i' : u <= r) => fle_by_halves l
       ((snd k) r u (fle_lt_trans (between_near_down i i') m)))))))
-    (continued_evenly em complete cc us (c n) (fhalf_of_pos e0))) ((snd z) (cl r) (half * e) (fhalf_of_pos e0))) ;
+    (continued_evenly complete (c n) (fhalf_of_pos e0))) ((snd z) (cl r) (half * e) (fhalf_of_pos e0))) ;
 Schema continued_low : LowOn K gc e 0 1 :=
-  (interval_chain em complete L01 (low_transitive (continued_falls complete cc us j c z e0) e)
-    (fn (r : Scalar) (i : 0 <= r) (k : r <= 1) => continued_low_near complete cc us j c z e0)) ;
+  (interval_chain excluded_middle complete L01 (low_transitive (continued_falls complete j c z e0) e)
+    (fn (r : Scalar) (i : 0 <= r) (k : r <= 1) => continued_low_near complete j c z e0)) ;
 Schema unit_integrals_fall : (Exists (n : Nat) * I (g n) <= e) :=
-  (exists_elim (n. l. exists_intro n (fle_eq refl (over_unit_constant complete cc us j) (over_unit_mono complete cc us j (c n) (constant_curve em complete e)
-    (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => transport (x. g n x <= e) (clamp_inside t0 t1) (l t t0 t1))))) (continued_low complete cc us j c z e0)) ;
+  (exists_elim (n. l. exists_intro n (fle_eq refl (over_unit_constant complete j) (over_unit_mono complete j (c n) (constant_curve complete e)
+    (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => transport (x. g n x <= e) (clamp_inside t0 t1) (l t t0 t1))))) (continued_low complete j c z e0)) ;
 End ;
 # See the head of the file.
 Schema unit_integral_is_simple : IsSimpleIntegral K Scalar OnInterval I :=
   proof
     have b : SimpleSame K Scalar OnInterval I by (fn (f g : RealMap) (h : Cont f) (e : (Forall (x : Scalar) -> f x = g x)) => both
-      (same_curve complete cc us j h e)
-      (over_unit_same complete cc us j h (same_curve complete cc us j h e) (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => e t)))
-    have s : SimpleSum K Scalar OnInterval I by (fn (f g : RealMap) (h : Cont f) (k : Cont g) => both (sum_curve em complete h k)
-      (over_unit_sum complete cc us j h k))
-    have m : SimpleMultiple K Scalar OnInterval I by (fn (c : Scalar) (f : RealMap) (h : Cont f) => both (multiple_curve em complete h)
-      (over_unit_multiple complete cc us j h))
-    have a : SimpleAbs K Scalar OnInterval by (fn (f : RealMap) (h : Cont f) => size_curve complete cc us j h)
+      (same_curve complete j h e)
+      (over_unit_same complete j h (same_curve complete j h e) (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => e t)))
+    have s : SimpleSum K Scalar OnInterval I by (fn (f g : RealMap) (h : Cont f) (k : Cont g) => both (sum_curve complete h k)
+      (over_unit_sum complete j h k))
+    have m : SimpleMultiple K Scalar OnInterval I by (fn (c : Scalar) (f : RealMap) (h : Cont f) => both (multiple_curve complete h)
+      (over_unit_multiple complete j h))
+    have a : SimpleAbs K Scalar OnInterval by (fn (f : RealMap) (h : Cont f) => size_curve complete j h)
     have p : SimplePositive K Scalar OnInterval I by (fn (f : RealMap) (h : Cont f)
-      (q : (Forall (x : Scalar) -> 0 <= f x)) => over_unit_nonneg complete cc us j h (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => q t))
+      (q : (Forall (x : Scalar) -> 0 <= f x)) => over_unit_nonneg complete j h (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => q t))
     have f : SimpleFalls K Scalar OnInterval I by (fn (g : (Pi (n : Nat) -> RealMap)) (c : (Forall (n : Nat) -> Cont (g n))) (z : FallsToZero K Scalar g)
-      (e : Scalar) (e0 : 0 < e) => unit_integrals_fall complete cc us j c z e0)
-    show IsSimpleIntegral K Scalar OnInterval I by both (both (both (constant_curve em complete) b) (both s m)) (both a (both p f))
+      (e : Scalar) (e0 : 0 < e) => unit_integrals_fall complete j c z e0)
+    show IsSimpleIntegral K Scalar OnInterval I by both (both (both (constant_curve complete) b) (both s m)) (both a (both p f))
   qed ;
 Schema unit_products_simple : SimpleProducts K Scalar OnInterval := (fn (f : RealMap) (h : Cont f) (g : RealMap)
-  (k : Cont g) => product_curve em complete h k) ;
+  (k : Cont g) => product_curve complete h k) ;
 End ;
 
 # ---- the classes of the continuous functions ----
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (cc : CountableChoice (Path (cf_reals Z) (fieldNormed (cf_reals Z))))
-  (us : UniqueChoice (rel (ring (cf_reals Z))) (el (vecs (fieldNormed (cf_reals Z)))))
+Section (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
   (I : (Pi (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) -> (rel (ring (cf_reals Z)))))
-    (j : IsUnitIntegral em (cf_reals Z) (fieldNormed (cf_reals Z)) I)
+    (j : IsUnitIntegral (cf_reals Z) (fieldNormed (cf_reals Z)) I)
   (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
     (p : (HasRealParts Z rpart ipart join)) ;
 open normed_signs (cf_reals Z) ;
@@ -90,8 +88,8 @@ let K := (cf_reals Z) ;
 let RealMap := (NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) ;
 let L := (fn (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) => (CurveContinuous (cf_reals Z) (fieldNormed (cf_reals Z)) f (rzero (ring (cf_reals Z)))
   (rone (ring (cf_reals Z))))) ;
-let isI := (unit_integral_is_simple em K complete cc us I j) ;
-let Pr := (unit_products_simple em K complete cc us I j) ;
+let isI := (unit_integral_is_simple K complete I j) ;
+let Pr := (unit_products_simple K complete I j) ;
 Section (l : (L2Laws Z (rel (ring (cf_reals Z))) (fn (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) =>
   (CurveContinuous (cf_reals Z) (fieldNormed (cf_reals Z)) f (rzero (ring (cf_reals Z))) (rone (ring (cf_reals Z))))) I rpart ipart))
   (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z)))))
@@ -99,12 +97,10 @@ Section (l : (L2Laws Z (rel (ring (cf_reals Z))) (fn (f : (NumFun (cf_reals Z) (
   (s : (IsL2Space Z (rel (ring (cf_reals Z))) (fn (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) =>
     (CurveContinuous (cf_reals Z) (fieldNormed (cf_reals Z)) f (rzero (ring (cf_reals Z))) (rone (ring (cf_reals Z))))) I rpart ipart G m B Q R))
   (q : (SpaceLaws Z G m B Q))
-  (cu : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
-    (uc : (UniqueChoice (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))))
   (T : (Pi (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) -> el G))
-  (t : IsRealClassMap em Z complete (rel (ring (cf_reals Z))) (fn (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) =>
+  (t : IsRealClassMap Z complete (rel (ring (cf_reals Z))) (fn (f : (NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) =>
     (CurveContinuous (cf_reals Z) (fieldNormed (cf_reals Z)) f (rzero (ring (cf_reals Z))) (rone (ring (cf_reals Z))))) I
-    (unit_integral_is_simple em (cf_reals Z) complete cc us I j) rpart ipart join p (unit_products_simple em (cf_reals Z) complete cc us I j) l G m B Q R s T)
+    (unit_integral_is_simple (cf_reals Z) complete I j) rpart ipart join p (unit_products_simple (cf_reals Z) complete I j) l G m B Q R s T)
   (i : (rel (cf_ring Z))) (im : IsImaginaryNumber (mkInnerProductSpace Z G m B Q q) i) ;
 let Space := (mkInnerProductSpace Z G m B Q q) ;
 Schema interval_class_sum (f g : RealMap) (h : L f) (k : L g) : Id (el G) (T (fn (x : Scalar) => f x + g x)) (gadd G (T f) (T g)) :=
@@ -116,22 +112,22 @@ Schema interval_class_product (f g : RealMap) (h : L f) (k : L g) : Id Complex (
 Schema interval_classes_dense (x : el G) (e : Scalar) (e0 : 0 < e) : (Exists (f g : RealMap) * Both (Both (L f) (L g))
   (dsq Space (gadd G (T f) ((m i) (T g))) x <= e)) :=
   (exists_elim (f. h. exists_elim (g. k. exists_intro f (exists_intro g (both (fst k) (dsq_near_flip Space x (gadd G (T f) ((m i) (T g))) e (snd k))))) h)
-    (classes_dense t cu un uc (imaginary_is_unit_part Z rpart ipart join p i (fst im) (snd im)) x e0)) ;
+    (classes_dense t (imaginary_is_unit_part Z rpart ipart join p i (fst im) (snd im)) x e0)) ;
 # See the head of the file.
-Schema interval_l2_laws : IsIntervalSpace em Space complete cc us I j i im T :=
-  (both (both (fn (f g : RealMap) (h : L f) (k : L g) => interval_class_sum cu un uc t im h k)
-      (fn (a : Scalar) (f : RealMap) (h : L f) => interval_class_multiple cu un uc t im a h))
-    (both (fn (f g : RealMap) (h : L f) (k : L g) => interval_class_product cu un uc t im h k)
-      (fn (x : el G) (e : Scalar) (e0 : 0 < e) => interval_classes_dense cu un uc t im x e0))) ;
+Schema interval_l2_laws : IsIntervalSpace Space complete I j i im T :=
+  (both (both (fn (f g : RealMap) (h : L f) (k : L g) => interval_class_sum t im h k)
+      (fn (a : Scalar) (f : RealMap) (h : L f) => interval_class_multiple t im a h))
+    (both (fn (f g : RealMap) (h : L f) (k : L g) => interval_class_product t im h k)
+      (fn (x : el G) (e : Scalar) (e0 : 0 < e) => interval_classes_dense t im x e0))) ;
 Schema complex_by_parts (z : Complex) : (Exists (a b : Scalar) * Id Complex z (complex a +_Z complex b *_Z i)) :=
   (exists_intro (rpart z) (exists_intro (ipart i * ipart z) (eq_trans (eq_sym
     (number_by_parts (imaginary_is_unit_part Z rpart ipart join p i (fst im) (snd im))))
     (eq_map (w. complex (rpart z) +_Z w) (rmul_comm i (complex (ipart i * ipart z))))))) ;
-let Sp := (fn (z : Complex) => complex_by_parts em Z complete cc us I j rpart ipart join p l G m B Q R s q cu un uc T t i im z) ;
-let One := (real_one_is_one em Z complete rpart ipart join p) ;
-Schema interval_integration_in_l2 (hs : HilbertSpace Space) (uv : UniqueChoice (el G) (el G)) :
-  (Exists (J : Operator Space) * IsIntervalIntegration em Space complete cc us I j i im T
-    (interval_l2_laws em Z complete cc us I j rpart ipart join p l G m B Q R s q cu un uc T t i im) Sp One J) :=
-  (interval_integration (snd hs) uv) ;
+let Sp := (fn (z : Complex) => complex_by_parts Z complete I j rpart ipart join p l G m B Q R s q T t i im z) ;
+let One := (real_one Z) ;
+Schema interval_integration_in_l2 (hs : HilbertSpace Space) :
+  (Exists (J : Operator Space) * IsIntervalIntegration Space complete I j i im T
+    (interval_l2_laws Z complete I j rpart ipart join p l G m B Q R s q T t i im) Sp J) :=
+  (interval_integration (snd hs)) ;
 End ;
 End ;

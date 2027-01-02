@@ -21,9 +21,10 @@
 # [WHY] The squared bounds are those of the other files here. |B u| <= a |A u| + b |u| gives them with (1 + e) a^2 < 1 in place of a, where 2 e = 1 - a.
 # [WHY] For real scalars there is no imaginary s, and selfadjoint_from_shifts has nothing to say.
 # That A + B is bounded from below if A is: kato_rellich_below.obt.
-# Premises: em (excluded middle), h (E is a HilbertSpace), im (ManyImaginary E; many_imaginary.obt proves it for the complex numbers).
+# Used: excluded middle, h (E is a HilbertSpace), im (ManyImaginary E; many_imaginary.obt proves it for the complex numbers).
 use "near_identity.obt";
 use "unbounded_selfadjoint.obt";
+use "vector_steps.obt" ;
 
 Section (R : CommutativeRing) ;
 open ring_signs R ;
@@ -108,9 +109,9 @@ Schema imaginary_conj (r : Real) (s : Complex) (i : ImaginaryFrom E r s) : Imagi
 Schema square_cross_cancels (p z : Vec) (m : Complex) (a : inner p z =_C gneg C m) (b : inner z p =_C m)
     : inner (vsub E p z) (vsub E p z) =_C inner p p +_C inner z z :=
   (calc inner (vsub E p z) (vsub E p z)
-    =_C inner p (vsub E p z) -_C inner z (vsub E p z)               by inner_sub_left E p z (vsub E p z)
-    =_C inner p p -_C inner p z -_C inner z (vsub E p z)            by inner_sub_right E p p z
-    =_C inner p p -_C inner p z -_C (inner z p -_C inner z z)       by inner_sub_right E z p z
+    =_C inner p (vsub E p z) -_C inner z (vsub E p z)               by ip_sub_left E p z (vsub E p z)
+    =_C inner p p -_C inner p z -_C inner z (vsub E p z)            by ip_sub_right E p p z
+    =_C inner p p -_C inner p z -_C (inner z p -_C inner z z)       by ip_sub_right E z p z
     =_C inner p p -_C gneg C m -_C (inner z p -_C inner z z)        by a
     =_C inner p p -_C gneg C m -_C (m -_C inner z z)                by b
     =_C inner p p +_C inner z z                                     by cross_cancels C (inner p p) m (inner z z)) ;
@@ -350,7 +351,7 @@ Schema squares_from_sum (a b p q r : Scalar) (a1 : a < 1) (p0 : 0 <= p) (h : p <
 
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+Section (E : InnerProductSpace) ;
 open inner_signs E ;
 
 # ---- the theorem ----
@@ -371,12 +372,12 @@ Schema kato_rellich_shift (h : HilbertSpace E) (G H : Relation E) (t : SelfAdjoi
                     (exists_intro (z. N w z) (vsub E w y)
                        (shifted_rest_pair E G H s w (vsub E w y) x y a b (refl (vsub E w y)))))
             (d x (vsub E (s \Scaling x) w) a)))
-          (selfadjoint_shift_onto em E h G t s n w)))
+          (selfadjoint_shift_onto E h G t s n w)))
     have q : IsLinearRelation E N
       by (both (KeepsDifferences E N) (Both (GraphKeepsMultiples E N) (HasValues E N)) (shifted_rest_differences E G H g l s)
         (both (GraphKeepsMultiples E N) (HasValues E N) (shifted_rest_multiples E G H g l s) o))
     show (ValuesOf E (ShiftedGraph E (GraphSum E G H) s)) v
-      by (exists_elim (w. a. shifted_rest_value E G H s w v a) (near_identity_onto em E h N q c r v))
+      by (exists_elim (w. a. shifted_rest_value E G H s w v a) (near_identity_onto E h N q c r v))
   qed ;
 
 Schema kato_rellich (h : HilbertSpace E) (im : ManyImaginary E) (G H : Relation E) (t : SelfAdjointGraph E G) (l : IsGraphSubspace E H)
@@ -387,7 +388,7 @@ Schema kato_rellich (h : HilbertSpace E) (im : ManyImaginary E) (G H : Relation 
     let r := (finv Reals (halfRest Reals a) *_R b)
     have onto : (Forall (s : Complex) (i : ImaginaryFrom E r s) (v : Vec) -> (ValuesOf E (ShiftedGraph E (GraphSum E G H) s)) v)
       by (fn (s : Complex) (i : ImaginaryFrom E r s) (v : Vec) =>
-        (kato_rellich_shift em E h G H t l d s (fst (snd i)) c
+        (kato_rellich_shift E h G H t l d s (fst (snd i)) c
           (shifted_rest_near E G H (fst t) s (fst i) a b c k (middle_bound_above Reals a a1)
             (middle_large Reals a b (sqabs s) a0 a1 (modulus_nonneg E s) (snd (snd i)))
             (middle_nonneg Reals a a0 a1) (middle_below_one Reals a a1)) v))
@@ -404,7 +405,7 @@ Schema kato_rellich_norm (h : HilbertSpace E) (im : ManyImaginary E) (n : Map (v
     (t : SelfAdjointGraph E G) (l : IsGraphSubspace E H) (y : SymmetricGraph E H) (d : DomainWithin E G H) (a b : Real) (a0 : 0_R <=_R a)
     (a1 : flt Reals a 1_R) (k : (Forall (x z u : Vec) (g : G x z) (j : H x u) -> n u <=_R a *_R n z +_R b *_R n x))
     : SelfAdjointGraph E (GraphSum E G H) :=
-  (kato_rellich em E h im G H t l y d (firstFactor Reals a) (secondFactor Reals a b) (first_factor_nonneg Reals a a1)
+  (kato_rellich E h im G H t l y d (firstFactor Reals a) (secondFactor Reals a b) (first_factor_nonneg Reals a a1)
      (first_factor_below Reals a a0 a1)
     (fn (x z u : Vec) (g : G x z) (j : H x u) =>
       (fle_eq Reals (n u *_R n u) (sqnorm u) (firstFactor Reals a *_R (n z *_R n z) +_R secondFactor Reals a b *_R (n x *_R n x))

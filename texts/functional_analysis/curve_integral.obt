@@ -21,6 +21,8 @@ use "../analysis/mean_value.obt";
 use "../analysis/norm_topology.obt";
 use "../analysis/map_pair.obt";
 use "banach_steinhaus.obt";
+use "../common/number_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (E : (NormedSpace K)) ;
 open normed_signs K ;
@@ -87,9 +89,6 @@ Schema growth_joins (G : Path K E) (H(t : Scalar) : Scalar) (p q r : Scalar) (h 
 Schema near_scaled_number (c : Scalar) (c0 : 0 <= c) (e : Scalar) (x y : Vec E) (h : IsNear K E e x y) : IsNear K E (c * e) (c x) (c y) :=
   (transport Scalar (z. IsNear K E (z * e) (c x) (c y)) (|c|) c (fabs_of_nonneg K c c0) (near_scaled K E c e x y h)) ;
 
-Schema sub_falls (c p q : Scalar) (h : p <= q) : c - q <= c - p :=
-  (fle_eq K (p + (c - p - q)) (c - q) (q + (c - p - q)) (c - p) (calc p + (c - p - q) = c - q by algebra) (calc q + (c - p - q) = c - p by algebra)
-    (fle_add K p q (c - p - q) h)) ;
 
 Schema slope_closer (F : Path K E) (a b : Scalar) (w : Vec E) (e r d d' : Scalar) (l : d' <= d) (h : SlopeNear K E F a b w e r d)
     : SlopeNear K E F a b w e r d' :=
@@ -172,8 +171,8 @@ Schema slope_mirrored (F : Path K E) (a b c a' b' : Scalar) (l : a <= c - b') (m
       (near_replaced K E ((c - p - (c - q)) * e) (F (c - p) -_E F (c - q)) (-_E (F (c - q)) -_E (-_E (F (c - p))))
         ((c - p - (c - q)) \Scaling_E w) ((c - p - (c - q)) \Scaling_E w)
         (calc F (c - p) -_E F (c - q) =_E -_E (F (c - q)) -_E (-_E (F (c - p))) by algebra) (refl ((c - p - (c - q)) \Scaling_E w))
-        (h (c - q) (c - p) (fle_trans K a (c - b') (c - q) l (sub_falls K E c q b' qb)) (sub_falls K E c p q pq)
-          (fle_trans K (c - p) (c - a') b (sub_falls K E c a' p ap) m)
+        (h (c - q) (c - p) (fle_trans K a (c - b') (c - q) l (fsub_le_sub_left K c q b' qb)) (fsub_le_sub_left K c p q pq)
+          (fle_trans K (c - p) (c - a') b (fsub_le_sub_left K c a' p ap) m)
           (mirror_distance K E c q r d j) (mirror_distance K E c p r d i))))) ;
 Schema primitive_mirrored (u F : Path K E) (a b c a' b' : Scalar) (l : a <= c - b') (m : c - a' <= b) (h : IsCurvePrimitive K E u F a b)
     : IsCurvePrimitive K E (fn (t : Scalar) => u (c - t)) (fn (t : Scalar) => -_E (F (c - t))) a' b' :=
@@ -182,7 +181,7 @@ Schema primitive_mirrored (u F : Path K E) (a b c a' b' : Scalar) (l : a <= c - 
       (d. i. (exists_intro (d. Both (0 < d) (SlopeNear K E (fn (t : Scalar) => -_E (F (c - t))) a' b' (u (c - r)) e r d)) d
         (both (0 < d) (SlopeNear K E (fn (t : Scalar) => -_E (F (c - t))) a' b' (u (c - r)) e r d) (fst i)
           (slope_mirrored K E F a b c a' b' l m (u (c - r)) e r d (snd i)))))
-      (h (c - r) (fle_trans K a (c - b') (c - r) l (sub_falls K E c r b' rb)) (fle_trans K (c - r) (c - a') b (sub_falls K E c a' r ar) m) e e0))) ;
+      (h (c - r) (fle_trans K a (c - b') (c - r) l (fsub_le_sub_left K c r b' rb)) (fle_trans K (c - r) (c - a') b (fsub_le_sub_left K c a' r ar) m) e e0))) ;
 
 # c u(c t) has the primitive F(c t), for c >= 0
 Schema stretched_distance (c : Scalar) (c0 : 0 <= c) (p r d d' : Scalar) (d0 : 0 < d) (n : (c + 1) * d' <= d) (h : |p - r| < d') : |c * p - c * r| < d :=
@@ -197,11 +196,11 @@ Schema stretched_distance (c : Scalar) (c0 : 0 <= c) (p r d d' : Scalar) (d0 : 0
         n))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) ;
+Section (K : OrderedField) (E : (NormedSpace K)) ;
 open normed_signs K ;
 Schema curve_growth (complete : SupremumLaw K) (G : Path K E) (H(t : Scalar) : Scalar) (a b : Scalar) (ab : a <= b) (g : GrowsLocally K E G H a b)
     : GrowsBelow K E G H a b :=
-  ((snd (interval_chain em K complete (s. t. GrowsWithin K E G H a b s t) a b ab
+  ((snd (interval_chain excluded_middle K complete (s. t. GrowsWithin K E G H a b s t) a b ab
       (fn (r s t : Scalar) (h : GrowsWithin K E G H a b r s) (k : GrowsWithin K E G H a b s t) =>
         (both (r <= t) (Forall (i : a <= r) (j : t <= b) -> GrowsBelow K E G H r t) (fle_trans K r s t (fst h) (fst k))
           (fn (i : a <= r) (j : t <= b) =>
@@ -232,13 +231,13 @@ Schema steady_curve (complete : SupremumLaw K) (G : Path K E) (a b : Scalar) (ab
   (near_equal K E (G b) (G a) (fn (e : Scalar) (e0 : 0 < e) =>
     (exists_elim
       (c. n. (fle_trans K (|G b -_E G a|_E) (b * c - a * c) e
-        (curve_growth em K E complete G (t. t * c) a b ab
+        (curve_growth K E complete G (t. t * c) a b ab
           (fn (r : Scalar) (ar : a <= r) (rb : r <= b) =>
             (exists_elim
               (d. i. (exists_intro (d. Both (0 < d) (Forall (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : |p - r| < d) (j : |q - r| < d) -> GrowsBelow K E G (t. t * c) p q)) d
                 (both (0 < d) (Forall (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : |p - r| < d) (j : |q - r| < d) -> GrowsBelow K E G (t. t * c) p q) (fst i)
                   (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (j : |p - r| < d) (k : |q - r| < d) =>
-                    (steady_step em K E G p q c ((snd i) p q ap pq qb j k))))))
+                    (steady_step K E G p q c ((snd i) p q ap pq qb j k))))))
               (h r ar rb c (fst n)))))
         (fle_eq K ((b - a) * c) (b * c - a * c) e e (calc (b - a) * c = b * c - a * c by algebra) (refl e) (snd n))))
       (short_enough K (b - a) (fsub_nonneg K a b ab) e e0)))) ;
@@ -254,18 +253,18 @@ Schema multiple_bounded (c : Scalar) : BoundedBy K E E (fn (x : Vec E) => c x) (
 
 Schema primitive_minus (u F : Path K E) (a b : Scalar) (h : IsCurvePrimitive K E u F a b)
     : IsCurvePrimitive K E (fn (t : Scalar) => -_E (u t)) (fn (t : Scalar) => -_E (F t)) a b :=
-  (primitive_through K E (fn (x : Vec E) => -_E x) (minus_linear em K E) 1 (fst (fzero_lt_one K)) (minus_bounded em K E) u F a b h) ;
+  (primitive_through K E (fn (x : Vec E) => -_E x) (minus_linear K E) 1 (fst (fzero_lt_one K)) (minus_bounded K E) u F a b h) ;
 
 # two primitives of the same curve grow by the same vector
 Schema primitives_agree (complete : SupremumLaw K) (u v F G : Path K E) (a b : Scalar) (ab : a <= b) (h : IsCurvePrimitive K E u F a b) (k : IsCurvePrimitive K E v G a b)
     (e : (Forall (r : Scalar) (ar : a <= r) (rb : r <= b) -> u r =_E v r)) : F b -_E F a =_E G b -_E G a :=
   proof
     let D := (fn (t : Scalar) => F t +_E (-_E (G t)))
-    have m : IsCurvePrimitive K E (fn (t : Scalar) => -_E (v t)) (fn (t : Scalar) => -_E (G t)) a b by primitive_minus em K E v G a b k
+    have m : IsCurvePrimitive K E (fn (t : Scalar) => -_E (v t)) (fn (t : Scalar) => -_E (G t)) a b by primitive_minus K E v G a b k
     have q : IsCurvePrimitive K E (fn (t : Scalar) => u t +_E (-_E (v t))) D a b
       by primitive_sum K E u (fn (t : Scalar) => -_E (v t)) F (fn (t : Scalar) => -_E (G t)) a b h m
     have s : D b =_E D a
-      by (steady_curve em K E complete D a b ab
+      by (steady_curve K E complete D a b ab
         (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (c : Scalar) (c0 : 0 < c) =>
           (transport (Vec E) (z. (Exists (d : Scalar) * Both (0 < d) (SlopeNear K E D a b z c r d))) (u r +_E (-_E (v r))) 0_E
             (eq_trans (Vec E) (u r +_E (-_E (v r))) (v r +_E (-_E (v r))) 0_E (eq_map (Vec E) (Vec E) (z. z +_E (-_E (v r))) (u r) (v r) (e r ar rb)) (calc v r +_E (-_E (v r)) =_E 0_E by algebra))
@@ -280,7 +279,7 @@ Schema curve_integral_unique (complete : SupremumLaw K) (u v : Path K E) (a b : 
     (h : IsCurveIntegral K E u a b x) (k : IsCurveIntegral K E v a b y) (e : (Forall (r : Scalar) (ar : a <= r) (rb : r <= b) -> u r =_E v r)) : x =_E y :=
   (exists_elim
     (F. i. (exists_elim
-      (G. j. (eq_trans (Vec E) x (F b -_E F a) y (snd i) (eq_trans (Vec E) (F b -_E F a) (G b -_E G a) y (primitives_agree em K E complete u v F G a b ab (fst i) (fst j) e)
+      (G. j. (eq_trans (Vec E) x (F b -_E F a) y (snd i) (eq_trans (Vec E) (F b -_E F a) (G b -_E G a) y (primitives_agree K E complete u v F G a b ab (fst i) (fst j) e)
         (eq_sym (Vec E) y (G b -_E G a) (snd j)))))
       k)) h) ;
 
@@ -294,16 +293,16 @@ Schema flat_step (F : Path K E) (w : Vec E) (k e p q : Scalar) (pq : p <= q) (m 
       (fle_add_both K ((q - p) * e) ((q - p) * e) (|(q - p) w|_E) ((q - p) * k) (fle_refl K ((q - p) * e)) (multiple_below K E (q - p) (fsub_nonneg K p q pq) w k m)))) ;
 Schema flat_bound (complete : SupremumLaw K) (u F : Path K E) (k a b : Scalar) (ab : a <= b) (h : IsCurvePrimitive K E u F a b)
     (m : (Forall (r : Scalar) (ar : a <= r) (rb : r <= b) -> |u r|_E <= k)) : |F b -_E F a|_E <= (b - a) * k :=
-  (fle_with_room K (|F b -_E F a|_E) ((b - a) * k) (fn (z : Scalar) (z0 : 0 < z) =>
+  (fle_of_all_room K (|F b -_E F a|_E) ((b - a) * k) (fn (z : Scalar) (z0 : 0 < z) =>
     (exists_elim
       (e. n. (fle_trans K (|F b -_E F a|_E) (b * (k + e) - a * (k + e)) ((b - a) * k + z)
-        (curve_growth em K E complete F (t. t * (k + e)) a b ab
+        (curve_growth K E complete F (t. t * (k + e)) a b ab
           (fn (r : Scalar) (ar : a <= r) (rb : r <= b) =>
             (exists_elim
               (d. i. (exists_intro (d. Both (0 < d) (Forall (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : |p - r| < d) (j : |q - r| < d) -> GrowsBelow K E F (t. t * (k + e)) p q)) d
                 (both (0 < d) (Forall (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : |p - r| < d) (j : |q - r| < d) -> GrowsBelow K E F (t. t * (k + e)) p q) (fst i)
                   (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (j : |p - r| < d) (l : |q - r| < d) =>
-                    (flat_step em K E F (u r) k e p q pq (m r ar rb) ((snd i) p q ap pq qb j l))))))
+                    (flat_step K E F (u r) k e p q pq (m r ar rb) ((snd i) p q ap pq qb j l))))))
               (h r ar rb e (fst n)))))
         (fle_eq K ((b - a) * e + (b - a) * k) (b * (k + e) - a * (k + e)) (z + (b - a) * k) ((b - a) * k + z)
           (calc (b - a) * e + (b - a) * k = b * (k + e) - a * (k + e) by algebra) (calc z + (b - a) * k = (b - a) * k + z by algebra)
@@ -317,8 +316,8 @@ Schema integral_difference_bound (complete : SupremumLaw K) (u v : Path K E) (k 
         (fle_eq K (|F b +_E (-_E (G b)) -_E (F a +_E (-_E (G a)))|_E) (|F b -_E F a -_E (G b -_E G a)|_E) ((b - a) * k) ((b - a) * k)
           (norm_eq K E (F b +_E (-_E (G b)) -_E (F a +_E (-_E (G a)))) (F b -_E F a -_E (G b -_E G a)) (calc F b +_E (-_E (G b)) -_E (F a +_E (-_E (G a))) =_E F b -_E F a -_E (G b -_E G a) by algebra))
           (refl ((b - a) * k))
-          (flat_bound em K E complete (fn (t : Scalar) => u t +_E (-_E (v t))) (fn (t : Scalar) => F t +_E (-_E (G t))) k a b ab
-            (primitive_sum K E u (fn (t : Scalar) => -_E (v t)) F (fn (t : Scalar) => -_E (G t)) a b (fst i) (primitive_minus em K E v G a b (fst j))) m))))
+          (flat_bound K E complete (fn (t : Scalar) => u t +_E (-_E (v t))) (fn (t : Scalar) => F t +_E (-_E (G t))) k a b ab
+            (primitive_sum K E u (fn (t : Scalar) => -_E (v t)) F (fn (t : Scalar) => -_E (G t)) a b (fst i) (primitive_minus K E v G a b (fst j))) m))))
       g)) h) ;
 
 # ---- the bound: if (q - p) |u(p)| <= H(q) - H(p), then the integral of u is at most H(b) - H(a) ----
@@ -347,11 +346,11 @@ abbrevFm GrowsLike (u : Path K E) (H(t : Scalar) : Scalar) (a b : Scalar) :=
   (Forall (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) -> (q - p) * |u p|_E <= H q - H p) ;
 
 Schema primitive_bound (complete : SupremumLaw K) (u F : Path K E) (H(t : Scalar) : Scalar) (a b : Scalar) (ab : a <= b) (c : CurveContinuous K E u a b)
-    (h : IsCurvePrimitive K E u F a b) (g : GrowsLike em K E u H a b) : |F b -_E F a|_E <= H b - H a :=
-  (fle_with_room K (|F b -_E F a|_E) (H b - H a) (fn (z : Scalar) (z0 : 0 < z) =>
+    (h : IsCurvePrimitive K E u F a b) (g : GrowsLike K E u H a b) : |F b -_E F a|_E <= H b - H a :=
+  (fle_of_all_room K (|F b -_E F a|_E) (H b - H a) (fn (z : Scalar) (z0 : 0 < z) =>
     (exists_elim
       (f. n. (fle_trans K (|F b -_E F a|_E) (H b + b * (half * f + half * f) - (H a + a * (half * f + half * f))) (H b - H a + z)
-        (curve_growth em K E complete F (t. H t + t * (half * f + half * f)) a b ab
+        (curve_growth K E complete F (t. H t + t * (half * f + half * f)) a b ab
           (fn (r : Scalar) (ar : a <= r) (rb : r <= b) =>
             (exists_elim
               (d1. i. (exists_elim
@@ -359,7 +358,7 @@ Schema primitive_bound (complete : SupremumLaw K) (u F : Path K E) (H(t : Scalar
                   (d. m. (exists_intro (d. Both (0 < d) (Forall (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : |p - r| < d) (j : |q - r| < d) -> GrowsBelow K E F (t. H t + t * (half * f + half * f)) p q)) d
                     (both (0 < d) (Forall (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : |p - r| < d) (j : |q - r| < d) -> GrowsBelow K E F (t. H t + t * (half * f + half * f)) p q) (fst m)
                       (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (k : |p - r| < d) (l : |q - r| < d) =>
-                        (small_step_bound em K E u F H (half * f) p q r pq
+                        (small_step_bound K E u F H (half * f) p q r pq
                           ((snd i) p ap (fle_trans K p q b pq qb) (flt_le_trans K (|p - r|) d d1 k (fst (snd m))))
                           ((snd j) p q ap pq qb (flt_le_trans K (|p - r|) d d2 k (snd (snd m))) (flt_le_trans K (|q - r|) d d2 l (snd (snd m))))
                           (g p q ap pq qb))))))
@@ -397,7 +396,7 @@ Schema primitive_stretched (u F : Path K E) (a b c a' b' : Scalar) (c0 : 0 <= c)
         (d. i. (exists_elim
           (d'. k. (exists_intro (d. Both (0 < d) (SlopeNear K E (fn (t : Scalar) => F (c * t)) a' b' (c \Scaling_E (u (c * r))) e r d)) d'
             (both (0 < d') (SlopeNear K E (fn (t : Scalar) => F (c * t)) a' b' (c \Scaling_E (u (c * r))) e r d') (fst k)
-              (slope_stretched em K E F a b c a' b' c0 l m (u (c * r)) e' e r d d' (fst i) (snd k) (snd n) (snd i)))))
+              (slope_stretched K E F a b c a' b' c0 l m (u (c * r)) e' e r d d' (fst i) (snd k) (snd n) (snd i)))))
           (short_enough K (c + 1) (fadd_nonneg K c 1 c0 (fst (fzero_lt_one K))) d (fst i))))
         (h (c * r) (fle_trans K a (c * a') (c * r) l (fmul_le K a' r c c0 ar)) (fle_trans K (c * r) (c * b') b (fmul_le K r b' c c0 rb) m) e' (fst n))))
       (short_enough K c c0 e e0))) ;

@@ -6,6 +6,10 @@
 #   shortest_if_complete        if M is complete, two points of the distance d > 0 are joined by a geodesic of the length d
 #   bonnet_myers_if_complete    if M is complete and connected, n >= 2 and ric >= (n - 1) s^2 g with s > 0, any two points
 #                               have at most the distance pi / s, and M is compact
+#   manifold_has_connection     the metric has Christoffel symbols, one family for all charts
+#   complete_manifold           so for a complete metric, without a premise on symbols: the closed balls are compact, and for some symbols G of g
+#                               two points of the distance d > 0 are joined by a geodesic of the length d
+#   bonnet_myers_of_metric      bonnet_myers_if_complete in the same way: the bound of ric is asked for the symbols of g, which exist
 # Example: the sphere. Counterexample without completeness: the plane without the point 0, where (-1, 0) and (1, 0) have the distance 2 and no geodesic joins them.
 #
 # This file only puts together rays_last_forever.obt, compact_balls.obt, shortest_on_manifold.obt and bonnet_myers_on_manifold.obt, for the coordinate space K^n, where
@@ -14,6 +18,7 @@
 # (see rays_together.obt).
 use "rays_last_forever.obt";
 use "bonnet_myers_on_manifold.obt";
+use "connection_exists.obt";
 
 Section (K : OrderedField) (pr : UsualPrinciples K) (M : (LargeType 0)) (n : Nat) (I : type) (c(i : I) : (Chart M (normSpace K (normedPower K n))))
   (g : (Pi (i : I) -> (Pi (x v w : (el (vecs (normedPower K n)))) -> (rel (ring K))))) (G : (Pi (i : I) -> ConnectionMap K (normedPower K n)))
@@ -65,5 +70,51 @@ Schema bonnet_myers_if_complete (cs : (IsCompleteSpace K M (ManifoldPiece K M (n
   (SequencesCluster K M (ManifoldPiece K M (normedPower K n) I (i. c i) g) (fn (x : M) => Id M x x)) :=
   bonnet_myers_on_manifold pr rm
     (rays_exist_in_dimension pr rm ucM cs) rb s0 n2 pi j p ;
+
+End ;
+
+Section (K : OrderedField) (pr : UsualPrinciples K) (M : (LargeType 0)) (n : Nat) (I : type) (c(i : I) : (Chart M (normSpace K (normedPower K n))))
+  (g : (Pi (i : I) -> (Pi (x v w : (el (vecs (normedPower K n)))) -> (rel (ring K))))) (mm : IsMetricManifold K M (normedPower K n) I (i. c i) g)
+  (uc3 : (UniqueChoice (Sigma (i : I) * (ThreeOf (Coordinates K n) (Coordinates K n))) (Coordinates K n))) ;
+open usual_principles pr ;
+open normed_signs K ;
+
+# ---- only the metric is given ----
+# [WHY] The theorems above take Christoffel symbols G with the metric, since their proofs compute with them. The metric determines them, so they are no
+# premise on M. uc3 is unique choice for functions of an index i and three vectors.
+Schema manifold_has_connection : (Exists (G : (Pi (i : I) -> ConnectionMap K (normedPower K n))) * IsRiemannianManifold K M (normedPower K n) I (i. c i) g G) :=
+  (exists_elim
+    (G. h. (exists_intro G
+        (both (fst mm) (both (snd mm) (both (fn (i : I) => fst (h i)) (fn (i : I) => snd (h i)))))))
+    (connections_exist_power em (fst (fst (fst mm))) ((uc (normedProduct K (normedPower K n) (normedPower K n))) (normedPower K n)) uc3
+      (fn (i : I) => fst ((fst (fst (snd mm))) i)))) ;
+# Theorem 5.3.2 for a complete metric.
+Schema complete_manifold (ucM : UniqueChoice Scalar M)
+  (cs : (IsCompleteSpace K M (ManifoldPiece K M (normedPower K n) I (i. c i) g) (fn (x : M) => Id M x x))) : Both
+  (Forall (p : M) -> BallsCompact K M (ManifoldPiece K M (normedPower K n) I (i. c i) g) (fn (x : M) => Id M x x) p)
+  (Exists (G : (Pi (i : I) -> ConnectionMap K (normedPower K n))) * Both (IsRiemannianManifold K M (normedPower K n) I (i. c i) g G)
+    (Forall (x q : M) (d : Scalar) (d0 : 0 < d) (di : (ManifoldDistance K M (normedPower K n) I (i. c i) g x q d)) ->
+      (Exists (gam : (Pi (t : Scalar) -> M)) * Both (Both (IsUnitRay K M (normedPower K n) I (i. c i) g G gam) (Id M (gam 0) x)) (Id M (gam d) q)))) :=
+  (exists_elim
+    (G. rm. (both (fn (p : M) => balls_compact_if_complete pr rm ucM cs p)
+        (exists_intro G
+          (both rm (fn (x q : M) (d : Scalar) (d0 : 0 < d) (di : (ManifoldDistance K M (normedPower K n) I (i. c i) g x q d)) =>
+              shortest_if_complete pr rm ucM cs d0 di)))))
+    (manifold_has_connection pr mm uc3)) ;
+# Theorem 5.4.4 for a complete metric. lo says that ric >= (n - 1) s^2 g for the Christoffel symbols G of g and their derivatives GG.
+Schema bonnet_myers_of_metric (uc4 : (UniqueChoice (Sigma (i : I) * (FourOf (Coordinates K n) (Coordinates K n))) (Coordinates K n))) (ucM : UniqueChoice Scalar M)
+  (s : Scalar) (lo : (Forall (G : (Pi (i : I) -> ConnectionMap K (normedPower K n))) (rm : IsRiemannianManifold K M (normedPower K n) I (i. c i) g G)
+    (GG : (Pi (i : I) (x t u v : (Coordinates K n)) -> (Coordinates K n)))
+    (dG : (Forall (i : I) -> IsSymbolDerivative K (normedPower K n) (codomainOf (c i)) (G i) (GG i))) -> RicciAtLeast K M n I (i. c i) g G GG s))
+  (s0 : 0 < s) (n2 : 1 < ones K n) (Co Si : (Pi (x : Scalar) -> Scalar)) (h : Scalar) (pi : IsPiFor K Co Si h)
+  (cs : (IsCompleteSpace K M (ManifoldPiece K M (normedPower K n) I (i. c i) g) (fn (x : M) => Id M x x)))
+  (j : (IsJoined K M (ManifoldPiece K M (normedPower K n) I (i. c i) g) (fn (x : M) => Id M x x))) (p : M) : Both
+  (Forall (x q : M) (d : Scalar) (di : (ManifoldDistance K M (normedPower K n) I (i. c i) g x q d)) -> s * d <= h + h)
+  (SequencesCluster K M (ManifoldPiece K M (normedPower K n) I (i. c i) g) (fn (x : M) => Id M x x)) :=
+  (exists_elim
+    (G. rm. (exists_elim
+        (GG. dG. (bonnet_myers_if_complete pr rm ucM ((((lo G) rm) GG) dG) s0 n2 pi cs j p))
+        (symbol_derivatives_exist em (fst (fst (fst mm))) finite_like_power uc4 (fst (snd (snd rm))))))
+    (manifold_has_connection pr mm uc3)) ;
 
 End ;

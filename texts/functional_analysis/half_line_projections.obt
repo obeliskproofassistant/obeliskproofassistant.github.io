@@ -14,6 +14,9 @@
 # No limit of the vectors P(b) x is needed.
 use "half_powers.obt";
 use "borel_projections.obt";
+use "../common/number_steps.obt" ;
+use "vector_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -41,7 +44,6 @@ Schema slope_size (t a r : Scalar) : |slope K t a r| <= 1 :=
   qed ;
 Schema difference_of_lines (t a r s : Scalar) : 1 + 1 + 1 - t * (r - a) - (1 + 1 + 1 - t * (s - a)) = t * (s - r) := (calc 1 + 1 + 1 - t * (r - a) - (1 + 1 + 1 - t * (s - a)) = t * (s - r) by algebra) ;
 Schema difference_of_halves (h x y : Scalar) : h * (1 + x) - h * (1 + y) = h * (x - y) := (calc h * (1 + x) - h * (1 + y) = h * (x - y) by algebra) ;
-Schema half_or_less (z : Scalar) (z0 : 0 <= z) : half * z <= z := (half_at_most_itself K z z0) ;
 Schema slope_changes (t a r s : Scalar) (t0 : 0 <= t) : |slope K t a r - slope K t a s| <= t * (|r - s| + |r - s|) :=
   proof
     let y := (1 + 1 + 1 - t * (r - a))
@@ -51,7 +53,7 @@ Schema slope_changes (t a r s : Scalar) (t0 : 0 <= t) : |slope K t a r - slope K
       (eq_trans Scalar (|t * (s - r)|) (|t| * |s - r|) (t * |r - s|) (fabs_mul K t (s - r)) (eq_map2 Scalar Scalar Scalar (p. q. p * q) (|t|) t (|s - r|) (|r - s|) (fabs_of_nonneg K t t0) (eq_trans Scalar (|s - r|) (| -(r - s)|) (|r - s|) (eq_map Scalar Scalar (z. |z|) (s - r) (-(r - s)) (calc s - r = -(r - s) by algebra)) (fabs_neg K (r - s)))))
     have e2 : |slope K t a r - slope K t a s| = half * d by eq_trans Scalar (|slope K t a r - slope K t a s|) (|half * (clip K 1 y - clip K 1 z)|) (half * d) (eq_map Scalar Scalar (z. |z|) (slope K t a r - slope K t a s) (half * (clip K 1 y - clip K 1 z)) (difference_of_halves K half (clip K 1 y) (clip K 1 z)))
       (eq_trans Scalar (|half * (clip K 1 y - clip K 1 z)|) (|half| * d) (half * d) (fabs_mul K half (clip K 1 y - clip K 1 z)) (eq_map Scalar Scalar (z. z * d) (|half|) half (fabs_of_nonneg K half (fst (fhalf_pos K)))))
-    have l : half * d <= t * |r - s| by fle_trans K (half * d) d (t * |r - s|) (half_or_less K d (fabs_nonneg K (clip K 1 y - clip K 1 z))) (fle_eq K d d (|y - z|) (t * |r - s|) (refl d) e1 (clip_moves_less K 1 (fst (fzero_lt_one K)) y z))
+    have l : half * d <= t * |r - s| by fle_trans K (half * d) d (t * |r - s|) (fhalf_le_self K d (fabs_nonneg K (clip K 1 y - clip K 1 z))) (fle_eq K d d (|y - z|) (t * |r - s|) (refl d) e1 (clip_moves_less K 1 (fst (fzero_lt_one K)) y z))
     show |slope K t a r - slope K t a s| <= t * (|r - s| + |r - s|) by fle_eq K (half * d) (|slope K t a r - slope K t a s|) (t * (|r - s| + |r - s|)) (t * (|r - s| + |r - s|)) (eq_sym Scalar (|slope K t a r - slope K t a s|) (half * d) e2) (refl (t * (|r - s| + |r - s|)))
       (fle_trans K (half * d) (t * |r - s|) (t * (|r - s| + |r - s|)) l (fmul_le K (|r - s|) (|r - s| + |r - s|) t t0 (fle_add_nonneg K (|r - s|) (|r - s|) (fabs_nonneg K (r - s)))))
   qed ;
@@ -105,7 +107,7 @@ End ;
 
 # ---- functions that agree where the family of x moves ----
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : IsProjectionFamily E P) (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (v : FadesAway E P) ;
+Section (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : IsProjectionFamily E P) (v : FadesAway E P) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 let RealFun := (Pi (r : Real) -> Real) ;
@@ -119,35 +121,35 @@ Schema step_of_window (r s : Real) (k : (familyStep E P r s) x = 0) : (familySte
 Section (G : Op) (hG : IsFunctionOf E P g c G) ;
 Schema step_of_value (r s : Real) (k : (familyStep E P r s) x = 0) : (familyStep E P r s) (G (D x)) = 0 :=
   (eq_trans Vec ((familyStep E P r s) (G (D x))) (G ((familyStep E P r s) (D x))) 0 (eq_sym Vec (G ((familyStep E P r s) (D x))) ((familyStep E P r s) (G (D x))) ((step_commutes E G (fst (fst hG)) P (snd (fst hG)) r s) (D x)))
-    (eq_trans Vec (G ((familyStep E P r s) (D x))) (G 0) 0 (eq_map Vec Vec (z. G z) ((familyStep E P r s) (D x)) 0 (step_of_window em E sup P p uc v g g' x d d0 h c c0 r s k)) (symmetric_at_zero E G (fst (fst hG))))) ;
-Schema value_for_other : HasValueWithin em E P p c c0 g' (D x) (G (D x)) :=
+    (eq_trans Vec (G ((familyStep E P r s) (D x))) (G 0) 0 (eq_map Vec Vec (z. G z) ((familyStep E P r s) (D x)) 0 (step_of_window E sup P p v g g' x d d0 h c c0 r s k)) (symmetric_at_zero E G (fst (fst hG))))) ;
+Schema value_for_other : HasValueWithin E P p c c0 g' (D x) (G (D x)) :=
   (fn (e : Real) (e0 : pos E e) =>
     proof
       let z := (G (D x))
-      obtain b where hb by (function_has_value em E P p c c0 g G hG (D x)) e e0
+      obtain b where hb by (function_has_value E P p c c0 g G hG (D x)) e e0
       obtain b' where hd by smaller_above Reals b d 0_R (fst hb) d0
       show (Exists (d : Real) * Both (pos E d) (Forall (r s a : Real) (i : r <=_R a) (j : a <=_R s) (m : s -_R r <=_R d) (o : IsWithinOne Reals c a) -> sqnorm (stepError E P r s (g' a) (D x) z) <=_R e *_R e *_R sqnorm ((familyStep E P r s) (D x)))) by
         exists_intro (d. Both (pos E d) (Forall (r s a : Real) (i : r <=_R a) (j : a <=_R s) (m : s -_R r <=_R d) (o : IsWithinOne Reals c a) -> sqnorm (stepError E P r s (g' a) (D x) z) <=_R e *_R e *_R sqnorm ((familyStep E P r s) (D x)))) b'
           (both (pos E b') (Forall (r s a : Real) (i : r <=_R a) (j : a <=_R s) (m : s -_R r <=_R b') (o : IsWithinOne Reals c a) -> sqnorm (stepError E P r s (g' a) (D x) z) <=_R e *_R e *_R sqnorm ((familyStep E P r s) (D x))) (fst hd)
             (fn (r s a : Real) (i : r <=_R a) (j : a <=_R s) (m : s -_R r <=_R b') (o : IsWithinOne Reals c a) => or_elim (g a =_R g' a) ((familyStep E P r s) x = 0) (sqnorm (stepError E P r s (g' a) (D x) z) <=_R e *_R e *_R sqnorm ((familyStep E P r s) (D x)))
               (q. transport Real (t. sqnorm (stepError E P r s t (D x) z) <=_R e *_R e *_R sqnorm ((familyStep E P r s) (D x))) (g a) (g' a) q ((snd hb) r s a i j (fle_trans Reals (s -_R r) b' b m (fst (snd hd))) o))
-              (q. any_error_of_nothing E P r s (g' a) e (D x) z (step_of_value em E sup P p uc v g g' x d d0 h c c0 G hG r s q) (step_of_window em E sup P p uc v g g' x d d0 h c c0 r s q))
+              (q. any_error_of_nothing E P r s (g' a) e (D x) z (step_of_value E sup P p v g g' x d d0 h c c0 G hG r s q) (step_of_window E sup P p v g g' x d d0 h c c0 r s q))
               (h r s a i j (fle_trans Reals (s -_R r) b' d m (snd (snd hd))))))
     qed) ;
 End ;
 End ;
 # See the head of the file.
-Schema whole_functions_alike (G G' : Op) (hG : IsWholeFunctionOf em E sup P p uc v g G) (hG' : IsWholeFunctionOf em E sup P p uc v g' G') : G x = G' x :=
-  (windows_separate em E sup P p uc v (G x) (G' x) (fn (c : Real) (c0 : 0_R <=_R c) =>
+Schema whole_functions_alike (G G' : Op) (hG : IsWholeFunctionOf E sup P p v g G) (hG' : IsWholeFunctionOf E sup P p v g' G') : G x = G' x :=
+  (windows_separate E sup P p v (G x) (G' x) (fn (c : Real) (c0 : 0_R <=_R c) =>
     proof
       let D := (windowOf E P c)
       have w : D (D x) = D x by window_twice E P p c c0 x
-      have a : G (D x) = G' (D x) by one_value_on_window em E P p c c0 g' sup uc (D x) (G (D x)) (G' (D x)) w (piece_in_window em E P p c c0 g G (hG c) (D x) w) (piece_in_window em E P p c c0 g' G' (hG' c) (D x) w) (value_for_other em E sup P p uc v g g' x d d0 h c c0 G (hG c)) (function_has_value em E P p c c0 g' G' (hG' c) (D x))
-      show D (G x) = D (G' x) by eq_trans Vec (D (G x)) (G (D x)) (D (G' x)) (piece_keeps_window em E P p c c0 g G (hG c) x) (eq_trans Vec (G (D x)) (G' (D x)) (D (G' x)) a (eq_sym Vec (D (G' x)) (G' (D x)) (piece_keeps_window em E P p c c0 g' G' (hG' c) x)))
+      have a : G (D x) = G' (D x) by one_value_on_window E P p c c0 g' sup (D x) (G (D x)) (G' (D x)) w (piece_in_window E P p c c0 g G (hG c) (D x) w) (piece_in_window E P p c c0 g' G' (hG' c) (D x) w) (value_for_other E sup P p v g g' x d d0 h c c0 G (hG c)) (function_has_value E P p c c0 g' G' (hG' c) (D x))
+      show D (G x) = D (G' x) by eq_trans Vec (D (G x)) (G (D x)) (D (G' x)) (piece_keeps_window E P p c c0 g G (hG c) x) (eq_trans Vec (G (D x)) (G' (D x)) (D (G' x)) a (eq_sym Vec (D (G' x)) (G' (D x)) (piece_keeps_window E P p c c0 g' G' (hG' c) x)))
     qed)) ;
 End ;
 
-Schema constant_whole (b : Real) : IsWholeFunctionOf em E sup P p uc v (fn (r : Real) => b) (fn (x : Vec) => complex b \Scaling x) := (fn (c : Real) => function_of_constant E P c p b) ;
+Schema constant_whole (b : Real) : IsWholeFunctionOf E sup P p v (fn (r : Real) => b) (fn (x : Vec) => complex b \Scaling x) := (fn (c : Real) => function_of_constant E P c p b) ;
 # the steps of width d or less that move y have a tag that is not much above a, if P(a) y = y, and not much below a, if P(a) y = 0
 Section (a : Real) (y : Vec) (d : Real) (r s u : Real) (i : r <=_R u) (j : u <=_R s) (m : s -_R r <=_R d) ;
 Schema tag_low_or_still (w : (P a) y = y) : Or (u <=_R a +_R d) ((familyStep E P r s) y = 0) :=
@@ -171,122 +173,121 @@ Schema tag_high_or_still (w : (P a) y = 0) : Or (a <=_R u +_R d) ((familyStep E 
         qed)
       (fle_or_lt Reals a (u +_R d))) ;
 End ;
-Section (g : RealFun) (G : Op) (hG : IsWholeFunctionOf em E sup P p uc v g G) (a : Real) (y : Vec) (d : Real) (d0 : pos E d) ;
+Section (g : RealFun) (G : Op) (hG : IsWholeFunctionOf E sup P p v g G) (a : Real) (y : Vec) (d : Real) (d0 : pos E d) ;
 # See the head of the file.
 Schema constant_below (b : Real) (w : (P a) y = y) (k : (Forall (r : Real) (l : r <=_R a +_R d) -> g r =_R b)) : G y = complex b \Scaling y :=
-  (whole_functions_alike em E sup P p uc v g (fn (r : Real) => b) y d d0
+  (whole_functions_alike E sup P p v g (fn (r : Real) => b) y d d0
     (fn (r s u : Real) (i : r <=_R u) (j : u <=_R s) (m : s -_R r <=_R d) => or_elim (u <=_R a +_R d) ((familyStep E P r s) y = 0) (Or (g u =_R b) ((familyStep E P r s) y = 0))
-      (o. or_left (g u =_R b) ((familyStep E P r s) y = 0) (k u o)) (o. or_right (g u =_R b) ((familyStep E P r s) y = 0) o) (tag_low_or_still em E sup P p uc v a y d r s u i j m w))
-    G (fn (x : Vec) => complex b \Scaling x) hG (constant_whole em E sup P p uc v b)) ;
+      (o. or_left (g u =_R b) ((familyStep E P r s) y = 0) (k u o)) (o. or_right (g u =_R b) ((familyStep E P r s) y = 0) o) (tag_low_or_still E sup P p v a y d r s u i j m w))
+    G (fn (x : Vec) => complex b \Scaling x) hG (constant_whole E sup P p v b)) ;
 # See the head of the file.
 Schema constant_above (b : Real) (w : (P a) y = 0) (k : (Forall (r : Real) (l : a <=_R r +_R d) -> g r =_R b)) : G y = complex b \Scaling y :=
-  (whole_functions_alike em E sup P p uc v g (fn (r : Real) => b) y d d0
+  (whole_functions_alike E sup P p v g (fn (r : Real) => b) y d d0
     (fn (r s u : Real) (i : r <=_R u) (j : u <=_R s) (m : s -_R r <=_R d) => or_elim (a <=_R u +_R d) ((familyStep E P r s) y = 0) (Or (g u =_R b) ((familyStep E P r s) y = 0))
-      (o. or_left (g u =_R b) ((familyStep E P r s) y = 0) (k u o)) (o. or_right (g u =_R b) ((familyStep E P r s) y = 0) o) (tag_high_or_still em E sup P p uc v a y d r s u i j m w))
-    G (fn (x : Vec) => complex b \Scaling x) hG (constant_whole em E sup P p uc v b)) ;
+      (o. or_left (g u =_R b) ((familyStep E P r s) y = 0) (k u o)) (o. or_right (g u =_R b) ((familyStep E P r s) y = 0) o) (tag_high_or_still E sup P p v a y d r s u i j m w))
+    G (fn (x : Vec) => complex b \Scaling x) hG (constant_whole E sup P p v b)) ;
 End ;
 End ;
 
 # ---- the half line ----
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E))) ;
+Section (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) ;
 open inner_signs E ;
 let RealFun := (Pi (r : Real) -> Real) ;
-Section (a : Real) (f : RealFun) (i : IsIndicator em E sup cc un ur (fn (r : Real) => r <=_R a) f) ;
+Section (a : Real) (f : RealFun) (i : IsIndicator E sup (fn (r : Real) => r <=_R a) f) ;
 let F := (fn (n : Nat) => (fn (r : Real) => slope Reals (fnat Reals n) a r)) ;
 Schema slopes_tend (r : Real) : TendsTo Reals (fn (n : Nat) => (F n) r) (f r) :=
   (or_elim (r <=_R a) (a <_Reals r) (TendsTo Reals (fn (n : Nat) => (F n) r) (f r))
-    (o. (fn (e : Real) (e0 : pos E e) => exists_intro (N. (Forall (k : Nat) -> fabs Reals ((F (nadd N k)) r -_R f r) <=_R e)) zero (fn (k : Nat) => near_the_same em Reals (fn (n : Nat) => 0_R) ((F (nadd zero k)) r) (f r) e e0
+    (o. (fn (e : Real) (e0 : pos E e) => exists_intro (N. (Forall (k : Nat) -> fabs Reals ((F (nadd N k)) r -_R f r) <=_R e)) zero (fn (k : Nat) => near_the_same Reals (fn (n : Nat) => 0_R) ((F (nadd zero k)) r) (f r) e e0
       (eq_trans Real ((F (nadd zero k)) r) 1_R (f r) (slope_one_before Reals (fnat Reals (nadd zero k)) a r (fnat_nonneg Reals (nadd zero k)) o) (eq_sym Real (f r) 1_R ((fst i) r o))))))
     (o. (fn (e : Real) (e0 : pos E e) => eventually_map (n. 1_R +_R 1_R +_R (1_R +_R 1_R) <=_R fnat Reals n *_R (r -_R a)) (n. fabs Reals ((F n) r -_R f r) <=_R e)
-      (n. l. near_the_same em Reals (fn (n : Nat) => 0_R) ((F n) r) (f r) e e0
+      (n. l. near_the_same Reals (fn (n : Nat) => 0_R) ((F n) r) (f r) e e0
         (eq_trans Real ((F n) r) 0_R (f r) (slope_zero Reals (fnat Reals n) a r l) (eq_sym Real (f r) 0_R ((snd i) r (fn (q : r <=_R a) => never_both Reals r a q o)))))
-      (naturals_reach Reals em sup (r -_R a) (1_R +_R 1_R +_R (1_R +_R 1_R)) (fsub_pos Reals a r o))))
+      (naturals_reach Reals sup (r -_R a) (1_R +_R 1_R +_R (1_R +_R 1_R)) (fsub_pos Reals a r o))))
     (fle_or_lt Reals r a)) ;
-Schema half_line_borel : IsBorelFunction E f := (limit_is_borel E F f (fn (n : Nat) => continuous_is_borel E (F n) (line_slope_continuous E (fnat Reals n) a (fnat_nonneg Reals n))) (fn (r : Real) => slopes_tend em E sup cc un ur a f i r)) ;
-Schema slope_measurable (t : Real) (t0 : 0_R <=_R t) : IsBoundedMeasurable E (fn (r : Real) => slope Reals t a r) 1_R := (continuous_bounded_measurable em E sup cc un ur (fn (r : Real) => slope Reals t a r) (line_slope_continuous E t a t0) 1_R (fn (r : Real) => slope_size Reals t a r)) ;
+Schema half_line_borel : IsBorelFunction E f := (limit_is_borel E F f (fn (n : Nat) => continuous_is_borel E (F n) (line_slope_continuous E (fnat Reals n) a (fnat_nonneg Reals n))) (fn (r : Real) => slopes_tend E sup a f i r)) ;
+Schema slope_measurable (t : Real) (t0 : 0_R <=_R t) : IsBoundedMeasurable E (fn (r : Real) => slope Reals t a r) 1_R := (continuous_bounded_measurable E sup (fn (r : Real) => slope Reals t a r) (line_slope_continuous E t a t0) 1_R (fn (r : Real) => slope_size Reals t a r)) ;
 Schema slopes_near (I : (Pi (g : RealFun) -> Real)) (w : IsSimpleIntegral Reals Real (fn (f : RealFun) => IsBoundedContinuous E f) I) (e : Real) (e0 : pos E e) : (Exists (t : Real) * Both (0_R <=_R t) (SquareNear Reals Real (fn (f : RealFun) => IsBoundedContinuous E f) I (fn (r : Real) => slope Reals t a r) f e)) :=
   (exists_elim (N. h. exists_intro (t. Both (0_R <=_R t) (SquareNear Reals Real (fn (f : RealFun) => IsBoundedContinuous E f) I (fn (r : Real) => slope Reals t a r) f e)) (fnat Reals (nadd N zero))
       (both (0_R <=_R fnat Reals (nadd N zero)) (SquareNear Reals Real (fn (f : RealFun) => IsBoundedContinuous E f) I (fn (r : Real) => slope Reals (fnat Reals (nadd N zero)) a r) f e) (fnat_nonneg Reals (nadd N zero)) (h zero)))
-    (bounded_limit_near em E sup cc un ur I w F f 1_R (fn (n : Nat) => slope_measurable em E sup cc un ur a f i (fnat Reals n) (fnat_nonneg Reals n)) (fn (r : Real) => slopes_tend em E sup cc un ur a f i r) e e0)) ;
+    (bounded_limit_near E sup I w F f 1_R (fn (n : Nat) => slope_measurable E sup a f i (fnat Reals n) (fnat_nonneg Reals n)) (fn (r : Real) => slopes_tend E sup a f i r) e e0)) ;
 End ;
 # See the head of the file.
-Schema half_line_measurable (a : Real) : IsMeasurableSet em E sup cc un ur (fn (r : Real) => r <=_R a) :=
-  (exists_elim (f. i. borel_set_measurable em E sup cc un ur (fn (r : Real) => r <=_R a) f i (half_line_borel em E sup cc un ur a f i)) (indicator_exists em E sup cc un ur (fn (r : Real) => r <=_R a))) ;
+Schema half_line_measurable (a : Real) : IsMeasurableSet E sup (fn (r : Real) => r <=_R a) :=
+  (exists_elim (f. i. borel_set_measurable E sup (fn (r : Real) => r <=_R a) f i (half_line_borel E sup a f i)) (indicator_exists E sup (fn (r : Real) => r <=_R a))) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : IsProjectionFamily E P) (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (v : FadesAway E P) (nc : NestedComplete E)
-  (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E)))
-  (M : (Pi (x : (el (vectors E))) -> (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E))))) (mi : (Forall (x : (el (vectors E))) -> IsVectorIntegral em E sup P p uc v nc x (M x))) ;
+Section (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : IsProjectionFamily E P) (v : FadesAway E P) (nc : NestedComplete E)
+  (M : (Pi (x : (el (vectors E))) -> (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E))))) (mi : (Forall (x : (el (vectors E))) -> IsVectorIntegral E sup P p v nc x (M x))) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 let RealFun := (Pi (r : Real) -> Real) ;
 let sixteenth e := (quarterReal E (quarterReal E (quarterReal E (quarterReal E e)))) ;
-Section (a : Real) (f : RealFun) (i : IsIndicator em E sup cc un ur (fn (r : Real) => r <=_R a) f) (m : IsMeasurableForAll E f) (Q : Op) (hQ : IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi f Q) ;
-let hf := (indicator_bounded em E sup cc un ur (fn (r : Real) => r <=_R a) f i m) ;
-Schema half_line_slope_keeps (t : Real) (t0 : 0_R <=_R t) (V : Op) (hV : IsWholeFunctionOf em E sup P p uc v (fn (r : Real) => slope Reals t a r) V) (y : Vec) (w : (P a) y = y) : V y = y :=
+Section (a : Real) (f : RealFun) (i : IsIndicator E sup (fn (r : Real) => r <=_R a) f) (m : IsMeasurableForAll E f) (Q : Op) (hQ : IsBorelFunctionOf E sup P p v nc M mi f Q) ;
+let hf := (indicator_bounded E sup (fn (r : Real) => r <=_R a) f i m) ;
+Schema half_line_slope_keeps (t : Real) (t0 : 0_R <=_R t) (V : Op) (hV : IsWholeFunctionOf E sup P p v (fn (r : Real) => slope Reals t a r) V) (y : Vec) (w : (P a) y = y) : V y = y :=
   proof
     obtain d where hd by small_factor Reals t (1_R +_R 1_R) t0 (ftwo_pos Reals)
     show V y = y by eq_trans Vec (V y) (complex 1_R \Scaling y) y
-      (constant_below em E sup P p uc v (fn (r : Real) => slope Reals t a r) V hV a y d (fst hd) 1_R w (fn (r : Real) (l : r <=_R a +_R d) => slope_one Reals t a r (slope_reach Reals t a r d (1_R +_R 1_R) t0 l (snd (snd hd)))))
+      (constant_below E sup P p v (fn (r : Real) => slope Reals t a r) V hV a y d (fst hd) 1_R w (fn (r : Real) (l : r <=_R a +_R d) => slope_one Reals t a r (slope_reach Reals t a r d (1_R +_R 1_R) t0 l (snd (snd hd)))))
       (scale_one E y)
   qed ;
-Schema slope_drops (b : Real) (l : a <_Reals b) (y : Vec) (w : (P b) y = 0) : (Exists (t : Real) * Both (0_R <=_R t) (Forall (V : Op) (hV : IsWholeFunctionOf em E sup P p uc v (fn (r : Real) => slope Reals t a r) V) -> V y = 0)) :=
+Schema slope_drops (b : Real) (l : a <_Reals b) (y : Vec) (w : (P b) y = 0) : (Exists (t : Real) * Both (0_R <=_R t) (Forall (V : Op) (hV : IsWholeFunctionOf E sup P p v (fn (r : Real) => slope Reals t a r) V) -> V y = 0)) :=
   proof
     obtain t where ht by steep_slope Reals a b l
-    show (Exists (t : Real) * Both (0_R <=_R t) (Forall (V : Op) (hV : IsWholeFunctionOf em E sup P p uc v (fn (r : Real) => slope Reals t a r) V) -> V y = 0)) by
-      exists_intro (t. Both (0_R <=_R t) (Forall (V : Op) (hV : IsWholeFunctionOf em E sup P p uc v (fn (r : Real) => slope Reals t a r) V) -> V y = 0)) t
-        (both (0_R <=_R t) (Forall (V : Op) (hV : IsWholeFunctionOf em E sup P p uc v (fn (r : Real) => slope Reals t a r) V) -> V y = 0) (fst ht)
-          (fn (V : Op) (hV : IsWholeFunctionOf em E sup P p uc v (fn (r : Real) => slope Reals t a r) V) => eq_trans Vec (V y) (complex 0_R \Scaling y) 0
-            (constant_above em E sup P p uc v (fn (r : Real) => slope Reals t a r) V hV b y (fhalf Reals *_R (b -_R a)) (fhalf_of_pos Reals (b -_R a) (fsub_pos Reals a b l)) 0_R w (snd ht))
-            (nothing_of_it E y)))
+    show (Exists (t : Real) * Both (0_R <=_R t) (Forall (V : Op) (hV : IsWholeFunctionOf E sup P p v (fn (r : Real) => slope Reals t a r) V) -> V y = 0)) by
+      exists_intro (t. Both (0_R <=_R t) (Forall (V : Op) (hV : IsWholeFunctionOf E sup P p v (fn (r : Real) => slope Reals t a r) V) -> V y = 0)) t
+        (both (0_R <=_R t) (Forall (V : Op) (hV : IsWholeFunctionOf E sup P p v (fn (r : Real) => slope Reals t a r) V) -> V y = 0) (fst ht)
+          (fn (V : Op) (hV : IsWholeFunctionOf E sup P p v (fn (r : Real) => slope Reals t a r) V) => eq_trans Vec (V y) (complex 0_R \Scaling y) 0
+            (constant_above E sup P p v (fn (r : Real) => slope Reals t a r) V hV b y (fhalf Reals *_R (b -_R a)) (fhalf_of_pos Reals (b -_R a) (fsub_pos Reals a b l)) 0_R w (snd ht))
+            (real_zero_scales E y)))
   qed ;
 Schema projection_keeps (y : Vec) (w : (P a) y = y) : Q y = y :=
   (eq_sym Vec y (Q y) (dsq_definite E y (Q y) (fzero_of_small Reals (dsq E y (Q y)) (square_nonneg E (vsub E y (Q y))) (e. e0.
     proof
-      obtain t where ht by slopes_near em E sup cc un ur a f i (M y) (vector_integral_simple em E sup P p uc v nc cc un ur M mi y) (sixteenth e) (small_part_positive em E sup P p uc v nc cc un ur M mi e e0)
+      obtain t where ht by slopes_near E sup a f i (M y) (vector_integral_simple E sup P p v nc M mi y) (sixteenth e) (small_part_positive E sup P p v nc M mi e e0)
       let s := (fn (r : Real) => slope Reals t a r)
       have ks : IsBoundedContinuous E s by line_slope_continuous E t a (fst ht)
-      obtain (V : Op) where hV by continuous_function_exists em E sup P p uc v nc s ks
-      have b : IsBorelValue em E sup P p uc v nc cc un ur M mi s y y by transport Vec (z. IsBorelValue em E sup P p uc v nc cc un ur M mi s y z) (V y) y (half_line_slope_keeps em E sup P p uc v nc cc un ur M mi a f i m Q hQ t (fst ht) V hV y w) ((continuous_borel_operator em E sup P p uc v nc cc un ur M mi s ks V hV) y)
-      show dsq E y (Q y) <=_R e by borel_values_near em E sup P p uc v nc cc un ur M mi s f 1_R 1_R (slope_measurable em E sup cc un ur a f i t (fst ht)) hf y y (Q y) b (hQ y) e e0 (snd ht)
+      obtain (V : Op) where hV by continuous_function_exists E sup P p v nc s ks
+      have b : IsBorelValue E sup P p v nc M mi s y y by transport Vec (z. IsBorelValue E sup P p v nc M mi s y z) (V y) y (half_line_slope_keeps E sup P p v nc M mi a f i m Q hQ t (fst ht) V hV y w) ((continuous_borel_operator E sup P p v nc M mi s ks V hV) y)
+      show dsq E y (Q y) <=_R e by borel_values_near E sup P p v nc M mi s f 1_R 1_R (slope_measurable E sup a f i t (fst ht)) hf y y (Q y) b (hQ y) e e0 (snd ht)
     qed)))) ;
 Schema indicator_times_slope (t : Real) (t0 : 0_R <=_R t) (r : Real) : f r *_R slope Reals t a r =_R f r :=
   (or_elim (r <=_R a) (Not (r <=_R a)) (f r *_R slope Reals t a r =_R f r)
     (o. eq_trans Real (f r *_R slope Reals t a r) (f r *_R 1_R) (f r) (eq_map Real Real (z. f r *_R z) (slope Reals t a r) 1_R (slope_one_before Reals t a r t0 o)) (ring_one_right (ring Reals) (f r)))
     (o. eq_trans Real (f r *_R slope Reals t a r) 0_R (f r) (eq_trans Real (f r *_R slope Reals t a r) (0_R *_R slope Reals t a r) 0_R (eq_map Real Real (z. z *_R slope Reals t a r) (f r) 0_R ((snd i) r o)) (eq_trans Real (0_R *_R slope Reals t a r) (slope Reals t a r *_R 0_R) 0_R (rmul_comm (ring Reals) 0_R (slope Reals t a r)) (ring_mul_zero (ring Reals) (slope Reals t a r)))) (eq_sym Real (f r) 0_R ((snd i) r o)))
-    (em (r <=_R a))) ;
+    (excluded_middle (r <=_R a))) ;
 Schema projection_drops (b : Real) (l : a <_Reals b) (y : Vec) (w : (P b) y = 0) : Q y = 0 :=
   proof
-    obtain t where ht by slope_drops em E sup P p uc v nc cc un ur M mi a f i m Q hQ b l y w
+    obtain t where ht by slope_drops E sup P p v nc M mi a f i m Q hQ b l y w
     let s := (fn (r : Real) => slope Reals t a r)
     let fs := (fn (r : Real) => f r *_R s r)
     have ks : IsBoundedContinuous E s by line_slope_continuous E t a (fst ht)
-    obtain (V : Op) where hV by continuous_function_exists em E sup P p uc v nc s ks
-    have ms : IsBoundedMeasurable E s 1_R by slope_measurable em E sup cc un ur a f i t (fst ht)
-    have k : IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi fs (fn (x : Vec) => Q (V x)) by borel_operator_product em E sup P p uc v nc cc un ur M mi f 1_R hf Q hQ s 1_R ms V (continuous_borel_operator em E sup P p uc v nc cc un ur M mi s ks V hV)
-    have k' : IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi f (fn (x : Vec) => Q (V x)) by borel_operator_same em E sup P p uc v nc cc un ur M mi fs f (1_R *_R 1_R) 1_R (bounded_measurable_product em E sup cc un ur f s 1_R 1_R hf ms) hf (fn (r : Real) => indicator_times_slope em E sup P p uc v nc cc un ur M mi a f i m Q hQ t (fst ht) r) (fn (x : Vec) => Q (V x)) (fn (x : Vec) => Q (V x)) k (fn (x : Vec) => refl (Q (V x)))
-    show Q y = 0 by eq_trans Vec (Q y) (Q (V y)) 0 (borel_operator_unique em E sup P p uc v nc cc un ur M mi f 1_R hf Q (fn (x : Vec) => Q (V x)) hQ k' y)
-      (eq_trans Vec (Q (V y)) (Q 0) 0 (eq_map Vec Vec (z. Q z) (V y) 0 ((snd ht) V hV)) (symmetric_at_zero E Q (borel_operator_symmetric em E sup P p uc v nc cc un ur M mi f 1_R hf Q hQ)))
+    obtain (V : Op) where hV by continuous_function_exists E sup P p v nc s ks
+    have ms : IsBoundedMeasurable E s 1_R by slope_measurable E sup a f i t (fst ht)
+    have k : IsBorelFunctionOf E sup P p v nc M mi fs (fn (x : Vec) => Q (V x)) by borel_operator_product E sup P p v nc M mi f 1_R hf Q hQ s 1_R ms V (continuous_borel_operator E sup P p v nc M mi s ks V hV)
+    have k' : IsBorelFunctionOf E sup P p v nc M mi f (fn (x : Vec) => Q (V x)) by borel_operator_same E sup P p v nc M mi fs f (1_R *_R 1_R) 1_R (bounded_measurable_product E sup f s 1_R 1_R hf ms) hf (fn (r : Real) => indicator_times_slope E sup P p v nc M mi a f i m Q hQ t (fst ht) r) (fn (x : Vec) => Q (V x)) (fn (x : Vec) => Q (V x)) k (fn (x : Vec) => refl (Q (V x)))
+    show Q y = 0 by eq_trans Vec (Q y) (Q (V y)) 0 (borel_operator_unique E sup P p v nc M mi f 1_R hf Q (fn (x : Vec) => Q (V x)) hQ k' y)
+      (eq_trans Vec (Q (V y)) (Q 0) 0 (eq_map Vec Vec (z. Q z) (V y) 0 ((snd ht) V hV)) (symmetric_at_zero E Q (borel_operator_symmetric E sup P p v nc M mi f 1_R hf Q hQ)))
   qed ;
 Schema half_line_commutes (b : Real) (x : Vec) : Q ((P b) x) = (P b) (Q x) :=
-  (borel_operator_commutes em E sup P p uc v nc cc un ur M mi f 1_R hf Q hQ (P b) (fn (x y : Vec) => symmetric_sub E (P b) ((fst p) b) x y) 1_R (fst (fzero_lt_one Reals))
+  (borel_operator_commutes E sup P p v nc M mi f 1_R hf Q hQ (P b) (fn (x y : Vec) => symmetric_sub E (P b) ((fst p) b) x y) 1_R (fst (fzero_lt_one Reals))
     (fn (x : Vec) => fle_eq Reals (sqnorm ((P b) x)) (sqnorm ((P b) x)) (sqnorm x) (1_R *_R sqnorm x) (refl (sqnorm ((P b) x))) (eq_sym Real (1_R *_R sqnorm x) (sqnorm x) (eq_trans Real (1_R *_R sqnorm x) (sqnorm x *_R 1_R) (sqnorm x) (rmul_comm (ring Reals) 1_R (sqnorm x)) (ring_one_right (ring Reals) (sqnorm x))))
       (step_contracts E (P b) ((fst p) b) (fn (x : Vec) => (snd p) b b (fle_refl Reals b) x) x))
-    (fn (g : RealFun) (k : IsBoundedContinuous E g) (G : Op) (hG : IsWholeFunctionOf em E sup P p uc v g G) (x : Vec) => ((snd (fst (hG 0_R))) b) x) x) ;
+    (fn (g : RealFun) (k : IsBoundedContinuous E g) (G : Op) (hG : IsWholeFunctionOf E sup P p v g G) (x : Vec) => ((snd (fst (hG 0_R))) b) x) x) ;
 Schema projection_in_later (b : Real) (l : a <_Reals b) (x : Vec) : (P b) (Q x) = Q x :=
   proof
     let y := (vsub E x ((P b) x))
     have w : (P b) y = 0 by eq_trans Vec ((P b) y) (vsub E ((P b) x) ((P b) ((P b) x))) 0 (symmetric_sub E (P b) ((fst p) b) x ((P b) x))
       (eq_trans Vec (vsub E ((P b) x) ((P b) ((P b) x))) (vsub E ((P b) x) ((P b) x)) 0 (eq_map Vec Vec (z. vsub E ((P b) x) z) ((P b) ((P b) x)) ((P b) x) ((snd p) b b (fle_refl Reals b) x)) (group_neg_right (vectors E) ((P b) x)))
-    have o : vsub E (Q x) (Q ((P b) x)) = 0 by eq_trans Vec (vsub E (Q x) (Q ((P b) x))) (Q y) 0 (eq_sym Vec (Q y) (vsub E (Q x) (Q ((P b) x))) (symmetric_sub E Q (borel_operator_symmetric em E sup P p uc v nc cc un ur M mi f 1_R hf Q hQ) x ((P b) x))) (projection_drops em E sup P p uc v nc cc un ur M mi a f i m Q hQ b l y w)
-    show (P b) (Q x) = Q x by eq_trans Vec ((P b) (Q x)) (Q ((P b) x)) (Q x) (eq_sym Vec (Q ((P b) x)) ((P b) (Q x)) (half_line_commutes em E sup P p uc v nc cc un ur M mi a f i m Q hQ b x)) (eq_sym Vec (Q x) (Q ((P b) x)) (equal_from_no_difference E (Q x) (Q ((P b) x)) o))
+    have o : vsub E (Q x) (Q ((P b) x)) = 0 by eq_trans Vec (vsub E (Q x) (Q ((P b) x))) (Q y) 0 (eq_sym Vec (Q y) (vsub E (Q x) (Q ((P b) x))) (symmetric_sub E Q (borel_operator_symmetric E sup P p v nc M mi f 1_R hf Q hQ) x ((P b) x))) (projection_drops E sup P p v nc M mi a f i m Q hQ b l y w)
+    show (P b) (Q x) = Q x by eq_trans Vec ((P b) (Q x)) (Q ((P b) x)) (Q x) (eq_sym Vec (Q ((P b) x)) ((P b) (Q x)) (half_line_commutes E sup P p v nc M mi a f i m Q hQ b x)) (eq_sym Vec (Q x) (Q ((P b) x)) (equal_from_no_difference E (Q x) (Q ((P b) x)) o))
   qed ;
 Schema half_line_value (rc : IsRightContinuous E P) (x : Vec) : Q x = (P a) x :=
-  (eq_trans Vec (Q x) ((P a) (Q x)) ((P a) x) (eq_sym Vec ((P a) (Q x)) (Q x) (rc a (Q x) (fn (b : Real) (l : a <_Reals b) => projection_in_later em E sup P p uc v nc cc un ur M mi a f i m Q hQ b l x)))
-    (eq_trans Vec ((P a) (Q x)) (Q ((P a) x)) ((P a) x) (eq_sym Vec (Q ((P a) x)) ((P a) (Q x)) (half_line_commutes em E sup P p uc v nc cc un ur M mi a f i m Q hQ a x)) (projection_keeps em E sup P p uc v nc cc un ur M mi a f i m Q hQ ((P a) x) ((snd p) a a (fle_refl Reals a) x)))) ;
+  (eq_trans Vec (Q x) ((P a) (Q x)) ((P a) x) (eq_sym Vec ((P a) (Q x)) (Q x) (rc a (Q x) (fn (b : Real) (l : a <_Reals b) => projection_in_later E sup P p v nc M mi a f i m Q hQ b l x)))
+    (eq_trans Vec ((P a) (Q x)) (Q ((P a) x)) ((P a) x) (eq_sym Vec (Q ((P a) x)) ((P a) (Q x)) (half_line_commutes E sup P p v nc M mi a f i m Q hQ a x)) (projection_keeps E sup P p v nc M mi a f i m Q hQ ((P a) x) ((snd p) a a (fle_refl Reals a) x)))) ;
 End ;
 # See the head of the file.
-Schema half_line_projection (rc : IsRightContinuous E P) (a : Real) (Q : Op) (hQ : IsSpectralProjection em E sup P p uc v nc cc un ur M mi (fn (r : Real) => r <=_R a) Q) (x : Vec) : Q x = (P a) x :=
-  (exists_elim (f. h. half_line_value em E sup P p uc v nc cc un ur M mi a f (fst h) (fst (snd h)) Q (snd (snd h)) rc x) hQ) ;
+Schema half_line_projection (rc : IsRightContinuous E P) (a : Real) (Q : Op) (hQ : IsSpectralProjection E sup P p v nc M mi (fn (r : Real) => r <=_R a) Q) (x : Vec) : Q x = (P a) x :=
+  (exists_elim (f. h. half_line_value E sup P p v nc M mi a f (fst h) (fst (snd h)) Q (snd (snd h)) rc x) hQ) ;
 End ;

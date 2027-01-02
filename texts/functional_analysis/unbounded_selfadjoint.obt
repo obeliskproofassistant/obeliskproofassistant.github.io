@@ -24,9 +24,11 @@
 # [WHY] An operator is its graph, as in closed_operator.obt, so T* needs no choice of a value and exists without a dense domain; it is then a relation with
 # several values. GraphIsClosed speaks of near pairs and not of sequences, so it needs no countable choice; closed_operator.obt uses sequences.
 # [WHY] As in selfadjoint_spectrum.obt all bounds are squared, and the condition on s is that |s - conj(s)|^2 is not 0, as a ComplexField has no imaginary part.
-# Premises, only for selfadjoint_shift_onto and selfadjoint_shift_inverse: em (excluded middle) and h (E is a HilbertSpace); uc (unique choice) for the
+# Used, only for selfadjoint_shift_onto and selfadjoint_shift_inverse: excluded middle and h (E is a HilbertSpace); unique choice for the
 # inverse as a function.
 use "selfadjoint_spectrum.obt";
+use "vector_steps.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
@@ -83,13 +85,6 @@ abbrevTerm ShiftedGraph (G : Relation E) (s : Complex) : Relation E := (fn (x w 
 Schema relation_same_value (G : Relation E) (x z z' : Vec) (e : z = z') (g : G x z) : G x z' :=
   transport Vec (u. G x u) z z' e g ;
 
-# <x - y, z> = <x, z> - <y, z> and <x, y - z> = <x, y> - <x, z>
-Schema inner_sub_left (x y z : Vec) : inner (vsub E x y) z =_C inner x z -_C inner y z :=
-  group_hom_sub (vectors E) C (r. inner r z) (r. s. ip_add_left E r s z) x y ;
-Schema inner_sub_right (x y z : Vec) : inner x (vsub E y z) =_C inner x y -_C inner x z :=
-  group_hom_sub (vectors E) C (r. inner x r) (r. s. ip_add_right E x r s) y z ;
-Schema inner_zero_left (x : Vec) : inner 0 x =_C 0_C :=
-  group_hom_zero (vectors E) C (r. inner r x) (r. s. ip_add_left E r s x) ;
 
 # <conj(s) x, y> = <x, s y>
 Schema conj_scale_moves (s : Complex) (x y : Vec) : inner (conj s \Scaling x) y =_C inner x (s y) :=
@@ -101,11 +96,6 @@ Schema conj_scale_moves (s : Complex) (x y : Vec) : inner (conj s \Scaling x) y 
           =_C inner (s y) x         by sym ip_scale_left E s y x)
     =_C inner x (s y)                       by sym ip_hermitian E x (s y) ;
 
-# 1 <x, y> = <x, y>, where 1 is the real number 1
-Schema one_acts (x y : Vec) : complex 1_R *_C inner x y =_C inner x y :=
-  calc complex 1_R *_C inner x y
-    =_C inner x (complex 1_R \Scaling y)  by sym ip_scale_right E (complex 1_R) x y
-    =_C inner x y                         by scale_one E y in Vec ;
 
 # ---- the adjoint is linear and closed ----
 
@@ -113,14 +103,14 @@ Schema adjoint_graph_linear (G : Relation E) : IsGraphSubspace E (AdjointGraph E
   proof show (Both ((AdjointGraph E G) 0 0) (Both (KeepsDifferences E (AdjointGraph E G)) (GraphKeepsMultiples E (AdjointGraph E G))))
  by (fn (x z : Vec) (g : G x z) =>
       (calc inner 0 z
-        =_C 0_C        by inner_zero_left E z
-        =_C inner 0 x  by sym inner_zero_left E x))
+        =_C 0_C        by ip_zero_left E z
+        =_C inner 0 x  by sym ip_zero_left E x))
  and (fn (w w' v v' : Vec) (a : (AdjointGraph E G) w v) (b : (AdjointGraph E G) w' v') (x z : Vec) (g : G x z) =>
         (calc inner (vsub E w w') z
-          =_C inner w z -_C inner w' z  by inner_sub_left E w w' z
+          =_C inner w z -_C inner w' z  by ip_sub_left E w w' z
           =_C inner v x -_C inner w' z  by a x z g
           =_C inner v x -_C inner v' x  by b x z g
-          =_C inner (vsub E v v') x     by sym inner_sub_left E v v' x))
+          =_C inner (vsub E v v') x     by sym ip_sub_left E v v' x))
  and (fn (c : Complex) (w v : Vec) (a : (AdjointGraph E G) w v) (x z : Vec) (g : G x z) =>
         (calc inner (c w) z
           =_C conj c *_C inner w z  by ip_scale_left E c w z
@@ -135,8 +125,8 @@ Schema adjoint_defect (w v w' v' x z : Vec) (e : inner w' z =_C inner v' x)
     =_C inner w z -_C inner w' z +_C (inner v' x -_C inner v x)
         by eq_map Complex Complex (u. inner w z -_C inner w' z +_C (u -_C inner v x)) (inner w' z) (inner v' x) e
         at inner w z -_C inner w' z +_C (inner w' z -_C inner v x)
-    =_C inner (vsub E w w') z +_C (inner v' x -_C inner v x)     by sym inner_sub_left E w w' z
-    =_C inner (vsub E w w') z +_C inner (vsub E v' v) x          by sym inner_sub_left E v' v x ;
+    =_C inner (vsub E w w') z +_C (inner v' x -_C inner v x)     by sym ip_sub_left E w w' z
+    =_C inner (vsub E w w') z +_C inner (vsub E v' v) x          by sym ip_sub_left E v' v x ;
 
 # |<w, z> - <v, x>|^2 is as small as one likes, if (w, v) is near pairs of the adjoint
 Schema adjoint_defect_small (G : Relation E) (x z : Vec) (g : G x z) (w v : Vec)
@@ -208,8 +198,8 @@ Schema products_equal (w z v x : Vec) (h : sqabs (inner w z -_C inner v x) =_R 0
                 by (eq_map2 Complex Complex Complex (r. s. r -_C s) (complex 1_R *_C inner w z) (inner w z)
                   (complex 1_R *_C inner v x)
                   (inner v x)
-                  (one_acts E w z)
-                  (one_acts E v x)))
+                  (ctimes_one_ip E w z)
+                  (ctimes_one_ip E v x)))
           d)))
     (feq_or_ne Reals (sqnorm x) 0_R)) ;
 
@@ -227,7 +217,7 @@ Schema adjoint_one_value (G : Relation E) (d : DenseDomain E G) (w v v' : Vec) (
       (fn (x : Vec) (i : (DomainOf E G) x) =>
         (exists_elim
           (z. g. (calc inner (vsub E v v') x
-              =_C inner v x -_C inner v' x  by inner_sub_left E v v' x
+              =_C inner v x -_C inner v' x  by ip_sub_left E v v' x
               =_C inner w z -_C inner v' x  by sym a x z g
               =_C inner w z -_C inner w z   by sym b x z g
               =_C 0_C                       by group_neg_right C (inner w z)))
@@ -449,7 +439,7 @@ Schema perp_adjoint_value (G : Relation E) (s : Complex) (w : Vec) (o : (PerpOf 
               by (eq_sym Complex (inner w (s x)) (inner w z)
                 (group_sub_zero C (inner w (s x)) (inner w z)
                   (calc inner w (s x) -_C inner w z
-                    =_C inner w (vsub E (s x) z)  by sym inner_sub_right E w (s x) z
+                    =_C inner w (vsub E (s x) z)  by sym ip_sub_right E w (s x) z
                     =_C 0_C                       by o (vsub E (s x) z) (value_of_shift E G s x z g)))) at inner w z
           =_C inner (conj s \Scaling w) x  by sym conj_scale_moves E s w x)) ;
 Schema shifted_perp_value (G : Relation E) (t : SelfAdjointGraph E G) (s : Complex) (w : Vec)
@@ -471,7 +461,7 @@ Schema shifted_only_zero_perp (G : Relation E) (t : SelfAdjointGraph E G) (s : C
 
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+Section (E : InnerProductSpace) ;
 open inner_signs E ;
 
 # Each v is s x - T x for some x in the domain, if m |x|^2 <= |s x - T x|^2 with m > 0 and only 0 is orthogonal to all values.
@@ -479,7 +469,7 @@ Schema shift_onto_from (h : HilbertSpace E) (G : Relation E) (t : SelfAdjointGra
     (b : ValuesLarge E (ShiftedGraph E G s) m) (o : OnlyZeroPerp E (ValuesOf E (ShiftedGraph E G s))) (v : Vec)
     : (ValuesOf E (ShiftedGraph E G s)) v :=
   ((fst
-      (closed_double_perp em E h (ValuesOf E (ShiftedGraph E G s))
+      (closed_double_perp E h (ValuesOf E (ShiftedGraph E G s))
         (shifted_values_closed_from E (snd h) G (selfadjoint_graph_linear E G t) (selfadjoint_graph_closed E G t) s m b)
         (shifted_values_subspace E G (selfadjoint_graph_linear E G t) s)))
     v
@@ -491,7 +481,7 @@ Schema shift_onto_from (h : HilbertSpace E) (G : Relation E) (t : SelfAdjointGra
 # So it is for Im s not 0.
 Schema selfadjoint_shift_onto (h : HilbertSpace E) (G : Relation E) (t : SelfAdjointGraph E G) (s : Complex)
     (n : imaginarySquare E s ≠_R 0_R) (v : Vec) : (ValuesOf E (ShiftedGraph E G s)) v :=
-  (shift_onto_from em E h G t s (quarterReal E (imaginarySquare E s)) (shifted_values_large E G (fst t) s n)
+  (shift_onto_from E h G t s (quarterReal E (imaginarySquare E s)) (shifted_values_large E G (fst t) s n)
     (shifted_only_zero_perp E G t s n) v) ;
 
 End ;
@@ -573,11 +563,11 @@ Schema shift_inverse_from_values (G : Relation E) (l : IsGraphSubspace E G) (y :
 
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+Section (E : InnerProductSpace) ;
 open inner_signs E ;
 
 # So each s with Im s not 0 is in the resolvent set of a self-adjoint operator, and |(s - T)^(-1)| <= 1/|Im s|.
-Schema selfadjoint_shift_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (G : Relation E)
+Schema selfadjoint_shift_inverse (h : HilbertSpace E) (G : Relation E)
     (t : SelfAdjointGraph E G) (s : Complex) (n : imaginarySquare E s ≠_R 0_R)
     : (Exists (S : Operator E) * IsShiftInverse E G s (finv Reals (quarterReal E (imaginarySquare E s))) S) :=
   (exists_elim
@@ -604,7 +594,7 @@ Schema selfadjoint_shift_inverse (uc : UniqueChoice Vec Vec) (h : HilbertSpace E
                     w
                     b
                     a)))))
-          (selfadjoint_shift_onto em E h G t s n w))))) ;
+          (selfadjoint_shift_onto E h G t s n w))))) where uc := (unique_choice Vec Vec) ;
 
 End ;
 
@@ -622,12 +612,12 @@ Schema shift_rest_zero (G : Relation E) (y : SymmetricGraph E G) (s : Complex) (
     let k := (vsub E (conj s \Scaling q) u)
     have e : inner u k =_C inner u (conj s \Scaling q)
       by (calc inner u k
-        =_C inner w k -_C inner x k  by inner_sub_left E w x k
+        =_C inner w k -_C inner x k  by ip_sub_left E w x k
         =_C inner v q -_C inner x k  by a q k b
         =_C inner v q -_C inner (vsub E (s x) (vsub E (s w) v)) q
             by y x (vsub E (s x) (vsub E (s w) v)) g q k b
         =_C inner (vsub E v (vsub E (s x) (vsub E (s w) v))) q
-            by sym inner_sub_left E v (vsub E (s x) (vsub E (s w) v)) q
+            by sym ip_sub_left E v (vsub E (s x) (vsub E (s w) v)) q
         =_C inner (s \Scaling u) q
             by (calc vsub E v (vsub E (s x) (vsub E (s w) v))
               = vsub E (s w) (s x)  by (calc v - (s x - (s w - v)) = s w - s x by algebra)
@@ -639,7 +629,7 @@ Schema shift_rest_zero (G : Relation E) (y : SymmetricGraph E G) (s : Complex) (
         (calc inner u u
           =_C inner u (conj s \Scaling q) -_C (inner u (conj s \Scaling q) -_C inner u u)  by algebra
           =_C inner u (conj s \Scaling q) -_C inner u k
-              by sym inner_sub_right E u (conj s \Scaling q) u
+              by sym ip_sub_right E u (conj s \Scaling q) u
           =_C inner u (conj s \Scaling q) -_C inner u (conj s \Scaling q)  by e at inner u k
           =_C 0_C  by group_neg_right C (inner u (conj s \Scaling q))))
   qed ;
@@ -678,7 +668,7 @@ Schema selfadjoint_from_onto (G : Relation E) (y : SymmetricGraph E G) (o : (For
                   (group_sub_zero (vectors E) w x
                     (ip_definite E (vsub E w x)
                       (calc inner (vsub E w x) (vsub E w x)
-                        =_C inner w (vsub E w x) -_C inner x (vsub E w x)  by inner_sub_left E w x (vsub E w x)
+                        =_C inner w (vsub E w x) -_C inner x (vsub E w x)  by ip_sub_left E w x (vsub E w x)
                         =_C inner v q -_C inner x (vsub E w x)             by a q (vsub E w x) b
                         =_C inner v q -_C inner v q                        by y x v g q (vsub E w x) b
                         =_C 0_C                                            by group_neg_right C (inner v q)))))

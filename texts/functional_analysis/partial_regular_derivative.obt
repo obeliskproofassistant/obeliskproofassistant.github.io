@@ -13,14 +13,20 @@
 #
 # Proof: G x + F (d x) is the partial derivative of F x, and its integral is 0 by slope_along_integral_zero.
 use "../integration/continuous_vanishing.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : Nat) (I : (Pi (f : NumFun K (el (vecs (normedPower K d)))) -> rel (ring K)))
-  (w : BumpIntegral K (normedPower K d) I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs (normedPower K d)))))
-  (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs (normedPower K d))) (rel (ring K))) (V : AbelianGroup)
+Section (K : OrderedField) (complete : SupremumLaw K) (d : Nat) (I : (Pi (f : NumFun K (el (vecs (normedPower K d)))) -> rel (ring K)))
+  (w : BumpIntegral K (normedPower K d) I)
+  (V : AbelianGroup)
   (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K (Coordinates K d) Nat))
   (p : (Pi (n : Nat) -> SizeOn K V m)) (lin : IsLinearReading K (Coordinates K d) Nat V m ev)
   (sz : IsWordSize K (Coordinates K d) Nat V m ev (flatWeight K (Coordinates K d)) p) (J : (LargeType 0)) (S : (Pi (j : J) -> Sets (Coordinates K d)))
   (ts : IsTestSpaceOn K (Coordinates K d) Nat (coordinateMove K d) V m ev J S) (bd : HasBoundedPlaces K (normedPower K d) J S) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K (el (vecs (normedPower K d))))) ;
+let un := (unique_choice Nat (rel (ring K))) ;
+let uc := (unique_choice (el (vecs (normedPower K d))) (rel (ring K))) ;
 open normed_signs K ;
 open groups_signs ;
 let E := (normedPower K d) ;
@@ -32,14 +38,14 @@ let Bumps := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
 let Has f z := (HasIntegralOn K E I f z) ;
 let val := (fn (x : el V) => (ev x) (nil Nat)) ;
 let one i := (cons Nat i (nil Nat)) ;
-Schema partial_continuous_distribution (F : RealMap) (c : IsContinuousMap K E Line F) (uv : UniqueChoice (el V) Scalar) :
+Schema partial_continuous_distribution (F : RealMap) (c : IsContinuousMap K E Line F) :
   (Exists (L : SizeOn K V m) * Both (IsIntegratedOn K E I V m val F L) (IsDistributionOn K (Coordinates K d) Nat Moves start V m vl ev p lin sz J S L)) :=
   (exists_elim (L. h. exists_intro L (both h
-      (partial_local_is_distribution em complete w cc un uc vl lin sz ts bd (continuous_is_local em complete (clusters_power em complete) w cc un uc c) h)))
-    (space_integrated_exists em complete w cc un uc vl uv (fn (x : el V) => partial_local_integrals em complete w cc un uc vl lin sz ts bd
-      (continuous_is_local em complete (clusters_power em complete) w cc un uc c) x))) ;
+      (partial_local_is_distribution complete w vl lin sz ts bd (continuous_is_local excluded_middle complete (clusters_power excluded_middle complete) w cc un uc c) h)))
+    (space_integrated_exists complete w vl (fn (x : el V) => partial_local_integrals complete w vl lin sz ts bd
+      (continuous_is_local excluded_middle complete (clusters_power excluded_middle complete) w cc un uc c) x))) ;
 Schema partial_test_word_continuous (x : el V) (a : (List Nat)) : IsContinuousMap K E Line ((ev x) a) :=
-  (chain_continuous em K complete d (ev x) (fst ((snd (fst ts)) x)) a ((p (succ (wordLength Nat a))) x)
+  (chain_continuous K complete d (ev x) (fst ((snd (fst ts)) x)) a ((p (succ (wordLength Nat a))) x)
   (fn (i : Nat) (t : Vec E) => word_value_below_size Moves start vl lin sz (fn (n : Nat) (t : Vec E) => fle_refl) x (cons Nat i a) t)) ;
 Schema partial_test_vanishes (x : el V) : (Exists (r : Scalar) * Both (0 <= r) (Forall (a : (List Nat)) -> IsZeroBeyond K E ((ev x) a) r)) :=
   (exists_elim (j. z. exists_elim (r. i. exists_intro r (both (fst i) (fn (a : (List Nat)) (t : Vec E) (l : r < |t|_E) =>
@@ -51,25 +57,25 @@ Schema partial_product_slope (x : el V) : IsSlopeAlong K E (axis K d i) (fn (t :
   (fn (t : Vec E) => F t * (val x) t) :=
   (slope_along_product sl (((fst ((snd (fst ts)) x)) (nil Nat)) i)) ;
 Schema partial_by_parts (ti : TranslationInvariant K E I) (x : el V) : Has (fn (t : Vec E) => G t * (val x) t + F t * ((ev x) (one i)) t) 0 :=
-  (exists_elim (r. h. slope_along_integral_zero em complete (clusters_power em complete) w cc un uc ti (fst h)
-      (sum_is_continuous (map_product_continuous cG (partial_test_word_continuous em complete w cc un uc vl lin sz ts bd x (nil Nat)))
-        (map_product_continuous cF (partial_test_word_continuous em complete w cc un uc vl lin sz ts bd x (one i))))
-      (map_product_continuous cF (partial_test_word_continuous em complete w cc un uc vl lin sz ts bd x (nil Nat)))
+  (exists_elim (r. h. slope_along_integral_zero excluded_middle complete (clusters_power excluded_middle complete) w cc un uc ti (fst h)
+      (sum_is_continuous (map_product_continuous cG (partial_test_word_continuous complete w vl lin sz ts bd x (nil Nat)))
+        (map_product_continuous cF (partial_test_word_continuous complete w vl lin sz ts bd x (one i))))
+      (map_product_continuous cF (partial_test_word_continuous complete w vl lin sz ts bd x (nil Nat)))
       (fn (t : Vec E) (l : r < |t|_E) => (calc G t * (val x) t + F t * ((ev x) (one i)) t = G t * 0 + F t * ((ev x) (one i)) t by ((snd h) (nil Nat)) t l at
         (val x) t
         = G t * 0 + F t * 0 by ((snd h) (one i)) t l = 0 by algebra))
       (fn (t : Vec E) (l : r < |t|_E) => (calc F t * (val x) t = F t * 0 by ((snd h) (nil Nat)) t l = 0 by algebra))
-      (partial_product_slope em complete w cc un uc vl lin sz ts bd dd cF cG sl x))
-    (partial_test_vanishes em complete w cc un uc vl lin sz ts bd x)) ;
+      (partial_product_slope complete w vl lin sz ts bd dd cF cG sl x))
+    (partial_test_vanishes complete w vl lin sz ts bd x)) ;
 # See the head of the file.
 Schema partial_regular_derivative (ti : TranslationInvariant K E I) (L M : SizeOn K V m) (hL : IsIntegratedOn K E I V m val F L)
   (hM : IsIntegratedOn K E I V m val G M) (x : el V) : (derivedFunctional K V m D L) x = M x :=
   (calc -(L (D x)) = M x - (M x + L (D x)) by algebra
-    = M x - 0 by space_integral_value_unique em complete w cc un uc
-      (integral_is_same em complete w
-        (integral_is_sum em complete w (hM x) (hL (D x)))
+    = M x - 0 by space_integral_value_unique complete w
+      (integral_is_same excluded_middle complete w
+        (integral_is_sum excluded_middle complete w (hM x) (hL (D x)))
         (fn (t : Vec E) => (calc G t * (val x) t + F t * (val (D x)) t = G t * (val x) t + F t * ((ev x) (one i)) t by ((dd x) (nil Nat)) t)))
-      (partial_by_parts em complete w cc un uc vl lin sz ts bd dd cF cG sl ti x)
+      (partial_by_parts complete w vl lin sz ts bd dd cF cG sl ti x)
     = M x by algebra) ;
 End ;
 End ;

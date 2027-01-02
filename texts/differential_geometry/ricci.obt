@@ -19,10 +19,8 @@ open normed_signs K ;
 Schema metric_rules (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar))
     (m : IsMetric K E W g) (x : Vec E) (i : W x) : SymmetricBilinear K E (g x) :=
   (both
-    (Forall (w : Vec E) -> IsLinear K E (fieldNormed K) (fn (u : Vec E) => ((g x) u) w))
-    (Forall (u w : Vec E) -> ((g x) u) w = ((g x) w) u)
-    (fn (w : Vec E) => metric_linear_left K E W g m x i w)
-    (fn (u w : Vec E) => metric_symmetric K E W g m x i u w)) ;
+    (fn (w : Vec E) => metric_linear_left m i)
+    (fn (u w : Vec E) => metric_symmetric m i)) ;
 Schema metric_decides (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar))
     (m : IsMetric K E W g) (x : Vec E) (i : W x) : FormDecides K E (g x) := ((snd (snd m)) x) i ;
 
@@ -36,14 +34,14 @@ Schema tensor_linear (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E 
   proof show (Both (Forall (v w : Vec E) -> IsLinear K E E (fn (u : Vec E) => (((tensorAt K E G GG x) u) v) w)) (Both
       (Forall (u w : Vec E) -> IsLinear K E E (fn (v : Vec E) => (((tensorAt K E G GG x) u) v) w))
       (Forall (u v : Vec E) -> IsLinear K E E (fn (w : Vec E) => (((tensorAt K E G GG x) u) v) w))))
- by (fn (v w : Vec E) => curvature_linear_1 K E W o G GG h d tf x i v w)
- and (fn (u w : Vec E) => curvature_linear_2 K E W o G GG h d tf x i u w)
- and (fn (u v : Vec E) => curvature_linear_3 K E W o G GG h d tf x i u v) qed ;
+ by (fn (v w : Vec E) => curvature_linear_1 o h d tf i)
+ and (fn (u w : Vec E) => curvature_linear_2 o h d tf i)
+ and (fn (u v : Vec E) => curvature_linear_3 o h d tf i) qed ;
 
 End ;
 
 Schema minus_from_zero (G : AbelianGroup) (a : (el G)) : (Id (el G) (gneg G a) (gsub G (gzero G) a)) :=
-  (eq_sym (el G) (gsub G (gzero G) a) (gneg G a) (gzero_left G (gneg G a))) ;
+  (eq_sym gzero_left) ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -51,7 +49,7 @@ open normed_signs K ;
 Schema minus_number (a b : Scalar) (e : a = -b) : a = 0 - b :=
   calc a
     = -b     by e
-    = 0 - b  by eq_sym Scalar (0 + (-b)) (-b) (gzero_left Group (-b)) ;
+    = 0 - b  by eq_sym gzero_left ;
 
 End ;
 
@@ -64,17 +62,15 @@ Schema tensor_rules (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteL
     (lc : LeviCivitaIn K E W g G) (x : Vec E) (i : W x) : CurvatureRules K E (g x) (tensorAt K E G GG x) :=
   proof show (Both (LinearSlots K E (tensorAt K E G GG x)) (Both (SkewPair K E (tensorAt K E G GG x))
       (Both (SkewForm2 K E (g x) (tensorAt K E G GG x)) (PairSymmetry K E (g x) (tensorAt K E G GG x)))))
- by (tensor_linear K E W o G GG h d (fst (snd lc)) x i)
+ by (tensor_linear o h d (fst (snd lc)) i)
  and (fn (u v w : Vec E) =>
         (calc (((tensorAt K E G GG x) u) v) w
-          =_E -_E curvatureAt K E G GG x v u w         by curvature_skew_at K E G GG x u v w
-          =_E 0_E -_E (((tensorAt K E G GG x) v) u) w  by minus_from_zero (vecs E) (curvatureAt K E G GG x v u w)))
+          =_E -_E curvatureAt K E G GG x v u w         by curvature_skew_at
+          =_E 0_E -_E (((tensorAt K E G GG x) v) u) w  by minus_from_zero (curvatureAt K E G GG x v u w)))
  and (fn (u v w z : Vec E) =>
-          (minus_number K
-            (((g x) ((((tensorAt K E G GG x) u) v) w)) z)
-            (((g x) ((((tensorAt K E G GG x) u) v) z)) w)
-            (curvature_metric_skew em K complete E hE W o G GG h d g lc x i u v w z)))
- and (fn (u v w z : Vec E) => curvature_pairs em K complete E hE W o G GG h d g lc x i u v w z) qed ;
+          (minus_number
+            (curvature_metric_skew em complete hE o h d lc i)))
+ and (fn (u v w z : Vec E) => curvature_pairs em complete hE o h d lc i) qed ;
 
 End ;
 
@@ -115,78 +111,55 @@ open normed_signs K ;
 
 Schema ricci_at_symmetric (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t : RaisesAt K E W g T)
     (x : Vec E) (i : W x) (u v : Vec E) : ricciAt K E m e w G GG x u v = ricciAt K E m e w G GG x v u :=
-  (ricci_symmetric K E m e w f (g x) (metric_rules K E W g (fst lc) x i)
-    (metric_decides K E W g (fst lc) x i)
-    (T x)
-    (raises_turns K E W g T t x i)
-    (tensorAt K E G GG x)
-    (tensor_rules em K complete E hE W o G GG h d g lc x i)
-    u
-    v) ;
+  (ricci_symmetric f (metric_rules (fst lc) i)
+    (metric_decides (fst lc) i)
+    (raises_turns t i)
+    (tensor_rules em complete hE o h d lc i)) ;
 Schema ricci_at_bilinear (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t : RaisesAt K E W g T)
     (x : Vec E) (i : W x) : SymmetricBilinear K E (fn (u v : Vec E) => ricciAt K E m e w G GG x u v) :=
   (both
-    (Forall (w' : Vec E) ->
-      (IsLinear K E (fieldNormed K)
-        (fn (u : Vec E) => ((fn (u v : Vec E) => ricciAt K E m e w G GG x u v) u) w')))
-    (Forall (u w' : Vec E) ->
-      ((fn (u v : Vec E) => ricciAt K E m e w G GG x u v) u) w' = ((fn (u v : Vec E) => ricciAt K E m e w G GG x u v) w') u)
     (fn (w' : Vec E) =>
-      (ricci_linear_left K E m e w f (tensorAt K E G GG x)
-        (fst (tensor_rules em K complete E hE W o G GG h d g lc x i))
-        w'))
-    (fn (u v : Vec E) => ricci_at_symmetric em K complete E hE W o G GG h d g lc m e w f T t x i u v)) ;
+      (ricci_linear_left f
+        (fst (tensor_rules em complete hE o h d lc i))))
+    (fn (u v : Vec E) => ricci_at_symmetric em complete hE o h d lc f t i)) ;
 Schema ricci_at_orthonormal (x : Vec E) (i : W x) (n : Nat) (b : (Pi (i : Nat) -> Vec E))
     (ob : IsOrthonormalBasis K E (g x) n b) (u v : Vec E)
     : ricciAt K E m e w G GG x u v = sumOver Group n (fn (j : Nat) => ((g x) (b j)) (b j) * ((g x) (curvatureAt K E G GG x u (b j) (b j))) v) :=
-  (ricci_orthonormal K E (g x) (metric_rules K E W g (fst lc) x i) n b ob m e w f (tensorAt K E G GG x)
-    (tensor_rules em K complete E hE W o G GG h d g lc x i)
+  (ricci_orthonormal (metric_rules (fst lc) i) ob f
+    (tensor_rules em complete hE o h d lc i)
     u
     v) ;
 Schema ricci_at_planes (x : Vec E) (i : W x) (n : Nat) (b : (Pi (i : Nat) -> Vec E))
     (ob : IsOrthogonalBasis K E (g x) (succ n) b)
     : ricciAt K E m e w G GG x (b zero) (b zero) = ((g x) (b zero)) (b zero) * sumOver Group n
       (fn (j : Nat) => sectionalAt K E G GG g x (b zero) (b (succ j))) :=
-  (ricci_from_planes K E (g x) (metric_rules K E W g (fst lc) x i) n b ob m e w f (tensorAt K E G GG x)
-    (tensor_rules em K complete E hE W o G GG h d g lc x i)) ;
+  (ricci_from_planes (metric_rules (fst lc) i) ob f
+    (tensor_rules em complete hE o h d lc i)) ;
 Schema scalar_at_orthonormal (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t : RaisesAt K E W g T)
     (x : Vec E) (i : W x) (n : Nat) (b : (Pi (i : Nat) -> Vec E)) (ob : IsOrthonormalBasis K E (g x) n b)
     : scalarAt K E T m e w G GG x = sumOver Group n (fn (j : Nat) => ((g x) (b j)) (b j) * ricciAt K E m e w G GG x (b j) (b j)) :=
-  (scalar_orthonormal K E (g x) (metric_rules K E W g (fst lc) x i) (metric_decides K E W g (fst lc) x i) n
-    b
+  (scalar_orthonormal (metric_rules (fst lc) i) (metric_decides (fst lc) i)
     ob
-    m
-    e
-    w
     f
-    (T x)
-    (raises_turns K E W g T t x i)
-    (tensorAt K E G GG x)
-    (fst (tensor_rules em K complete E hE W o G GG h d g lc x i))) ;
+    (raises_turns t i)
+    (fst (tensor_rules em complete hE o h d lc i))) ;
 Schema ricci_at_constant (x : Vec E) (i : W x) (plane : MetricPlane K E g x) (c : Scalar)
     (s : (Forall (u v : Vec E) (n : NonDegeneratePlane K (vecs E) (u. w. ((g x) u) w) u v) -> sectionalAt K E G GG g x u v = c))
     (u v : Vec E) : ricciAt K E m e w G GG x u v = (frameSize K E m e w - 1) * c * ((g x) u) v :=
-  (ricci_constant K E m e w f (g x) (metric_rules K E W g (fst lc) x i)
-    (metric_decides K E W g (fst lc) x i)
-    (tensorAt K E G GG x)
-    c
+  (ricci_constant f (metric_rules (fst lc) i)
+    (metric_decides (fst lc) i)
     (fn (u v w z : Vec E) =>
-      constant_sectional_chart em K complete E hE W o G GG h d g lc x i plane c s u v w z)
-    u
-    v) ;
+      constant_sectional_chart em complete hE o h d lc i plane s)) ;
 Schema scalar_at_constant (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t : RaisesAt K E W g T)
     (x : Vec E) (i : W x) (plane : MetricPlane K E g x) (c : Scalar)
     (s : (Forall (u v : Vec E) (n : NonDegeneratePlane K (vecs E) (u. w. ((g x) u) w) u v) -> sectionalAt K E G GG g x u v = c))
     : scalarAt K E T m e w G GG x = (frameSize K E m e w - 1) * c * frameSize K E m e w :=
-  (scalar_constant K E m e w f (g x) (metric_rules K E W g (fst lc) x i)
-    (metric_decides K E W g (fst lc) x i)
-    (T x)
-    (raises_turns K E W g T t x i)
-    (tensorAt K E G GG x)
-    (fst (tensor_rules em K complete E hE W o G GG h d g lc x i))
-    c
+  (scalar_constant f (metric_rules (fst lc) i)
+    (metric_decides (fst lc) i)
+    (raises_turns t i)
+    (fst (tensor_rules em complete hE o h d lc i))
     (fn (u v w z : Vec E) =>
-      constant_sectional_chart em K complete E hE W o G GG h d g lc x i plane c s u v w z)) ;
+      constant_sectional_chart em complete hE o h d lc i plane s)) ;
 
 End ;
 
@@ -203,29 +176,28 @@ Schema ricci_at_flat (E : NormedSpace K) (m : Nat) (e : (Pi (i : Nat) -> Vec E))
           (fn (i : Nat) =>
             (calc (fn (i : Nat) => (w i) (curvatureAt K E G GG x (e i) u v)) i
               = (w i) 0_E
-                  by (eq_map (Vec E) (Vec (fieldNormed K)) (y. (w i) y) (curvatureAt K E G GG x (e i) u v) 0_E
+                  by (eq_map (y. (w i) y)
                     (((z (e i)) u) v))
-              = (fn (i : Nat) => 0) i  by linear_zero K E (fieldNormed K) (w i) ((fst f) i))))
-    = 0                                    by zero_sums K m ;
+              = (fn (i : Nat) => 0) i  by linear_zero ((fst f) i))))
+    = 0                                    by zero_sums ;
 
 # ---- local isometries (Lemma 3.1.11) and changes of charts ----
 
 Schema smooth_from_field (E : NormedSpace K) (W : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E)
     (d : IsDerivativeField K E E W h D) (s : (Forall (v : Vec E) -> IsSmooth K E E W (along K E E E D v)))
     : IsSmooth K E E W h :=
-  (fn (k : Nat) => class_lower K E E W k h (class_next K E E W k h D d (fn (v : Vec E) => (s v) k))) ;
+  (fn (k : Nat) => class_lower (class_next d (fn (v : Vec E) => (s v) k))) ;
 Schema twice_from_pair (E : NormedSpace K) (W V : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E)
     (DD : ConnectionMap K E) (j : Fun K E E) (J : MapField K E E E) (r : IsChartPair K E W V h D DD j J)
     : TwiceOn K E E W h D DD :=
   ((fn (a : Both (IsDerivativeField K E E W h D) (SecondDerivative K E W D DD)) =>
       (fn (b : Both (AllLinear K E E E W D) (Forall (v : Vec E) -> IsSmooth K E E W (along K E E E D v))) =>
-         both (IsSmooth K E E W h) (Both (FirstPart K E E W h D) (SecondPart K E E W D DD))
-           (smooth_from_field K E W h D (fst a) (snd b))
-           (both (FirstPart K E E W h D) (SecondPart K E E W D DD)
-              (both (IsDerivativeField K E E W h D) (Forall (v : Vec E) -> IsSmooth K E E W (along K E E E D v))
+         both
+           (smooth_from_field (fst a) (snd b))
+           (both
+              (both
                  (fst a) (snd b))
-              (both (Forall (v : Vec E) -> IsDerivativeField K E E W (along K E E E D v) (inDirection K E E DD v))
-                 (Forall (u v : Vec E) -> IsSmooth K E E W (secondValue K E E DD u v)) (snd a)
+              (both (snd a)
                  (fn (u v : Vec E) => ((snd (snd (snd (fst (snd r))))) u) v)))) (fst (snd (fst (snd r)))))
     (fst (fst (snd r)))) ;
 Schema change_inverse (E : NormedSpace K) (W V : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E)
@@ -237,32 +209,29 @@ Schema change_inverse (E : NormedSpace K) (W V : Sets (Vec E)) (h : Fun K E E) (
             (fn (back : (Forall (x : Vec E) (i : W x) -> j (h x) =_E x)) =>
                (fn (forth : (Forall (y : Vec E) (i : V y) -> h (j y) =_E y)) =>
                   (fn (d0 : Both (IsDerivative K E E h (j (h x)) (D x)) (Bounded K E E (D x))) =>
-                     both (Forall (w : Vec E) -> (D x) ((J (h x)) w) =_E w)
-                       (Forall (v : Vec E) -> (J (h x)) ((D x) v) =_E v)
+                     both
                        (fn (y : Vec E) =>
-                          map_derivative_unique K E E (fn (z : Vec E) => h (j z)) (h x)
-                            (mapAfter K E E E (D x) (J (h x))) (fn (z : Vec E) => z)
-                            (map_derivative_chain K E E E h j (h x) (D x) (J (h x)) (fst d0) (fst ((b (h x)) n))
+                          map_derivative_unique
+                            (map_derivative_chain (fst d0) (fst ((b (h x)) n))
                                (snd d0) (snd ((b (h x)) n)))
                             (derivative_same K E E V (snd (fst (fst r))) (fn (z : Vec E) => z)
                                (fn (z : Vec E) => h (j z))
                                (fn (z : Vec E) (q : V z) =>
-                                  eq_sym (Vec E) ((fn (z : Vec E) => h (j z)) z) ((fn (z : Vec E) => z) z)
+                                  eq_sym
                                     ((forth z) q)) (h x) n (fn (z : Vec E) => z)
-                               (map_derivative_linear K E E (fn (z : Vec E) => z) (identity_linear K E) (h x))) y)
+                               (map_derivative_linear identity_linear)) y)
                        (fn (y : Vec E) =>
-                          map_derivative_unique K E E (fn (z : Vec E) => j (h z)) x (mapAfter K E E E (J (h x)) (D x))
-                            (fn (z : Vec E) => z)
-                            (map_derivative_chain K E E E j h x (J (h x)) (D x) (fst ((b (h x)) n)) (fst ((a x) i))
+                          map_derivative_unique
+                            (map_derivative_chain (fst ((b (h x)) n)) (fst ((a x) i))
                                (snd ((b (h x)) n)) (snd ((a x) i)))
                             (derivative_same K E E W (fst (fst (fst r))) (fn (z : Vec E) => z)
                                (fn (z : Vec E) => j (h z))
                                (fn (z : Vec E) (q : W z) =>
-                                  eq_sym (Vec E) ((fn (z : Vec E) => j (h z)) z) ((fn (z : Vec E) => z) z)
+                                  eq_sym
                                     ((back z) q)) x i (fn (z : Vec E) => z)
-                               (map_derivative_linear K E E (fn (z : Vec E) => z) (identity_linear K E) x)) y))
-                    (transport (Vec E) (z. Both (IsDerivative K E E h z (D x)) (Bounded K E E (D x))) x (j (h x))
-                       (eq_sym (Vec E) (j (h x)) x ((back x) i)) ((a x) i))) (snd (snd (snd (snd r)))))
+                               (map_derivative_linear identity_linear)) y))
+                    (transport (z. Both (IsDerivative K E E h z (D x)) (Bounded K E E (D x)))
+                       (eq_sym ((back x) i)) ((a x) i))) (snd (snd (snd (snd r)))))
               (fst (snd (snd (snd r))))) (((snd (fst r)) x) i)) (fst (snd (snd r))))
     (fst (fst (fst (snd r))))) ;
 
@@ -282,7 +251,7 @@ Schema isometry_curvature (complete : SupremumLaw K) (E : NormedSpace K) (hE : F
     (keeps : KeepsMetric K E W h D g g') (x : Vec E) (i : W x) (u v w : Vec E)
     : curvatureAt K E G' GG' (h x) ((D x) u) ((D x) v) ((D x) w) =_E (D x) (curvatureAt K E G GG x u v w) :=
   (curvature_in_other_chart em K complete E hE W (fst (fst (fst r))) V (snd (fst (fst r))) h D DD
-    (twice_from_pair K E W V h D DD j J r)
+    (twice_from_pair r)
     (snd (fst r))
     G
     GG
@@ -292,12 +261,10 @@ Schema isometry_curvature (complete : SupremumLaw K) (E : NormedSpace K) (hE : F
     GG'
     h1
     d'
-    (snd (snd (levi_civita_chart_change em K complete E hE W V h D DD g G g' G' j J r lc lc' keeps)))
+    (snd (snd (levi_civita_chart_change em complete hE r lc lc' keeps)))
     j
     (both
-      (Both (IsSmooth K E E V j) (MapsInto K E E V W j))
-      (Forall (x : Vec E) (i : W x) -> j (h x) =_E x)
-      (both (IsSmooth K E E V j) (MapsInto K E E V W j) sj mj)
+      (both sj mj)
       (fst (snd (snd (snd r)))))
     (fst (snd lc))
     (fst (snd lc'))
@@ -315,7 +282,7 @@ open normed_signs K ;
 Schema change_maps_linear (E : NormedSpace K) (W V : Sets (Vec E)) (h : Fun K E E) (D : MapField K E E E)
     (DD : ConnectionMap K E) (j : Fun K E E) (J : MapField K E E E) (r : IsChartPair K E W V h D DD j J) (x : Vec E)
     (i : W x) : Both (IsLinear K E E (D x)) (IsLinear K E E (J (h x))) :=
-  (both (IsLinear K E E (D x)) (IsLinear K E E (J (h x)))
+  (both
     (fst (fst (((fst (fst (fst (snd r)))) x) i)))
     (fst (fst (((fst (snd (snd r))) (h x)) (((snd (fst r)) x) i))))) ;
 
@@ -335,28 +302,16 @@ Schema isometry_ricci (complete : SupremumLaw K) (E : NormedSpace K) (hE : Finit
     (w : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (f : IsFrame K E m e w) (n : Nat) (b : (Pi (i : Nat) -> Vec E))
     (z : (Pi (i : Nat) -> Fun K E (fieldNormed K))) (f' : IsFrame K E n b z) (x : Vec E) (i : W x) (u v : Vec E)
     : ricciAt K E n b z G' GG' (h x) ((D x) u) ((D x) v) = ricciAt K E m e w G GG x u v :=
-  (trace_carried K E E m e w f (D x)
-    (fst (change_maps_linear K E W V h D DD j J r x i))
-    (J (h x))
-    (snd (change_maps_linear K E W V h D DD j J r x i))
-    (fst (change_inverse K E W V h D DD j J r x i))
-    (snd (change_inverse K E W V h D DD j J r x i))
-    n
-    b
-    z
+  (trace_carried f
+    (fst (change_maps_linear r i))
+    (snd (change_maps_linear r i))
+    (fst (change_inverse r i))
+    (snd (change_inverse r i))
     f'
-    (fn (y : Vec E) => curvatureAt K E G GG x y u v)
-    (fn (y : Vec E) => curvatureAt K E G' GG' (h x) y ((D x) u) ((D x) v))
-    (curvature_linear_1 K E V (snd (fst (fst r))) G' GG' h1 d' (fst (snd lc')) (h x) (((snd (fst r)) x) i)
-      ((D x) u)
-      ((D x) v))
+    (curvature_linear_1 (snd (fst (fst r))) h1 d' (fst (snd lc')) (((snd (fst r)) x) i))
     (fn (y : Vec E) =>
-      (isometry_curvature em K complete E hE W V h D DD j J r sj mj G GG h0 d g lc G' GG' h1 d' g' lc' keeps
-        x
-        i
-        y
-        u
-        v))) ;
+      (isometry_curvature em complete hE r sj mj h0 d lc h1 d' lc' keeps
+        i))) ;
 Schema isometry_ricci_map (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W V : Sets (Vec E))
     (h : Fun K E E) (D : MapField K E E E) (DD : ConnectionMap K E) (j : Fun K E E) (J : MapField K E E E)
     (r : IsChartPair K E W V h D DD j J) (sj : IsSmooth K E E V j) (mj : MapsInto K E E V W j)
@@ -371,58 +326,39 @@ Schema isometry_ricci_map (complete : SupremumLaw K) (E : NormedSpace K) (hE : F
     (T' : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t' : RaisesAt K E V g' T') (x : Vec E) (i : W x)
     (u : Vec E)
     : (ricciMap K E (T' (h x)) n b z (tensorAt K E G' GG' (h x))) ((D x) u) =_E (D x) ((ricciMap K E (T x) m e w (tensorAt K E G GG x)) u) :=
-  ((((metric_decides K E V g' (fst lc') (h x) (((snd (fst r)) x) i))
+  ((((metric_decides (fst lc') (((snd (fst r)) x) i))
       ((ricciMap K E (T' (h x)) n b z (tensorAt K E G' GG' (h x))) ((D x) u)))
      ((D x) ((ricciMap K E (T x) m e w (tensorAt K E G GG x)) u)))
     (fn (y : Vec E) =>
       (calc ((g' (h x)) ((ricciMap K E (T' (h x)) n b z (tensorAt K E G' GG' (h x))) ((D x) u))) y
         = ricciOf K E n b z (tensorAt K E G' GG' (h x)) ((D x) u) y
-            by (ricci_map_value K E n b z f' (g' (h x)) (T' (h x))
-              (raises_turns K E V g' T' t' (h x) (((snd (fst r)) x) i))
-              (tensorAt K E G' GG' (h x))
-              (tensor_linear K E V (snd (fst (fst r))) G' GG' h1 d' (fst (snd lc')) (h x)
-                (((snd (fst r)) x) i))
-              ((D x) u)
-              y)
+            by (ricci_map_value f'
+              (raises_turns t' (((snd (fst r)) x) i))
+              (tensor_linear (snd (fst (fst r))) h1 d' (fst (snd lc'))
+                (((snd (fst r)) x) i)))
         = ricciAt K E n b z G' GG' (h x) ((D x) u) ((D x) ((J (h x)) y))
-            by (eq_map (Vec E) Scalar
+            by (eq_map
               (y. ricciAt K E n b z G' GG' (h x) ((D x) u) y)
-              y
-              ((D x) ((J (h x)) y))
-              (eq_sym (Vec E) ((D x) ((J (h x)) y)) y ((fst (change_inverse K E W V h D DD j J r x i)) y)))
+              (eq_sym ((fst (change_inverse r i)) y)))
         = ricciAt K E m e w G GG x u ((J (h x)) y)
-            by (isometry_ricci em K complete E hE W V h D DD j J r sj mj G GG h0 d g lc G' GG' h1 d' g' lc'
+            by (isometry_ricci em complete hE r sj mj h0 d lc h1 d' lc'
               keeps
-              m
-              e
-              w
               f
-              n
-              b
-              z
               f'
-              x
-              i
-              u
-              ((J (h x)) y))
+              i)
         = ((g' (h x)) ((D x) ((ricciMap K E (T x) m e w (tensorAt K E G GG x)) u))) y
             by sym (calc ((g' (h x)) ((D x) ((ricciMap K E (T x) m e w (tensorAt K E G GG x)) u))) y
               = ((g' (h x)) ((D x) ((ricciMap K E (T x) m e w (tensorAt K E G GG x)) u))) ((D x) ((J (h x)) y))
-                  by (eq_map (Vec E) Scalar
+                  by (eq_map
                     (y. ((g' (h x)) ((D x) ((ricciMap K E (T x) m e w (tensorAt K E G GG x)) u))) y)
-                    y
-                    ((D x) ((J (h x)) y))
-                    (eq_sym (Vec E) ((D x) ((J (h x)) y)) y
-                      ((fst (change_inverse K E W V h D DD j J r x i)) y)))
+                    (eq_sym
+                      ((fst (change_inverse r i)) y)))
                   at ((g' (h x)) ((D x) ((ricciMap K E (T x) m e w (tensorAt K E G GG x)) u))) y
               = ((g x) ((ricciMap K E (T x) m e w (tensorAt K E G GG x)) u)) ((J (h x)) y)
                   by (((keeps x) i) ((ricciMap K E (T x) m e w (tensorAt K E G GG x)) u)) ((J (h x)) y)
               = ricciAt K E m e w G GG x u ((J (h x)) y)
-                  by (ricci_map_value K E m e w f (g x) (T x) (raises_turns K E W g T t x i)
-                    (tensorAt K E G GG x)
-                    (tensor_linear K E W (fst (fst (fst r))) G GG h0 d (fst (snd lc)) x i)
-                    u
-                    ((J (h x)) y)))))) ;
+                  by (ricci_map_value f (raises_turns t i)
+                    (tensor_linear (fst (fst (fst r))) h0 d (fst (snd lc)) i)))))) ;
 Schema isometry_scalar (complete : SupremumLaw K) (E : NormedSpace K) (hE : FiniteLike K E) (W V : Sets (Vec E))
     (h : Fun K E E) (D : MapField K E E E) (DD : ConnectionMap K E) (j : Fun K E E) (J : MapField K E E E)
     (r : IsChartPair K E W V h D DD j J) (sj : IsSmooth K E E V j) (mj : MapsInto K E E V W j)
@@ -436,42 +372,24 @@ Schema isometry_scalar (complete : SupremumLaw K) (E : NormedSpace K) (hE : Fini
     (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t : RaisesAt K E W g T)
     (T' : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t' : RaisesAt K E V g' T') (x : Vec E) (i : W x)
     : scalarAt K E T' n b z G' GG' (h x) = scalarAt K E T m e w G GG x :=
-  (trace_carried K E E m e w f (D x)
-    (fst (change_maps_linear K E W V h D DD j J r x i))
-    (J (h x))
-    (snd (change_maps_linear K E W V h D DD j J r x i))
-    (fst (change_inverse K E W V h D DD j J r x i))
-    (snd (change_inverse K E W V h D DD j J r x i))
-    n
-    b
-    z
+  (trace_carried f
+    (fst (change_maps_linear r i))
+    (snd (change_maps_linear r i))
+    (fst (change_inverse r i))
+    (snd (change_inverse r i))
     f'
-    (ricciMap K E (T x) m e w (tensorAt K E G GG x))
-    (ricciMap K E (T' (h x)) n b z (tensorAt K E G' GG' (h x)))
-    (ricci_map_linear K E n b z f' (g' (h x))
-      (metric_rules K E V g' (fst lc') (h x) (((snd (fst r)) x) i))
-      (metric_decides K E V g' (fst lc') (h x) (((snd (fst r)) x) i))
-      (T' (h x))
-      (raises_turns K E V g' T' t' (h x) (((snd (fst r)) x) i))
-      (tensorAt K E G' GG' (h x))
-      (tensor_linear K E V (snd (fst (fst r))) G' GG' h1 d' (fst (snd lc')) (h x) (((snd (fst r)) x) i)))
+    (ricci_map_linear f'
+      (metric_rules (fst lc') (((snd (fst r)) x) i))
+      (metric_decides (fst lc') (((snd (fst r)) x) i))
+      (raises_turns t' (((snd (fst r)) x) i))
+      (tensor_linear (snd (fst (fst r))) h1 d' (fst (snd lc')) (((snd (fst r)) x) i)))
     (fn (y : Vec E) =>
-      (isometry_ricci_map em K complete E hE W V h D DD j J r sj mj G GG h0 d g lc G' GG' h1 d' g' lc' keeps
-        m
-        e
-        w
+      (isometry_ricci_map em complete hE r sj mj h0 d lc h1 d' lc' keeps
         f
-        n
-        b
-        z
         f'
-        T
         t
-        T'
         t'
-        x
-        i
-        y))) ;
+        i))) ;
 
 # ---- on an open set of K^n ----
 
@@ -485,10 +403,9 @@ Schema inverse_on_power (complete : SupremumLaw K) (n : Nat)
       (Exists
          (T : (Pi (x : Vec (normedPower K n)) (f : Fun K (normedPower K n) (fieldNormed K)) -> Vec (normedPower K n)))
          * Raises K (normedPower K n) W g T) :=
-  (metric_has_inverse em K (normedPower K n) W (finite_like_power K n) o uc
-    (dual_power K (normedPower K n) W n)
-    (reaches_power em K (normedPower K n) n)
-    g
+  (metric_has_inverse em finite_like_power o uc
+    dual_power
+    (reaches_power em)
     (fst lc)) ;
 # Lemma 3.3.3 (i) for ric(u, v) = tr(R(., u) v) on K^n
 Schema ricci_symmetric_on_power (complete : SupremumLaw K) (n : Nat)
@@ -500,17 +417,11 @@ Schema ricci_symmetric_on_power (complete : SupremumLaw K) (n : Nat)
     (x : Vec (normedPower K n)) (i : W x) (u v : Vec (normedPower K n))
     : ricciAt K (normedPower K n) n (axes K n) (coordinates K n) G GG x u v = ricciAt K (normedPower K n) n (axes K n) (coordinates K n) G GG x v u :=
   (exists_elim
-    (T. t. (ricci_at_symmetric em K complete (normedPower K n) (finite_like_power K n) W o G GG h d g lc n
-        (axes K n)
-        (coordinates K n)
-        (standard_frame K n)
-        T
+    (T. t. (ricci_at_symmetric em complete finite_like_power o h d lc
+        standard_frame
         (fst t)
-        x
-        i
-        u
-        v))
-    (inverse_on_power em K complete n uc W o G GG h d g lc)) ;
+        i))
+    (inverse_on_power em complete uc o h d lc)) ;
 
 End ;
 
@@ -525,12 +436,8 @@ Schema equal_two_coordinates (E : NormedSpace K) (e : (Pi (i : Nat) -> Vec E))
   calc x
     =_E frameSum K E (succ (succ zero)) e w x                         by (snd f) x
     =_E 0_E +_E (w (succ zero)) y \Scaling_E e (succ zero) +_E (w zero) y \Scaling_E e zero
-        by (eq_map2 Scalar Scalar (Vec E)
+        by (eq_map2
           (p. q. 0_E +_E p \Scaling_E e (succ zero) +_E q \Scaling_E e zero)
-          ((w (succ zero)) x)
-          ((w (succ zero)) y)
-          ((w zero) x)
-          ((w zero) y)
           a
           b)
     =_E y                                                             by sym (snd f) y ;
@@ -545,11 +452,9 @@ Schema solve_two (a b c d p q : Scalar) (n : crossOf K a b c d ≠ 0)
         by (calc (p * d + (-(q * c))) * inv (crossOf K a b c d) * a + (a * q + (-(b * p))) * inv (crossOf K a b c d) * c
           = p * ((a * d + (-(b * c))) * inv (crossOf K a b c d))  by algebra)
     = p * 1
-        by (eq_map (el Group) (el Group) (z. p * z)
-          ((a * d - b * c) * inv (crossOf K a b c d))
-          1
-          (finv_right K (crossOf K a b c d) n)) at p * ((a * d - b * c) * inv (crossOf K a b c d))
-    = p                                                by ring_one_right Ring p ;
+        by (eq_map (z. p * z)
+          (finv_right n)) at p * ((a * d - b * c) * inv (crossOf K a b c d))
+    = p                                                by ring_one_right ;
 Schema solve_two_last (a b c d p q : Scalar) (n : crossOf K a b c d ≠ 0)
     : crossOf K p q c d * inv (crossOf K a b c d) * b + crossOf K a b p q * inv (crossOf K a b c d) * d = q :=
   calc crossOf K p q c d * inv (crossOf K a b c d) * b + crossOf K a b p q * inv (crossOf K a b c d) * d
@@ -557,18 +462,15 @@ Schema solve_two_last (a b c d p q : Scalar) (n : crossOf K a b c d ≠ 0)
         by (calc (p * d + (-(q * c))) * inv (crossOf K a b c d) * b + (a * q + (-(b * p))) * inv (crossOf K a b c d) * d
           = q * ((a * d + (-(b * c))) * inv (crossOf K a b c d))  by algebra)
     = q * 1
-        by (eq_map (el Group) (el Group) (z. q * z)
-          ((a * d - b * c) * inv (crossOf K a b c d))
-          1
-          (finv_right K (crossOf K a b c d) n)) at q * ((a * d - b * c) * inv (crossOf K a b c d))
-    = q                                                by ring_one_right Ring q ;
+        by (eq_map (z. q * z)
+          (finv_right n)) at q * ((a * d - b * c) * inv (crossOf K a b c d))
+    = q                                                by ring_one_right ;
 Schema form_of_combination (E : NormedSpace K) (L : Fun K E (fieldNormed K)) (l : IsLinear K E (fieldNormed K) L)
     (a b : Scalar) (u v : Vec E) : L (a \Scaling_E u +_E b \Scaling_E v) = a * L u + b * L v :=
   calc L (a \Scaling_E u +_E b \Scaling_E v)
     = gadd (vecs (fieldNormed K)) (L (a \Scaling_E u)) (L (b \Scaling_E v))  by ((fst l) (a \Scaling_E u)) (b \Scaling_E v)
     = a * L u + b * L v
-        by (eq_map2 Scalar Scalar Scalar (p. q. p + q) (L (a \Scaling_E u)) (a * L u) (L (b \Scaling_E v))
-          (b * L v)
+        by (eq_map2 (p. q. p + q)
           (((snd l) a) u)
           (((snd l) b) v)) ;
 Schema in_plane_of (E : NormedSpace K) (e : (Pi (i : Nat) -> Vec E)) (w : (Pi (i : Nat) -> Fun K E (fieldNormed K)))
@@ -576,25 +478,12 @@ Schema in_plane_of (E : NormedSpace K) (e : (Pi (i : Nat) -> Vec E)) (w : (Pi (i
     (n : crossOf K ((w (succ zero)) u) ((w zero) u) ((w (succ zero)) v) ((w zero) v) ≠ 0) (x : Vec E)
     : InPlane Ring (vecs E) (c. u. c \Scaling_E u) u v x :=
   (exists_intro
-    (a. (Exists (b : Scalar) * comb Ring (vecs E) (c. u. c \Scaling_E u) a b u v =_E x))
     (crossOf K ((w (succ zero)) x) ((w zero) x) ((w (succ zero)) v) ((w zero) v) * inv
        (crossOf K ((w (succ zero)) u) ((w zero) u) ((w (succ zero)) v) ((w zero) v)))
     (exists_intro
-      (b.
-         comb Ring (vecs E) (c. u. c \Scaling_E u)
-           (crossOf K ((w (succ zero)) x) ((w zero) x) ((w (succ zero)) v) ((w zero) v) * inv
-              (crossOf K ((w (succ zero)) u) ((w zero) u) ((w (succ zero)) v) ((w zero) v))) b u v =_E x)
       (crossOf K ((w (succ zero)) u) ((w zero) u) ((w (succ zero)) x) ((w zero) x) * inv
          (crossOf K ((w (succ zero)) u) ((w zero) u) ((w (succ zero)) v) ((w zero) v)))
-      (equal_two_coordinates K E e w f
-        (comb Ring (vecs E) (c. u. c \Scaling_E u)
-          (crossOf K ((w (succ zero)) x) ((w zero) x) ((w (succ zero)) v) ((w zero) v) * inv
-             (crossOf K ((w (succ zero)) u) ((w zero) u) ((w (succ zero)) v) ((w zero) v)))
-          (crossOf K ((w (succ zero)) u) ((w zero) u) ((w (succ zero)) x) ((w zero) x) * inv
-             (crossOf K ((w (succ zero)) u) ((w zero) u) ((w (succ zero)) v) ((w zero) v)))
-          u
-          v)
-        x
+      (equal_two_coordinates f
         (calc (w (succ zero))
            (comb Ring (vecs E) (c. u. c \Scaling_E u)
               (crossOf K ((w (succ zero)) x) ((w zero) x) ((w (succ zero)) v) ((w zero) v) * inv
@@ -605,17 +494,9 @@ Schema in_plane_of (E : NormedSpace K) (e : (Pi (i : Nat) -> Vec E)) (w : (Pi (i
             (crossOf K ((w (succ zero)) u) ((w zero) u) ((w (succ zero)) v) ((w zero) v)) * (w (succ zero)) u +
             crossOf K ((w (succ zero)) u) ((w zero) u) ((w (succ zero)) x) ((w zero) x) * inv
             (crossOf K ((w (succ zero)) u) ((w zero) u) ((w (succ zero)) v) ((w zero) v)) * (w (succ zero)) v
-              by (form_of_combination K E (w (succ zero)) ((fst f) (succ zero))
-                (crossOf K ((w (succ zero)) x) ((w zero) x) ((w (succ zero)) v) ((w zero) v) * inv
-                   (crossOf K ((w (succ zero)) u) ((w zero) u) ((w (succ zero)) v) ((w zero) v)))
-                (crossOf K ((w (succ zero)) u) ((w zero) u) ((w (succ zero)) x) ((w zero) x) * inv
-                   (crossOf K ((w (succ zero)) u) ((w zero) u) ((w (succ zero)) v) ((w zero) v)))
-                u
-                v)
+              by (form_of_combination ((fst f) (succ zero)))
           = (w (succ zero)) x
-              by (solve_two K ((w (succ zero)) u) ((w zero) u) ((w (succ zero)) v) ((w zero) v)
-                ((w (succ zero)) x)
-                ((w zero) x)
+              by (solve_two
                 n))
         (calc (w zero)
            (comb Ring (vecs E) (c. u. c \Scaling_E u)
@@ -627,17 +508,9 @@ Schema in_plane_of (E : NormedSpace K) (e : (Pi (i : Nat) -> Vec E)) (w : (Pi (i
             (crossOf K ((w (succ zero)) u) ((w zero) u) ((w (succ zero)) v) ((w zero) v)) * (w zero) u + crossOf K
             ((w (succ zero)) u) ((w zero) u) ((w (succ zero)) x) ((w zero) x) * inv
             (crossOf K ((w (succ zero)) u) ((w zero) u) ((w (succ zero)) v) ((w zero) v)) * (w zero) v
-              by (form_of_combination K E (w zero) ((fst f) zero)
-                (crossOf K ((w (succ zero)) x) ((w zero) x) ((w (succ zero)) v) ((w zero) v) * inv
-                   (crossOf K ((w (succ zero)) u) ((w zero) u) ((w (succ zero)) v) ((w zero) v)))
-                (crossOf K ((w (succ zero)) u) ((w zero) u) ((w (succ zero)) x) ((w zero) x) * inv
-                   (crossOf K ((w (succ zero)) u) ((w zero) u) ((w (succ zero)) v) ((w zero) v)))
-                u
-                v)
+              by (form_of_combination ((fst f) zero))
           = (w zero) x
-              by (solve_two_last K ((w (succ zero)) u) ((w zero) u) ((w (succ zero)) v) ((w zero) v)
-                ((w (succ zero)) x)
-                ((w zero) x)
+              by (solve_two_last
                 n))))) ;
 Schema area_times (E : NormedSpace K) (q : (Pi (u w : Vec E) -> Scalar)) (s : SymmetricBilinear K E q)
     (t r : Scalar) (u v : Vec E) (h : t \Scaling_E u =_E r \Scaling_E v)
@@ -646,52 +519,35 @@ Schema area_times (E : NormedSpace K) (q : (Pi (u w : Vec E) -> Scalar)) (s : Sy
     = t * (q u) u * (q v) v - t * (q u) v * (q v) u
         by (calc t * ((q u) u * (q v) v + (-((q u) v * (q v) u))) = t * (q u) u * (q v) v + (-(t * (q u) v * (q v) u)) by algebra)
     = scaled (fieldNormed K) r ((fn (u' : Vec E) => (q u') u) v) * (q v) v - scaled (fieldNormed K) r ((fn (u : Vec E) => (q u) v) v) * (q v) u
-        by (eq_map2 (el Group) (el Group) Scalar (a. b. a * (q v) v - b * (q v) u) (t * (q u) u)
-          (scaled (fieldNormed K) r ((fn (u' : Vec E) => (q u') u) v))
-          (t * (q u) v)
-          (scaled (fieldNormed K) r ((fn (u : Vec E) => (q u) v) v))
-          (eq_trans (el Group) (t * (q u) u)
-            ((fn (u' : Vec E) => (q u') u) (t \Scaling_E u))
-            (scaled (fieldNormed K) r ((fn (u' : Vec E) => (q u') u) v))
-            (eq_sym (el Group)
-              ((fn (u' : Vec E) => (q u') u) (t \Scaling_E u))
-              (t * (q u) u)
+        by (eq_map2 (a. b. a * (q v) v - b * (q v) u)
+          (eq_trans
+            (eq_sym
               (((snd ((fst s) u)) t) u))
-            (eq_trans (el Group)
-              ((fn (u' : Vec E) => (q u') u) (t \Scaling_E u))
-              ((q (r \Scaling_E v)) u)
-              (scaled (fieldNormed K) r ((fn (u' : Vec E) => (q u') u) v))
-              (eq_map (Vec E) Scalar (z. (q z) u) (t \Scaling_E u) (r \Scaling_E v) h)
+            (eq_trans
+              (eq_map (z. (q z) u) h)
               (((snd ((fst s) u)) r) v)))
-          (eq_trans (el Group) (t * (q u) v)
-            ((fn (u : Vec E) => (q u) v) (t \Scaling_E u))
-            (scaled (fieldNormed K) r ((fn (u : Vec E) => (q u) v) v))
-            (eq_sym (el Group)
-              ((fn (u : Vec E) => (q u) v) (t \Scaling_E u))
-              (t * (q u) v)
+          (eq_trans
+            (eq_sym
               (((snd ((fst s) v)) t) u))
-            (eq_trans (el Group)
-              ((fn (u : Vec E) => (q u) v) (t \Scaling_E u))
-              ((q (r \Scaling_E v)) v)
-              (scaled (fieldNormed K) r ((fn (u : Vec E) => (q u) v) v))
-              (eq_map (Vec E) Scalar (z. (q z) v) (t \Scaling_E u) (r \Scaling_E v) h)
+            (eq_trans
+              (eq_map (z. (q z) v) h)
               (((snd ((fst s) v)) r) v))))
     = 0
         by (calc r * (q v) u * (q v) v + (-(r * (q v) v * (q v) u)) = 0 by algebra) ;
 Schema factor_zero (t a : Scalar) (n : a ≠ 0) (e : t * a = 0) : t = 0 :=
   calc t
-    = t * 1            by sym ring_one_right Ring t
+    = t * 1            by sym ring_one_right
     = t * (a * inv a)
-        by (eq_map (el Group) (el Group) (z. t * z) 1 (a * inv a)
-          (eq_sym (el Group) (a * inv a) 1 (finv_right K a n))) at t * 1
+        by (eq_map (z. t * z)
+          (eq_sym (finv_right n))) at t * 1
     = t * a * inv a  by algebra
-    = 0 * inv a        by eq_map (el Group) (el Group) (z. z * inv a) (t * a) 0 e at t * a * inv a
-    = 0                by ring_zero_mul Ring (inv a) ;
+    = 0 * inv a        by eq_map (z. z * inv a) e at t * a * inv a
+    = 0                by ring_zero_mul ;
 Schema cross_first (a b c d : Scalar) (e : crossOf K a b c d = 0) : d * a = b * c :=
   calc d * a
     = a * d - b * c + b * c  by algebra
     = 0 + b * c              by e
-    = b * c                  by gzero_left Group (b * c) ;
+    = b * c                  by gzero_left ;
 Schema cross_second (a b c d : Scalar) (e : crossOf K a b c d = 0) : c * b = a * d :=
   calc c * b
     = a * d - (a * d - b * c)  by algebra
@@ -707,55 +563,50 @@ Schema cross_not_zero (E : NormedSpace K) (e : (Pi (i : Nat) -> Vec E))
         (fn (v1 : (w (succ zero)) v = 0) =>
            n
              (calc areaForm Ring (vecs E) (u. w. (q u) w) u v
-                = areaForm Ring (vecs E) (u. w. (q u) w) u 0_E by eq_map (Vec E) Scalar
-                  (z. areaForm Ring (vecs E) (u. w. (q u) w) u z) v 0_E
-                  (equal_two_coordinates K E e w f v 0_E
+                = areaForm Ring (vecs E) (u. w. (q u) w) u 0_E by eq_map
+                  (z. areaForm Ring (vecs E) (u. w. (q u) w) u z)
+                  (equal_two_coordinates f
                      (calc (w (succ zero)) v
                         = 0 by v1
-                        = (w (succ zero)) 0_E by sym linear_zero K E (fieldNormed K) (w (succ zero))
+                        = (w (succ zero)) 0_E by sym linear_zero
                           ((fst f) (succ zero)))
                      (calc (w zero) v
                         = 0 by v0
-                        = (w zero) 0_E by sym linear_zero K E (fieldNormed K) (w zero) ((fst f) zero))) at areaForm
+                        = (w zero) 0_E by sym linear_zero ((fst f) zero))) at areaForm
                   Ring (vecs E) (u. w. (q u) w) u v
-                = (q u) u * gzero (vecs (fieldNormed K)) - (q u) 0_E * gzero (vecs (fieldNormed K)) by eq_map2
-                  (el Group) (el Group) Scalar (a. b. (q u) u * a - (q u) 0_E * b) ((q 0_E) 0_E)
-                  (gzero (vecs (fieldNormed K))) ((q 0_E) u) (gzero (vecs (fieldNormed K)))
-                  (linear_zero K E (fieldNormed K) (fn (y : Vec E) => (q y) 0_E) ((fst s) 0_E))
-                  (linear_zero K E (fieldNormed K) (fn (y : Vec E) => (q y) u) ((fst s) u))
+                = (q u) u * gzero (vecs (fieldNormed K)) - (q u) 0_E * gzero (vecs (fieldNormed K)) by eq_map2 (a. b. (q u) u * a - (q u) 0_E * b)
+                  (linear_zero ((fst s) 0_E))
+                  (linear_zero ((fst s) u))
                 = 0 by (calc (q u) u * 0 + (-((q u) 0_E * 0)) = 0  by algebra)))
-          (factor_zero K ((w (succ zero)) v) (areaForm Ring (vecs E) (u. w. (q u) w) u v) n
-             (area_times K E q s ((w (succ zero)) v) ((w (succ zero)) u) u v
-                (equal_two_coordinates K E e w f ((w (succ zero)) v \Scaling_E u) ((w (succ zero)) u \Scaling_E v)
+          (factor_zero n
+             (area_times s
+                (equal_two_coordinates f
                    (calc (w (succ zero)) ((w (succ zero)) v \Scaling_E u)
                       = scaled (fieldNormed K) ((w (succ zero)) v) ((w (succ zero)) u) by
                         ((snd ((fst f) (succ zero))) ((w (succ zero)) v)) u
-                      = (w (succ zero)) u * (w (succ zero)) v by rmul_comm Ring ((w (succ zero)) v)
-                        ((w (succ zero)) u)
+                      = (w (succ zero)) u * (w (succ zero)) v by rmul_comm
                       = (w (succ zero)) ((w (succ zero)) u \Scaling_E v) by sym
                         ((snd ((fst f) (succ zero))) ((w (succ zero)) u)) v)
                    (calc (w zero) ((w (succ zero)) v \Scaling_E u)
                       = scaled (fieldNormed K) ((w (succ zero)) v) ((w zero) u) by
                         ((snd ((fst f) zero)) ((w (succ zero)) v)) u
-                      = (w (succ zero)) u * (w zero) v by cross_second K ((w (succ zero)) u) ((w zero) u)
-                        ((w (succ zero)) v) ((w zero) v) o
+                      = (w (succ zero)) u * (w zero) v by cross_second o
                       = (w zero) ((w (succ zero)) u \Scaling_E v) by sym ((snd ((fst f) zero)) ((w (succ zero)) u))
                         v)))))
-      (factor_zero K ((w zero) v)
-        (areaForm Ring (vecs E) (u. w. (q u) w) u v)
+      (factor_zero
         n
-        (area_times K E q s ((w zero) v) ((w zero) u) u v
-          (equal_two_coordinates K E e w f ((w zero) v \Scaling_E u) ((w zero) u \Scaling_E v)
+        (area_times s
+          (equal_two_coordinates f
             (calc (w (succ zero)) ((w zero) v \Scaling_E u)
               = scaled (fieldNormed K) ((w zero) v) ((w (succ zero)) u)
                   by ((snd ((fst f) (succ zero))) ((w zero) v)) u
               = (w zero) u * (w (succ zero)) v
-                  by cross_first K ((w (succ zero)) u) ((w zero) u) ((w (succ zero)) v) ((w zero) v) o
+                  by cross_first o
               = (w (succ zero)) ((w zero) u \Scaling_E v)
                   by sym ((snd ((fst f) (succ zero))) ((w zero) u)) v)
             (calc (w zero) ((w zero) v \Scaling_E u)
               = scaled (fieldNormed K) ((w zero) v) ((w zero) u)  by ((snd ((fst f) zero)) ((w zero) v)) u
-              = (w zero) u * (w zero) v                           by rmul_comm Ring ((w zero) v) ((w zero) u)
+              = (w zero) u * (w zero) v                           by rmul_comm
               = (w zero) ((w zero) u \Scaling_E v)                by sym ((snd ((fst f) zero)) ((w zero) u)) v)))))) ;
 
 End ;
@@ -774,7 +625,7 @@ Schema surface_one_curvature (complete : SupremumLaw K) (E : NormedSpace K) (hE 
     : sectionalAt K E G GG g x u' v' = sectionalAt K E G GG g x u v :=
   ((fn (a : (Forall (y : Vec E) -> InPlane Ring (vecs E) (c. u. c \Scaling_E u) u v y)) =>
       (fn (b : (Forall (y : Vec E) -> InPlane Ring (vecs E) (c. u. c \Scaling_E u) u' v' y)) =>
-         sectional_same_plane em K complete E hE W o G GG h d g lc x i u v u' v'
+         sectional_same_plane em complete hE o h d lc i
            (proof
               show
                 (Both
@@ -782,11 +633,11 @@ Schema surface_one_curvature (complete : SupremumLaw K) (E : NormedSpace K) (hE 
                       (InPlane Ring (vecs E) (c. u. c \Scaling_E u) u v v'))
                    (Both (InPlane Ring (vecs E) (c. u. c \Scaling_E u) u' v' u)
                       (InPlane Ring (vecs E) (c. u. c \Scaling_E u) u' v' v)))
- by (both (InPlane Ring (vecs E) (c. u. c \Scaling_E u) u v u') (InPlane Ring (vecs E) (c. u. c \Scaling_E u) u v v') (a u') (a v'))
+ by (both (a u') (a v'))
  and (b u)
- and (b v) qed) n n') (fn (y : Vec E) => in_plane_of K E e w f u' v' (cross_not_zero K E e w f (g x) (metric_rules K E W g (fst lc) x i) u' v' n') y))
+ and (b v) qed) n n') (fn (y : Vec E) => in_plane_of f (cross_not_zero f (metric_rules (fst lc) i) n')))
     (fn (y : Vec E) =>
-      in_plane_of K E e w f u v (cross_not_zero K E e w f (g x) (metric_rules K E W g (fst lc) x i) u v n) y)) ;
+      in_plane_of f (cross_not_zero f (metric_rules (fst lc) i) n))) ;
 
 End ;
 
@@ -798,11 +649,11 @@ Schema plane_dimension
   trace_of_identity K (succ (succ zero)) ;
 Schema size_two (s c : Scalar) (e : s = 0 + 1 + 1) : (s - 1) * c = c :=
   calc (s - 1) * c
-    = (0 + 1 + 1 - 1) * c  by eq_map Scalar (el Group) (z. (z - 1) * c) s (0 + 1 + 1) e at (s - 1) * c
+    = (0 + 1 + 1 - 1) * c  by eq_map (z. (z - 1) * c) e at (s - 1) * c
     = c  by algebra ;
 Schema size_two_twice (s c : Scalar) (e : s = 0 + 1 + 1) : (s - 1) * c * s = c + c :=
   calc (s - 1) * c * s
-    = (0 + 1 + 1 - 1) * c * (0 + 1 + 1)  by eq_map Scalar (el Group) (z. (z - 1) * c * z) s (0 + 1 + 1) e
+    = (0 + 1 + 1 - 1) * c * (0 + 1 + 1)  by eq_map (z. (z - 1) * c * z) e
     = c + c  by algebra ;
 
 End ;
@@ -829,64 +680,34 @@ Schema surface_ricci (complete : SupremumLaw K) (W : Sets (Vec (normedPower K (s
       (frameSize K (normedPower K (succ (succ zero))) (succ (succ zero)) (axes K (succ (succ zero)))
          (coordinates K (succ (succ zero))) - 1) * sectionalAt K (normedPower K (succ (succ zero))) G GG g x u v *
       ((g x) a) b
-        by (ricci_at_constant em K complete (normedPower K (succ (succ zero)))
-          (finite_like_power K (succ (succ zero)))
-          W
+        by (ricci_at_constant em complete
+          finite_like_power
           o
-          G
-          GG
           h
           d
-          g
           lc
-          (succ (succ zero))
-          (axes K (succ (succ zero)))
-          (coordinates K (succ (succ zero)))
-          (standard_frame K (succ (succ zero)))
-          x
+          standard_frame
           i
           (exists_intro
-            (u. (Exists (v : Vec (normedPower K (succ (succ zero)))) *
-                NonDegeneratePlane K (vecs (normedPower K (succ (succ zero)))) (u. w. ((g x) u) w) u v))
             u
             (exists_intro
-              (v. NonDegeneratePlane K (vecs (normedPower K (succ (succ zero)))) (u. w. ((g x) u) w) u v)
               v
               n))
-          (sectionalAt K (normedPower K (succ (succ zero))) G GG g x u v)
           (fn (u' v' : Vec (normedPower K (succ (succ zero))))
              (n' : NonDegeneratePlane K (vecs (normedPower K (succ (succ zero)))) (u. w. ((g x) u) w) u' v') =>
-            (surface_one_curvature em K complete (normedPower K (succ (succ zero)))
-              (finite_like_power K (succ (succ zero)))
-              W
+            (surface_one_curvature em complete
+              finite_like_power
               o
-              G
-              GG
               h
               d
-              g
               lc
-              (axes K (succ (succ zero)))
-              (coordinates K (succ (succ zero)))
               (standard_frame K (succ (succ zero)))
-              x
               i
-              u
-              v
               n
-              u'
-              v'
-              n'))
-          a
-          b)
+              n')))
     = sectionalAt K (normedPower K (succ (succ zero))) G GG g x u v * ((g x) a) b
-        by (eq_map (el Group) (el Group) (z. z * ((g x) a) b)
-          ((frameSize K (normedPower K (succ (succ zero))) (succ (succ zero)) (axes K (succ (succ zero)))
-              (coordinates K (succ (succ zero))) - 1) * sectionalAt K (normedPower K (succ (succ zero))) G GG g x u v)
-          (sectionalAt K (normedPower K (succ (succ zero))) G GG g x u v)
-          (size_two K
-            (frameSize K (normedPower K (succ (succ zero))) (succ (succ zero)) (axes K (succ (succ zero)))
-              (coordinates K (succ (succ zero))))
+        by (eq_map (z. z * ((g x) a) b)
+          (size_two
             (sectionalAt K (normedPower K (succ (succ zero))) G GG g x u v)
             (plane_dimension K)))
         at
@@ -915,61 +736,34 @@ Schema surface_scalar (complete : SupremumLaw K) (W : Sets (Vec (normedPower K (
          (coordinates K (succ (succ zero))) - 1) * sectionalAt K (normedPower K (succ (succ zero))) G GG g x u v *
       frameSize K (normedPower K (succ (succ zero))) (succ (succ zero)) (axes K (succ (succ zero)))
       (coordinates K (succ (succ zero)))
-        by (scalar_at_constant em K complete (normedPower K (succ (succ zero)))
-          (finite_like_power K (succ (succ zero)))
-          W
+        by (scalar_at_constant em complete
+          finite_like_power
           o
-          G
-          GG
           h
           d
-          g
           lc
-          (succ (succ zero))
-          (axes K (succ (succ zero)))
-          (coordinates K (succ (succ zero)))
-          (standard_frame K (succ (succ zero)))
-          T
+          standard_frame
           t
-          x
           i
           (exists_intro
-            (u. (Exists (v : Vec (normedPower K (succ (succ zero)))) *
-                NonDegeneratePlane K (vecs (normedPower K (succ (succ zero)))) (u. w. ((g x) u) w) u v))
             u
             (exists_intro
-              (v. NonDegeneratePlane K (vecs (normedPower K (succ (succ zero)))) (u. w. ((g x) u) w) u v)
               v
               n))
-          (sectionalAt K (normedPower K (succ (succ zero))) G GG g x u v)
           (fn (u' v' : Vec (normedPower K (succ (succ zero))))
              (n' : NonDegeneratePlane K (vecs (normedPower K (succ (succ zero)))) (u. w. ((g x) u) w) u' v') =>
-            (surface_one_curvature em K complete (normedPower K (succ (succ zero)))
-              (finite_like_power K (succ (succ zero)))
-              W
+            (surface_one_curvature em complete
+              finite_like_power
               o
-              G
-              GG
               h
               d
-              g
               lc
-              (axes K (succ (succ zero)))
-              (coordinates K (succ (succ zero)))
               (standard_frame K (succ (succ zero)))
-              x
               i
-              u
-              v
               n
-              u'
-              v'
               n')))
     = sectionalAt K (normedPower K (succ (succ zero))) G GG g x u v + sectionalAt K (normedPower K (succ (succ zero))) G GG g x u v
-        by (size_two_twice K
-          (frameSize K (normedPower K (succ (succ zero))) (succ (succ zero)) (axes K (succ (succ zero)))
-            (coordinates K (succ (succ zero))))
-          (sectionalAt K (normedPower K (succ (succ zero))) G GG g x u v)
-          (plane_dimension K)) ;
+        by (size_two_twice
+          plane_dimension) ;
 
 End ;

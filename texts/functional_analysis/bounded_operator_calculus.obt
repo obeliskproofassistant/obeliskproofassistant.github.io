@@ -15,6 +15,7 @@
 # The limits here are limits of the vectors Psi f(n) x, which gives more than the weak limits of the notes. For complex functions g + i h see complex_borel.obt.
 use "spectrum_measure.obt";
 use "bounded_measure.obt";
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -26,7 +27,6 @@ Schema half_way_after (r c : Scalar) (l : r < c) : r + half * (c - r) < c :=
   (transport Scalar (z. r + half * (c - r) < z) (r + half * (c - r) + half * (c - r)) c (eq_trans Scalar (r + half * (c - r) + half * (c - r)) (r + (half * (c - r) + half * (c - r))) c (calc r + half * (c - r) + half * (c - r) = r + (half * (c - r) + half * (c - r)) by algebra)
     (eq_trans Scalar (r + (half * (c - r) + half * (c - r))) (r + (c - r)) c (eq_map Scalar Scalar (z. r + z) (half * (c - r) + half * (c - r)) (c - r) (fhalf_sum K (c - r))) (calc r + (c - r) = c by algebra)))
     (fabove K (r + half * (c - r)) (half * (c - r)) (fmul_pos K half (c - r) (fhalf_pos K) (fsub_pos K r c l)))) ;
-Schema flipped_bound (c r : Scalar) (b : -c <= r) : -r <= c := (fle_eq K (-r) (-r) (-(-c)) c (refl (-r)) (calc -(-c) = c by algebra) (fle_neg K (-c) r b)) ;
 End ;
 
 Section (E : InnerProductSpace) ;
@@ -56,20 +56,18 @@ Schema gap_before_bound (r : Real) (l : r <_Reals gneg R c) : HasGapAt E P r :=
     show HasGapAt E P r by exists_intro (e. Both (pos E e) (Forall (x : Vec) -> (P (r +_R e)) x = (P (r -_R e)) x)) e (both (pos E e) (Forall (x : Vec) -> (P (r +_R e)) x = (P (r -_R e)) x) e0
       (fn (x : Vec) => eq_trans Vec ((P (r +_R e)) x) 0 ((P (r -_R e)) x) (family_below_zero E T P q c k (r +_R e) a x) (eq_sym Vec ((P (r -_R e)) x) 0 (family_below_zero E T P q c k (r -_R e) b x))))
   qed ;
-Schema within_without_gap (em : ExcludedMiddle) (r : Real) (n : Not (HasGapAt E P r)) : fabs Reals r <=_R c :=
+Schema within_without_gap (r : Real) (n : Not (HasGapAt E P r)) : fabs Reals r <=_R c :=
   proof
     have a : r <=_R c by or_elim (r <=_R c) (c <_Reals r) (r <=_R c) (l. l) (l. false_elim (r <=_R c) (n (gap_after_bound E T P q c k r l))) (fle_or_lt Reals r c)
     have b : gneg R c <=_R r by or_elim (gneg R c <=_R r) (r <_Reals gneg R c) (gneg R c <=_R r) (l. l) (l. false_elim (gneg R c <=_R r) (n (gap_before_bound E T P q c k r l))) (fle_or_lt Reals (gneg R c) r)
-    show fabs Reals r <=_R c by fabs_le Reals r c a (flipped_bound Reals c r b)
+    show fabs Reals r <=_R c by fabs_le Reals r c a (fneg_le_swap Reals c r b)
   qed ;
 End ;
 Schema operator_own_family (T : Operator E) (P : (Pi (r : Real) -> Operator E)) (q : IsSpectralFamilyOf E (GraphOf E T) P) : IsSpectralFamily E T P :=
   (graph_family_of_operator E (GraphOf E T) T (fn (x z : Vec) => both (Forall (a : T x = z) -> T x = z) (Forall (a : T x = z) -> T x = z) (fn (a : T x = z) => a) (fn (a : T x = z) => a)) P q) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i)
-  (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E))) (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) 
-  (co : CountableChoice (Operator E)) (uf : UniqueChoice (Sigma (x : (el (vectors E))) * (Pi (r : (el (Rx E))) -> (el (Rx E)))) (el (Rx E))) (ug : UniqueChoice (Sigma (g : (Pi (r : (el (Rx E))) -> (el (Rx E)))) * (el (vectors E))) (el (vectors E))) ;
+Section (E : InnerProductSpace) (hs : HilbertSpace E) (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 let RealFun := (Pi (r : Real) -> Real) ;
@@ -87,7 +85,7 @@ abbrevFm GivesOperator (Psi : Assign) := (Forall (f : RealFun) (p : Real) (hf : 
 # See the head of the file.
 # Example: E = C, T = 2 and (Psi f) x = f(2) x.
 # Counterexample: E = C, T = 2 and (Psi f) x = f(2)^2 x: sums are not respected.
-abbrevFm IsSpectrumCalculus (Psi : Assign) := (Both (Both (RespectsOperations E Psi) (KeepsBounds E Psi)) (Both (KeepsPointLimits E Psi) (Both (DependsOnSpectrum em E hs i u uc un ur cc co uf ug T Psi) (GivesOperator em E hs i u uc un ur cc co uf ug T Psi)))) ;
+abbrevFm IsSpectrumCalculus (Psi : Assign) := (Both (Both (RespectsOperations E Psi) (KeepsBounds E Psi)) (Both (KeepsPointLimits E Psi) (Both (DependsOnSpectrum E hs i u T Psi) (GivesOperator E hs i u T Psi)))) ;
 End ;
 Section (T : Op) (t : SymmetricOperator E T) (c : Real) (k : FormWithin E T c) ;
 let A := (GraphOf E T) ;
@@ -97,32 +95,32 @@ let InSp r := (InGraphSpectrum E A (complex r)) ;
 let cut := (fn (n : Nat) => (fn (r : Real) => clip Reals (fnat Reals n) r)) ;
 Schema spectrum_within (r : Real) (s : InSp r) : fabs Reals r <=_R c :=
   proof
-    obtain (P : (Pi (r : Real) -> Op)) where hP by unbounded_spectral_theorem em E uc hs A sa o i (imaginary_square_not_zero E i u)
+    obtain (P : (Pi (r : Real) -> Op)) where hP by unbounded_spectral_theorem E hs A sa o i (imaginary_square_not_zero E i u)
     let q := (fst (fst hP))
     have f : IsSpectralFamily E T P by operator_own_family E T P q
-    have n : Not (HasGapAt E P r) by (fn (g : HasGapAt E P r) => s (gap_gives_resolvent em E hs A sa P q r (unique_choice_for_vectors em E uc) g))
-    show fabs Reals r <=_R c by within_without_gap E T P f c k em r n
+    have n : Not (HasGapAt E P r) by (fn (g : HasGapAt E P r) => s (gap_gives_resolvent E hs A sa P q r g))
+    show fabs Reals r <=_R c by within_without_gap E T P f c k r n
   qed ;
 Schema cuts_reach_spectrum : Eventually (n. (Forall (r : Real) (s : InSp r) -> (cut n) r =_R r)) :=
   (eventually_map (n. c <=_R fnat Reals n *_R 1_R) (n. (Forall (r : Real) (s : InSp r) -> (cut n) r =_R r))
-    (n. l. (fn (r : Real) (s : InSp r) => clip_inside Reals (fnat Reals n) r (fle_trans Reals (fabs Reals r) c (fnat Reals n) (spectrum_within em E hs i u uc un ur cc co uf ug T t c k r s) (fle_eq Reals c c (fnat Reals n *_R 1_R) (fnat Reals n) (refl c) (ring_one_right (ring Reals) (fnat Reals n)) l))))
-    (naturals_reach Reals em (fst hs) 1_R c (fzero_lt_one Reals))) ;
+    (n. l. (fn (r : Real) (s : InSp r) => clip_inside Reals (fnat Reals n) r (fle_trans Reals (fabs Reals r) c (fnat Reals n) (spectrum_within E hs i u T t c k r s) (fle_eq Reals c c (fnat Reals n *_R 1_R) (fnat Reals n) (refl c) (ring_one_right (ring Reals) (fnat Reals n)) l))))
+    (naturals_reach Reals (fst hs) 1_R c (fzero_lt_one Reals))) ;
 Section (Phi : Assign) (d : IsCalculusOf E A Phi) ;
 Schema calculus_depends (f g : RealFun) (p q : Real) (hf : IsBoundedBorel E f p) (hg : IsBoundedBorel E g q) (e : (Forall (r : Real) (k : InSp r) -> f r =_R g r)) (x : Vec) : (Phi f) x = (Phi g) x :=
-  (calculus_on_spectrum em E hs i u uc un ur cc co uf ug A sa o Phi d f g p q hf hg e x) ;
+  (calculus_on_spectrum E hs i u A sa o Phi d f g p q hf hg e x) ;
 Schema calculus_gives_operator (f : RealFun) (p : Real) (hf : IsBoundedBorel E f p) (e : (Forall (r : Real) (k : InSp r) -> f r =_R r)) (x : Vec) : (Phi f) x = T x :=
   (one_limit E (fn (n : Nat) => (Phi (cut n)) x) ((Phi f) x) (T x)
     (fn (e' : Real) (e0 : pos E e') => eventually_map (n. (Forall (r : Real) (s : InSp r) -> (cut n) r =_R r)) (n. dsq E ((Phi (cut n)) x) ((Phi f) x) <=_R e')
-      (n. h. near_if_equal E ((Phi (cut n)) x) ((Phi f) x) (calculus_depends em E hs i u uc un ur cc co uf ug T t c k Phi d (cut n) f (fnat Reals n) p (number_cut_borel em E (fst hs) n) hf (fn (r : Real) (s : InSp r) => eq_trans Real ((cut n) r) r (f r) (h r s) (eq_sym Real (f r) r (e r s))) x) e' e0) (cuts_reach_spectrum em E hs i u uc un ur cc co uf ug T t c k))
-    (fn (e' : Real) (e0 : pos E e') => (fst (snd d)) cut (fn (n : Nat) => fnat Reals n) (fn (n : Nat) => number_cut_borel em E (fst hs) n) (fn (n : Nat) (r : Real) => clip_below_abs Reals (fnat Reals n) (fnat_nonneg Reals n) r) (fn (r : Real) => cuts_tend em E (fst hs) r) x (T x) (refl (T x)) e' e0)) ;
+      (n. h. near_if_equal E ((Phi (cut n)) x) ((Phi f) x) (calculus_depends E hs i u T t c k Phi d (cut n) f (fnat Reals n) p (number_cut_borel E (fst hs) n) hf (fn (r : Real) (s : InSp r) => eq_trans Real ((cut n) r) r (f r) (h r s) (eq_sym Real (f r) r (e r s))) x) e' e0) (cuts_reach_spectrum E hs i u T t c k))
+    (fn (e' : Real) (e0 : pos E e') => (fst (snd d)) cut (fn (n : Nat) => fnat Reals n) (fn (n : Nat) => number_cut_borel E (fst hs) n) (fn (n : Nat) (r : Real) => clip_below_abs Reals (fnat Reals n) (fnat_nonneg Reals n) r) (fn (r : Real) => cuts_tend E (fst hs) r) x (T x) (refl (T x)) e' e0)) ;
 # See the head of the file.
-Schema calculus_is_spectrum_calculus : IsSpectrumCalculus em E hs i u uc un ur cc co uf ug T Phi :=
-  (both (Both (RespectsOperations E Phi) (KeepsBounds E Phi)) (Both (KeepsPointLimits E Phi) (Both (DependsOnSpectrum em E hs i u uc un ur cc co uf ug T Phi) (GivesOperator em E hs i u uc un ur cc co uf ug T Phi))) (fst d)
-    (both (KeepsPointLimits E Phi) (Both (DependsOnSpectrum em E hs i u uc un ur cc co uf ug T Phi) (GivesOperator em E hs i u uc un ur cc co uf ug T Phi)) (snd (snd d)) (both (DependsOnSpectrum em E hs i u uc un ur cc co uf ug T Phi) (GivesOperator em E hs i u uc un ur cc co uf ug T Phi)
-      (fn (f g : RealFun) (p q : Real) (hf : IsBoundedBorel E f p) (hg : IsBoundedBorel E g q) (e : (Forall (r : Real) (k : InSp r) -> f r =_R g r)) (x : Vec) => calculus_depends em E hs i u uc un ur cc co uf ug T t c k Phi d f g p q hf hg e x)
-      (fn (f : RealFun) (p : Real) (hf : IsBoundedBorel E f p) (e : (Forall (r : Real) (k : InSp r) -> f r =_R r)) (x : Vec) => calculus_gives_operator em E hs i u uc un ur cc co uf ug T t c k Phi d f p hf e x)))) ;
+Schema calculus_is_spectrum_calculus : IsSpectrumCalculus E hs i u T Phi :=
+  (both (Both (RespectsOperations E Phi) (KeepsBounds E Phi)) (Both (KeepsPointLimits E Phi) (Both (DependsOnSpectrum E hs i u T Phi) (GivesOperator E hs i u T Phi))) (fst d)
+    (both (KeepsPointLimits E Phi) (Both (DependsOnSpectrum E hs i u T Phi) (GivesOperator E hs i u T Phi)) (snd (snd d)) (both (DependsOnSpectrum E hs i u T Phi) (GivesOperator E hs i u T Phi)
+      (fn (f g : RealFun) (p q : Real) (hf : IsBoundedBorel E f p) (hg : IsBoundedBorel E g q) (e : (Forall (r : Real) (k : InSp r) -> f r =_R g r)) (x : Vec) => calculus_depends E hs i u T t c k Phi d f g p q hf hg e x)
+      (fn (f : RealFun) (p : Real) (hf : IsBoundedBorel E f p) (e : (Forall (r : Real) (k : InSp r) -> f r =_R r)) (x : Vec) => calculus_gives_operator E hs i u T t c k Phi d f p hf e x)))) ;
 End ;
-Section (Psi : Assign) (d : IsSpectrumCalculus em E hs i u uc un ur cc co uf ug T Psi) ;
+Section (Psi : Assign) (d : IsSpectrumCalculus E hs i u T Psi) ;
 Schema cut_values (N : Nat) (b : (Forall (r : Real) (s : InSp r) -> (cut N) r =_R r)) (h : (Pi (n : Nat) -> RealFun)) (m : (Pi (n : Nat) -> Real)) (hh : (Forall (n : Nat) -> IsBoundedBorel E (h n) (m n))) (l0 : (Forall (n : Nat) (r : Real) -> fabs Reals ((h n) r) <=_R fabs Reals r))
     (l : (Forall (r : Real) -> TendsTo Reals (fn (n : Nat) => (h n) r) r)) (x : Vec) (e : Real) (e0 : pos E e) : Eventually (n. dsq E ((Psi (h n)) x) (T x) <=_R e) :=
   proof
@@ -132,7 +130,7 @@ Schema cut_values (N : Nat) (b : (Forall (r : Real) (s : InSp r) -> (cut N) r =_
     have hv : (Forall (n : Nat) -> IsBoundedBorel E (v n) M) by (fn (n : Nat) => both (IsBorelFunction E (v n)) (Forall (r : Real) -> fabs Reals ((v n) r) <=_R M) (borel_cut E M M0 (h n) (fst (hh n))) (fn (r : Real) => clip_bounded Reals M M0 ((h n) r)))
     have a : (Forall (n : Nat) -> (Psi (v n)) x = (Psi (h n)) x) by (fn (n : Nat) => (fst (snd (snd d))) (v n) (h n) M (m n) (hv n) (hh n) (fn (r : Real) (s : InSp r) => clip_inside Reals M ((h n) r) (fle_trans Reals (fabs Reals ((h n) r)) (fabs Reals r) M (l0 n r)
       (transport Real (z. fabs Reals z <=_R M) ((cut N) r) r (b r s) (clip_bounded Reals M M0 r)))) x)
-    have w : (Psi (cut N)) x = T x by (snd (snd (snd d))) (cut N) M (number_cut_borel em E (fst hs) N) b x
+    have w : (Psi (cut N)) x = T x by (snd (snd (snd d))) (cut N) M (number_cut_borel E (fst hs) N) b x
     have z : Eventually (n. dsq E ((Psi (v n)) x) ((Psi (cut N)) x) <=_R e) by (fst (snd d)) v (cut N) M hv (fn (r : Real) => tends_clip Reals M M0 (fn (n : Nat) => (h n) r) r (l r)) x e e0
     show Eventually (n. dsq E ((Psi (h n)) x) (T x) <=_R e) by eventually_map (n. dsq E ((Psi (v n)) x) ((Psi (cut N)) x) <=_R e) (n. dsq E ((Psi (h n)) x) (T x) <=_R e)
       (n. j. transport Vec (y. dsq E y (T x) <=_R e) ((Psi (v n)) x) ((Psi (h n)) x) (a n) (transport Vec (y. dsq E ((Psi (v n)) x) y <=_R e) ((Psi (cut N)) x) (T x) w j)) z
@@ -140,16 +138,16 @@ Schema cut_values (N : Nat) (b : (Forall (r : Real) (s : InSp r) -> (cut N) r =_
 Schema spectrum_calculus_tends : TendsToOperator E A Psi :=
   (fn (h : (Pi (n : Nat) -> RealFun)) (m : (Pi (n : Nat) -> Real)) (hh : (Forall (n : Nat) -> IsBoundedBorel E (h n) (m n))) (l0 : (Forall (n : Nat) (r : Real) -> fabs Reals ((h n) r) <=_R fabs Reals r))
     (l : (Forall (r : Real) -> TendsTo Reals (fn (n : Nat) => (h n) r) r)) (x z : Vec) (a : T x = z) (e : Real) (e0 : pos E e) =>
-    exists_elim (N. b. eventually_map (n. dsq E ((Psi (h n)) x) (T x) <=_R e) (n. dsq E ((Psi (h n)) x) z <=_R e) (n. j. transport Vec (y. dsq E ((Psi (h n)) x) y <=_R e) (T x) z a j) (cut_values em E hs i u uc un ur cc co uf ug T t c k Psi d (nadd N zero) (b zero) h m hh l0 l x e e0)) (cuts_reach_spectrum em E hs i u uc un ur cc co uf ug T t c k)) ;
+    exists_elim (N. b. eventually_map (n. dsq E ((Psi (h n)) x) (T x) <=_R e) (n. dsq E ((Psi (h n)) x) z <=_R e) (n. j. transport Vec (y. dsq E ((Psi (h n)) x) y <=_R e) (T x) z a j) (cut_values E hs i u T t c k Psi d (nadd N zero) (b zero) h m hh l0 l x e e0)) (cuts_reach_spectrum E hs i u T t c k)) ;
 # See the head of the file.
 Schema spectrum_calculus_is_calculus : IsCalculusOf E A Psi :=
-  (both (Both (RespectsOperations E Psi) (KeepsBounds E Psi)) (Both (TendsToOperator E A Psi) (KeepsPointLimits E Psi)) (fst d) (both (TendsToOperator E A Psi) (KeepsPointLimits E Psi) (spectrum_calculus_tends em E hs i u uc un ur cc co uf ug T t c k Psi d) (fst (snd d)))) ;
+  (both (Both (RespectsOperations E Psi) (KeepsBounds E Psi)) (Both (TendsToOperator E A Psi) (KeepsPointLimits E Psi)) (fst d) (both (TendsToOperator E A Psi) (KeepsPointLimits E Psi) (spectrum_calculus_tends E hs i u T t c k Psi d) (fst (snd d)))) ;
 End ;
-let Only Phi := (Forall (Psi : Assign) (d : IsSpectrumCalculus em E hs i u uc un ur cc co uf ug T Psi) (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m) (x : Vec) -> (Psi g) x = (Phi g) x) ;
+let Only Phi := (Forall (Psi : Assign) (d : IsSpectrumCalculus E hs i u T Psi) (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m) (x : Vec) -> (Psi g) x = (Phi g) x) ;
 # See the head of the file.
-Schema spectrum_calculus_exists : (Exists (Phi : Assign) * Both (IsSpectrumCalculus em E hs i u uc un ur cc co uf ug T Phi) (Only Phi)) :=
-  (exists_elim (F. a. exists_intro (Phi. Both (IsSpectrumCalculus em E hs i u uc un ur cc co uf ug T Phi) (Only Phi)) F (both (IsSpectrumCalculus em E hs i u uc un ur cc co uf ug T F) (Only F) (calculus_is_spectrum_calculus em E hs i u uc un ur cc co uf ug T t c k F (fst a))
-      (fn (Psi : Assign) (d : IsSpectrumCalculus em E hs i u uc un ur cc co uf ug T Psi) (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m) (x : Vec) => (snd a) Psi (spectrum_calculus_is_calculus em E hs i u uc un ur cc co uf ug T t c k Psi d) g m hg x)))
-    (functional_calculus_of_selfadjoint em E hs i u uc un ur cc uf ug A sa o)) ;
+Schema spectrum_calculus_exists : (Exists (Phi : Assign) * Both (IsSpectrumCalculus E hs i u T Phi) (Only Phi)) :=
+  (exists_elim (F. a. exists_intro (Phi. Both (IsSpectrumCalculus E hs i u T Phi) (Only Phi)) F (both (IsSpectrumCalculus E hs i u T F) (Only F) (calculus_is_spectrum_calculus E hs i u T t c k F (fst a))
+      (fn (Psi : Assign) (d : IsSpectrumCalculus E hs i u T Psi) (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m) (x : Vec) => (snd a) Psi (spectrum_calculus_is_calculus E hs i u T t c k Psi d) g m hg x)))
+    (functional_calculus_of_selfadjoint E hs i u A sa o)) ;
 End ;
 End ;

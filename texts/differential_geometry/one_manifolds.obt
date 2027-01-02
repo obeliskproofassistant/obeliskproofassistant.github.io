@@ -17,20 +17,20 @@
 # [WHY] A point p0 of M is a premise, because the empty space is connected in the sense of IsConnected, but neither a line nor a circle.
 use "loops_homeomorphic.obt";
 use "turn_functions.obt";
-use "cosine_smooth.obt";
-use "varied_start.obt";
 use "../analysis/norm_products.obt";
+use "field_curve_unique.obt";
 
 Section (K : OrderedField) ;
 open normed_signs K ;
+open plane_signs K ;
 # The point p = (x, y) of the plane is on the circle: x^2 + y^2 = 1.
 # Example: (1, 0) and (3/5, 4/5).
 # Counterexample: (1, 1).
-abbrevTerm onCircle : Sets (Vec (normedProduct K (fieldNormed K) (fieldNormed K))) :=
-  (fn (p : Vec (normedProduct K (fieldNormed K) (fieldNormed K))) => fst p * fst p + snd p * snd p = 1) ;
+abbrevTerm onCircle : Sets (Vec Plane) :=
+  (fn (p : Vec Plane) => fst p * fst p + snd p * snd p = 1) ;
 # The circle S^1 with the topology of the plane.
 # Example: the points (x, y) of the circle with x > 0 form an open set.
-abbrevTerm circleSpace : TopSpace := (subspace (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K)) ;
+abbrevTerm circleSpace : TopSpace := (subspace (normSpace K Plane) (onCircle K)) ;
 Schema loop_on_circle (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si) (t : Scalar) :
   ((onCircle K) ((circlePath K Co Si 1) t)) :=
   (eq_trans
@@ -38,7 +38,7 @@ Schema loop_on_circle (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs 
 # The map t -> (cos t, sin t) to the circle.
 # Example: 0 goes to (1, 0).
 abbrevTerm circleLoop (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si) : (Pi (x : Scalar) -> pt (circleSpace K)) :=
-  (fn (t : Scalar) => (point (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K) ((circlePath K Co Si 1) t)
+  (fn (t : Scalar) => (point (normSpace K Plane) (onCircle K) ((circlePath K Co Si 1) t)
     (loop_on_circle K Co Si cs t))) ;
 Schema circle_loop_continuous (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si) (t : Scalar) : IsContinuousAt K (circleSpace K)
   (circleLoop K Co Si cs) t :=
@@ -183,6 +183,7 @@ Section (em : ExcludedMiddle) (irr : ProofIrrelevance) (K : OrderedField) (compl
   (cs : IsCosineSine K Co Si) (h : (rel (ring K))) (q : IsQuarterTurn K Co h)
   (hp : IsHalfTurn K Si (radd (ring K) h h)) (cp : Id (rel (ring K)) (Co (radd (ring K) h h)) (rneg (ring K) (rone (ring K)))) ;
 open normed_signs K ;
+open plane_signs K ;
 Schema angle_exists (x y : Scalar) (e : x * x + y * y = 1) : (Exists (s : Scalar) * Both (Both (0 <= s) (s <= (h + h) + (h + h))) (Both (Co s = x) (Si s = y)))
   :=
   (exists_elim (t. i. (angle_exists_from cs hp cp e (fst (fst i)) (snd (fst i)) (snd i)))
@@ -190,18 +191,18 @@ Schema angle_exists (x y : Scalar) (e : x * x + y * y = 1) : (Exists (s : Scalar
       (fle_add_nonneg fsquare_nonneg)))) ;
 Schema one_times (f : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (t : Scalar) : f (1 * t) = f t :=
   (eq_map (z. f z) (calc 1 * t = t by algebra)) ;
-Schema loop_points_equal (s : Scalar) (z : (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K))) (c : Co s = fst (fst z))
-  (e : Si s = snd (fst z)) : Id (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K)) ((circleLoop K Co Si cs) s) z :=
+Schema loop_points_equal (s : Scalar) (z : (Points (normSpace K Plane) (onCircle K))) (c : Co s = fst (fst z))
+  (e : Si s = snd (fst z)) : Id (Points (normSpace K Plane) (onCircle K)) ((circleLoop K Co Si cs) s) z :=
   (point_eq irr
     (same_numbers (eq_trans
     (one_times em irr complete cs q hp cp) c) (eq_trans
     (one_times em irr complete cs q hp cp) e))) ;
-Schema loop_cosine (s t : Scalar) (e : Id (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K)) ((circleLoop K Co Si cs) s)
+Schema loop_cosine (s t : Scalar) (e : Id (Points (normSpace K Plane) (onCircle K)) ((circleLoop K Co Si cs) s)
   ((circleLoop K Co Si cs) t)) : Co s = Co t :=
   (eq_trans (eq_sym (one_times em irr complete cs q hp cp))
     (eq_trans (eq_map
     (z. fst (fst z)) e) (one_times em irr complete cs q hp cp Co t))) ;
-Schema loop_sine (s t : Scalar) (e : Id (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K)) ((circleLoop K Co Si cs) s)
+Schema loop_sine (s t : Scalar) (e : Id (Points (normSpace K Plane) (onCircle K)) ((circleLoop K Co Si cs) s)
   ((circleLoop K Co Si cs) t)) : Si s = Si t :=
   (eq_trans (eq_sym (one_times em irr complete cs q hp cp))
     (eq_trans (eq_map
@@ -225,33 +226,34 @@ Schema circle_loop : IsLoopOn K (circleSpace K) (circleLoop K Co Si cs) 0 ((h + 
         (e : Id (pt (circleSpace K)) ((circleLoop K Co Si cs) x) ((circleLoop K Co Si cs) y)) =>
         (angle_unique cs hp cp i j (loop_cosine em irr complete q hp cp e)
         (loop_sine em irr complete q hp cp e))))) ;
-Schema point_equation (z : (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K))) : fst (fst z) * fst (fst z) + snd
+Schema point_equation (z : (Points (normSpace K Plane) (onCircle K))) : fst (fst z) * fst (fst z) + snd
   (fst z) * snd (fst z) = 1 := (snd z) ;
-Schema covered_at (z : (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K))) (s : Scalar)
-  (i : Both (0 <= s) (s <= (h + h) + (h + h))) (e : Id (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K))
+Schema covered_at (z : (Points (normSpace K Plane) (onCircle K))) (s : Scalar)
+  (i : Both (0 <= s) (s <= (h + h) + (h + h))) (e : Id (Points (normSpace K Plane) (onCircle K))
   ((circleLoop K Co Si cs) s) z) : (Exists (x : Scalar) * Both (Both (0 <= x) (x <= (h + h) + (h + h)))
-  (Id (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K)) ((circleLoop K Co Si cs) x) z)) :=
+  (Id (Points (normSpace K Plane) (onCircle K)) ((circleLoop K Co Si cs) x) z)) :=
   (exists_intro s (both i e)) ;
-Schema covered_point (z : (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K))) :
+Schema covered_point (z : (Points (normSpace K Plane) (onCircle K))) :
   (Exists (x : Scalar) * Both (Both (0 <= x) (x <= (h + h) + (h + h))) (Id
-  (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K)) ((circleLoop K Co Si cs) x) z)) :=
+  (Points (normSpace K Plane) (onCircle K)) ((circleLoop K Co Si cs) x) z)) :=
   (exists_elim (s. i. (covered_at em irr complete q hp cp (fst i)
     (loop_points_equal em irr complete q hp cp (fst (snd i)) (snd (snd i)))))
     (angle_exists em irr complete cs q hp cp (point_equation em irr complete cs q hp cp z))) ;
 Schema circle_covered : CoversOn K (circleSpace K) (circleLoop K Co Si cs) 0 ((h + h) + (h + h)) :=
-  (fn (z : (Points (normSpace K (normedProduct K (fieldNormed K) (fieldNormed K))) (onCircle K))) => (covered_point em irr complete q hp cp)) ;
+  (fn (z : (Points (normSpace K Plane) (onCircle K))) => (covered_point em irr complete q hp cp)) ;
 End ;
 
 Section (em : ExcludedMiddle) (irr : ProofIrrelevance) (K : OrderedField) (complete : SupremumLaw K)
   (uc : (Forall (X : (LargeType 0)) (Y : (LargeType 0)) -> UniqueChoice X Y)) ;
 open normed_signs K ;
+open plane_signs K ;
 Schema circle_is_loop : HasLoop K (circleSpace K) :=
   (exists_elim (Co. a. (exists_elim (Si. a. (exists_elim (h. a. (has_loop
       (circle_loop em irr complete (fst (snd a)) (snd (snd a)) (cosine_of_half_turn (fst (fst a)) (fst (snd (fst (snd a))))))
       (circle_covered em irr complete (fst (fst a)) (fst (snd a)) (snd (snd a))
         (cosine_of_half_turn (fst (fst a)) (fst (snd (fst (snd a)))))))) a)) a))
-    (pi_exists em complete ((uc Scalar) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
-      ((uc Scalar) (Vec (normedProduct K (fieldNormed K) (fieldNormed K)))))) ;
+    (pi_exists em complete ((uc Scalar) (PairOf K Plane (fieldNormed K)))
+      ((uc Scalar) (Vec Plane)))) ;
 
 # Proposition 1.1.9: a connected 1-dimensional topological manifold M is homeomorphic to the line or to the circle.
 # Example: an open interval, or a circle without one point, is homeomorphic to the line; an ellipse is homeomorphic to the circle.

@@ -15,6 +15,10 @@ use "smooth_test_functions.obt" ;
 use "line_tails.obt" ;
 use "../integration/tested_by_bumps.obt" ;
 use "../integration/point_null.obt" ;
+use "../common/number_steps.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -33,10 +37,8 @@ Schema two_near_one (x y l a b c : Scalar) (h : |x - l| <= a) (k : |y - l| <= b)
 End ;
 
 # ---- one measure ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (el (vecs (fieldNormed K)))) -> rel (ring K)))
+Section (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (el (vecs (fieldNormed K)))) -> rel (ring K)))
   (w : BumpIntegral K (fieldNormed K) I)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs (fieldNormed K))))) (un : UniqueChoice Nat (rel (ring K)))
-    (uc : UniqueChoice (el (vecs (fieldNormed K))) (rel (ring K)))
   (g : (Pi (t : rel (ring K)) -> rel (ring K))) (lg : IsLocallyIntegrable K I g) (f : (Pi (t : rel (ring K)) -> rel (ring K)))
     (bf : IsBump K (fieldNormed K) f) (R : rel (ring K)) (R0 : fle K (rzero (ring K)) R) (z : VanishesFrom K (fieldNormed K) f R) ;
 open normed_signs K ;
@@ -46,32 +48,34 @@ let Bumps := (fn (f : NumFun K (Vec Line)) => IsBump K Line f) ;
 let Has f z := (HasIntegral K I f z) ;
 let flat r := (fn (t : Scalar) => plateau K Line r t) ;
 Schema bump_factor_exists : (Exists (y : Scalar) * Has (fn (t : Scalar) => g t * f t) y) :=
-  (exists_elim (B. b. exists_elim (y. i. exists_intro y (integral_is_same em complete w i
+  (exists_elim (B. b. exists_elim (y. i. exists_intro y (integral_is_same excluded_middle complete w i
       (fn (t : Scalar) => product_on_plateau (or_elim (l. or_left (plateau_one l)) (l. or_right (z t l)) (fle_total (|t|) R)))))
-    (bounded_factor_exists em K complete I w cc un uc f (fn (t : Scalar) => g t * (flat R) t) B (bump_continuous_map bf) (snd b) (lg R R0)))
+    (bounded_factor_exists K complete I w f (fn (t : Scalar) => g t * (flat R) t) B (bump_continuous_map bf) (snd b) (lg R R0)))
       (bump_bounded bf)) ;
 Schema bump_total_near (x : RealMap) (e : Scalar) (n : (Forall (t : Scalar) -> |x t - f t| <= e)) (zx : (Forall (t : Scalar) (l : R + 1 <= |t|) -> x t = 0))
   (G : Scalar) (i : Has (fn (t : Scalar) => |g t * (flat (R + 1)) t|) G)
   (y l : Scalar) (iy : Has (fn (t : Scalar) => g t * f t) y) (il : Has (fn (t : Scalar) => g t * x t) l) : |y - l| <= e * G :=
-  (bounded_factor_size em K complete I w cc un uc (fn (t : Scalar) => f t - x t) (fn (t : Scalar) => g t * (flat (R + 1)) t) e
-    (fn (t : Scalar) => fle_eq distance_flipped refl (n t)) G (y - l) i
-    (integral_is_same em complete w (integral_is_difference em complete w iy il) (fn (t : Scalar) => eq_sym
+  (bounded_factor_size K complete I w (fn (t : Scalar) => f t - x t) (fn (t : Scalar) => g t * (flat (R + 1)) t) e
+    (fn (t : Scalar) => fle_eq fabs_sub_comm refl (n t)) G (y - l) i
+    (integral_is_same excluded_middle complete w (integral_is_difference excluded_middle complete w iy il) (fn (t : Scalar) => eq_sym
         (or_elim (l. gap_on_plateau (plateau_one l))
           (l. gap_beyond (z t (fle_trans (fle_add_nonneg (fst (fzero_lt_one K))) l)) (zx t l)) (fle_total (|t|) (R + 1)))))) ;
 Schema local_mean_exists : (Exists (G : Scalar) * Both (0 <= G) (Has (fn (t : Scalar) => |g t * (flat (R + 1)) t|) G)) :=
   (exists_elim (y. i. exists_elim (G. j. exists_intro G (both
-      (integral_is_nonneg em complete w (fst j) (fn (t : Scalar) => fabs_nonneg)) (fst j)))
-    (integral_is_abs em complete w i)) (lg (R + 1) (fadd_nonneg R0 (fst (fzero_lt_one K))))) ;
+      (integral_is_nonneg excluded_middle complete w (fst j) (fn (t : Scalar) => fabs_nonneg)) (fst j)))
+    (integral_is_abs excluded_middle complete w i)) (lg (R + 1) (fadd_nonneg R0 (fst (fzero_lt_one K))))) ;
 End ;
 
 # ---- test functions ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs (fieldNormed K)))))
-  (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs (fieldNormed K))) (rel (ring K)))
+Section (K : OrderedField) (complete : SupremumLaw K)
   (F : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsHump K F) (av : Averages K F F)
   (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> Derivatives K))
     (p : (Pi (n : Nat) -> SizeOn K V m))
   (lin : IsLinearEvaluation K V m ev) (sz : IsWeightedSize K V m ev (evenWeight K) p) (J : (LargeType 0)) (S : (Pi (j : J) -> Sets (rel (ring K))))
     (ts : IsTestSpace K V m ev J S) (wd : HasWideParts K J S) (L : SizeOn K V m) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K (el (vecs (fieldNormed K))))) ;
+let un := (unique_choice Nat (rel (ring K))) ;
+let uc := (unique_choice (el (vecs (fieldNormed K))) (rel (ring K))) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let RealMap := (Pi (t : Scalar) -> Scalar) ;
@@ -82,20 +86,20 @@ let flat r := (fn (t : Scalar) => plateau K Line r t) ;
 # Example: y = L f for a linear L that is bounded by the largest value. Counterexample: L x = 1/|x(0) - f(0)|.
 abbrevFm NearValues (f : RealMap) (R y G : Scalar) := (Forall (x : el V) (e : Scalar) (n : (Forall (t : Scalar) -> |(val x) t - f t| <= e))
   (zx : (Forall (t : Scalar) (l : R + 1 <= |t|) -> (val x) t = 0)) -> |y - L x| <= e * G) ;
-let NearL f R y G := (NearValues em K complete cc un uc F h av V m vl ev p lin sz J S ts wd L f R y G) ;
+let NearL f R y G := (NearValues K complete F h av V m vl ev p lin sz J S ts wd L f R y G) ;
 Schema near_values_agree (f : RealMap) (N R : Scalar) (N0 : 0 <= N) (R0 : 0 <= R) (sl : BumpSlope K Line f N) (z : VanishesFrom K Line f R)
   (y y' G G' : Scalar) (G0 : 0 <= G) (G1 : 0 <= G') (a : NearL f R y G) (b : NearL f R y' G') : y = y' :=
   (equal_from_distance (fn (d : Scalar) (d0 : 0 < d) => exists_elim (x. n. two_near_one (a x (inv (G + G' + 1) * d) (fst n) (snd n))
     (b x (inv (G + G' + 1) * d) (fst n) (snd n))
       (calc inv (G + G' + 1) * d * G + inv (G + G' + 1) * d * G' = (G + G') * (inv (G + G' + 1) * d) by algebra <= d by share_total (fadd_nonneg G0 G1) d0))
-    (test_function_near em complete h av vl lin sz ts wd N0 R0 sl z (share_positive (fadd_nonneg G0 G1) d0)))) ;
+    (test_function_near complete h av vl lin sz ts wd N0 R0 sl z (share_positive (fadd_nonneg G0 G1) d0)))) ;
 Schema integral_near_values (I : (Pi (f : NumFun K (Vec Line)) -> Scalar)) (w : BumpIntegral K Line I) (g : RealMap) (lg : IsLocallyIntegrable K I g)
   (gv : IsIntegratedBy K I V m ev g L) (f : RealMap) (bf : IsBump K Line f) (R : Scalar) (R0 : 0 <= R) (z : VanishesFrom K Line f R)
   (y : Scalar) (iy : HasIntegral K I (fn (t : Scalar) => g t * f t) y) : (Exists (G : Scalar) * Both (0 <= G) (NearL f R y G)) :=
   (exists_elim (G. i. exists_intro G (both (fst i)
       (fn (x : el V) (e : Scalar) (n : (Forall (t : Scalar) -> |(val x) t - f t| <= e)) (zx : (Forall (t : Scalar) (l : R + 1 <= |t|) -> (val x) t = 0)) =>
-        bump_total_near em complete w cc un uc lg bf R0 z n zx (snd i) iy (gv x))))
-    (local_mean_exists em complete w cc un uc lg bf R0 z)) ;
+        bump_total_near complete w lg bf R0 z n zx (snd i) iy (gv x))))
+    (local_mean_exists complete w lg bf R0 z)) ;
 # See the head of the file.
 Schema same_totals (I I' : (Pi (f : NumFun K (Vec Line)) -> Scalar)) (w : BumpIntegral K Line I) (w' : BumpIntegral K Line I') (g g' : RealMap)
   (lg : IsLocallyIntegrable K I g) (lg' : IsLocallyIntegrable K I' g')
@@ -104,48 +108,48 @@ Schema same_totals (I I' : (Pi (f : NumFun K (Vec Line)) -> Scalar)) (w : BumpIn
   proof
     obtain N where o : (Exists (R : Scalar) * Both (Both (0 <= N) (0 <= R)) (Both (BumpSlope K Line f N) (VanishesFrom K Line f R))) by bf
     obtain R where b : Both (0 <= N) (0 <= R) and k : Both (BumpSlope K Line f N) (VanishesFrom K Line f R) by o
-    obtain G where G0 : 0 <= G and a : NearL f R y G by integral_near_values em complete cc un uc h av vl lin sz ts wd w lg gv bf (snd b) (snd k) iy
-    obtain G' where G1 : 0 <= G' and a' : NearL f R y' G' by integral_near_values em complete cc un uc h av vl lin sz ts wd w' lg' gv' bf (snd b) (snd k) iy'
+    obtain G where G0 : 0 <= G and a : NearL f R y G by integral_near_values complete h av vl lin sz ts wd w lg gv bf (snd b) (snd k) iy
+    obtain G' where G1 : 0 <= G' and a' : NearL f R y' G' by integral_near_values complete h av vl lin sz ts wd w' lg' gv' bf (snd b) (snd k) iy'
     show y = y' by near_values_agree (fst b) (snd b) (fst k) (snd k) G0 G1 a a'
   qed ;
 Schema bump_has_total (I : (Pi (f : NumFun K (Vec Line)) -> Scalar)) (w : BumpIntegral K Line I) (f : RealMap) (bf : IsBump K Line f) : HasIntegral K I
   (fn (t : Scalar) => 1 * f t) (I f) :=
-  (integral_is_same em complete w (integral_is_simple em K complete (Vec Line) Bumps I w f bf) (fn (t : Scalar) => (calc f t = 1 * f t by algebra))) ;
+  (integral_is_same excluded_middle complete w (integral_is_simple excluded_middle K complete (Vec Line) Bumps I w f bf) (fn (t : Scalar) => (calc f t = 1 * f t by algebra))) ;
 Schema one_is_local (I : (Pi (f : NumFun K (Vec Line)) -> Scalar)) (w : BumpIntegral K Line I) : IsLocallyIntegrable K I (fn (t : Scalar) => 1) :=
-  (fn (r : Scalar) (r0 : 0 <= r) => exists_intro (I (flat r)) (bump_has_total em complete cc un uc h av vl lin sz ts wd L w (plateau_is_bump Line r0))) ;
+  (fn (r : Scalar) (r0 : 0 <= r) => exists_intro (I (flat r)) (bump_has_total complete h av vl lin sz ts wd L w (plateau_is_bump Line r0))) ;
 # See the head of the file.
 Schema measure_determined (I I' : (Pi (f : NumFun K (Vec Line)) -> Scalar)) (w : BumpIntegral K Line I) (w' : BumpIntegral K Line I')
   (gv : IsIntegratedBy K I V m ev (fn (t : Scalar) => 1) L) (gv' : IsIntegratedBy K I' V m ev (fn (t : Scalar) => 1) L)
   (f : RealMap) (bf : IsBump K Line f) : I f = I' f :=
-  (same_totals em complete cc un uc h av vl lin sz ts wd w w' (one_is_local em complete cc un uc h av vl lin sz ts wd L w)
-    (one_is_local em complete cc un uc h av vl lin sz ts wd L w') gv gv' bf (bump_has_total em complete cc un uc h av vl lin sz ts wd L w bf)
-    (bump_has_total em complete cc un uc h av vl lin sz ts wd L w' bf)) ;
+  (same_totals complete h av vl lin sz ts wd w w' (one_is_local complete h av vl lin sz ts wd L w)
+    (one_is_local complete h av vl lin sz ts wd L w') gv gv' bf (bump_has_total complete h av vl lin sz ts wd L w bf)
+    (bump_has_total complete h av vl lin sz ts wd L w' bf)) ;
 Schema product_total_exists (I : (Pi (f : NumFun K (Vec Line)) -> Scalar)) (w : BumpIntegral K Line I) (g : RealMap) (lg : IsLocallyIntegrable K I g)
   (f : RealMap) (bf : IsBump K Line f) : (Exists (y : Scalar) * HasIntegral K I (fn (t : Scalar) => g t * f t) y) :=
-  (exists_elim (N. o. exists_elim (R. k. bump_factor_exists em complete w cc un uc lg bf (snd (fst k)) (snd (snd k))) o) bf) ;
+  (exists_elim (N. o. exists_elim (R. k. bump_factor_exists complete w lg bf (snd (fst k)) (snd (snd k))) o) bf) ;
 Schema gap_tests_to_zero (I : (Pi (f : NumFun K (Vec Line)) -> Scalar)) (w : BumpIntegral K Line I) (g g' : RealMap) (lg : IsLocallyIntegrable K I g)
   (lg' : IsLocallyIntegrable K I g') (gv : IsIntegratedBy K I V m ev g L) (gv' : IsIntegratedBy K I V m ev g' L)
   (r : RealMap) (b : IsBump K Line r) : HasIntegral K I (fn (t : Scalar) => (g t - g' t) * r t) 0 :=
   proof
-    obtain y where i : HasIntegral K I (fn (t : Scalar) => g t * r t) y by product_total_exists em complete cc un uc h av vl lin sz ts wd L w lg b
-    obtain y' where i' : HasIntegral K I (fn (t : Scalar) => g' t * r t) y' by product_total_exists em complete cc un uc h av vl lin sz ts wd L w lg' b
-    have e : y - y' = 0 by (calc y - y' = y' - y' by same_totals em complete cc un uc h av vl lin sz ts wd w w lg lg' gv gv' b i i' at y = 0 by algebra)
-    show HasIntegral K I (fn (t : Scalar) => (g t - g' t) * r t) 0 by integral_is_same em complete w
-      (transport (z. HasIntegral K I (fn (t : Scalar) => g t * r t - g' t * r t) z) e (integral_is_difference em complete w i i'))
+    obtain y where i : HasIntegral K I (fn (t : Scalar) => g t * r t) y by product_total_exists complete h av vl lin sz ts wd L w lg b
+    obtain y' where i' : HasIntegral K I (fn (t : Scalar) => g' t * r t) y' by product_total_exists complete h av vl lin sz ts wd L w lg' b
+    have e : y - y' = 0 by (calc y - y' = y' - y' by same_totals complete h av vl lin sz ts wd w w lg lg' gv gv' b i i' at y = 0 by algebra)
+    show HasIntegral K I (fn (t : Scalar) => (g t - g' t) * r t) 0 by integral_is_same excluded_middle complete w
+      (transport (z. HasIntegral K I (fn (t : Scalar) => g t * r t - g' t * r t) z) e (integral_is_difference excluded_middle complete w i i'))
         (fn (t : Scalar) => (calc g t * r t - g' t * r t = (g t - g' t) * r t by algebra))
   qed ;
 Schema gap_locally_integrable (I : (Pi (f : NumFun K (Vec Line)) -> Scalar)) (w : BumpIntegral K Line I) (g g' : RealMap) (lg : IsLocallyIntegrable K I g)
   (lg' : IsLocallyIntegrable K I g') : IsLocallyIntegrable K I (fn (t : Scalar) => g t - g' t) :=
   (fn (r : Scalar) (r0 : 0 <= r) => exists_elim (y. i. exists_elim (y'. i'. exists_intro (y - y')
-    (integral_is_same em complete w (integral_is_difference em complete w i i')
+    (integral_is_same excluded_middle complete w (integral_is_difference excluded_middle complete w i i')
       (fn (t : Scalar) => (calc g t * (flat r) t - g' t * (flat r) t = (g t - g' t) * (flat r) t by algebra)))) (lg' r r0)) (lg r r0)) ;
 # See the head of the file.
 Schema function_determined (I : (Pi (f : NumFun K (Vec Line)) -> Scalar)) (w : BumpIntegral K Line I) (g g' : RealMap) (lg : IsLocallyIntegrable K I g)
   (lg' : IsLocallyIntegrable K I g') (gv : IsIntegratedBy K I V m ev g L) (gv' : IsIntegratedBy K I V m ev g' L) :
   IsNull K (Vec Line) Bumps I (fn (t : Scalar) => g t - g' t ≠ 0) :=
-  (null_from_local_tests em K complete Line I w cc un uc (fn (t : Scalar) => g t - g' t)
-    (gap_locally_integrable em complete cc un uc h av vl lin sz ts wd L w lg lg')
-    (fn (r : NumFun K (Vec Line)) (b : IsBump K Line r) => gap_tests_to_zero em complete cc un uc h av vl lin sz ts wd w lg lg' gv gv' b)) ;
+  (null_from_local_tests excluded_middle K complete Line I w cc un uc (fn (t : Scalar) => g t - g' t)
+    (gap_locally_integrable complete h av vl lin sz ts wd L w lg lg')
+    (fn (r : NumFun K (Vec Line)) (b : IsBump K Line r) => gap_tests_to_zero complete h av vl lin sz ts wd w lg lg' gv gv' b)) ;
 End ;
 
 # ---- the delta distribution is not regular ----
@@ -154,8 +158,7 @@ open normed_signs K ;
 # Example: deltaAt 0 x = x(0) for x(t) = e^(-t^2) is 1.
 abbrevTerm deltaAt (a : Scalar) : SizeOn K V m := (fn (x : el V) => ((ev x) zero) a) ;
 End ;
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs (fieldNormed K)))))
-  (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs (fieldNormed K))) (rel (ring K)))
+Section (K : OrderedField) (complete : SupremumLaw K)
   (F : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsHump K F) (av : Averages K F F)
   (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> Derivatives K))
     (p : (Pi (n : Nat) -> SizeOn K V m))
@@ -164,11 +167,14 @@ Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc 
   (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (a : rel (ring K)) (g : (Pi (t : rel (ring K)) -> rel (ring K)))
     (lg : IsLocallyIntegrable K I g)
   (gv : IsIntegratedBy K I V m ev g (deltaAt K V m ev a)) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K (el (vecs (fieldNormed K))))) ;
+let un := (unique_choice Nat (rel (ring K))) ;
+let uc := (unique_choice (el (vecs (fieldNormed K))) (rel (ring K))) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let RealMap := (Pi (t : Scalar) -> Scalar) ;
 let Bumps := (fn (f : NumFun K (Vec Line)) => IsBump K Line f) ;
-let w := (line_integral_laws em K complete I v) ;
+let w := (line_integral_laws excluded_middle K complete I v) ;
 let val x := ((ev x) zero) ;
 let dl := (deltaAt K V m ev a) ;
 let flat r := (fn (t : Scalar) => plateau K Line r t) ;
@@ -178,50 +184,49 @@ Schema delta_total (f : RealMap) (bf : IsBump K Line f) (y : Scalar) (iy : HasIn
   (exists_elim (N. o. exists_elim (R. k. exists_elim (G. i. near_values_agree (fst (fst k)) (snd (fst k)) (fst (snd k)) (snd (snd k)) (fst i)
     (fst (fzero_lt_one K)) (snd i)
       (fn (x : el V) (e : Scalar) (n : (Forall (t : Scalar) -> |(val x) t - f t| <= e)) (zx : (Forall (t : Scalar) (l : R + 1 <= |t|) -> (val x) t = 0)) =>
-        (calc |f a - (val x) a| = |(val x) a - f a| by distance_flipped at |f a - (val x) a| <= e by n a = e * 1 by algebra)))
-    (integral_near_values em complete cc un uc h av vl lin sz ts wd w lg gv bf (snd (fst k)) (snd (snd k)) iy)) o) bf) ;
+        (calc |f a - (val x) a| = |(val x) a - f a| by fabs_sub_comm at |f a - (val x) a| <= e by n a = e * 1 by algebra)))
+    (integral_near_values complete h av vl lin sz ts wd w lg gv bf (snd (fst k)) (snd (snd k)) iy)) o) bf) ;
 Schema notch_size (t : Scalar) : |notch t| <= 1 :=
-  (fabs_le (calc 1 - hat t <= 1 by drop_nonneg (fst (hat_range a t (fst (fzero_lt_one K)))))
-    (calc -(1 - hat t) = hat t - 1 by algebra <= hat t by drop_nonneg (fst (fzero_lt_one K)) <= 1 by snd (hat_range a t (fst (fzero_lt_one K))))) ;
+  (fabs_le (calc 1 - hat t <= 1 by fsub_le_self (fst (hat_range a t (fst (fzero_lt_one K)))))
+    (calc -(1 - hat t) = hat t - 1 by algebra <= hat t by fsub_le_self (fst (fzero_lt_one K)) <= 1 by snd (hat_range a t (fst (fzero_lt_one K))))) ;
 Schema notch_slope : BumpSlope K Line notch 1 := (fn (x y : Scalar) => (calc |1 - hat x -
-  (1 - hat y)| = |hat y - hat x| by algebra = |hat x - hat y| by distance_flipped at |hat y - hat x| <= 1 * |x - y| by (hat_slope a 1) x y)) ;
+  (1 - hat y)| = |hat y - hat x| by algebra = |hat x - hat y| by fabs_sub_comm at |hat y - hat x| <= 1 * |x - y| by (hat_slope a 1) x y)) ;
 Schema notch_bump (r : RealMap) (b : IsBump K Line r) : IsBump K Line (fn (t : Scalar) => notch t * r t) :=
-  (lipschitz_times_bump K Line notch 1 (fst (fzero_lt_one K)) 1 (notch_slope em complete cc un uc h av vl lin sz ts wd v lg gv)
-    (fn (t : Scalar) => notch_size em complete cc un uc h av vl lin sz ts wd v lg gv) r b) ;
+  (lipschitz_times_bump K Line notch 1 (fst (fzero_lt_one K)) 1 (notch_slope complete h av vl lin sz ts wd v lg gv)
+    (fn (t : Scalar) => notch_size complete h av vl lin sz ts wd v lg gv) r b) ;
 Schema hat_in_middle : hat a = 1 :=
   (calc max 0 (1 - |a - a|) = max 0 (1 - |0|) by algebra = max 0 (1 - 0) by fabs_zero = max 0 1 by algebra = 1 by fmax_right (fst (fzero_lt_one K))) ;
 Schema notch_nonzero (t : Scalar) (n : t ≠ a) : notch t ≠ 0 :=
   (fn (e : 1 - hat t = 0) => (snd (max_below (fzero_lt_one K) (below_one_step (fabs_pos K (t - a) (fsub_ne_zero n))))) (eq_sym (group_sub_zero e))) ;
 Schema notch_total (r : RealMap) (b : IsBump K Line r) : HasIntegral K I (fn (t : Scalar) => g t * notch t * r t) 0 :=
-  (exists_elim (y. i. integral_is_same em complete w
+  (exists_elim (y. i. integral_is_same excluded_middle complete w
       (transport (z. HasIntegral K I (fn (t : Scalar) => g t * (notch t * r t)) z)
-        (calc y = (1 - hat a) * r a by delta_total em complete cc un uc h av vl lin sz ts wd v lg gv
-        (notch_bump em complete cc un uc h av vl lin sz ts wd v lg gv b) i =
-        (1 - 1) * r a by hat_in_middle em complete cc un uc h av vl lin sz ts wd v lg gv at hat a = 0 by algebra) i)
+        (calc y = (1 - hat a) * r a by delta_total complete h av vl lin sz ts wd v lg gv
+        (notch_bump complete h av vl lin sz ts wd v lg gv b) i =
+        (1 - 1) * r a by hat_in_middle complete h av vl lin sz ts wd v lg gv at hat a = 0 by algebra) i)
         (fn (t : Scalar) => (calc g t * (notch t * r t) = g t * notch t * r t by algebra)))
-    (product_total_exists em complete cc un uc h av vl lin sz ts wd dl w lg (notch_bump em complete cc un uc h av vl lin sz ts wd v lg gv b))) ;
+    (product_total_exists complete h av vl lin sz ts wd dl w lg (notch_bump complete h av vl lin sz ts wd v lg gv b))) ;
 Schema notch_part_local : IsLocallyIntegrable K I (fn (t : Scalar) => g t * notch t) :=
-  (fn (r : Scalar) (r0 : 0 <= r) => exists_elim (y. i. exists_intro y (integral_is_same em complete w i
+  (fn (r : Scalar) (r0 : 0 <= r) => exists_elim (y. i. exists_intro y (integral_is_same excluded_middle complete w i
     (fn (t : Scalar) => (calc g t * (notch t * (flat r) t) = g t * notch t * (flat r) t by algebra))))
-    (product_total_exists em complete cc un uc h av vl lin sz ts wd dl w lg
-      (notch_bump em complete cc un uc h av vl lin sz ts wd v lg gv (plateau_is_bump Line r0)))) ;
+    (product_total_exists complete h av vl lin sz ts wd dl w lg
+      (notch_bump complete h av vl lin sz ts wd v lg gv (plateau_is_bump Line r0)))) ;
 Schema zero_almost_everywhere : IsNull K (Vec Line) Bumps I (fn (t : Scalar) => g t ≠ 0) :=
   (null_subset (null_or w
-      (null_from_local_tests em K complete Line I w cc un uc (fn (t : Scalar) => g t * notch t)
-        (notch_part_local em complete cc un uc h av vl lin sz ts wd v lg gv)
-        (fn (r : NumFun K (Vec Line)) (b : IsBump K Line r) => notch_total em complete cc un uc h av vl lin sz ts wd v lg gv b))
-        (line_point_null em complete v a)) (fn (t : Scalar) (n : g t ≠ 0) => or_elim (e. or_right e)
-        (k. or_left (fmul_ne_zero n (notch_nonzero em complete cc un uc h av vl lin sz ts wd v lg gv k))) (em (t = a)))) ;
+      (null_from_local_tests excluded_middle K complete Line I w cc un uc (fn (t : Scalar) => g t * notch t)
+        (notch_part_local complete h av vl lin sz ts wd v lg gv)
+        (fn (r : NumFun K (Vec Line)) (b : IsBump K Line r) => notch_total complete h av vl lin sz ts wd v lg gv b))
+        (line_point_null excluded_middle complete v a)) (fn (t : Scalar) (n : g t ≠ 0) => or_elim (e. or_right e)
+        (k. or_left (fmul_ne_zero n (notch_nonzero complete h av vl lin sz ts wd v lg gv k))) (excluded_middle (t = a)))) ;
 Schema hat_total_vanishes : HasIntegral K I (fn (t : Scalar) => g t * hat t) 0 :=
-  (integral_is_same_outside em complete w (zero_almost_everywhere em complete cc un uc h av vl lin sz ts wd v lg gv) (integral_of_zero_function em complete w)
-    (fn (t : Scalar) (n : Not (g t ≠ 0)) => (calc 0 = 0 * hat t by algebra = g t * hat t by sym by_contradiction em (k. n k) at 0))) ;
+  (integral_is_same_outside excluded_middle complete w (zero_almost_everywhere complete h av vl lin sz ts wd v lg gv) (integral_of_zero_function excluded_middle complete w)
+    (fn (t : Scalar) (n : Not (g t ≠ 0)) => (calc 0 = 0 * hat t by algebra = g t * hat t by sym by_contradiction excluded_middle (k. n k) at 0))) ;
 Schema delta_contradiction : False :=
-  ((snd (fzero_lt_one K)) (eq_trans (delta_total em complete cc un uc h av vl lin sz ts wd v lg gv (hat_bump (fst (fzero_lt_one K)))
-    (hat_total_vanishes em complete cc un uc h av vl lin sz ts wd v lg gv)) (hat_in_middle em complete cc un uc h av vl lin sz ts wd v lg gv))) ;
+  ((snd (fzero_lt_one K)) (eq_trans (delta_total complete h av vl lin sz ts wd v lg gv (hat_bump (fst (fzero_lt_one K)))
+    (hat_total_vanishes complete h av vl lin sz ts wd v lg gv)) (hat_in_middle complete h av vl lin sz ts wd v lg gv))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs (fieldNormed K)))))
-  (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs (fieldNormed K))) (rel (ring K)))
+Section (K : OrderedField) (complete : SupremumLaw K)
   (F : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsHump K F) (av : Averages K F F)
   (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> Derivatives K))
     (p : (Pi (n : Nat) -> SizeOn K V m))
@@ -233,5 +238,5 @@ let RealMap := (Pi (t : Scalar) -> Scalar) ;
 # See the head of the file.
 Schema delta_not_regular : Not (Exists (g : RealMap) * Both (IsLocallyIntegrable K I g) (IsIntegratedBy K I V m ev g (deltaAt K V m ev a))) :=
   (fn (h' : (Exists (g : RealMap) * Both (IsLocallyIntegrable K I g) (IsIntegratedBy K I V m ev g (deltaAt K V m ev a)))) => exists_elim
-    (g. o. delta_contradiction em complete cc un uc h av vl lin sz ts wd v (fst o) (snd o)) h') ;
+    (g. o. delta_contradiction complete h av vl lin sz ts wd v (fst o) (snd o)) h') ;
 End ;

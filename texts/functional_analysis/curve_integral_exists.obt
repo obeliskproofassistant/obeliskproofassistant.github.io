@@ -9,12 +9,16 @@
 # Idea: near a point r the curve t -> t u(r) has these means with an error e. Two such curves glue to one, with the same error, so a real induction gives one on all of
 # [a, b] (means_exist). For the errors 1/8^n these curves converge, and the limit is a primitive.
 # [WHY] HasMeans speaks of all vectors w and not of u(p), so gluing makes no new error, and no division of [a, b] into small parts is needed.
-# Premises: em (excluded middle), complete (the law of the supremum), cc (countable choice, for the sequence of curves) and uc (unique choice, for the limit as a function).
+# Used: excluded middle, complete (the law of the supremum), countable choice, for the sequence of curves and unique choice, for the limit as a function.
 use "curve_integral.obt";
 use "geometric_tails.obt";
 use "closed_operator.obt";
+use "../common/number_steps.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) ;
+Section (K : OrderedField) (E : (NormedSpace K)) ;
 open normed_signs K ;
 
 # Example: u(t) = t and F(t) = t^2/2 with e = 0.
@@ -23,14 +27,14 @@ abbrevFm HasMeans (u F : Path K E) (a b e : Scalar) :=
   (Forall (w : Vec E) (k p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (h : (Forall (r : Scalar) (l : p <= r) (m : r <= q) -> IsNear K E k (u r) w)) ->
     IsNear K E ((q - p) * (k + e)) (F q -_E F p) ((q - p) \Scaling_E w)) ;
 
-Schema means_less (u F : Path K E) (a b e e' : Scalar) (l : e <= e') (h : HasMeans em K E u F a b e) : HasMeans em K E u F a b e' :=
+Schema means_less (u F : Path K E) (a b e e' : Scalar) (l : e <= e') (h : HasMeans K E u F a b e) : HasMeans K E u F a b e' :=
   (fn (w : Vec E) (k p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : (Forall (r : Scalar) (l : p <= r) (m : r <= q) -> IsNear K E k (u r) w)) =>
     (near_less K E ((q - p) * (k + e)) ((q - p) * (k + e')) (fmul_le K (k + e) (k + e') (q - p) (fsub_nonneg K p q pq) (fle_add_both K k k e e' (fle_refl K k) l))
       (F q -_E F p) ((q - p) \Scaling_E w) (h w k p q ap pq qb i))) ;
 
 # ---- one step: F(t) = t v, where |u - v| <= e ----
 Schema means_of_step (u : Path K E) (v : Vec E) (a b e : Scalar) (h : (Forall (r : Scalar) (ar : a <= r) (rb : r <= b) -> IsNear K E e (u r) v))
-    : HasMeans em K E u (fn (t : Scalar) => t v) a b e :=
+    : HasMeans K E u (fn (t : Scalar) => t v) a b e :=
   (fn (w : Vec E) (k p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : (Forall (r : Scalar) (l : p <= r) (m : r <= q) -> IsNear K E k (u r) w)) =>
     (near_replaced K E ((q - p) * (k + e)) ((q - p) v) (q v -_E p v) ((q - p) \Scaling_E w) ((q - p) \Scaling_E w)
       (sub_scaled K E q p v) (refl ((q - p) \Scaling_E w))
@@ -42,19 +46,19 @@ Schema means_of_step (u : Path K E) (v : Vec E) (a b e : Scalar) (h : (Forall (r
 # F(t) + G(m) for t <= m and F(m) + G(t) for t >= m.
 # Example: F(t) = 0, G(t) = t and m = 1: the curve max(t, 1).
 abbrevTerm gluedCurve (F G : Path K E) (m : Scalar) : Path K E := (fn (t : Scalar) => F (t + m - max t m) +_E G (max t m)) ;
-Schema glued_low (F G : Path K E) (m t : Scalar) (l : t <= m) : (gluedCurve em K E F G m) t =_E F t +_E G m :=
+Schema glued_low (F G : Path K E) (m t : Scalar) (l : t <= m) : (gluedCurve K E F G m) t =_E F t +_E G m :=
   (transport Scalar (z. F (t + m - z) +_E G z =_E F t +_E G m) m (max t m) (eq_sym Scalar (max t m) m (fmax_right K t m l))
     (eq_map Scalar (Vec E) (z. F z +_E G m) (t + m - m) t (calc t + m - m = t by algebra))) ;
-Schema glued_high (F G : Path K E) (m t : Scalar) (l : m <= t) : (gluedCurve em K E F G m) t =_E F m +_E G t :=
+Schema glued_high (F G : Path K E) (m t : Scalar) (l : m <= t) : (gluedCurve K E F G m) t =_E F m +_E G t :=
   (transport Scalar (z. F (t + m - z) +_E G z =_E F m +_E G t) t (max t m) (eq_sym Scalar (max t m) t (fmax_left K t m l))
     (eq_map Scalar (Vec E) (z. F z +_E G t) (t + m - t) m (calc t + m - t = m by algebra))) ;
-Schema glued_low_step (F G : Path K E) (m p q : Scalar) (pq : p <= q) (l : q <= m) : F q -_E F p =_E (gluedCurve em K E F G m) q -_E (gluedCurve em K E F G m) p :=
-  (transport (Vec E) (z. F q -_E F p =_E z -_E (gluedCurve em K E F G m) p) (F q +_E G m) ((gluedCurve em K E F G m) q) (eq_sym (Vec E) ((gluedCurve em K E F G m) q) (F q +_E G m) (glued_low em K E F G m q l))
-    (transport (Vec E) (z. F q -_E F p =_E F q +_E G m -_E z) (F p +_E G m) ((gluedCurve em K E F G m) p) (eq_sym (Vec E) ((gluedCurve em K E F G m) p) (F p +_E G m) (glued_low em K E F G m p (fle_trans K p q m pq l)))
+Schema glued_low_step (F G : Path K E) (m p q : Scalar) (pq : p <= q) (l : q <= m) : F q -_E F p =_E (gluedCurve K E F G m) q -_E (gluedCurve K E F G m) p :=
+  (transport (Vec E) (z. F q -_E F p =_E z -_E (gluedCurve K E F G m) p) (F q +_E G m) ((gluedCurve K E F G m) q) (eq_sym (Vec E) ((gluedCurve K E F G m) q) (F q +_E G m) (glued_low K E F G m q l))
+    (transport (Vec E) (z. F q -_E F p =_E F q +_E G m -_E z) (F p +_E G m) ((gluedCurve K E F G m) p) (eq_sym (Vec E) ((gluedCurve K E F G m) p) (F p +_E G m) (glued_low K E F G m p (fle_trans K p q m pq l)))
       (calc F q -_E F p =_E F q +_E G m -_E (F p +_E G m) by algebra))) ;
-Schema glued_high_step (F G : Path K E) (m p q : Scalar) (pq : p <= q) (l : m <= p) : G q -_E G p =_E (gluedCurve em K E F G m) q -_E (gluedCurve em K E F G m) p :=
-  (transport (Vec E) (z. G q -_E G p =_E z -_E (gluedCurve em K E F G m) p) (F m +_E G q) ((gluedCurve em K E F G m) q) (eq_sym (Vec E) ((gluedCurve em K E F G m) q) (F m +_E G q) (glued_high em K E F G m q (fle_trans K m p q l pq)))
-    (transport (Vec E) (z. G q -_E G p =_E F m +_E G q -_E z) (F m +_E G p) ((gluedCurve em K E F G m) p) (eq_sym (Vec E) ((gluedCurve em K E F G m) p) (F m +_E G p) (glued_high em K E F G m p l))
+Schema glued_high_step (F G : Path K E) (m p q : Scalar) (pq : p <= q) (l : m <= p) : G q -_E G p =_E (gluedCurve K E F G m) q -_E (gluedCurve K E F G m) p :=
+  (transport (Vec E) (z. G q -_E G p =_E z -_E (gluedCurve K E F G m) p) (F m +_E G q) ((gluedCurve K E F G m) q) (eq_sym (Vec E) ((gluedCurve K E F G m) q) (F m +_E G q) (glued_high K E F G m q (fle_trans K m p q l pq)))
+    (transport (Vec E) (z. G q -_E G p =_E F m +_E G q -_E z) (F m +_E G p) ((gluedCurve K E F G m) p) (eq_sym (Vec E) ((gluedCurve K E F G m) p) (F m +_E G p) (glued_high K E F G m p l))
       (calc G q -_E G p =_E F m +_E G q -_E (F m +_E G p) by algebra))) ;
 
 # the mean value over [p, q] from those over [p, m] and [m, q]
@@ -67,21 +71,21 @@ Schema means_add (H : Path K E) (c p m q : Scalar) (w : Vec E) (h : IsNear K E (
         (eq_map Scalar (Vec E) (z. z \Scaling_E w) (m - p + (q - m)) (q - p) (calc m - p + (q - m) = q - p by algebra)))
       (near_sum K E ((m - p) * c) ((q - m) * c) (H m -_E H p) ((m - p) w) (H q -_E H m) ((q - m) w) h k))) ;
 
-Schema means_low (u F G : Path K E) (a m e : Scalar) (h : HasMeans em K E u F a m e) : HasMeans em K E u (gluedCurve em K E F G m) a m e :=
+Schema means_low (u F G : Path K E) (a m e : Scalar) (h : HasMeans K E u F a m e) : HasMeans K E u (gluedCurve K E F G m) a m e :=
   (fn (w : Vec E) (k p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= m) (i : (Forall (r : Scalar) (l : p <= r) (m : r <= q) -> IsNear K E k (u r) w)) =>
-    (near_replaced K E ((q - p) * (k + e)) (F q -_E F p) ((gluedCurve em K E F G m) q -_E (gluedCurve em K E F G m) p) ((q - p) w) ((q - p) w)
-      (glued_low_step em K E F G m p q pq qb) (refl ((q - p) w)) (h w k p q ap pq qb i))) ;
-Schema means_high (u F G : Path K E) (m b e : Scalar) (h : HasMeans em K E u G m b e) : HasMeans em K E u (gluedCurve em K E F G m) m b e :=
+    (near_replaced K E ((q - p) * (k + e)) (F q -_E F p) ((gluedCurve K E F G m) q -_E (gluedCurve K E F G m) p) ((q - p) w) ((q - p) w)
+      (glued_low_step K E F G m p q pq qb) (refl ((q - p) w)) (h w k p q ap pq qb i))) ;
+Schema means_high (u F G : Path K E) (m b e : Scalar) (h : HasMeans K E u G m b e) : HasMeans K E u (gluedCurve K E F G m) m b e :=
   (fn (w : Vec E) (k p q : Scalar) (ap : m <= p) (pq : p <= q) (qb : q <= b) (i : (Forall (r : Scalar) (l : p <= r) (m : r <= q) -> IsNear K E k (u r) w)) =>
-    (near_replaced K E ((q - p) * (k + e)) (G q -_E G p) ((gluedCurve em K E F G m) q -_E (gluedCurve em K E F G m) p) ((q - p) w) ((q - p) w)
-      (glued_high_step em K E F G m p q pq ap) (refl ((q - p) w)) (h w k p q ap pq qb i))) ;
-Schema means_join (u H : Path K E) (a m b e : Scalar) (h : HasMeans em K E u H a m e) (g : HasMeans em K E u H m b e) : HasMeans em K E u H a b e :=
+    (near_replaced K E ((q - p) * (k + e)) (G q -_E G p) ((gluedCurve K E F G m) q -_E (gluedCurve K E F G m) p) ((q - p) w) ((q - p) w)
+      (glued_high_step K E F G m p q pq ap) (refl ((q - p) w)) (h w k p q ap pq qb i))) ;
+Schema means_join (u H : Path K E) (a m b e : Scalar) (h : HasMeans K E u H a m e) (g : HasMeans K E u H m b e) : HasMeans K E u H a b e :=
   (fn (w : Vec E) (k p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : (Forall (r : Scalar) (l : p <= r) (m : r <= q) -> IsNear K E k (u r) w)) =>
     (or_elim (q <= m) (m <= q) (IsNear K E ((q - p) * (k + e)) (H q -_E H p) ((q - p) w))
       (l. (h w k p q ap pq l i))
       (l. (or_elim (m <= p) (p <= m) (IsNear K E ((q - p) * (k + e)) (H q -_E H p) ((q - p) w))
         (n. (g w k p q n pq qb i))
-        (n. (means_add em K E H (k + e) p m q w
+        (n. (means_add K E H (k + e) p m q w
           (h w k p m ap n (fle_refl K m) (fn (r : Scalar) (x : p <= r) (y : r <= m) => (i r x (fle_trans K r m q y l))))
           (g w k m q (fle_refl K m) l qb (fn (r : Scalar) (x : m <= r) (y : r <= q) => (i r (fle_trans K p m r n x) y)))))
         (fle_total K m p)))
@@ -98,71 +102,71 @@ Schema near_before (r s t d : Scalar) (ts : t <= s) (sr : s <= r) (h : |t - r| <
   (fle_lt_trans K (|s - r|) (|t - r|) d
     (fabs_le K (s - r) (|t - r|)
       (fle_trans K (s - r) 0 (|t - r|) (fle_eq K (s - r) (s - r) (r - r) 0 (refl (s - r)) (calc r - r = 0 by algebra) (fle_add K s r (-r) sr)) (fabs_nonneg K (t - r)))
-      (fle_trans K (-(s - r)) (-(t - r)) (|t - r|) (fle_eq K (r - s) (-(s - r)) (r - t) (-(t - r)) (calc r - s = -(s - r) by algebra) (calc r - t = -(t - r) by algebra) (sub_falls K E r t s ts)) (fneg_le_abs K (t - r))))
+      (fle_trans K (-(s - r)) (-(t - r)) (|t - r|) (fle_eq K (r - s) (-(s - r)) (r - t) (-(t - r)) (calc r - s = -(s - r) by algebra) (calc r - t = -(t - r) by algebra) (fsub_le_sub_left K r t s ts)) (fneg_le_abs K (t - r))))
     h) ;
 
 # s <= t, and there is an F with these means on [s, t], if s and t are in [a, b].
 # Example: u continuous on [a, b], s = a, t = b and e > 0.
 # Counterexample: s > t.
-abbrevFm MeansBetween (u : Path K E) (a b e s t : Scalar) := Both (s <= t) (Forall (i : a <= s) (j : t <= b) -> (Exists (F : Path K E) * HasMeans em K E u F s t e)) ;
-Schema means_transitive (u : Path K E) (a b e : Scalar) : TransitiveRelation K (s. t. MeansBetween em K E u a b e s t) :=
-  (fn (r s t : Scalar) (h : MeansBetween em K E u a b e r s) (k : MeansBetween em K E u a b e s t) =>
-    (both (r <= t) (Forall (i : a <= r) (j : t <= b) -> (Exists (F : Path K E) * HasMeans em K E u F r t e)) (fle_trans K r s t (fst h) (fst k))
+abbrevFm MeansBetween (u : Path K E) (a b e s t : Scalar) := Both (s <= t) (Forall (i : a <= s) (j : t <= b) -> (Exists (F : Path K E) * HasMeans K E u F s t e)) ;
+Schema means_transitive (u : Path K E) (a b e : Scalar) : TransitiveRelation K (s. t. MeansBetween K E u a b e s t) :=
+  (fn (r s t : Scalar) (h : MeansBetween K E u a b e r s) (k : MeansBetween K E u a b e s t) =>
+    (both (r <= t) (Forall (i : a <= r) (j : t <= b) -> (Exists (F : Path K E) * HasMeans K E u F r t e)) (fle_trans K r s t (fst h) (fst k))
       (fn (i : a <= r) (j : t <= b) =>
         (exists_elim
           (F. f. (exists_elim
-            (G. g. (exists_intro (F. HasMeans em K E u F r t e) (gluedCurve em K E F G s)
-              (means_join em K E u (gluedCurve em K E F G s) r s t e (means_low em K E u F G r s e f) (means_high em K E u F G s t e g))))
+            (G. g. (exists_intro (F. HasMeans K E u F r t e) (gluedCurve K E F G s)
+              (means_join K E u (gluedCurve K E F G s) r s t e (means_low K E u F G r s e f) (means_high K E u F G s t e g))))
             ((snd k) (fle_trans K a r s i (fst h)) j)))
           ((snd h) i (fle_trans K s t b (fst k) j)))))) ;
-Schema means_near (u : Path K E) (a b e : Scalar) (e0 : 0 < e) (c : CurveContinuous K E u a b) : AlongInterval K (s. t. MeansBetween em K E u a b e s t) a b :=
+Schema means_near (u : Path K E) (a b e : Scalar) (e0 : 0 < e) (c : CurveContinuous K E u a b) : AlongInterval K (s. t. MeansBetween K E u a b e s t) a b :=
   (fn (r : Scalar) (ar : a <= r) (rb : r <= b) =>
     (exists_elim
-      (d. m. (exists_intro (d. Both (0 < d) (RelatedWithin K (s. t. MeansBetween em K E u a b e s t) r d)) d
-        (both (0 < d) (RelatedWithin K (s. t. MeansBetween em K E u a b e s t) r d) (fst m)
+      (d. m. (exists_intro (d. Both (0 < d) (RelatedWithin K (s. t. MeansBetween K E u a b e s t) r d)) d
+        (both (0 < d) (RelatedWithin K (s. t. MeansBetween K E u a b e s t) r d) (fst m)
           (fn (t : Scalar) (h : |t - r| < d) =>
-            (both (Forall (l : r <= t) -> MeansBetween em K E u a b e r t) (Forall (l : t <= r) -> MeansBetween em K E u a b e t r)
-              (fn (l : r <= t) => (both (r <= t) (Forall (i : a <= r) (j : t <= b) -> (Exists (F : Path K E) * HasMeans em K E u F r t e)) l
-                (fn (i : a <= r) (j : t <= b) => (exists_intro (F. HasMeans em K E u F r t e) (fn (x : Scalar) => x \Scaling_E (u r))
-                  (means_of_step em K E u (u r) r t e
-                    (fn (s : Scalar) (x : r <= s) (y : s <= t) => ((snd m) s (fle_trans K a r s i x) (fle_trans K s t b y j) (near_after em K E r s t d x y h))))))))
-              (fn (l : t <= r) => (both (t <= r) (Forall (i : a <= t) (j : r <= b) -> (Exists (F : Path K E) * HasMeans em K E u F t r e)) l
-                (fn (i : a <= t) (j : r <= b) => (exists_intro (F. HasMeans em K E u F t r e) (fn (x : Scalar) => x \Scaling_E (u r))
-                  (means_of_step em K E u (u r) t r e
-                    (fn (s : Scalar) (x : t <= s) (y : s <= r) => ((snd m) s (fle_trans K a t s i x) (fle_trans K s r b y j) (near_before em K E r s t d x y h)))))))))))))
+            (both (Forall (l : r <= t) -> MeansBetween K E u a b e r t) (Forall (l : t <= r) -> MeansBetween K E u a b e t r)
+              (fn (l : r <= t) => (both (r <= t) (Forall (i : a <= r) (j : t <= b) -> (Exists (F : Path K E) * HasMeans K E u F r t e)) l
+                (fn (i : a <= r) (j : t <= b) => (exists_intro (F. HasMeans K E u F r t e) (fn (x : Scalar) => x \Scaling_E (u r))
+                  (means_of_step K E u (u r) r t e
+                    (fn (s : Scalar) (x : r <= s) (y : s <= t) => ((snd m) s (fle_trans K a r s i x) (fle_trans K s t b y j) (near_after K E r s t d x y h))))))))
+              (fn (l : t <= r) => (both (t <= r) (Forall (i : a <= t) (j : r <= b) -> (Exists (F : Path K E) * HasMeans K E u F t r e)) l
+                (fn (i : a <= t) (j : r <= b) => (exists_intro (F. HasMeans K E u F t r e) (fn (x : Scalar) => x \Scaling_E (u r))
+                  (means_of_step K E u (u r) t r e
+                    (fn (s : Scalar) (x : t <= s) (y : s <= r) => ((snd m) s (fle_trans K a t s i x) (fle_trans K s r b y j) (near_before K E r s t d x y h)))))))))))))
       (c r ar rb e e0))) ;
 Schema means_exist (complete : SupremumLaw K) (u : Path K E) (a b : Scalar) (ab : a <= b) (c : CurveContinuous K E u a b) (e : Scalar) (e0 : 0 < e)
-    : (Exists (F : Path K E) * HasMeans em K E u F a b e) :=
-  ((snd (interval_chain em K complete (s. t. MeansBetween em K E u a b e s t) a b ab (means_transitive em K E u a b e) (means_near em K E u a b e e0 c)))
+    : (Exists (F : Path K E) * HasMeans K E u F a b e) :=
+  ((snd (interval_chain excluded_middle K complete (s. t. MeansBetween K E u a b e s t) a b ab (means_transitive K E u a b e) (means_near K E u a b e e0 c)))
     (fle_refl K a) (fle_refl K b)) ;
 
 # ---- two of them are close to each other ----
 # 4 e.
 # Example: 4 for e = 1.
 abbrevTerm fourTimes (e : Scalar) : Scalar := e + e + (e + e) ;
-Schema curve_apart_near (u F G : Path K E) (a b e r p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (f : HasMeans em K E u F a b e) (g : HasMeans em K E u G a b e)
+Schema curve_apart_near (u F G : Path K E) (a b e r p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (f : HasMeans K E u F a b e) (g : HasMeans K E u G a b e)
     (h : (Forall (s : Scalar) (l : p <= s) (m : s <= q) -> IsNear K E e (u s) (u r)))
-    : |F q -_E G q -_E (F p -_E G p)|_E <= q * fourTimes em K E e - p * fourTimes em K E e :=
-  (norm_same_below K E (F q -_E F p -_E (G q -_E G p)) (F q -_E G q -_E (F p -_E G p)) ((q - p) * (e + e) + (q - p) * (e + e)) (q * fourTimes em K E e - p * fourTimes em K E e)
+    : |F q -_E G q -_E (F p -_E G p)|_E <= q * fourTimes K E e - p * fourTimes K E e :=
+  (norm_same_below K E (F q -_E F p -_E (G q -_E G p)) (F q -_E G q -_E (F p -_E G p)) ((q - p) * (e + e) + (q - p) * (e + e)) (q * fourTimes K E e - p * fourTimes K E e)
     (calc F q -_E F p -_E (G q -_E G p) =_E F q -_E G q -_E (F p -_E G p) by algebra)
     (near_trans K E ((q - p) * (e + e)) ((q - p) * (e + e)) (F q -_E F p) ((q - p) \Scaling_E (u r)) (G q -_E G p) (f (u r) e p q ap pq qb h)
       (near_flip K E ((q - p) * (e + e)) (G q -_E G p) ((q - p) \Scaling_E (u r)) (g (u r) e p q ap pq qb h)))
-    (fle_of_eq K ((q - p) * (e + e) + (q - p) * (e + e)) (q * fourTimes em K E e - p * fourTimes em K E e) (calc (q - p) * (e + e) + (q - p) * (e + e) = q * (e + e + (e + e)) - p * (e + e + (e + e)) by algebra))) ;
+    (fle_of_eq K ((q - p) * (e + e) + (q - p) * (e + e)) (q * fourTimes K E e - p * fourTimes K E e) (calc (q - p) * (e + e) + (q - p) * (e + e) = q * (e + e + (e + e)) - p * (e + e + (e + e)) by algebra))) ;
 Schema between_close (p q r s d : Scalar) (ps : p <= s) (sq : s <= q) (h : |p - r| < d) (k : |q - r| < d) : |s - r| < d :=
-  (or_elim (r <= s) (s <= r) (|s - r| < d) (l. (near_after em K E r s q d l sq k)) (l. (near_before em K E r s p d ps l h)) (fle_total K r s)) ;
+  (or_elim (r <= s) (s <= r) (|s - r| < d) (l. (near_after K E r s q d l sq k)) (l. (near_before K E r s p d ps l h)) (fle_total K r s)) ;
 Schema means_apart (complete : SupremumLaw K) (u F G : Path K E) (a b e : Scalar) (ab : a <= b) (e0 : 0 < e) (c : CurveContinuous K E u a b)
-    (f : HasMeans em K E u F a b e) (g : HasMeans em K E u G a b e)
-    : |F b -_E G b -_E (F a -_E G a)|_E <= b * fourTimes em K E e - a * fourTimes em K E e :=
-  (curve_growth em K E complete (fn (t : Scalar) => F t -_E G t) (t. t * fourTimes em K E e) a b ab
+    (f : HasMeans K E u F a b e) (g : HasMeans K E u G a b e)
+    : |F b -_E G b -_E (F a -_E G a)|_E <= b * fourTimes K E e - a * fourTimes K E e :=
+  (curve_growth K E complete (fn (t : Scalar) => F t -_E G t) (t. t * fourTimes K E e) a b ab
     (fn (r : Scalar) (ar : a <= r) (rb : r <= b) =>
       (exists_elim
-        (d. m. (exists_intro (d. Both (0 < d) (Forall (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : |p - r| < d) (j : |q - r| < d) -> GrowsBelow K E (fn (t : Scalar) => F t -_E G t) (t. t * fourTimes em K E e) p q)) d
-          (both (0 < d) (Forall (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : |p - r| < d) (j : |q - r| < d) -> GrowsBelow K E (fn (t : Scalar) => F t -_E G t) (t. t * fourTimes em K E e) p q) (fst m)
+        (d. m. (exists_intro (d. Both (0 < d) (Forall (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : |p - r| < d) (j : |q - r| < d) -> GrowsBelow K E (fn (t : Scalar) => F t -_E G t) (t. t * fourTimes K E e) p q)) d
+          (both (0 < d) (Forall (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : |p - r| < d) (j : |q - r| < d) -> GrowsBelow K E (fn (t : Scalar) => F t -_E G t) (t. t * fourTimes K E e) p q) (fst m)
             (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : |p - r| < d) (j : |q - r| < d) =>
-              (curve_apart_near em K E u F G a b e r p q ap pq qb f g
-                (fn (s : Scalar) (l : p <= s) (n : s <= q) => ((snd m) s (fle_trans K a p s ap l) (fle_trans K s q b n qb) (between_close em K E p q r s d l n i j))))))))
+              (curve_apart_near K E u F G a b e r p q ap pq qb f g
+                (fn (s : Scalar) (l : p <= s) (n : s <= q) => ((snd m) s (fle_trans K a p s ap l) (fle_trans K s q b n qb) (between_close K E p q r s d l n i j))))))))
         (c r ar rb e e0)))) ;
-Schema means_within (u F : Path K E) (a b a' b' e : Scalar) (l : a <= a') (m : b' <= b) (h : HasMeans em K E u F a b e) : HasMeans em K E u F a' b' e :=
+Schema means_within (u F : Path K E) (a b a' b' e : Scalar) (l : a <= a') (m : b' <= b) (h : HasMeans K E u F a b e) : HasMeans K E u F a' b' e :=
   (fn (w : Vec E) (k p q : Scalar) (ap : a' <= p) (pq : p <= q) (qb : q <= b') => (h w k p q (fle_trans K a a' p l ap) pq (fle_trans K q b' b qb m))) ;
 Schema continuous_within (u : Path K E) (a b a' b' : Scalar) (l : a <= a') (m : b' <= b) (h : CurveContinuous K E u a b) : CurveContinuous K E u a' b' :=
   (fn (r : Scalar) (ar : a' <= r) (rb : r <= b') (e : Scalar) (e0 : 0 < e) =>
@@ -173,35 +177,35 @@ Schema continuous_within (u : Path K E) (a b a' b' : Scalar) (l : a <= a') (m : 
       (h r (fle_trans K a a' r l ar) (fle_trans K r b' b rb m) e e0))) ;
 
 # ---- the limit ----
-Schema four_nonneg : 0 <= fourTimes em K E 1 :=
+Schema four_nonneg : 0 <= fourTimes K E 1 :=
   ((fn (t : 0 <= 1 + 1) => (fadd_nonneg K (1 + 1) (1 + 1) t t)) (fadd_nonneg K 1 1 (fst (fzero_lt_one K)) (fst (fzero_lt_one K)))) ;
-Schema four_moved (d r : Scalar) : d * fourTimes em K E r = r * (d * fourTimes em K E 1) :=
+Schema four_moved (d r : Scalar) : d * fourTimes K E r = r * (d * fourTimes K E 1) :=
   (calc d * (r + r + (r + r)) = r * (d * (1 + 1 + (1 + 1))) by algebra) ;
-Schema four_reaches (d : Scalar) (n : Nat) (x : Vec E) (h : |x|_E <= d * fourTimes em K E (reach K n)) : |x|_E <= reachFrom K (d * fourTimes em K E 1) n :=
-  (fle_eq K (|x|_E) (|x|_E) (d * fourTimes em K E (reach K n)) (reachFrom K (d * fourTimes em K E 1) n) (refl (|x|_E))
-    (eq_trans Scalar (d * fourTimes em K E (reach K n)) (reach K n * (d * fourTimes em K E 1)) (reachFrom K (d * fourTimes em K E 1) n) (four_moved em K E d (reach K n))
-      (eq_sym Scalar (reachFrom K (d * fourTimes em K E 1) n) (reach K n * (d * fourTimes em K E 1)) (powered_times K (eighthOf K) (d * fourTimes em K E 1) n))) h) ;
-Section (complete : SupremumLaw K) (u : Path K E) (a b : Scalar) (c : CurveContinuous K E u a b) (S(n : Nat) : Path K E) (h : (Forall (n : Nat) -> HasMeans em K E u (S n) a b (reach K n))) ;
+Schema four_reaches (d : Scalar) (n : Nat) (x : Vec E) (h : |x|_E <= d * fourTimes K E (reach K n)) : |x|_E <= reachFrom K (d * fourTimes K E 1) n :=
+  (fle_eq K (|x|_E) (|x|_E) (d * fourTimes K E (reach K n)) (reachFrom K (d * fourTimes K E 1) n) (refl (|x|_E))
+    (eq_trans Scalar (d * fourTimes K E (reach K n)) (reach K n * (d * fourTimes K E 1)) (reachFrom K (d * fourTimes K E 1) n) (four_moved K E d (reach K n))
+      (eq_sym Scalar (reachFrom K (d * fourTimes K E 1) n) (reach K n * (d * fourTimes K E 1)) (powered_times K (eighthOf K) (d * fourTimes K E 1) n))) h) ;
+Section (complete : SupremumLaw K) (u : Path K E) (a b : Scalar) (c : CurveContinuous K E u a b) (S(n : Nat) : Path K E) (h : (Forall (n : Nat) -> HasMeans K E u (S n) a b (reach K n))) ;
 
 Schema means_sequence_near (n j : Nat) (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b)
-    : IsNear K E ((q - p) * fourTimes em K E (reach K n)) (S (nadd n j) q -_E S (nadd n j) p) (S n q -_E S n p) :=
+    : IsNear K E ((q - p) * fourTimes K E (reach K n)) (S (nadd n j) q -_E S (nadd n j) p) (S n q -_E S n p) :=
   (fle_eq K (|S (nadd n j) q -_E S n q -_E (S (nadd n j) p -_E S n p)|_E) (|S (nadd n j) q -_E S (nadd n j) p -_E (S n q -_E S n p)|_E)
-    (q * fourTimes em K E (reach K n) - p * fourTimes em K E (reach K n)) ((q - p) * fourTimes em K E (reach K n))
+    (q * fourTimes K E (reach K n) - p * fourTimes K E (reach K n)) ((q - p) * fourTimes K E (reach K n))
     (norm_eq K E (S (nadd n j) q -_E S n q -_E (S (nadd n j) p -_E S n p)) (S (nadd n j) q -_E S (nadd n j) p -_E (S n q -_E S n p))
       (calc S (nadd n j) q -_E S n q -_E (S (nadd n j) p -_E S n p) =_E S (nadd n j) q -_E S (nadd n j) p -_E (S n q -_E S n p) by algebra))
-    (calc q * fourTimes em K E (reach K n) - p * fourTimes em K E (reach K n) = (q - p) * fourTimes em K E (reach K n) by algebra)
-    (means_apart em K E complete u (S (nadd n j)) (S n) p q (reach K n) pq (reach_pos K n) (continuous_within em K E u a b p q ap qb c)
-      (means_within em K E u (S (nadd n j)) a b p q (reach K n) ap qb
-        (means_less em K E u (S (nadd n j)) a b (reach K (nadd n j)) (reach K n) (reach_from_smaller K 1 (fst (fzero_lt_one K)) n j) (h (nadd n j))))
-      (means_within em K E u (S n) a b p q (reach K n) ap qb (h n)))) ;
+    (calc q * fourTimes K E (reach K n) - p * fourTimes K E (reach K n) = (q - p) * fourTimes K E (reach K n) by algebra)
+    (means_apart K E complete u (S (nadd n j)) (S n) p q (reach K n) pq (reach_pos K n) (continuous_within K E u a b p q ap qb c)
+      (means_within K E u (S (nadd n j)) a b p q (reach K n) ap qb
+        (means_less K E u (S (nadd n j)) a b (reach K (nadd n j)) (reach K n) (reach_from_smaller K 1 (fst (fzero_lt_one K)) n j) (h (nadd n j))))
+      (means_within K E u (S n) a b p q (reach K n) ap qb (h n)))) ;
 
 Schema means_sequence_limit (B : IsBanach K E) (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b)
     : (Exists (x : Vec E) * HasLimit K E (fn (n : Nat) => S n q -_E S n p) x) :=
   (B (fn (n : Nat) => S n q -_E S n p)
-    (tails_cauchy em K complete ((q - p) * fourTimes em K E 1) (fmul_nonneg K (q - p) (fourTimes em K E 1) (fsub_nonneg K p q pq) (four_nonneg em K E))
+    (tails_cauchy K complete ((q - p) * fourTimes K E 1) (fmul_nonneg K (q - p) (fourTimes K E 1) (fsub_nonneg K p q pq) (four_nonneg K E))
       E (fn (n : Nat) => S n q -_E S n p)
-      (fn (n : Nat) => (four_reaches em K E (q - p) n (S (succ n) q -_E S (succ n) p -_E (S n q -_E S n p))
-        (means_sequence_near em K E complete u a b c S h n (succ zero) p q ap pq qb))))) ;
+      (fn (n : Nat) => (four_reaches K E (q - p) n (S (succ n) q -_E S (succ n) p -_E (S n q -_E S n p))
+        (means_sequence_near K E complete u a b c S h n (succ zero) p q ap pq qb))))) ;
 
 # F is the limit of S(n)(t) - S(n)(a)
 # F(t) is the limit of S(n)(t) - S(n)(a), for each t in [a, b].
@@ -213,67 +217,67 @@ abbrevFm IsMeansLimit (F : Path K E) := (Forall (t : Scalar) (ta : a <= t) (tb :
 # Counterexample: the same with x = 2.
 abbrevFm LimitValue (t : Scalar) (x : Vec E) :=
   Both (Forall (ta : a <= t) (tb : t <= b) -> HasLimit K E (fn (n : Nat) => S n t -_E S n a) x) (Forall (o : Not (Both (a <= t) (t <= b))) -> x =_E 0_E) ;
-Schema limit_value_unique (t : Scalar) (x y : Vec E) (i : LimitValue em K E complete u a b c S h t x) (j : LimitValue em K E complete u a b c S h t y) : y =_E x :=
+Schema limit_value_unique (t : Scalar) (x y : Vec E) (i : LimitValue K E complete u a b c S h t x) (j : LimitValue K E complete u a b c S h t y) : y =_E x :=
   (or_elim (Both (a <= t) (t <= b)) (Not (Both (a <= t) (t <= b))) (y =_E x)
     (o. (limit_is_unique K E (fn (n : Nat) => S n t -_E S n a) y x ((fst j) (fst o) (snd o)) ((fst i) (fst o) (snd o))))
     (o. (eq_trans (Vec E) y 0_E x ((snd j) o) (eq_sym (Vec E) x 0_E ((snd i) o))))
-    (em (Both (a <= t) (t <= b)))) ;
+    (excluded_middle (Both (a <= t) (t <= b)))) ;
 Schema limit_value_exists (B : IsBanach K E) (t : Scalar)
-    : (Exists (x : Vec E) * Both (LimitValue em K E complete u a b c S h t x) (Forall (y : Vec E) (j : LimitValue em K E complete u a b c S h t y) -> y =_E x)) :=
+    : (Exists (x : Vec E) * Both (LimitValue K E complete u a b c S h t x) (Forall (y : Vec E) (j : LimitValue K E complete u a b c S h t y) -> y =_E x)) :=
   (or_elim (Both (a <= t) (t <= b)) (Not (Both (a <= t) (t <= b)))
-    (Exists (x : Vec E) * Both (LimitValue em K E complete u a b c S h t x) (Forall (y : Vec E) (j : LimitValue em K E complete u a b c S h t y) -> y =_E x))
+    (Exists (x : Vec E) * Both (LimitValue K E complete u a b c S h t x) (Forall (y : Vec E) (j : LimitValue K E complete u a b c S h t y) -> y =_E x))
     (o. (exists_elim
-      (x. i. ((fn (v : LimitValue em K E complete u a b c S h t x) =>
-          (exists_intro (x. Both (LimitValue em K E complete u a b c S h t x) (Forall (y : Vec E) (j : LimitValue em K E complete u a b c S h t y) -> y =_E x)) x
-            (both (LimitValue em K E complete u a b c S h t x) (Forall (y : Vec E) (j : LimitValue em K E complete u a b c S h t y) -> y =_E x) v
-              (fn (y : Vec E) (j : LimitValue em K E complete u a b c S h t y) => (limit_value_unique em K E complete u a b c S h t x y v j)))))
+      (x. i. ((fn (v : LimitValue K E complete u a b c S h t x) =>
+          (exists_intro (x. Both (LimitValue K E complete u a b c S h t x) (Forall (y : Vec E) (j : LimitValue K E complete u a b c S h t y) -> y =_E x)) x
+            (both (LimitValue K E complete u a b c S h t x) (Forall (y : Vec E) (j : LimitValue K E complete u a b c S h t y) -> y =_E x) v
+              (fn (y : Vec E) (j : LimitValue K E complete u a b c S h t y) => (limit_value_unique K E complete u a b c S h t x y v j)))))
         (both (Forall (ta : a <= t) (tb : t <= b) -> HasLimit K E (fn (n : Nat) => S n t -_E S n a) x) (Forall (o : Not (Both (a <= t) (t <= b))) -> x =_E 0_E)
           (fn (ta : a <= t) (tb : t <= b) => i) (fn (n : Not (Both (a <= t) (t <= b))) => (false_elim (x =_E 0_E) (n o))))))
-      (means_sequence_limit em K E complete u a b c S h B a t (fle_refl K a) (fst o) (snd o))))
-    (o. ((fn (v : LimitValue em K E complete u a b c S h t 0_E) =>
-          (exists_intro (x. Both (LimitValue em K E complete u a b c S h t x) (Forall (y : Vec E) (j : LimitValue em K E complete u a b c S h t y) -> y =_E x)) 0_E
-            (both (LimitValue em K E complete u a b c S h t 0_E) (Forall (y : Vec E) (j : LimitValue em K E complete u a b c S h t y) -> y =_E 0_E) v
-              (fn (y : Vec E) (j : LimitValue em K E complete u a b c S h t y) => (limit_value_unique em K E complete u a b c S h t 0_E y v j)))))
+      (means_sequence_limit K E complete u a b c S h B a t (fle_refl K a) (fst o) (snd o))))
+    (o. ((fn (v : LimitValue K E complete u a b c S h t 0_E) =>
+          (exists_intro (x. Both (LimitValue K E complete u a b c S h t x) (Forall (y : Vec E) (j : LimitValue K E complete u a b c S h t y) -> y =_E x)) 0_E
+            (both (LimitValue K E complete u a b c S h t 0_E) (Forall (y : Vec E) (j : LimitValue K E complete u a b c S h t y) -> y =_E 0_E) v
+              (fn (y : Vec E) (j : LimitValue K E complete u a b c S h t y) => (limit_value_unique K E complete u a b c S h t 0_E y v j)))))
         (both (Forall (ta : a <= t) (tb : t <= b) -> HasLimit K E (fn (n : Nat) => S n t -_E S n a) 0_E) (Forall (o : Not (Both (a <= t) (t <= b))) -> 0_E =_E 0_E)
           (fn (ta : a <= t) (tb : t <= b) => (false_elim (HasLimit K E (fn (n : Nat) => S n t -_E S n a) 0_E) (o (both (a <= t) (t <= b) ta tb))))
           (fn (n : Not (Both (a <= t) (t <= b))) => (refl 0_E)))))
-    (em (Both (a <= t) (t <= b)))) ;
-Schema means_limit_exists (B : IsBanach K E) (uc : UniqueChoice Scalar (Vec E)) : (Exists (F : Path K E) * IsMeansLimit em K E complete u a b c S h F) :=
+    (excluded_middle (Both (a <= t) (t <= b)))) ;
+Schema means_limit_exists (B : IsBanach K E) : (Exists (F : Path K E) * IsMeansLimit K E complete u a b c S h F) :=
   (exists_elim
-    (F. f. (exists_intro (F. IsMeansLimit em K E complete u a b c S h F) F (fn (t : Scalar) (ta : a <= t) (tb : t <= b) => ((fst (f t)) ta tb))))
-    (uc (fn (t : Scalar) (x : Vec E) => LimitValue em K E complete u a b c S h t x) (fn (t : Scalar) => (limit_value_exists em K E complete u a b c S h B t)))) ;
+    (F. f. (exists_intro (F. IsMeansLimit K E complete u a b c S h F) F (fn (t : Scalar) (ta : a <= t) (tb : t <= b) => ((fst (f t)) ta tb))))
+    (uc (fn (t : Scalar) (x : Vec E) => LimitValue K E complete u a b c S h t x) (fn (t : Scalar) => (limit_value_exists K E complete u a b c S h B t)))) where uc := (unique_choice Scalar (Vec E)) ;
 
-Section (F : Path K E) (f : IsMeansLimit em K E complete u a b c S h F) ;
+Section (F : Path K E) (f : IsMeansLimit K E complete u a b c S h F) ;
 Schema limit_step_near (n : Nat) (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b)
-    : IsNear K E ((q - p) * fourTimes em K E (reach K n)) (F q -_E F p) (S n q -_E S n p) :=
-  (near_replaced K E ((q - p) * fourTimes em K E (reach K n)) (F q -_E F p) (F q -_E F p) (S n q -_E S n a -_E (S n p -_E S n a)) (S n q -_E S n p) (refl (F q -_E F p))
+    : IsNear K E ((q - p) * fourTimes K E (reach K n)) (F q -_E F p) (S n q -_E S n p) :=
+  (near_replaced K E ((q - p) * fourTimes K E (reach K n)) (F q -_E F p) (F q -_E F p) (S n q -_E S n a -_E (S n p -_E S n a)) (S n q -_E S n p) (refl (F q -_E F p))
     (calc S n q -_E S n a -_E (S n p -_E S n a) =_E S n q -_E S n p by algebra)
     (limit_near_tail K E (fn (n : Nat) => S n q -_E S n a -_E (S n p -_E S n a)) (F q -_E F p)
       (limit_of_difference K E (fn (n : Nat) => S n q -_E S n a) (fn (n : Nat) => S n p -_E S n a) (F q) (F p) (f q (fle_trans K a p q ap pq) qb) (f p ap (fle_trans K p q b pq qb)))
-      n ((q - p) * fourTimes em K E (reach K n))
+      n ((q - p) * fourTimes K E (reach K n))
       (fn (j : Nat) =>
-        (near_replaced K E ((q - p) * fourTimes em K E (reach K n)) (S (nadd n j) q -_E S (nadd n j) p) (S (nadd n j) q -_E S (nadd n j) a -_E (S (nadd n j) p -_E S (nadd n j) a))
+        (near_replaced K E ((q - p) * fourTimes K E (reach K n)) (S (nadd n j) q -_E S (nadd n j) p) (S (nadd n j) q -_E S (nadd n j) a -_E (S (nadd n j) p -_E S (nadd n j) a))
           (S n q -_E S n p) (S n q -_E S n a -_E (S n p -_E S n a))
           (calc S (nadd n j) q -_E S (nadd n j) p =_E S (nadd n j) q -_E S (nadd n j) a -_E (S (nadd n j) p -_E S (nadd n j) a) by algebra)
           (calc S n q -_E S n p =_E S n q -_E S n a -_E (S n p -_E S n a) by algebra)
-          (means_sequence_near em K E complete u a b c S h n j p q ap pq qb))))) ;
+          (means_sequence_near K E complete u a b c S h n j p q ap pq qb))))) ;
 # The number 6.
 # Example: 6 = 4 + 2.
-abbrevTerm sixTimes : Scalar := fourTimes em K E 1 + (1 + 1) ;
-Schema limit_slope_step (n : Nat) (r e d p q : Scalar) (l : reachFrom K (sixTimes em K E complete u a b c S h F f) n <= e) (m : CurveNear K E u a b r (reach K n) d)
+abbrevTerm sixTimes : Scalar := fourTimes K E 1 + (1 + 1) ;
+Schema limit_slope_step (n : Nat) (r e d p q : Scalar) (l : reachFrom K (sixTimes K E complete u a b c S h F f) n <= e) (m : CurveNear K E u a b r (reach K n) d)
     (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : |p - r| < d) (j : |q - r| < d) : IsNear K E ((q - p) * e) (F q -_E F p) ((q - p) \Scaling_E (u r)) :=
-  (near_less K E ((q - p) * fourTimes em K E (reach K n) + (q - p) * (reach K n + reach K n)) ((q - p) * e)
-    (fle_eq K ((q - p) * reachFrom K (sixTimes em K E complete u a b c S h F f) n) ((q - p) * fourTimes em K E (reach K n) + (q - p) * (reach K n + reach K n)) ((q - p) * e) ((q - p) * e)
-      (eq_trans Scalar ((q - p) * reachFrom K (sixTimes em K E complete u a b c S h F f) n) ((q - p) * (reach K n * sixTimes em K E complete u a b c S h F f)) ((q - p) * fourTimes em K E (reach K n) + (q - p) * (reach K n + reach K n))
-        (eq_map Scalar Scalar (z. (q - p) * z) (reachFrom K (sixTimes em K E complete u a b c S h F f) n) (reach K n * sixTimes em K E complete u a b c S h F f) (powered_times K (eighthOf K) (sixTimes em K E complete u a b c S h F f) n))
+  (near_less K E ((q - p) * fourTimes K E (reach K n) + (q - p) * (reach K n + reach K n)) ((q - p) * e)
+    (fle_eq K ((q - p) * reachFrom K (sixTimes K E complete u a b c S h F f) n) ((q - p) * fourTimes K E (reach K n) + (q - p) * (reach K n + reach K n)) ((q - p) * e) ((q - p) * e)
+      (eq_trans Scalar ((q - p) * reachFrom K (sixTimes K E complete u a b c S h F f) n) ((q - p) * (reach K n * sixTimes K E complete u a b c S h F f)) ((q - p) * fourTimes K E (reach K n) + (q - p) * (reach K n + reach K n))
+        (eq_map Scalar Scalar (z. (q - p) * z) (reachFrom K (sixTimes K E complete u a b c S h F f) n) (reach K n * sixTimes K E complete u a b c S h F f) (powered_times K (eighthOf K) (sixTimes K E complete u a b c S h F f) n))
         (calc (q - p) * (reach K n * (1 + 1 + (1 + 1) + (1 + 1))) = (q - p) * (reach K n + reach K n + (reach K n + reach K n)) + (q - p) * (reach K n + reach K n) by algebra))
-      (refl ((q - p) * e)) (fmul_le K (reachFrom K (sixTimes em K E complete u a b c S h F f) n) e (q - p) (fsub_nonneg K p q pq) l))
+      (refl ((q - p) * e)) (fmul_le K (reachFrom K (sixTimes K E complete u a b c S h F f) n) e (q - p) (fsub_nonneg K p q pq) l))
     (F q -_E F p) ((q - p) \Scaling_E (u r))
-    (near_trans K E ((q - p) * fourTimes em K E (reach K n)) ((q - p) * (reach K n + reach K n)) (F q -_E F p) (S n q -_E S n p) ((q - p) \Scaling_E (u r))
-      (limit_step_near em K E complete u a b c S h F f n p q ap pq qb)
+    (near_trans K E ((q - p) * fourTimes K E (reach K n)) ((q - p) * (reach K n + reach K n)) (F q -_E F p) (S n q -_E S n p) ((q - p) \Scaling_E (u r))
+      (limit_step_near K E complete u a b c S h F f n p q ap pq qb)
       (h n (u r) (reach K n) p q ap pq qb
-        (fn (s : Scalar) (x : p <= s) (y : s <= q) => (m s (fle_trans K a p s ap x) (fle_trans K s q b y qb) (between_close em K E p q r s d x y i j)))))) ;
-Schema six_nonneg : 0 <= sixTimes em K E complete u a b c S h F f :=
+        (fn (s : Scalar) (x : p <= s) (y : s <= q) => (m s (fle_trans K a p s ap x) (fle_trans K s q b y qb) (between_close K E p q r s d x y i j)))))) ;
+Schema six_nonneg : 0 <= sixTimes K E complete u a b c S h F f :=
   ((fn (t : 0 <= 1 + 1) => (fadd_nonneg K (1 + 1 + (1 + 1)) (1 + 1) (fadd_nonneg K (1 + 1) (1 + 1) t t) t)) (fadd_nonneg K 1 1 (fst (fzero_lt_one K)) (fst (fzero_lt_one K)))) ;
 Schema limit_is_primitive : IsCurvePrimitive K E u F a b :=
   (fn (r : Scalar) (ar : a <= r) (rb : r <= b) (e : Scalar) (e0 : 0 < e) =>
@@ -282,25 +286,25 @@ Schema limit_is_primitive : IsCurvePrimitive K E u F a b :=
         (d. m. (exists_intro (d. Both (0 < d) (SlopeNear K E F a b (u r) e r d)) d
           (both (0 < d) (SlopeNear K E F a b (u r) e r d) (fst m)
             (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (i : |p - r| < d) (j : |q - r| < d) =>
-              (limit_slope_step em K E complete u a b c S h F f n r e d p q l (snd m) ap pq qb i j)))))
+              (limit_slope_step K E complete u a b c S h F f n r e d p q l (snd m) ap pq qb i j)))))
         (c r ar rb (reach K n) (reach_pos K n))))
-      (powered_small em K complete (eighthOf K) (eighth_is_factor K) (sixTimes em K E complete u a b c S h F f) (six_nonneg em K E complete u a b c S h F f) e e0))) ;
+      (powered_small excluded_middle K complete (eighthOf K) (eighth_is_factor K) (sixTimes K E complete u a b c S h F f) (six_nonneg K E complete u a b c S h F f) e e0))) ;
 End ;
 End ;
 
 # ---- a continuous curve in a Banach space has a primitive and an integral ----
-Schema curve_primitive_exists (complete : SupremumLaw K) (B : IsBanach K E) (cc : CountableChoice (Path K E)) (uc : UniqueChoice Scalar (Vec E))
+Schema curve_primitive_exists (complete : SupremumLaw K) (B : IsBanach K E) 
     (u : Path K E) (a b : Scalar) (ab : a <= b) (c : CurveContinuous K E u a b) : (Exists (F : Path K E) * IsCurvePrimitive K E u F a b) :=
   (exists_elim
     (S. h. (exists_elim
-      (F. f. (exists_intro (F. IsCurvePrimitive K E u F a b) F (limit_is_primitive em K E complete u a b c (n. S n) h F f)))
-      (means_limit_exists em K E complete u a b c (n. S n) h B uc)))
-    (cc (fn (n : Nat) (F : Path K E) => HasMeans em K E u F a b (reach K n)) (fn (n : Nat) => (means_exist em K E complete u a b ab c (reach K n) (reach_pos K n))))) ;
-Schema curve_integral_exists (complete : SupremumLaw K) (B : IsBanach K E) (cc : CountableChoice (Path K E)) (uc : UniqueChoice Scalar (Vec E))
+      (F. f. (exists_intro (F. IsCurvePrimitive K E u F a b) F (limit_is_primitive K E complete u a b c (n. S n) h F f)))
+      (means_limit_exists K E complete u a b c (n. S n) h B)))
+    (cc (fn (n : Nat) (F : Path K E) => HasMeans K E u F a b (reach K n)) (fn (n : Nat) => (means_exist K E complete u a b ab c (reach K n) (reach_pos K n))))) where cc := (countable_choice (Path K E)) ;
+Schema curve_integral_exists (complete : SupremumLaw K) (B : IsBanach K E) 
     (u : Path K E) (a b : Scalar) (ab : a <= b) (c : CurveContinuous K E u a b) : (Exists (w : Vec E) * IsCurveIntegral K E u a b w) :=
   (exists_elim
     (F. f. (exists_intro (w. IsCurveIntegral K E u a b w) (F b -_E F a)
       (exists_intro (F'. Both (IsCurvePrimitive K E u F' a b) (F b -_E F a =_E F' b -_E F' a)) F
         (both (IsCurvePrimitive K E u F a b) (F b -_E F a =_E F b -_E F a) f (refl (F b -_E F a))))))
-    (curve_primitive_exists em K E complete B cc uc u a b ab c)) ;
+    (curve_primitive_exists K E complete B u a b ab c)) ;
 End ;

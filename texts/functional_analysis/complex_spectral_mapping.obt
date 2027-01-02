@@ -17,6 +17,9 @@
 # which has the same distance function, and an operator with both bounds has an inverse (lower_bounds_inverse).
 use "complex_functions.obt";
 use "adjoint_operator.obt";
+use "../common/number_steps.obt" ;
+use "vector_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -80,9 +83,9 @@ Schema shifted_parts (G H : Op) (i : Complex) (m n : Real) (x : Vec)
     let q := (i \Scaling (H x))
     have z : (numberOfParts E i m n) \Scaling x = a + b by eq_trans Vec ((numberOfParts E i m n) \Scaling x) (a + (i *_C complex n) \Scaling x) (a + b) (scale_sum_of_scalars E (complex m) (i *_C complex n) x)
       (eq_map Vec Vec (v. a + v) ((i *_C complex n) \Scaling x) b (eq_sym Vec b ((i *_C complex n) \Scaling x) (scale_product E i (complex n) x)))
-    have g : p + complex (-_R m) \Scaling x = vsub E p a by eq_map Vec Vec (v. p + v) (complex (-_R m) \Scaling x) (- a) (opposite_multiple E m x)
+    have g : p + complex (-_R m) \Scaling x = vsub E p a by eq_map Vec Vec (v. p + v) (complex (-_R m) \Scaling x) (- a) (scale_real_neg E m x)
     have h : i \Scaling (H x + complex (-_R n) \Scaling x) = vsub E q b by eq_trans Vec (i \Scaling (H x + complex (-_R n) \Scaling x)) (i \Scaling (vsub E (H x) (complex n \Scaling x))) (vsub E q b)
-      (eq_map Vec Vec (v. i \Scaling (H x + v)) (complex (-_R n) \Scaling x) (- (complex n \Scaling x)) (opposite_multiple E n x)) (scale_difference_of_vectors E i (H x) (complex n \Scaling x))
+      (eq_map Vec Vec (v. i \Scaling (H x + v)) (complex (-_R n) \Scaling x) (- (complex n \Scaling x)) (scale_real_neg E n x)) (scale_difference_of_vectors E i (H x) (complex n \Scaling x))
     show vsub E ((numberOfParts E i m n) \Scaling x) (p + q) = - ((p + complex (-_R m) \Scaling x) + i \Scaling (H x + complex (-_R n) \Scaling x)) by
       eq_trans Vec (vsub E ((numberOfParts E i m n) \Scaling x) (p + q)) (vsub E (a + b) (p + q)) (- ((p + complex (-_R m) \Scaling x) + i \Scaling (H x + complex (-_R n) \Scaling x))) (eq_map Vec Vec (v. vsub E v (p + q)) ((numberOfParts E i m n) \Scaling x) (a + b) z)
         (eq_trans Vec (vsub E (a + b) (p + q)) (- (vsub E p a + vsub E q b)) (- ((p + complex (-_R m) \Scaling x) + i \Scaling (H x + complex (-_R n) \Scaling x))) (sum_left_over E a b p q)
@@ -111,79 +114,79 @@ Schema shifted_adjoint (G H : Op) (sg : SymmetricOperator E G) (sh : SymmetricOp
   qed ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : IsProjectionFamily E P) (c : (el (Rx E))) (w : LivesWithin E P c) ;
+Section (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : IsProjectionFamily E P) (c : (el (Rx E))) (w : LivesWithin E P c) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 let RealFun := (Pi (r : Real) -> Real) ;
 
 # ---- a real function with values >= t > 0 on the spectrum ----
 
-Schema form_value_from_below (f : RealFun) (kf : IsContinuousWithin em E sup c f) (T : Op) (h : IsFunctionOf E P f c T) (t : Real) (k : (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) -> t <=_R f a)) (x : Vec) : t *_R sqnorm x <=_R formValue E T x :=
+Schema form_value_from_below (f : RealFun) (kf : IsContinuousWithin E sup c f) (T : Op) (h : IsFunctionOf E P f c T) (t : Real) (k : (Forall (a : Real) (s : IsSpectralPoint E sup P p c w a) -> t <=_R f a)) (x : Vec) : t *_R sqnorm x <=_R formValue E T x :=
   proof
     let f' := (fn (r : Real) => f r +_R (-_R t))
     let T' := (fn (x : Vec) => T x + complex (-_R t) \Scaling x)
     let q := (sqnorm x)
-    have h' : IsFunctionOf E P f' c T' by lowered_function em E sup P p c w f T h (-_R t)
-    have kf' : IsContinuousWithin em E sup c f' by curves_add_continuous em Reals (fieldNormed Reals) f (fn (r : Real) => -_R t) (gneg R (c +_R 1_R)) (c +_R 1_R) kf (constant_curve_continuous em Reals (fieldNormed Reals) (-_R t) (gneg R (c +_R 1_R)) (c +_R 1_R))
-    obtain m where hm by continuous_is_bounded em E sup P p c w f' kf'
+    have h' : IsFunctionOf E P f' c T' by lowered_function E sup P p c w f T h (-_R t)
+    have kf' : IsContinuousWithin E sup c f' by curves_add_continuous Reals (fieldNormed Reals) f (fn (r : Real) => -_R t) (gneg R (c +_R 1_R)) (c +_R 1_R) kf (constant_curve_continuous Reals (fieldNormed Reals) (-_R t) (gneg R (c +_R 1_R)) (c +_R 1_R))
+    obtain m where hm by continuous_is_bounded E sup P p c w f' kf'
     have m0 : pos E (m +_R 1_R) by flt_le_trans Reals 0_R 1_R (m +_R 1_R) (fzero_lt_one Reals) (fle_eq Reals (0_R +_R 1_R) 1_R (m +_R 1_R) (m +_R 1_R) (gzero_left R 1_R) (refl (m +_R 1_R)) (fle_add Reals 0_R m 1_R (fst hm)))
-    have v : IsPositive E T' by positive_function em E sup P p c w f' T' h' (m +_R 1_R) m0
-      (fn (a : Real) (s : IsSpectralPoint em E sup P p c w a) => both (0_R <=_R f' a) (f' a <=_R (m +_R 1_R) +_R (m +_R 1_R)) (fsub_nonneg Reals t (f a) (k a s))
-        (below_twice_more Reals (f' a) m (fst hm) (fle_trans Reals (f' a) (fabs Reals (f' a)) m (fle_abs Reals (f' a)) ((snd hm) a (spectral_point_within em E sup P p c w a s)))))
+    have v : IsPositive E T' by positive_function E sup P p c w f' T' h' (m +_R 1_R) m0
+      (fn (a : Real) (s : IsSpectralPoint E sup P p c w a) => both (0_R <=_R f' a) (f' a <=_R (m +_R 1_R) +_R (m +_R 1_R)) (fsub_nonneg Reals t (f a) (k a s))
+        (below_twice_more Reals (f' a) m (fst hm) (fle_trans Reals (f' a) (fabs Reals (f' a)) m (fle_abs Reals (f' a)) ((snd hm) a (spectral_point_within E sup P p c w a s)))))
     have n : 0_R <=_R graphValue E x (T' x) by form_value_nonneg E T' v x
     have e : graphValue E x (T x) =_R graphValue E x (T' x) +_R t *_R q by eq_trans Real (graphValue E x (T x)) (graphValue E x (T' x) -_R (-_R t) *_R q) (graphValue E x (T' x) +_R t *_R q) (less_graph_value E (-_R t) x (T x)) (minus_twice Reals (graphValue E x (T' x)) t q)
     show t *_R q <=_R formValue E T x by fle_eq Reals (0_R +_R t *_R q) (t *_R q) (graphValue E x (T' x) +_R t *_R q) (graphValue E x (T x)) (gzero_left R (t *_R q)) (eq_sym Real (graphValue E x (T x)) (graphValue E x (T' x) +_R t *_R q) e) (fle_add Reals 0_R (graphValue E x (T' x)) (t *_R q) n)
   qed ;
 
-Section (g h : (Pi (r : (el (Rx E))) -> (el (Rx E)))) (kg : IsContinuousWithin em E sup c g) (kh : IsContinuousWithin em E sup c h) (m n : (el (Rx E))) ;
+Section (g h : (Pi (r : (el (Rx E))) -> (el (Rx E)))) (kg : IsContinuousWithin E sup c g) (kh : IsContinuousWithin E sup c h) (m n : (el (Rx E))) ;
 # Example: g(r) = r, h = 0, m = 2 and n = 1: the function (r - 2)^2 + 1.
 abbrevTerm distanceFunction : RealFun := (fn (r : Real) => (g r +_R (-_R m)) *_R (g r +_R (-_R m)) +_R (h r +_R (-_R n)) *_R (h r +_R (-_R n))) ;
-Schema lowered_continuous (f : RealFun) (kf : IsContinuousWithin em E sup c f) (t : Real) : IsContinuousWithin em E sup c (fn (r : Real) => f r +_R t) :=
-  (curves_add_continuous em Reals (fieldNormed Reals) f (fn (r : Real) => t) (gneg R (c +_R 1_R)) (c +_R 1_R) kf (constant_curve_continuous em Reals (fieldNormed Reals) t (gneg R (c +_R 1_R)) (c +_R 1_R))) ;
-Schema distance_function_continuous : IsContinuousWithin em E sup c (distanceFunction em E sup P p c w g h kg kh m n) :=
-  (curves_add_continuous em Reals (fieldNormed Reals) (fn (r : Real) => (g r +_R (-_R m)) *_R (g r +_R (-_R m))) (fn (r : Real) => (h r +_R (-_R n)) *_R (h r +_R (-_R n))) (gneg R (c +_R 1_R)) (c +_R 1_R)
-    (square_curve_continuous Reals (fn (r : Real) => g r +_R (-_R m)) (gneg R (c +_R 1_R)) (c +_R 1_R) (lowered_continuous em E sup P p c w g h kg kh m n g kg (-_R m)))
-    (square_curve_continuous Reals (fn (r : Real) => h r +_R (-_R n)) (gneg R (c +_R 1_R)) (c +_R 1_R) (lowered_continuous em E sup P p c w g h kg kh m n h kh (-_R n)))) ;
-Schema distance_function_nonneg (r : Real) : 0_R <=_R (distanceFunction em E sup P p c w g h kg kh m n) r :=
+Schema lowered_continuous (f : RealFun) (kf : IsContinuousWithin E sup c f) (t : Real) : IsContinuousWithin E sup c (fn (r : Real) => f r +_R t) :=
+  (curves_add_continuous Reals (fieldNormed Reals) f (fn (r : Real) => t) (gneg R (c +_R 1_R)) (c +_R 1_R) kf (constant_curve_continuous Reals (fieldNormed Reals) t (gneg R (c +_R 1_R)) (c +_R 1_R))) ;
+Schema distance_function_continuous : IsContinuousWithin E sup c (distanceFunction E sup P p c w g h kg kh m n) :=
+  (curves_add_continuous Reals (fieldNormed Reals) (fn (r : Real) => (g r +_R (-_R m)) *_R (g r +_R (-_R m))) (fn (r : Real) => (h r +_R (-_R n)) *_R (h r +_R (-_R n))) (gneg R (c +_R 1_R)) (c +_R 1_R)
+    (square_curve_continuous Reals (fn (r : Real) => g r +_R (-_R m)) (gneg R (c +_R 1_R)) (c +_R 1_R) (lowered_continuous E sup P p c w g h kg kh m n g kg (-_R m)))
+    (square_curve_continuous Reals (fn (r : Real) => h r +_R (-_R n)) (gneg R (c +_R 1_R)) (c +_R 1_R) (lowered_continuous E sup P p c w g h kg kh m n h kh (-_R n)))) ;
+Schema distance_function_nonneg (r : Real) : 0_R <=_R (distanceFunction E sup P p c w g h kg kh m n) r :=
   (fadd_nonneg Reals ((g r +_R (-_R m)) *_R (g r +_R (-_R m))) ((h r +_R (-_R n)) *_R (h r +_R (-_R n))) (fsquare_nonneg Reals (g r +_R (-_R m))) (fsquare_nonneg Reals (h r +_R (-_R n)))) ;
 
-Schema squares_continuous : IsContinuousWithin em E sup c (fn (r : Real) => g r *_R g r +_R h r *_R h r) :=
-  (curves_add_continuous em Reals (fieldNormed Reals) (fn (r : Real) => g r *_R g r) (fn (r : Real) => h r *_R h r) (gneg R (c +_R 1_R)) (c +_R 1_R)
+Schema squares_continuous : IsContinuousWithin E sup c (fn (r : Real) => g r *_R g r +_R h r *_R h r) :=
+  (curves_add_continuous Reals (fieldNormed Reals) (fn (r : Real) => g r *_R g r) (fn (r : Real) => h r *_R h r) (gneg R (c +_R 1_R)) (c +_R 1_R)
     (square_curve_continuous Reals g (gneg R (c +_R 1_R)) (c +_R 1_R) kg) (square_curve_continuous Reals h (gneg R (c +_R 1_R)) (c +_R 1_R) kh)) ;
-Schema far_from_values (no : (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) -> Not (Both (g a =_R m) (h a =_R n)))) : (Exists (q : Real) * Both (pos E q) (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) -> q <=_R (distanceFunction em E sup P p c w g h kg kh m n) a)) :=
+Schema far_from_values (no : (Forall (a : Real) (s : IsSpectralPoint E sup P p c w a) -> Not (Both (g a =_R m) (h a =_R n)))) : (Exists (q : Real) * Both (pos E q) (Forall (a : Real) (s : IsSpectralPoint E sup P p c w a) -> q <=_R (distanceFunction E sup P p c w g h kg kh m n) a)) :=
   proof
-    let f := (distanceFunction em E sup P p c w g h kg kh m n)
-    obtain q where hq by values_stay_apart em E sup P p c w f 0_R (distance_function_continuous em E sup P p c w g h kg kh m n) (fn (a : Real) (s : IsSpectralPoint em E sup P p c w a) (e : f a =_R 0_R) => no a s (value_of_no_distance Reals (g a) (h a) m n e))
-    show (Exists (q : Real) * Both (pos E q) (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) -> q <=_R f a)) by exists_intro (q. Both (pos E q) (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) -> q <=_R f a)) q
-      (both (pos E q) (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) -> q <=_R f a) (fst hq) (fn (a : Real) (s : IsSpectralPoint em E sup P p c w a) =>
-        transport Real (v. q <=_R v) (fabs Reals (f a +_R (-_R 0_R))) (f a) (eq_trans Real (fabs Reals (f a +_R (-_R 0_R))) (fabs Reals (f a)) (f a) (eq_map Real Real (v. fabs Reals v) (f a +_R (-_R 0_R)) (f a) (nothing_taken Reals (f a))) (fabs_of_nonneg Reals (f a) (distance_function_nonneg em E sup P p c w g h kg kh m n a))) ((snd hq) a s)))
+    let f := (distanceFunction E sup P p c w g h kg kh m n)
+    obtain q where hq by values_stay_apart E sup P p c w f 0_R (distance_function_continuous E sup P p c w g h kg kh m n) (fn (a : Real) (s : IsSpectralPoint E sup P p c w a) (e : f a =_R 0_R) => no a s (value_of_no_distance Reals (g a) (h a) m n e))
+    show (Exists (q : Real) * Both (pos E q) (Forall (a : Real) (s : IsSpectralPoint E sup P p c w a) -> q <=_R f a)) by exists_intro (q. Both (pos E q) (Forall (a : Real) (s : IsSpectralPoint E sup P p c w a) -> q <=_R f a)) q
+      (both (pos E q) (Forall (a : Real) (s : IsSpectralPoint E sup P p c w a) -> q <=_R f a) (fst hq) (fn (a : Real) (s : IsSpectralPoint E sup P p c w a) =>
+        transport Real (v. q <=_R v) (fabs Reals (f a +_R (-_R 0_R))) (f a) (eq_trans Real (fabs Reals (f a +_R (-_R 0_R))) (fabs Reals (f a)) (f a) (eq_map Real Real (v. fabs Reals v) (f a +_R (-_R 0_R)) (f a) (nothing_taken Reals (f a))) (fabs_of_nonneg Reals (f a) (distance_function_nonneg E sup P p c w g h kg kh m n a))) ((snd hq) a s)))
   qed ;
 
 Section (G H : Operator E) (fg : IsFunctionOf E P g c G) (fh : IsFunctionOf E P h c H) ;
 # the operator (G - m)^2 + (H - n)^2
 # Example: G x = 2 x, H = 0, m = 0 and n = 1: x -> 5 x.
 abbrevTerm distanceOperator : Op := (fn (x : Vec) => (G (G x + complex (-_R m) \Scaling x) + complex (-_R m) \Scaling (G x + complex (-_R m) \Scaling x)) + (H (H x + complex (-_R n) \Scaling x) + complex (-_R n) \Scaling (H x + complex (-_R n) \Scaling x))) ;
-Schema distance_of_operator (i : Complex) (u : IsImaginaryNumber E i) : IsFunctionOf E P (distanceFunction em E sup P p c w g h kg kh m n) c (distanceOperator em E sup P p c w g h kg kh m n G H fg fh) :=
-  (squares_function em E sup P p c w i u (fn (r : Real) => g r +_R (-_R m)) (fn (r : Real) => h r +_R (-_R n)) (lowered_continuous em E sup P p c w g h kg kh m n g kg (-_R m)) (lowered_continuous em E sup P p c w g h kg kh m n h kh (-_R n))
-    (fn (x : Vec) => G x + complex (-_R m) \Scaling x) (fn (x : Vec) => H x + complex (-_R n) \Scaling x) (lowered_function em E sup P p c w g G fg (-_R m)) (lowered_function em E sup P p c w h H fh (-_R n))) ;
-Schema shifted_length (i : Complex) (u : IsImaginaryNumber E i) (T : Op) (e : (Forall (x : Vec) -> T x = (sumWithImaginary E i G H) x)) (x : Vec) : sqnorm ((shiftOf E T (numberOfParts E i m n)) x) =_R formValue E (distanceOperator em E sup P p c w g h kg kh m n G H fg fh) x :=
+Schema distance_of_operator (i : Complex) (u : IsImaginaryNumber E i) : IsFunctionOf E P (distanceFunction E sup P p c w g h kg kh m n) c (distanceOperator E sup P p c w g h kg kh m n G H fg fh) :=
+  (squares_function E sup P p c w i u (fn (r : Real) => g r +_R (-_R m)) (fn (r : Real) => h r +_R (-_R n)) (lowered_continuous E sup P p c w g h kg kh m n g kg (-_R m)) (lowered_continuous E sup P p c w g h kg kh m n h kh (-_R n))
+    (fn (x : Vec) => G x + complex (-_R m) \Scaling x) (fn (x : Vec) => H x + complex (-_R n) \Scaling x) (lowered_function E sup P p c w g G fg (-_R m)) (lowered_function E sup P p c w h H fh (-_R n))) ;
+Schema shifted_length (i : Complex) (u : IsImaginaryNumber E i) (T : Op) (e : (Forall (x : Vec) -> T x = (sumWithImaginary E i G H) x)) (x : Vec) : sqnorm ((shiftOf E T (numberOfParts E i m n)) x) =_R formValue E (distanceOperator E sup P p c w g h kg kh m n G H fg fh) x :=
   proof
     let z := (numberOfParts E i m n)
     let G' := (fn (x : Vec) => G x + complex (-_R m) \Scaling x)
     let H' := (fn (x : Vec) => H x + complex (-_R n) \Scaling x)
     let y := ((sumWithImaginary E i G' H') x)
-    let K := (distanceOperator em E sup P p c w g h kg kh m n G H fg fh)
+    let K := (distanceOperator E sup P p c w g h kg kh m n G H fg fh)
     have a : (shiftOf E T z) x = - y by eq_trans Vec (vsub E (z \Scaling x) (T x)) (vsub E (z \Scaling x) ((sumWithImaginary E i G H) x)) (- y) (eq_map Vec Vec (v. vsub E (z \Scaling x) v) (T x) ((sumWithImaginary E i G H) x) (e x)) (shifted_parts E G H i m n x)
-    have b : sqnorm y =_R formValue E K x by parts_length em E sup P p c w i u (fn (r : Real) => g r +_R (-_R m)) (fn (r : Real) => h r +_R (-_R n)) (lowered_continuous em E sup P p c w g h kg kh m n g kg (-_R m)) (lowered_continuous em E sup P p c w g h kg kh m n h kh (-_R n))
-      G' H' (lowered_function em E sup P p c w g G fg (-_R m)) (lowered_function em E sup P p c w h H fh (-_R n)) x
+    have b : sqnorm y =_R formValue E K x by parts_length E sup P p c w i u (fn (r : Real) => g r +_R (-_R m)) (fn (r : Real) => h r +_R (-_R n)) (lowered_continuous E sup P p c w g h kg kh m n g kg (-_R m)) (lowered_continuous E sup P p c w g h kg kh m n h kh (-_R n))
+      G' H' (lowered_function E sup P p c w g G fg (-_R m)) (lowered_function E sup P p c w h H fh (-_R n)) x
     show sqnorm ((shiftOf E T z) x) =_R formValue E K x by eq_trans Real (sqnorm ((shiftOf E T z) x)) (sqnorm (- y)) (formValue E K x) (eq_map Vec Real (v. sqnorm v) ((shiftOf E T z) x) (- y) a) (eq_trans Real (sqnorm (- y)) (sqnorm y) (formValue E K x) (square_neg E y) b)
   qed ;
-Schema shifted_lower_bound (t : Real) (t0 : pos E t) (k : (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) -> t <=_R (distanceFunction em E sup P p c w g h kg kh m n) a)) (i : Complex) (u : IsImaginaryNumber E i) (T : Op) (e : (Forall (x : Vec) -> T x = (sumWithImaginary E i G H) x))
+Schema shifted_lower_bound (t : Real) (t0 : pos E t) (k : (Forall (a : Real) (s : IsSpectralPoint E sup P p c w a) -> t <=_R (distanceFunction E sup P p c w g h kg kh m n) a)) (i : Complex) (u : IsImaginaryNumber E i) (T : Op) (e : (Forall (x : Vec) -> T x = (sumWithImaginary E i G H) x))
     : HasLowerBound E (shiftOf E T (numberOfParts E i m n)) t :=
   (both (pos E t) (Forall (x : Vec) -> t *_R sqnorm x <=_R sqnorm ((shiftOf E T (numberOfParts E i m n)) x)) t0
-    (fn (x : Vec) => transport Real (v. t *_R sqnorm x <=_R v) (formValue E (distanceOperator em E sup P p c w g h kg kh m n G H fg fh) x) (sqnorm ((shiftOf E T (numberOfParts E i m n)) x))
-      (eq_sym Real (sqnorm ((shiftOf E T (numberOfParts E i m n)) x)) (formValue E (distanceOperator em E sup P p c w g h kg kh m n G H fg fh) x) (shifted_length em E sup P p c w g h kg kh m n G H fg fh i u T e x))
-      (form_value_from_below em E sup P p c w (distanceFunction em E sup P p c w g h kg kh m n) (distance_function_continuous em E sup P p c w g h kg kh m n) (distanceOperator em E sup P p c w g h kg kh m n G H fg fh) (distance_of_operator em E sup P p c w g h kg kh m n G H fg fh i u) t k x))) ;
+    (fn (x : Vec) => transport Real (v. t *_R sqnorm x <=_R v) (formValue E (distanceOperator E sup P p c w g h kg kh m n G H fg fh) x) (sqnorm ((shiftOf E T (numberOfParts E i m n)) x))
+      (eq_sym Real (sqnorm ((shiftOf E T (numberOfParts E i m n)) x)) (formValue E (distanceOperator E sup P p c w g h kg kh m n G H fg fh) x) (shifted_length E sup P p c w g h kg kh m n G H fg fh i u T e x))
+      (form_value_from_below E sup P p c w (distanceFunction E sup P p c w g h kg kh m n) (distance_function_continuous E sup P p c w g h kg kh m n) (distanceOperator E sup P p c w g h kg kh m n G H fg fh) (distance_of_operator E sup P p c w g h kg kh m n G H fg fh i u) t k x))) ;
 Schema shifted_adjoint_of_function (i : Complex) (u : IsImaginaryNumber E i) (T : Op) (e : (Forall (x : Vec) -> T x = (sumWithImaginary E i G H) x))
     : IsAdjoint E (shiftOf E T (numberOfParts E i m n)) (shiftOf E (sumWithImaginary E (conj i) G H) (numberOfParts E (conj i) m n)) :=
   (fn (x y : Vec) =>
@@ -200,92 +203,92 @@ Schema shifted_adjoint_of_function (i : Complex) (u : IsImaginaryNumber E i) (T 
         (eq_map Vec Complex (v. inner x v) ((shiftOf E B z) y) ((shiftOf E T z) y) d)
     qed) ;
 # at a spectral point a with g(a) = m and h(a) = n there is no lower bound
-Schema no_lower_bound (a : Real) (s : IsSpectralPoint em E sup P p c w a) (o : (distanceFunction em E sup P p c w g h kg kh m n) a =_R 0_R) (t : Real) (i : Complex) (u : IsImaginaryNumber E i) (T : Op) (e : (Forall (x : Vec) -> T x = (sumWithImaginary E i G H) x))
+Schema no_lower_bound (a : Real) (s : IsSpectralPoint E sup P p c w a) (o : (distanceFunction E sup P p c w g h kg kh m n) a =_R 0_R) (t : Real) (i : Complex) (u : IsImaginaryNumber E i) (T : Op) (e : (Forall (x : Vec) -> T x = (sumWithImaginary E i G H) x))
     (k : HasLowerBound E (shiftOf E T (numberOfParts E i m n)) t) : False :=
   proof
-    let f := (distanceFunction em E sup P p c w g h kg kh m n)
-    let K := (distanceOperator em E sup P p c w g h kg kh m n G H fg fh)
+    let f := (distanceFunction E sup P p c w g h kg kh m n)
+    let K := (distanceOperator E sup P p c w g h kg kh m n G H fg fh)
     let r := (fhalf Reals *_R t)
     have r0 : pos E r by fhalf_of_pos Reals t (fst k)
-    obtain (y : Vec) where hy by almost_eigenvector em E sup P p c w f K (distance_of_operator em E sup P p c w g h kg kh m n G H fg fh i u) a s r r0
+    obtain (y : Vec) where hy by almost_eigenvector E sup P p c w f K (distance_of_operator E sup P p c w g h kg kh m n G H fg fh i u) a s r r0
     have z : vsub E (K y) (complex (f a) \Scaling y) = K y by eq_trans Vec (vsub E (K y) (complex (f a) \Scaling y)) (vsub E (K y) 0) (K y)
-      (eq_map Vec Vec (v. vsub E (K y) v) (complex (f a) \Scaling y) 0 (eq_trans Vec (complex (f a) \Scaling y) (complex 0_R \Scaling y) 0 (eq_map Real Vec (v. complex v \Scaling y) (f a) 0_R o) (nothing_of_it E y))) (less_nothing E (K y))
+      (eq_map Vec Vec (v. vsub E (K y) v) (complex (f a) \Scaling y) 0 (eq_trans Vec (complex (f a) \Scaling y) (complex 0_R \Scaling y) 0 (eq_map Real Vec (v. complex v \Scaling y) (f a) 0_R o) (real_zero_scales E y))) (less_nothing E (K y))
     have b : formValue E K y <=_R r *_R sqnorm y by value_below_length E K r (fst r0) y (transport Vec (v. sqnorm v <=_R r *_R r *_R sqnorm y) (vsub E (K y) (complex (f a) \Scaling y)) (K y) z (snd hy))
     have d : t *_R sqnorm y <=_R r *_R sqnorm y by fle_trans Reals (t *_R sqnorm y) (sqnorm ((shiftOf E T (numberOfParts E i m n)) y)) (r *_R sqnorm y) ((snd k) y)
-      (transport Real (v. v <=_R r *_R sqnorm y) (formValue E K y) (sqnorm ((shiftOf E T (numberOfParts E i m n)) y)) (eq_sym Real (sqnorm ((shiftOf E T (numberOfParts E i m n)) y)) (formValue E K y) (shifted_length em E sup P p c w g h kg kh m n G H fg fh i u T e y)) b)
-    show False by not_both_bounds Reals t r (sqnorm y) (fst hy) (strict_half Reals t (fst k)) d
+      (transport Real (v. v <=_R r *_R sqnorm y) (formValue E K y) (sqnorm ((shiftOf E T (numberOfParts E i m n)) y)) (eq_sym Real (sqnorm ((shiftOf E T (numberOfParts E i m n)) y)) (formValue E K y) (shifted_length E sup P p c w g h kg kh m n G H fg fh i u T e y)) b)
+    show False by not_both_bounds Reals t r (sqnorm y) (fst hy) (fhalf_lt_self Reals t (fst k)) d
   qed ;
 End ;
 
-Section (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i) (T : Operator E) (t : IsComplexFunctionOf em E sup P p c w g h i T) ;
-Schema complex_value_in_spectrum (a : Real) (s : IsSpectralPoint em E sup P p c w a) (eg : g a =_R m) (eh : h a =_R n) : InSpectrumOf E T (numberOfParts E i m n) :=
+Section (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i) (T : Operator E) (t : IsComplexFunctionOf E sup P p c w g h i T) ;
+Schema complex_value_in_spectrum (a : Real) (s : IsSpectralPoint E sup P p c w a) (eg : g a =_R m) (eh : h a =_R n) : InSpectrumOf E T (numberOfParts E i m n) :=
   (fn (o : InResolventOf E T (numberOfParts E i m n)) =>
     proof
       obtain (G : Op) where t1 by t
       obtain (H : Op) where t2 by t1
       obtain (d : Real) where o1 by o
       obtain (S : Op) where o2 by o1
-      show False by no_lower_bound em E sup P p c w g h kg kh m n G H (fst (fst t2)) (snd (fst t2)) a s (no_distance_from_value Reals (g a) (h a) m n eg eh) (finv Reals (d +_R 1_R)) i u T (snd t2) (inverse_lower_bound E (shiftOf E T (numberOfParts E i m n)) d S o2)
+      show False by no_lower_bound E sup P p c w g h kg kh m n G H (fst (fst t2)) (snd (fst t2)) a s (no_distance_from_value Reals (g a) (h a) m n eg eh) (finv Reals (d +_R 1_R)) i u T (snd t2) (inverse_lower_bound E (shiftOf E T (numberOfParts E i m n)) d S o2)
     qed) ;
 Schema linear_from_parts (G H : Op) (fg : IsFunctionOf E P g c G) (fh : IsFunctionOf E P h c H) : IsLinearOperator E T :=
   proof
     let S := (sumWithImaginary E (conj i) G H)
-    have s : IsComplexFunctionOf em E sup P p c w g h (conj i) S by complex_function_intro em E sup P p c w g h (conj i) G H S fg fh (fn (x : Vec) => refl (S x))
-    have ad : IsAdjoint E S T by (fn (x y : Vec) => complex_function_adjoint em E sup P p c w i u g h kg kh T S t s x y)
+    have s : IsComplexFunctionOf E sup P p c w g h (conj i) S by complex_function_intro E sup P p c w g h (conj i) G H S fg fh (fn (x : Vec) => refl (S x))
+    have ad : IsAdjoint E S T by (fn (x y : Vec) => complex_function_adjoint E sup P p c w i u g h kg kh T S t s x y)
     show IsLinearOperator E T by adjoint_linear E S T ad
   qed ;
 Schema complex_function_linear : IsLinearOperator E T :=
   proof
     obtain (G : Op) where t1 by t
     obtain (H : Op) where t2 by t1
-    show IsLinearOperator E T by linear_from_parts em E sup P p c w g h kg kh m n i u T t G H (fst (fst t2)) (snd (fst t2))
+    show IsLinearOperator E T by linear_from_parts E sup P p c w g h kg kh m n i u T t G H (fst (fst t2)) (snd (fst t2))
   qed ;
 Schema complex_function_bounded : (Exists (B : Real) * OperatorBoundedBy E T B) :=
   proof
     let k := (fn (r : Real) => g r *_R g r +_R h r *_R h r)
-    obtain B where hB by continuous_is_bounded em E sup P p c w k (squares_continuous em E sup P p c w g h kg kh m n)
+    obtain B where hB by continuous_is_bounded E sup P p c w k (squares_continuous E sup P p c w g h kg kh m n)
     show (Exists (B : Real) * OperatorBoundedBy E T B) by exists_intro (B. OperatorBoundedBy E T B) B (both (0_R <=_R B) (Forall (x : Vec) -> sqnorm (T x) <=_R B *_R sqnorm x) (fst hB)
-      (fn (x : Vec) => complex_function_bound em E sup P p c w i u g h kg kh T t B (fst hB) (fn (a : Real) (s : IsSpectralPoint em E sup P p c w a) => fle_trans Reals (k a) (fabs Reals (k a)) B (fle_abs Reals (k a)) ((snd hB) a (spectral_point_within em E sup P p c w a s))) x))
+      (fn (x : Vec) => complex_function_bound E sup P p c w i u g h kg kh T t B (fst hB) (fn (a : Real) (s : IsSpectralPoint E sup P p c w a) => fle_trans Reals (k a) (fabs Reals (k a)) B (fle_abs Reals (k a)) ((snd hB) a (spectral_point_within E sup P p c w a s))) x))
   qed ;
-Schema complex_far_resolvent (hs : HilbertSpace E) (uc : UniqueChoice Vec Vec) (no : (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) -> Not (Both (g a =_R m) (h a =_R n)))) : InResolventOf E T (numberOfParts E i m n) :=
+Schema complex_far_resolvent (hs : HilbertSpace E) (no : (Forall (a : Real) (s : IsSpectralPoint E sup P p c w a) -> Not (Both (g a =_R m) (h a =_R n)))) : InResolventOf E T (numberOfParts E i m n) :=
   proof
     let z := (numberOfParts E i m n)
     let j := (conj i)
-    obtain q where hq by far_from_values em E sup P p c w g h kg kh m n no
-    obtain (B : Real) where hB by complex_function_bounded em E sup P p c w g h kg kh m n i u T t
+    obtain q where hq by far_from_values E sup P p c w g h kg kh m n no
+    obtain (B : Real) where hB by complex_function_bounded E sup P p c w g h kg kh m n i u T t
     obtain (G : Op) where t1 by t
     obtain (H : Op) where t2 by t1
     let S := (shiftOf E (sumWithImaginary E j G H) (numberOfParts E j m n))
-    have k : HasLowerBound E (shiftOf E T z) q by shifted_lower_bound em E sup P p c w g h kg kh m n G H (fst (fst t2)) (snd (fst t2)) q (fst hq) (snd hq) i u T (snd t2)
-    have k' : HasLowerBound E S q by shifted_lower_bound em E sup P p c w g h kg kh m n G H (fst (fst t2)) (snd (fst t2)) q (fst hq) (snd hq) j (conjugate_is_imaginary E i u) (sumWithImaginary E j G H) (fn (x : Vec) => refl ((sumWithImaginary E j G H) x))
-    have ad : IsAdjoint E (shiftOf E T z) S by shifted_adjoint_of_function em E sup P p c w g h kg kh m n G H (fst (fst t2)) (snd (fst t2)) i u T (snd t2)
+    have k : HasLowerBound E (shiftOf E T z) q by shifted_lower_bound E sup P p c w g h kg kh m n G H (fst (fst t2)) (snd (fst t2)) q (fst hq) (snd hq) i u T (snd t2)
+    have k' : HasLowerBound E S q by shifted_lower_bound E sup P p c w g h kg kh m n G H (fst (fst t2)) (snd (fst t2)) q (fst hq) (snd hq) j (conjugate_is_imaginary E i u) (sumWithImaginary E j G H) (fn (x : Vec) => refl ((sumWithImaginary E j G H) x))
+    have ad : IsAdjoint E (shiftOf E T z) S by shifted_adjoint_of_function E sup P p c w g h kg kh m n G H (fst (fst t2)) (snd (fst t2)) i u T (snd t2)
     show InResolventOf E T z by exists_intro (d. (Exists (S : Op) * LinearInverse E (shiftOf E T z) d S)) (finv Reals q)
-      (lower_bounds_inverse em E uc hs (shiftOf E T z) (shift_linear E T (complex_function_linear em E sup P p c w g h kg kh m n i u T t) z) (shiftBound E B z) (shift_bounded E T B hB z) q k S ad q k')
+      (lower_bounds_inverse E hs (shiftOf E T z) (shift_linear E T (complex_function_linear E sup P p c w g h kg kh m n i u T t) z) (shiftBound E B z) (shift_bounded E T B hB z) q k S ad q k')
   qed ;
 # Theorem 1.2, v), for complex functions: m + i n is in the spectrum of f(A) exactly if it is f(a) for some a in the spectrum of A
-Schema complex_spectral_mapping (hs : HilbertSpace E) (uc : UniqueChoice Vec Vec)
-    : Both (Forall (s : InSpectrumOf E T (numberOfParts E i m n)) -> (Exists (a : Real) * Both (IsSpectralPoint em E sup P p c w a) (Both (g a =_R m) (h a =_R n))))
-      (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) (e : Both (g a =_R m) (h a =_R n)) -> InSpectrumOf E T (numberOfParts E i m n)) :=
-  (both (Forall (s : InSpectrumOf E T (numberOfParts E i m n)) -> (Exists (a : Real) * Both (IsSpectralPoint em E sup P p c w a) (Both (g a =_R m) (h a =_R n))))
-      (Forall (a : Real) (s : IsSpectralPoint em E sup P p c w a) (e : Both (g a =_R m) (h a =_R n)) -> InSpectrumOf E T (numberOfParts E i m n))
-    (fn (s : InSpectrumOf E T (numberOfParts E i m n)) => by_contradiction em (Exists (a : Real) * Both (IsSpectralPoint em E sup P p c w a) (Both (g a =_R m) (h a =_R n)))
-      (none. s (complex_far_resolvent em E sup P p c w g h kg kh m n i u T t hs uc (fn (a : Real) (v : IsSpectralPoint em E sup P p c w a) (e : Both (g a =_R m) (h a =_R n)) =>
-        none (exists_intro (a. Both (IsSpectralPoint em E sup P p c w a) (Both (g a =_R m) (h a =_R n))) a (both (IsSpectralPoint em E sup P p c w a) (Both (g a =_R m) (h a =_R n)) v e))))))
-    (fn (a : Real) (s : IsSpectralPoint em E sup P p c w a) (e : Both (g a =_R m) (h a =_R n)) => complex_value_in_spectrum em E sup P p c w g h kg kh m n i u T t a s (fst e) (snd e))) ;
+Schema complex_spectral_mapping (hs : HilbertSpace E)
+    : Both (Forall (s : InSpectrumOf E T (numberOfParts E i m n)) -> (Exists (a : Real) * Both (IsSpectralPoint E sup P p c w a) (Both (g a =_R m) (h a =_R n))))
+      (Forall (a : Real) (s : IsSpectralPoint E sup P p c w a) (e : Both (g a =_R m) (h a =_R n)) -> InSpectrumOf E T (numberOfParts E i m n)) :=
+  (both (Forall (s : InSpectrumOf E T (numberOfParts E i m n)) -> (Exists (a : Real) * Both (IsSpectralPoint E sup P p c w a) (Both (g a =_R m) (h a =_R n))))
+      (Forall (a : Real) (s : IsSpectralPoint E sup P p c w a) (e : Both (g a =_R m) (h a =_R n)) -> InSpectrumOf E T (numberOfParts E i m n))
+    (fn (s : InSpectrumOf E T (numberOfParts E i m n)) => by_contradiction excluded_middle (Exists (a : Real) * Both (IsSpectralPoint E sup P p c w a) (Both (g a =_R m) (h a =_R n)))
+      (none. s (complex_far_resolvent E sup P p c w g h kg kh m n i u T t hs (fn (a : Real) (v : IsSpectralPoint E sup P p c w a) (e : Both (g a =_R m) (h a =_R n)) =>
+        none (exists_intro (a. Both (IsSpectralPoint E sup P p c w a) (Both (g a =_R m) (h a =_R n))) a (both (IsSpectralPoint E sup P p c w a) (Both (g a =_R m) (h a =_R n)) v e))))))
+    (fn (a : Real) (s : IsSpectralPoint E sup P p c w a) (e : Both (g a =_R m) (h a =_R n)) => complex_value_in_spectrum E sup P p c w g h kg kh m n i u T t a s (fst e) (snd e))) ;
 End ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (uc : UniqueChoice (Vector E) (Vector E)) (A : Operator E) (t : SymmetricOperator E A) (P : (Pi (r : (el (Rx E))) -> Operator E)) (q : IsSpectralFamily E A P) (c : (el (Rx E))) (k : FormWithin E A c) ;
+Section (E : InnerProductSpace) (hs : HilbertSpace E) (A : Operator E) (t : SymmetricOperator E A) (P : (Pi (r : (el (Rx E))) -> Operator E)) (q : IsSpectralFamily E A P) (c : (el (Rx E))) (k : FormWithin E A c) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 let RealFun := (Pi (r : Real) -> Real) ;
-Schema complex_mapping_of_operator (g h : RealFun) (kg : IsContinuousWithin em E (fst hs) c g) (kh : IsContinuousWithin em E (fst hs) c h) (i : Complex) (u : IsImaginaryNumber E i) (T : Op)
-    (v : IsComplexFunctionOf em E (fst hs) P (fst (fst q)) c (family_lives_within em E hs uc A t P q c k) g h i T) (m n : Real)
+Schema complex_mapping_of_operator (g h : RealFun) (kg : IsContinuousWithin E (fst hs) c g) (kh : IsContinuousWithin E (fst hs) c h) (i : Complex) (u : IsImaginaryNumber E i) (T : Op)
+    (v : IsComplexFunctionOf E (fst hs) P (fst (fst q)) c (family_lives_within E hs A t P q c k) g h i T) (m n : Real)
     : Both (Forall (s : InSpectrumOf E T (numberOfParts E i m n)) -> (Exists (a : Real) * Both (InSpectrumOf E A (complex a)) (Both (g a =_R m) (h a =_R n))))
       (Forall (a : Real) (s : InSpectrumOf E A (complex a)) -> InSpectrumOf E T (numberOfParts E i (g a) (h a))) :=
   proof
-    let w := (family_lives_within em E hs uc A t P q c k)
+    let w := (family_lives_within E hs A t P q c k)
     let p := (fst (fst q))
     show Both (Forall (s : InSpectrumOf E T (numberOfParts E i m n)) -> (Exists (a : Real) * Both (InSpectrumOf E A (complex a)) (Both (g a =_R m) (h a =_R n))))
       (Forall (a : Real) (s : InSpectrumOf E A (complex a)) -> InSpectrumOf E T (numberOfParts E i (g a) (h a))) by
@@ -293,10 +296,10 @@ Schema complex_mapping_of_operator (g h : RealFun) (kg : IsContinuousWithin em E
         (Forall (a : Real) (s : InSpectrumOf E A (complex a)) -> InSpectrumOf E T (numberOfParts E i (g a) (h a)))
         (fn (s : InSpectrumOf E T (numberOfParts E i m n)) =>
           proof
-            obtain a where ha by (fst (complex_spectral_mapping em E (fst hs) P p c w g h kg kh m n i u T v hs uc)) s
+            obtain a where ha by (fst (complex_spectral_mapping E (fst hs) P p c w g h kg kh m n i u T v hs)) s
             show (Exists (a : Real) * Both (InSpectrumOf E A (complex a)) (Both (g a =_R m) (h a =_R n))) by exists_intro (a. Both (InSpectrumOf E A (complex a)) (Both (g a =_R m) (h a =_R n))) a
-              (both (InSpectrumOf E A (complex a)) (Both (g a =_R m) (h a =_R n)) ((snd (spectrum_is_spectral_points em E hs uc A t P q c k a)) (fst ha)) (snd ha))
+              (both (InSpectrumOf E A (complex a)) (Both (g a =_R m) (h a =_R n)) ((snd (spectrum_is_spectral_points E hs A t P q c k a)) (fst ha)) (snd ha))
           qed)
-        (fn (a : Real) (s : InSpectrumOf E A (complex a)) => complex_value_in_spectrum em E (fst hs) P p c w g h kg kh (g a) (h a) i u T v a ((fst (spectrum_is_spectral_points em E hs uc A t P q c k a)) s) (refl (g a)) (refl (h a)))
+        (fn (a : Real) (s : InSpectrumOf E A (complex a)) => complex_value_in_spectrum E (fst hs) P p c w g h kg kh (g a) (h a) i u T v a ((fst (spectrum_is_spectral_points E hs A t P q c k a)) s) (refl (g a)) (refl (h a)))
   qed ;
 End ;

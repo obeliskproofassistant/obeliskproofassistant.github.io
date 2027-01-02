@@ -14,6 +14,7 @@
 # [WHY] The books show that a functional that is 0 on all x + A x grows like e^t along T(t) x, or they approximate integrals of T(t) x by sums. The distance r of x from
 # the reached vectors needs neither: T(s) x is x - s A x = (1 + s) x - s (x + A x) up to o(s), so its distance is (1 + s) r - o(s), but it is at most r.
 use "hille_yosida_converse.obt";
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) (E : (NormedSpace K)) (T : TimeFamily K E) ;
 open normed_signs K ;
@@ -87,7 +88,7 @@ Schema distance_after (s q : Scalar) (s0 : 0 < s) (n : IsNear K E (s * q) ((T s)
         (reached_sum K E T l g c (x. D x) d (s \Scaling_E (x +_E y)) ((T s) v) (reached_scaled K E T l g c (x. D x) d s (x +_E y) (reached_by K E T l g c (x. D x) d x y (x +_E y) dx sl (refl (x +_E y)))) (reached_moved K E T l g c (x. D x) d s (fst s0) v b))))
     (near_trans K E (s * q) (|x -_E v|_E) (x -_E s y) ((T s) x) ((T s) v) (near_flip K E (s * q) ((T s) x) (x -_E s y) n) (contraction_near_values K E T l c s (fst s0) (|x -_E v|_E) x v (fle_refl K (|x -_E v|_E))))) ;
 Schema distance_small (s q : Scalar) (s0 : 0 < s) (n : IsNear K E (s * q) ((T s) x) (x -_E s y)) (near : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (v : Vec E) * Both (ReachedFrom K E T (x. D x) v) (|x -_E v|_E <= r + e)))) : r <= q :=
-  (multiple_cancels K E s r q s0 (fle_eq K ((1 + s) * r + (- r)) (s * r) (s * q + r + (- r)) (s * q) (calc (1 + s) * r + (- r) = s * r by algebra) (calc s * q + r + (- r) = s * q by algebra) (fle_add K ((1 + s) * r) (s * q + r) (- r)
+  (fmul_le_cancel K s r q s0 (fle_eq K ((1 + s) * r + (- r)) (s * r) (s * q + r + (- r)) (s * q) (calc (1 + s) * r + (- r) = s * r by algebra) (calc s * q + r + (- r) = s * q by algebra) (fle_add K ((1 + s) * r) (s * q + r) (- r)
     (fle_of_all_above K ((1 + s) * r) (s * q + r) (e. e0. (exists_elim (v. a. fle_trans K ((1 + s) * r) (s * q + |x -_E v|_E) (s * q + r + e) (distance_after K E T l g c (x. D x) d x y dx sl r low s q s0 n v (fst a))
       (fle_eq K (s * q + |x -_E v|_E) (s * q + |x -_E v|_E) (s * q + (r + e)) (s * q + r + e) (refl (s * q + |x -_E v|_E)) (calc s * q + (r + e) = s * q + r + e by algebra) (fle_add_both K (s * q) (s * q) (|x -_E v|_E) (r + e) (fle_refl K (s * q)) (snd a)))) (near e e0))))))) ;
 Schema no_distance (near : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (v : Vec E) * Both (ReachedFrom K E T (x. D x) v) (|x -_E v|_E <= r + e)))) : r <= 0 :=
@@ -96,17 +97,17 @@ End ;
 
 # ---- the reached vectors are dense ----
 
-Section (em : ExcludedMiddle) (complete : SupremumLaw K) ;
+Section (complete : SupremumLaw K) ;
 abbrevFm IsDistanceTo (x : Vec E) (a : Scalar) := (Exists (v : Vec E) * Both (ReachedFrom K E T (x. D x) v) (a = |x -_E v|_E)) ;
 Schema domain_near_reached (x : Vec E) (dx : D x) (e : Scalar) (e0 : 0 < e) : (Exists (v : Vec E) * Both (ReachedFrom K E T (x. D x) v) (|x -_E v|_E <= e)) :=
   proof
     obtain (y : Vec E) where sl : HasSlope0 K E T x y by (fst (snd d)) x dx
     have one : ReachedFrom K E T (x. D x) (x +_E y) by reached_by K E T l g c (x. D x) d x y (x +_E y) dx sl (refl (x +_E y))
-    have some : HasElement K (a. IsDistanceTo K E T l g c (x. D x) d em complete x a) by exists_intro (a. IsDistanceTo K E T l g c (x. D x) d em complete x a) (|x -_E (x +_E y)|_E)
+    have some : HasElement K (a. IsDistanceTo K E T l g c (x. D x) d complete x a) by exists_intro (a. IsDistanceTo K E T l g c (x. D x) d complete x a) (|x -_E (x +_E y)|_E)
       (exists_intro (v. Both (ReachedFrom K E T (x. D x) v) (|x -_E (x +_E y)|_E = |x -_E v|_E)) (x +_E y) (both (ReachedFrom K E T (x. D x) (x +_E y)) (|x -_E (x +_E y)|_E = |x -_E (x +_E y)|_E) one (refl (|x -_E (x +_E y)|_E))))
-    have below : (Exists (b : Scalar) * LowerBound K (a. IsDistanceTo K E T l g c (x. D x) d em complete x a) b) by exists_intro (b. LowerBound K (a. IsDistanceTo K E T l g c (x. D x) d em complete x a) b) 0
-      (fn (a : Scalar) (i : IsDistanceTo K E T l g c (x. D x) d em complete x a) => (exists_elim (v. j. transport Scalar (z. 0 <= z) (|x -_E v|_E) a (eq_sym Scalar a (|x -_E v|_E) (snd j)) (norm_nonneg K E (x -_E v))) i))
-    obtain (r : Scalar) where low : LowerBound K (a. IsDistanceTo K E T l g c (x. D x) d em complete x a) r and close : (Forall (e : Scalar) (p : 0 < e) -> ElementBelow K (a. IsDistanceTo K E T l g c (x. D x) d em complete x a) (r + e)) by infimum_exists em K complete (a. IsDistanceTo K E T l g c (x. D x) d em complete x a) some below
+    have below : (Exists (b : Scalar) * LowerBound K (a. IsDistanceTo K E T l g c (x. D x) d complete x a) b) by exists_intro (b. LowerBound K (a. IsDistanceTo K E T l g c (x. D x) d complete x a) b) 0
+      (fn (a : Scalar) (i : IsDistanceTo K E T l g c (x. D x) d complete x a) => (exists_elim (v. j. transport Scalar (z. 0 <= z) (|x -_E v|_E) a (eq_sym Scalar a (|x -_E v|_E) (snd j)) (norm_nonneg K E (x -_E v))) i))
+    obtain (r : Scalar) where low : LowerBound K (a. IsDistanceTo K E T l g c (x. D x) d complete x a) r and close : (Forall (e : Scalar) (p : 0 < e) -> ElementBelow K (a. IsDistanceTo K E T l g c (x. D x) d complete x a) (r + e)) by infimum_exists K complete (a. IsDistanceTo K E T l g c (x. D x) d complete x a) some below
     have near : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (v : Vec E) * Both (ReachedFrom K E T (x. D x) v) (|x -_E v|_E <= r + e))) by
       (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (a. i. (exists_elim (v. j. (exists_intro (v. Both (ReachedFrom K E T (x. D x) v) (|x -_E v|_E <= r + e)) v (both (ReachedFrom K E T (x. D x) v) (|x -_E v|_E <= r + e) (fst j) (transport Scalar (z. z <= r + e) a (|x -_E v|_E) (snd j) (snd i))))) (fst i))) (close e e0)))
     have zero : r <= 0 by no_distance K E T l g c (x. D x) d x y dx sl r (fn (v : Vec E) (b : ReachedFrom K E T (x. D x) v) => low (|x -_E v|_E) (exists_intro (w. Both (ReachedFrom K E T (x. D x) w) (|x -_E v|_E = |x -_E w|_E)) v (both (ReachedFrom K E T (x. D x) v) (|x -_E v|_E = |x -_E v|_E) b (refl (|x -_E v|_E))))) near
@@ -116,7 +117,7 @@ Schema domain_near_reached (x : Vec E) (dx : D x) (e : Scalar) (e0 : 0 < e) : (E
 Schema reached_dense (w : Vec E) (e : Scalar) (e0 : 0 < e) : (Exists (v : Vec E) * Both (ReachedFrom K E T (x. D x) v) (IsNear K E e v w)) :=
   proof
     obtain (x : Vec E) where dx : D x and i : IsNear K E (half * e) x w by (snd (snd (snd d))) w (half * e) (fhalf_of_pos K e e0)
-    obtain (v : Vec E) where b : ReachedFrom K E T (x. D x) v and j : |x -_E v|_E <= half * e by domain_near_reached K E T l g c (x. D x) d em complete x dx (half * e) (fhalf_of_pos K e e0)
+    obtain (v : Vec E) where b : ReachedFrom K E T (x. D x) v and j : |x -_E v|_E <= half * e by domain_near_reached K E T l g c (x. D x) d complete x dx (half * e) (fhalf_of_pos K e e0)
     show (Exists (v : Vec E) * Both (ReachedFrom K E T (x. D x) v) (IsNear K E e v w)) with v by b and
       (near_less K E (half * e + half * e) e (fle_of_eq K (half * e + half * e) e (fhalf_sum K e)) v w (near_trans K E (half * e) (half * e) v x w (near_flip K E (half * e) x v j) i))
   qed ;
@@ -141,13 +142,13 @@ Schema core_value_near (x y x' y' : Vec E) (e : Scalar) (n : IsNear K E (half * 
 Schema core_from_reached (x y w x' y' : Vec E) (s : HasSlope0 K E T x y) (e : Scalar) (e0 : 0 < e) (i : IsNear K E (half * e) w (x +_E y)) (p : D x') (s' : HasSlope0 K E T x' y') (q : x' +_E y' =_E w) : (Exists (x' y' : Vec E) * Both (D x') (Both (HasSlope0 K E T x' y') (Both (IsNear K E e x' x) (IsNear K E e y' y)))) :=
   proof
     have n : IsNear K E (half * e) (x' +_E y') (x +_E y) by near_replaced K E (half * e) w (x' +_E y') (x +_E y) (x +_E y) (eq_sym (Vec E) (x' +_E y') w q) (refl (x +_E y)) i
-    have m : IsNear K E (half * e) x' x by fle_trans K (|x' -_E x|_E) (|x' +_E y' -_E (x +_E y)|_E) (half * e) (difference_grows K E T l g c (x. D x) d em complete x y x' y' s s') n
-    show (Exists (x' y' : Vec E) * Both (D x') (Both (HasSlope0 K E T x' y') (Both (IsNear K E e x' x) (IsNear K E e y' y)))) by core_pair K E T l g c (x. D x) d em complete x y x' y' e p s' (near_less K E (half * e) e (half_part_below K E e (fst e0)) x' x m) (core_value_near K E T l g c (x. D x) d em complete x y x' y' e n m)
+    have m : IsNear K E (half * e) x' x by fle_trans K (|x' -_E x|_E) (|x' +_E y' -_E (x +_E y)|_E) (half * e) (difference_grows K E T l g c (x. D x) d complete x y x' y' s s') n
+    show (Exists (x' y' : Vec E) * Both (D x') (Both (HasSlope0 K E T x' y') (Both (IsNear K E e x' x) (IsNear K E e y' y)))) by core_pair K E T l g c (x. D x) d complete x y x' y' e p s' (near_less K E (half * e) e (fhalf_le_self K e (fst e0)) x' x m) (core_value_near K E T l g c (x. D x) d complete x y x' y' e n m)
   qed ;
 # For the generator of a unitary group these are the main steps of Corollaries 2.80 and 2.81 (unitary_core.obt).
 Schema invariant_is_core : IsCoreOf K E T (x. D x) :=
-  (fn (x y : Vec E) (s : HasSlope0 K E T x y) (e : Scalar) (e0 : 0 < e) => (exists_elim (w. a. (exists_elim (x'. b. (exists_elim (y'. h. core_from_reached K E T l g c (x. D x) d em complete x y w x' y' s e e0 (snd a) (fst h) (fst (snd h)) (snd (snd h))) b)) (fst a)))
-    (reached_dense K E T l g c (x. D x) d em complete (x +_E y) (half * e) (fhalf_of_pos K e e0)))) ;
+  (fn (x y : Vec E) (s : HasSlope0 K E T x y) (e : Scalar) (e0 : 0 < e) => (exists_elim (w. a. (exists_elim (x'. b. (exists_elim (y'. h. core_from_reached K E T l g c (x. D x) d complete x y w x' y' s e e0 (snd a) (fst h) (fst (snd h)) (snd (snd h))) b)) (fst a)))
+    (reached_dense K E T l g c (x. D x) d complete (x +_E y) (half * e) (fhalf_of_pos K e e0)))) ;
 End ;
 End ;
 End ;

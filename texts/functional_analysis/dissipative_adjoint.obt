@@ -14,12 +14,14 @@
 #
 # [WHY] A functional L that is 0 on all x + A x has A' L = -L, so |L| <= |L + A' L| = 0. The norm of a functional is not formed: |L| <= |M| is said as
 # "each C with |M v| <= C |v| for all v is such a number for L", so no supremum has to exist and the dual space is not needed.
-# Premises: those of lumer_phillips.obt, and Zorn's lemma and unique choice for the functionals.
+# Used: those of lumer_phillips.obt, and Zorn's lemma and unique choice for the functionals.
 use "lumer_phillips.obt" ;
 use "functionals.obt" ;
 use "closed_operator.obt" ;
 use "dense_convergence.obt" ;
 use "spectral_radius.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (E : (NormedSpace K)) (G(x : el (vecs E))(y : el (vecs E)) : prop) ;
 open normed_signs K ;
@@ -96,41 +98,42 @@ Schema vanishes_on_range (a : AdjointGrows K E (x. y. G x y)) : OnlyZeroVanishes
 End ;
 
 # ---- sequences near a vector ----
-Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) (cv : CountableChoice (el (vecs E))) ;
+Section (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) ;
 open normed_signs K ;
 Schema half_shrinks : IsFactor K half := (both (0 <= half) (0 < 1 - half) (fst (fhalf_pos K)) (fsub_pos K half 1 (half_is_small K))) ;
 Schema limit_by_powers (u : NormSequence K E) (w : Vec E) (n : (Forall (j : Nat) -> IsNear K E (powered K half 1 j) (u j) w)) : HasLimit K E u w :=
   (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (N. i.
     (exists_intro (N. (Forall (k : Nat) -> IsNear K E e (u (nadd N k)) w)) N
       (fn (k : Nat) => fle_trans K (|u (nadd N k) -_E w|_E) (powered K half 1 (nadd N k)) e (n (nadd N k))
-        (fle_trans K (powered K half 1 (nadd N k)) (powered K half 1 N) e (powered_decreases K half (half_shrinks em K E complete cv) 1 (fst (fzero_lt_one K)) N k) i))))
-    (powered_small em K complete half (half_shrinks em K E complete cv) 1 (fst (fzero_lt_one K)) e e0))) ;
+        (fle_trans K (powered K half 1 (nadd N k)) (powered K half 1 N) e (powered_decreases K half (half_shrinks K E complete) 1 (fst (fzero_lt_one K)) N k) i))))
+    (powered_small excluded_middle K complete half (half_shrinks K E complete) 1 (fst (fzero_lt_one K)) e e0))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (G(x : el (vecs E))(y : el (vecs E)) : prop) (k : KeepsCombinations K E (x. y. G x y)) (a1 : GrowsByAllSteps em K E (x. y. G x y) k)
-    (complete : SupremumLaw K) (B : IsBanach K E) (cv : CountableChoice (el (vecs E))) (closed : KeepsLimits K E E (x. y. G x y)) ;
+Section (K : OrderedField) (E : (NormedSpace K)) (G(x : el (vecs E))(y : el (vecs E)) : prop) (k : KeepsCombinations K E (x. y. G x y)) (a1 : GrowsByAllSteps K E (x. y. G x y) k)
+    (complete : SupremumLaw K) (B : IsBanach K E) (closed : KeepsLimits K E E (x. y. G x y)) ;
+let cv := (countable_choice (el (vecs E))) ;
 open normed_signs K ;
 let Range := (StepRange K E (x. y. G x y)) ;
 Schema solutions_cauchy (x y : NormSequence K E) (g : (Forall (n : Nat) -> G (x n) (y n))) (c : IsNormCauchy K E (fn (n : Nat) => x n +_E 1 \Scaling_E y n)) : IsNormCauchy K E x :=
   (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (N. i. (exists_intro (N. (Forall (k l : Nat) -> IsNear K E e (x (nadd N k)) (x (nadd N l)))) N
     (fn (m l : Nat) => fle_trans K (|x (nadd N m) -_E x (nadd N l)|_E) (|x (nadd N m) +_E 1 \Scaling_E y (nadd N m) -_E (x (nadd N l) +_E 1 \Scaling_E y (nadd N l))|_E) e
-      (resolved_points_near em K E (x. y. G x y) k a1 1 (fzero_lt_one K) (x (nadd N m)) (x (nadd N l)) (y (nadd N m)) (y (nadd N l)) (x (nadd N m) +_E 1 \Scaling_E y (nadd N m)) (x (nadd N l) +_E 1 \Scaling_E y (nadd N l)) (g (nadd N m)) (g (nadd N l)) (refl (x (nadd N m) +_E 1 \Scaling_E y (nadd N m))) (refl (x (nadd N l) +_E 1 \Scaling_E y (nadd N l))))
+      (resolved_points_near K E (x. y. G x y) k a1 1 (fzero_lt_one K) (x (nadd N m)) (x (nadd N l)) (y (nadd N m)) (y (nadd N l)) (x (nadd N m) +_E 1 \Scaling_E y (nadd N m)) (x (nadd N l) +_E 1 \Scaling_E y (nadd N l)) (g (nadd N m)) (g (nadd N l)) (refl (x (nadd N m) +_E 1 \Scaling_E y (nadd N m))) (refl (x (nadd N l) +_E 1 \Scaling_E y (nadd N l))))
       (i m l)))) (c e e0))) ;
 Schema solution_value (x y : Vec E) : x +_E 1 \Scaling_E y -_E x =_E y := (calc x +_E 1 \Scaling_E y -_E x =_E 1 \Scaling_E y by algebra =_E y by one_scaled K E y) ;
 Schema limit_solved (x y : NormSequence K E) (w z : Vec E) (g : (Forall (n : Nat) -> G (x n) (y n))) (l : HasLimit K E (fn (n : Nat) => x n +_E 1 \Scaling_E y n) w) (m : HasLimit K E x z) : Range w :=
   (in_step_range K E (x. y. G x y) w z (w -_E z)
-    (closed x y g z (w -_E z) m (limit_same_values K E (fn (n : Nat) => x n +_E 1 \Scaling_E y n -_E x n) y (w -_E z) (n. solution_value em K E (x. y. G x y) k a1 complete B cv closed (x n) (y n)) (limit_of_difference K E (fn (n : Nat) => x n +_E 1 \Scaling_E y n) x w z l m)))
+    (closed x y g z (w -_E z) m (limit_same_values K E (fn (n : Nat) => x n +_E 1 \Scaling_E y n -_E x n) y (w -_E z) (n. solution_value K E (x. y. G x y) k a1 complete B closed (x n) (y n)) (limit_of_difference K E (fn (n : Nat) => x n +_E 1 \Scaling_E y n) x w z l m)))
     (calc z +_E 1 \Scaling_E (w -_E z) =_E z +_E (w -_E z) by one_scaled K E (w -_E z) =_E w by algebra)) ;
 Schema sequence_solved (x y : NormSequence K E) (w : Vec E) (g : (Forall (n : Nat) -> G (x n) (y n))) (l : HasLimit K E (fn (n : Nat) => x n +_E 1 \Scaling_E y n) w) : Range w :=
-  (exists_elim (z. m. limit_solved em K E (x. y. G x y) k a1 complete B cv closed x y w z g l m)
-    (B x (solutions_cauchy em K E (x. y. G x y) k a1 complete B cv closed x y g (limit_gives_cauchy K E (fn (n : Nat) => x n +_E 1 \Scaling_E y n) w l)))) ;
+  (exists_elim (z. m. limit_solved K E (x. y. G x y) k a1 complete B closed x y w z g l m)
+    (B x (solutions_cauchy K E (x. y. G x y) k a1 complete B closed x y g (limit_gives_cauchy K E (fn (n : Nat) => x n +_E 1 \Scaling_E y n) w l)))) ;
 # x solves the equation x + A x = w up to 2^(-n).
 # Example: A x = 2 x on R, w = 3 and x = 1, for each n.
 # Counterexample: the same with x = 2 and n = 0, as |6 - 3| > 1.
 abbrevFm NearlySolves (w : Vec E) (n : Nat) (x : Vec E) := (Exists (y : Vec E) * Both (G x y) (IsNear K E (powered K half 1 n) (x +_E 1 \Scaling_E y) w)) ;
-Schema nearly_solved (w : Vec E) (near : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (u : Vec E) * Both (Range u) (IsNear K E e u w)))) (n : Nat) : (Exists (x : Vec E) * NearlySolves em K E (x. y. G x y) k a1 complete B cv closed w n x) :=
+Schema nearly_solved (w : Vec E) (near : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (u : Vec E) * Both (Range u) (IsNear K E e u w)))) (n : Nat) : (Exists (x : Vec E) * NearlySolves K E (x. y. G x y) k a1 complete B closed w n x) :=
   (exists_elim (u. p. (exists_elim (x. i. (exists_elim (y. q.
-    (exists_intro (x. NearlySolves em K E (x. y. G x y) k a1 complete B cv closed w n x) x
+    (exists_intro (x. NearlySolves K E (x. y. G x y) k a1 complete B closed w n x) x
       (exists_intro (y. Both (G x y) (IsNear K E (powered K half 1 n) (x +_E 1 \Scaling_E y) w)) y
         (both (G x y) (IsNear K E (powered K half 1 n) (x +_E 1 \Scaling_E y) w) (fst q)
           (transport (Vec E) (u. IsNear K E (powered K half 1 n) u w) u (x +_E 1 \Scaling_E y) (eq_sym (Vec E) (x +_E 1 \Scaling_E y) u (snd q)) (snd p)))))) i)) (fst p)))
@@ -138,30 +141,30 @@ Schema nearly_solved (w : Vec E) (near : (Forall (e : Scalar) (e0 : 0 < e) -> (E
 # A vector that the vectors x + A x come near to is one of them.
 Schema range_closed (w : Vec E) (near : (Forall (e : Scalar) (e0 : 0 < e) -> (Exists (u : Vec E) * Both (Range u) (IsNear K E e u w)))) : Range w :=
   (exists_elim (x. i. (exists_elim (y. j.
-    (sequence_solved em K E (x. y. G x y) k a1 complete B cv closed x y w (fn (n : Nat) => fst (j n))
-      (limit_by_powers em K E complete cv (fn (n : Nat) => x n +_E 1 \Scaling_E y n) w (fn (n : Nat) => snd (j n)))))
+    (sequence_solved K E (x. y. G x y) k a1 complete B closed x y w (fn (n : Nat) => fst (j n))
+      (limit_by_powers K E complete (fn (n : Nat) => x n +_E 1 \Scaling_E y n) w (fn (n : Nat) => snd (j n)))))
     ((cv (fn (n : Nat) (y : Vec E) => Both (G (x n) y) (IsNear K E (powered K half 1 n) (x n +_E 1 \Scaling_E y) w))) i)))
-    ((cv (fn (n : Nat) (x : Vec E) => NearlySolves em K E (x. y. G x y) k a1 complete B cv closed w n x)) (fn (n : Nat) => nearly_solved em K E (x. y. G x y) k a1 complete B cv closed w near n))) ;
+    ((cv (fn (n : Nat) (x : Vec E) => NearlySolves K E (x. y. G x y) k a1 complete B closed w n x)) (fn (n : Nat) => nearly_solved K E (x. y. G x y) k a1 complete B closed w near n))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) (B : IsBanach K E) (cc : CountableChoice (Path K E))
-    (uc : UniqueChoice (Sigma (t : rel (ring K)) * el (vecs E)) (el (vecs E))) (zorn : ZornLaw (GraphOn K (vecs E))) (uf : UniqueChoice (el (vecs E)) (rel (ring K)))
+Section (K : OrderedField) (E : (NormedSpace K)) (complete : SupremumLaw K) (B : IsBanach K E)
     (G(x : el (vecs E))(y : el (vecs E)) : prop) (k : KeepsCombinations K E (x. y. G x y)) ;
+let cc := (countable_choice (Path K E)) ;
 open normed_signs K ;
 Schema choice_from_paths : CountableChoice (Vec E) :=
   (fn (R : (Pi (n : Nat) (x : Vec E) -> prop)) (h : (Forall (n : Nat) -> (Exists (x : Vec E) * (R n) x))) =>
     (exists_elim (p. i. (exists_intro (u. (Forall (n : Nat) -> (R n) (u n))) (fn (n : Nat) => (p n) 0) i))
       ((cc (fn (n : Nat) (p : Path K E) => (R n) (p 0))) (fn (n : Nat) => (exists_elim (x. i. (exists_intro (p. (R n) (p 0)) (fn (t : Scalar) => x) i)) (h n)))))) ;
 Schema range_dense (a : AdjointGrows K E (x. y. G x y)) (x y : Vec E) (g : G x y) : MeetsEachBall K E (StepRange K E (x. y. G x y)) :=
-  (dense_when_functionals_vanish em K complete E zorn uf (StepRange K E (x. y. G x y)) (step_range_subspace K E (x. y. G x y) k x y g) (vanishes_on_range K E (x. y. G x y) k a)) ;
-Schema adjoint_onto (d : MeetsEachBall K E (domainOf K E (x. y. G x y))) (closed : KeepsLimits K E E (x. y. G x y)) (a1 : GrowsByAllSteps em K E (x. y. G x y) k) (a : AdjointGrows K E (x. y. G x y)) : SolvesStep em K E (x. y. G x y) k 1 :=
+  (dense_when_functionals_vanish K complete E (StepRange K E (x. y. G x y)) (step_range_subspace K E (x. y. G x y) k x y g) (vanishes_on_range K E (x. y. G x y) k a)) ;
+Schema adjoint_onto (d : MeetsEachBall K E (domainOf K E (x. y. G x y))) (closed : KeepsLimits K E E (x. y. G x y)) (a1 : GrowsByAllSteps K E (x. y. G x y) k) (a : AdjointGrows K E (x. y. G x y)) : SolvesStep K E (x. y. G x y) k 1 :=
   (exists_elim (x. p. (exists_elim (y. g.
-    (fn (w : Vec E) => range_closed em K E (x. y. G x y) k a1 complete B (choice_from_paths em K E complete B cc uc zorn uf (x. y. G x y) k) closed w ((range_dense em K E complete B cc uc zorn uf (x. y. G x y) k a x y g) w))) (fst p)))
+    (fn (w : Vec E) => range_closed K E (x. y. G x y) k a1 complete B closed w ((range_dense K E complete B (x. y. G x y) k a x y g) w))) (fst p)))
     (d 0_E 1 (fzero_lt_one K))) ;
 # Corollary 2.71 of the notes.
-Schema adjoint_generates (d : MeetsEachBall K E (domainOf K E (x. y. G x y))) (closed : KeepsLimits K E E (x. y. G x y)) (a1 : GrowsByAllSteps em K E (x. y. G x y) k) (a : AdjointGrows K E (x. y. G x y)) : (Exists (T : TimeFamily K E) * IsGeneratedBy K E (x. y. G x y) T) :=
-  (accretive_generates em K E complete B cc uc (x. y. G x y) k
-    (both (MeetsEachBall K E (domainOf K E (x. y. G x y))) (Both (GrowsByAllSteps em K E (x. y. G x y) k) (Exists (h : Scalar) * Both (0 < h) (SolvesStep em K E (x. y. G x y) k h))) d
-      (both (GrowsByAllSteps em K E (x. y. G x y) k) (Exists (h : Scalar) * Both (0 < h) (SolvesStep em K E (x. y. G x y) k h)) a1
-        (exists_intro (h. Both (0 < h) (SolvesStep em K E (x. y. G x y) k h)) 1 (both (0 < 1) (SolvesStep em K E (x. y. G x y) k 1) (fzero_lt_one K) (adjoint_onto em K E complete B cc uc zorn uf (x. y. G x y) k d closed a1 a)))))) ;
+Schema adjoint_generates (d : MeetsEachBall K E (domainOf K E (x. y. G x y))) (closed : KeepsLimits K E E (x. y. G x y)) (a1 : GrowsByAllSteps K E (x. y. G x y) k) (a : AdjointGrows K E (x. y. G x y)) : (Exists (T : TimeFamily K E) * IsGeneratedBy K E (x. y. G x y) T) :=
+  (accretive_generates K E complete B (x. y. G x y) k
+    (both (MeetsEachBall K E (domainOf K E (x. y. G x y))) (Both (GrowsByAllSteps K E (x. y. G x y) k) (Exists (h : Scalar) * Both (0 < h) (SolvesStep K E (x. y. G x y) k h))) d
+      (both (GrowsByAllSteps K E (x. y. G x y) k) (Exists (h : Scalar) * Both (0 < h) (SolvesStep K E (x. y. G x y) k h)) a1
+        (exists_intro (h. Both (0 < h) (SolvesStep K E (x. y. G x y) k h)) 1 (both (0 < 1) (SolvesStep K E (x. y. G x y) k 1) (fzero_lt_one K) (adjoint_onto K E complete B (x. y. G x y) k d closed a1 a)))))) ;
 End ;

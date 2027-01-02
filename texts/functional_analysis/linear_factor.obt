@@ -15,8 +15,10 @@
 use "whole_line_integral.obt" ;
 use "smooth_multiplier.obt" ;
 use "wave_transform.obt" ;
+use "../common/number_steps.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let RealMap := (Pi (t : Scalar) -> Scalar) ;
@@ -26,33 +28,33 @@ Section (f0 f1 f2 : (Pi (t : rel (ring K)) -> rel (ring K))) (M : rel (ring K))
   (p1 : (Forall (a b : rel (ring K)) -> IsCurvePrimitive K (fieldNormed K) f2 f1 a b)) (h : (Forall (t : rel (ring K)) -> fle K (fabs K (f2 t)) M)) ;
 Schema error_size_nonneg : 0 <= M := (fle_trans K 0 (|f2 0|) M (fabs_nonneg K (f2 0)) (h 0)) ;
 Schema ordered_moves (v w : Scalar) (l : w <= v) : |f1 v - f1 w| <= M * (v - w) :=
-  (calc |f1 v - f1 w| <= (v - w) * M by flat_bound em K Line complete f2 f1 M w v l (p1 w v) (fn (r : Scalar) (a : w <= r) (b : r <= v) => h r) = M *
+  (calc |f1 v - f1 w| <= (v - w) * M by flat_bound K Line complete f2 f1 M w v l (p1 w v) (fn (r : Scalar) (a : w <= r) (b : r <= v) => h r) = M *
     (v - w) by algebra) ;
 Schema first_moves (v w : Scalar) : |f1 v - f1 w| <= M * |v - w| :=
   (or_elim (w <= v) (v <= w) (|f1 v - f1 w| <= M * |v - w|) (l. fle_eq K (|f1 v - f1 w|) (|f1 v - f1 w|) (M * (v - w)) (M * |v - w|) (refl (|f1 v - f1 w|))
     (eq_map Scalar Scalar (z. M * z) (v - w) (|v - w|) (eq_sym Scalar (|v - w|) (v - w) (fabs_of_nonneg K (v - w) (fsub_nonneg K w v l))))
-    (ordered_moves em K complete f0 f1 f2 M p0 p1 h v w l))
-    (l. fle_eq K (|f1 w - f1 v|) (|f1 v - f1 w|) (M * (w - v)) (M * |v - w|) (distance_flipped K (f1 w) (f1 v))
+    (ordered_moves K complete f0 f1 f2 M p0 p1 h v w l))
+    (l. fle_eq K (|f1 w - f1 v|) (|f1 v - f1 w|) (M * (w - v)) (M * |v - w|) (fabs_sub_comm K (f1 w) (f1 v))
       (eq_map Scalar Scalar (z. M * z) (w - v) (|v - w|) (eq_sym Scalar (|v - w|) (w - v)
-      (eq_trans Scalar (|v - w|) (|w - v|) (w - v) (distance_flipped K v w) (fabs_of_nonneg K (w - v) (fsub_nonneg K v w l)))))
-      (ordered_moves em K complete f0 f1 f2 M p0 p1 h w v l)) (fle_total K w v)) ;
+      (eq_trans Scalar (|v - w|) (|w - v|) (w - v) (fabs_sub_comm K v w) (fabs_of_nonneg K (w - v) (fsub_nonneg K v w l)))))
+      (ordered_moves K complete f0 f1 f2 M p0 p1 h w v l)) (fle_total K w v)) ;
 Schema tilted_slope (c a b : Scalar) : IsCurvePrimitive K Line (fn (s : Scalar) => f1 s - c) (fn (s : Scalar) => f0 s - s * c) a b :=
-  (curve_primitive_difference em K Line f1 (fn (s : Scalar) => c) f0 (fn (s : Scalar) => s * c) a b (p0 a b) (primitive_constant K Line c a b)) ;
+  (curve_primitive_difference K Line f1 (fn (s : Scalar) => c) f0 (fn (s : Scalar) => s * c) a b (p0 a b) (primitive_constant K Line c a b)) ;
 Schema size_within (a b r w : Scalar) (l : a <= r) (l' : r <= b) (i : a <= w) (j : w <= b) : |r - w| <= b - a :=
   (fabs_le K (r - w) (b - a) (fle_add_both K r b (-w) (-a) l' (fle_neg K a w i))
     (calc -(r - w) = w - r by algebra <= b - a by fle_add_both K w b (-r) (-a) j (fle_neg K a r l))) ;
 Schema tilted_growth (a b w : Scalar) (l : a <= b) (i : a <= w) (j : w <= b) : |f0 b - b * f1 w - (f0 a - a * f1 w)| <= (b - a) * (M * (b - a)) :=
-  (flat_bound em K Line complete (fn (s : Scalar) => f1 s - f1 w) (fn (s : Scalar) => f0 s - s * f1 w) (M * (b - a)) a b l
-    (tilted_slope em K complete f0 f1 f2 M p0 p1 h (f1 w) a b) (fn (r : Scalar) (ar : a <= r) (rb : r <= b) => fle_trans K (|f1 r - f1 w|) (M * |r - w|)
-    (M * (b - a)) (first_moves em K complete f0 f1 f2 M p0 p1 h r w) (fmul_le K (|r - w|) (b - a) M (error_size_nonneg em K complete f0 f1 f2 M p0 p1 h)
-    (size_within em K complete f0 f1 f2 M p0 p1 h a b r w ar rb i j)))) ;
+  (flat_bound K Line complete (fn (s : Scalar) => f1 s - f1 w) (fn (s : Scalar) => f0 s - s * f1 w) (M * (b - a)) a b l
+    (tilted_slope K complete f0 f1 f2 M p0 p1 h (f1 w) a b) (fn (r : Scalar) (ar : a <= r) (rb : r <= b) => fle_trans K (|f1 r - f1 w|) (M * |r - w|)
+    (M * (b - a)) (first_moves K complete f0 f1 f2 M p0 p1 h r w) (fmul_le K (|r - w|) (b - a) M (error_size_nonneg K complete f0 f1 f2 M p0 p1 h)
+    (size_within K complete f0 f1 f2 M p0 p1 h a b r w ar rb i j)))) ;
 Schema second_order_error (w v : Scalar) : |f0 v - f0 w - (v - w) * f1 w| <= M * ((v - w) * (v - w)) :=
   (or_elim (w <= v) (v <= w) (|f0 v - f0 w - (v - w) * f1 w| <= M * ((v - w) * (v - w)))
     (l. (calc |f0 v - f0 w - (v - w) * f1 w| = |f0 v - v * f1 w - (f0 w - w * f1 w)| by algebra <= (v - w) *
-      (M * (v - w)) by tilted_growth em K complete f0 f1 f2 M p0 p1 h w v w l (fle_refl K w) l = M * ((v - w) * (v - w)) by algebra))
+      (M * (v - w)) by tilted_growth K complete f0 f1 f2 M p0 p1 h w v w l (fle_refl K w) l = M * ((v - w) * (v - w)) by algebra))
     (l. (calc |f0 v - f0 w - (v - w) * f1 w| = | -(f0 w - w * f1 w - (f0 v - v * f1 w))| by algebra = |f0 w - w * f1 w - (f0 v - v * f1 w)| by fabs_neg K
       (f0 w - w * f1 w - (f0 v - v * f1 w)) at | -(f0 w - w * f1 w - (f0 v - v * f1 w))| <= (w - v) *
-      (M * (w - v)) by tilted_growth em K complete f0 f1 f2 M p0 p1 h v w w l l (fle_refl K w) = M * ((v - w) * (v - w)) by algebra)) (fle_total K w v)) ;
+      (M * (w - v)) by tilted_growth K complete f0 f1 f2 M p0 p1 h v w w l l (fle_refl K w) = M * ((v - w) * (v - w)) by algebra)) (fle_total K w v)) ;
 End ;
 
 # ---- along a line ----
@@ -67,8 +69,8 @@ Schema segment_error_square (N q r t u : Scalar) : N * ((u + q * (t - u) - (u + 
   ((t - u) * (t - u)) * ((q - r) * (q - r)) :=
   (eq_trans Scalar (N * ((u + q * (t - u) - (u + r * (t - u))) * (u + q * (t - u) - (u + r * (t - u))))) (N * ((t - u) * (q - r) * ((t - u) * (q - r))))
     (N * ((t - u) * (t - u)) * ((q - r) * (q - r)))
-    (eq_map Scalar Scalar (z. N * (z * z)) (u + q * (t - u) - (u + r * (t - u))) ((t - u) * (q - r)) (segment_shift em K complete q r t u))
-      (squared_factor em K complete N (t - u) (q - r))) ;
+    (eq_map Scalar Scalar (z. N * (z * z)) (u + q * (t - u) - (u + r * (t - u))) ((t - u) * (q - r)) (segment_shift K complete q r t u))
+      (squared_factor K complete N (t - u) (q - r))) ;
 Schema segment_error (f0 f1 f2 : RealMap) (M : Scalar) (p0 : (Forall (a b : Scalar) -> IsCurvePrimitive K Line f1 f0 a b))
   (p1 : (Forall (a b : Scalar) -> IsCurvePrimitive K Line f2 f1 a b)) (h : (Forall (t : Scalar) -> |f2 t| <= M)) (u t r q : Scalar) : |f0
   (u + q * (t - u)) - f0 (u + r * (t - u)) - (q - r) * ((t - u) * f1 (u + r * (t - u)))| <= M * ((t - u) * (t - u)) * ((q - r) * (q - r)) :=
@@ -77,30 +79,30 @@ Schema segment_error (f0 f1 f2 : RealMap) (M : Scalar) (p0 : (Forall (a b : Scal
     (M * ((u + q * (t - u) - (u + r * (t - u))) * (u + q * (t - u) - (u + r * (t - u))))) (M * ((t - u) * (t - u)) * ((q - r) * (q - r)))
       (eq_map Scalar Scalar (z. |z|) (f0 (u + q * (t - u)) - f0 (u + r * (t - u)) - (u + q * (t - u) - (u + r * (t - u))) * f1 (u + r * (t - u)))
       (f0 (u + q * (t - u)) - f0 (u + r * (t - u)) - (q - r) * ((t - u) * f1 (u + r * (t - u))))
-      (segment_error_identity em K complete (f0 (u + q * (t - u))) (f0 (u + r * (t - u))) (f1 (u + r * (t - u))) q r t u))
-    (segment_error_square em K complete M q r t u) (second_order_error em K complete f0 f1 f2 M p0 p1 h (u + r * (t - u)) (u + q * (t - u)))) ;
+      (segment_error_identity K complete (f0 (u + q * (t - u))) (f0 (u + r * (t - u))) (f1 (u + r * (t - u))) q r t u))
+    (segment_error_square K complete M q r t u) (second_order_error K complete f0 f1 f2 M p0 p1 h (u + r * (t - u)) (u + q * (t - u)))) ;
 Schema line_factor_out (a b c : Scalar) : c * a - c * b = c * (a - b) := (calc c * a - c * b = c * (a - b) by algebra) ;
 Schema segment_moves_size (N u t r q : Scalar) : |t - u| * (N * |u + r * (t - u) - (u + q * (t - u))|) = N * ((t - u) * (t - u)) * |r - q| :=
-  (calc |t - u| * (N * |u + r * (t - u) - (u + q * (t - u))|) = |t - u| * (N * |(t - u) * (r - q)|) by segment_shift em K complete r q t u = |t - u| *
+  (calc |t - u| * (N * |u + r * (t - u) - (u + q * (t - u))|) = |t - u| * (N * |(t - u) * (r - q)|) by segment_shift K complete r q t u = |t - u| *
     (N * (|t - u| * |r - q|)) by fabs_mul K (t - u) (r - q)
     = N * (|t - u| * |t - u|) * |r - q| by algebra = N * ((t - u) * (t - u)) * |r - q| by fabs_square K (t - u)) ;
 Schema segment_moves (f0 f1 f2 : RealMap) (M : Scalar) (p0 : (Forall (a b : Scalar) -> IsCurvePrimitive K Line f1 f0 a b))
   (p1 : (Forall (a b : Scalar) -> IsCurvePrimitive K Line f2 f1 a b)) (h : (Forall (t : Scalar) -> |f2 t| <= M)) (u t r q : Scalar) : |(t - u) * f1
   (u + r * (t - u)) - (t - u) * f1 (u + q * (t - u))| <= M * ((t - u) * (t - u)) * |r - q| :=
   (calc |(t - u) * f1 (u + r * (t - u)) - (t - u) * f1 (u + q * (t - u))| = |(t - u) *
-    (f1 (u + r * (t - u)) - f1 (u + q * (t - u)))| by line_factor_out em K complete (f1 (u + r * (t - u))) (f1 (u + q * (t - u))) (t - u) = |t - u| * |f1
+    (f1 (u + r * (t - u)) - f1 (u + q * (t - u)))| by line_factor_out K complete (f1 (u + r * (t - u))) (f1 (u + q * (t - u))) (t - u) = |t - u| * |f1
     (u + r * (t - u)) - f1 (u + q * (t - u))| by fabs_mul K (t - u) (f1 (u + r * (t - u)) - f1 (u + q * (t - u)))
       <= |t - u| * (M * |u + r * (t - u) - (u + q * (t - u))|) by fmul_le K (|f1 (u + r * (t - u)) - f1 (u + q * (t - u))|)
         (M * |u + r * (t - u) - (u + q * (t - u))|) (|t - u|) (fabs_nonneg K (t - u))
-        (first_moves em K complete f0 f1 f2 M p0 p1 h (u + r * (t - u)) (u + q * (t - u)))
-      = M * ((t - u) * (t - u)) * |r - q| by segment_moves_size em K complete M u t r q) ;
+        (first_moves K complete f0 f1 f2 M p0 p1 h (u + r * (t - u)) (u + q * (t - u)))
+      = M * ((t - u) * (t - u)) * |r - q| by segment_moves_size K complete M u t r q) ;
 Schema segment_slope (f0 f1 f2 : RealMap) (M : Scalar) (p0 : (Forall (a b : Scalar) -> IsCurvePrimitive K Line f1 f0 a b))
   (p1 : (Forall (a b : Scalar) -> IsCurvePrimitive K Line f2 f1 a b)) (h : (Forall (t : Scalar) -> |f2 t| <= M)) (u t a b : Scalar) : IsCurvePrimitive K Line
-  (fn (r : Scalar) => (t - u) * f1 (u + r * (t - u))) (segmentOf em K complete f0 u t) a b :=
-  (slope_from_squares K (segmentOf em K complete f0 u t) (fn (r : Scalar) => (t - u) * f1 (u + r * (t - u))) (M * ((t - u) * (t - u)))
-    (fmul_nonneg K M ((t - u) * (t - u)) (error_size_nonneg em K complete f0 f1 f2 M p0 p1 h) (fsquare_nonneg K (t - u)))
-    (fn (r q : Scalar) => segment_error em K complete f0 f1 f2 M p0 p1 h u t r q)
-      (fn (r q : Scalar) => segment_moves em K complete f0 f1 f2 M p0 p1 h u t r q) a b) ;
+  (fn (r : Scalar) => (t - u) * f1 (u + r * (t - u))) (segmentOf K complete f0 u t) a b :=
+  (slope_from_squares K (segmentOf K complete f0 u t) (fn (r : Scalar) => (t - u) * f1 (u + r * (t - u))) (M * ((t - u) * (t - u)))
+    (fmul_nonneg K M ((t - u) * (t - u)) (error_size_nonneg K complete f0 f1 f2 M p0 p1 h) (fsquare_nonneg K (t - u)))
+    (fn (r q : Scalar) => segment_error K complete f0 f1 f2 M p0 p1 h u t r q)
+      (fn (r q : Scalar) => segment_moves K complete f0 f1 f2 M p0 p1 h u t r q) a b) ;
 let pw := (fn (r : Scalar) (k : Nat) => powered K r 1 k) ;
 Schema power_within (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) (k : Nat) : Both (0 <= pw r k) (pw r k <= 1) :=
   (nat_rec (k. Both (0 <= pw r k) (pw r k <= 1)) (both (0 <= 1) (1 <= 1) (fst (fzero_lt_one K)) (fle_refl K 1))
@@ -110,49 +112,49 @@ Schema quotient_time_continuous (a b : Scalar) : CurveContinuous K Line (fn (r :
   (primitive_continuous K (fn (r : Scalar) => 1) (fn (r : Scalar) => r) a b
   (exact_slope K (fn (r : Scalar) => 1) (fn (r : Scalar) => r) a b (fn (p q r : Scalar) => calc q - p = (q - p) * 1 by algebra))) ;
 Schema power_continuous (k : Nat) (a b : Scalar) : CurveContinuous K Line (fn (r : Scalar) => pw r k) a b :=
-  (nat_rec (k. CurveContinuous K Line (fn (r : Scalar) => pw r k) a b) (constant_curve_continuous em K Line 1 a b)
-    (k. h. continuous_product_on K (fn (r : Scalar) => r) (fn (r : Scalar) => pw r k) a b (quotient_time_continuous em K complete a b) h) k) ;
+  (nat_rec (k. CurveContinuous K Line (fn (r : Scalar) => pw r k) a b) (constant_curve_continuous K Line 1 a b)
+    (k. h. continuous_product_on K (fn (r : Scalar) => r) (fn (r : Scalar) => pw r k) a b (quotient_time_continuous K complete a b) h) k) ;
 Schema unit_integral_small (c : RealMap) (w E : Scalar) (i : IsCurveIntegral K Line c 0 1 w)
   (h : (Forall (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) -> |c r| <= E)) : |w| <= E :=
-  (exists_elim (F. j. calc |w| = |F 1 - F 0| by snd j <= (1 - 0) * E by flat_bound em K Line complete c F E 0 1 (fst (fzero_lt_one K))
+  (exists_elim (F. j. calc |w| = |F 1 - F 0| by snd j <= (1 - 0) * E by flat_bound K Line complete c F E 0 1 (fst (fzero_lt_one K))
     (fst j) h = E by algebra) i) ;
 
 # ---- averages of a chain ----
 Section (X : Derivatives K) (x : IsDerivativeChain K X) (M : (Pi (k : Nat) -> rel (ring K)))
   (h : (Forall (k : Nat) (t : rel (ring K)) -> fle K (fabs K ((X k) t)) (M k))) (u : rel (ring K)) ;
 # Example: X = the chain of e^t, u = 0, k = 1 and t = 1: the function r e^r.
-abbrevTerm averageIntegrand (k : Nat) (t : Scalar) : RealMap := (fn (r : Scalar) => pw r k * (segmentOf em K complete (X (succ k)) u t) r) ;
+abbrevTerm averageIntegrand (k : Nat) (t : Scalar) : RealMap := (fn (r : Scalar) => pw r k * (segmentOf K complete (X (succ k)) u t) r) ;
 # Example: X = the chain of e^t, u = 0, k = 0, t = 1 and w = e - 1.
 # Counterexample: w = X 0 t - X 0 u for t = u + 2: this is 2 w.
-abbrevFm IsAverage (k : Nat) (t w : Scalar) := (IsCurveIntegral K Line (averageIntegrand em K complete X x M h u k t) 0 1 w) ;
-Schema average_integrand_continuous (k : Nat) (t a b : Scalar) : CurveContinuous K Line (averageIntegrand em K complete X x M h u k t) a b :=
-  (continuous_product_on K (fn (r : Scalar) => pw r k) (segmentOf em K complete (X (succ k)) u t) a b (power_continuous em K complete k a b)
-    (primitive_continuous K (fn (r : Scalar) => (t - u) * (segmentOf em K complete (X (succ (succ k))) u t) r) (segmentOf em K complete (X (succ k)) u t) a b
-    (segment_slope em K complete (X (succ k)) (X (succ (succ k))) (X (succ (succ (succ k)))) (M (succ (succ (succ k)))) (x (succ k)) (x (succ (succ k)))
+abbrevFm IsAverage (k : Nat) (t w : Scalar) := (IsCurveIntegral K Line (averageIntegrand K complete X x M h u k t) 0 1 w) ;
+Schema average_integrand_continuous (k : Nat) (t a b : Scalar) : CurveContinuous K Line (averageIntegrand K complete X x M h u k t) a b :=
+  (continuous_product_on K (fn (r : Scalar) => pw r k) (segmentOf K complete (X (succ k)) u t) a b (power_continuous K complete k a b)
+    (primitive_continuous K (fn (r : Scalar) => (t - u) * (segmentOf K complete (X (succ (succ k))) u t) r) (segmentOf K complete (X (succ k)) u t) a b
+    (segment_slope K complete (X (succ k)) (X (succ (succ k))) (X (succ (succ (succ k)))) (M (succ (succ (succ k)))) (x (succ k)) (x (succ (succ k)))
       (h (succ (succ (succ k)))) u t a b))) ;
 Schema chain_size_nonneg (k : Nat) : 0 <= M k := (fle_trans K 0 (|(X k) 0|) (M k) (fabs_nonneg K ((X k) 0)) (h k 0)) ;
-Schema average_bound (k : Nat) (t w : Scalar) (i : IsAverage em K complete X x M h u k t w) : |w| <= M (succ k) :=
-  (unit_integral_small em K complete (averageIntegrand em K complete X x M h u k t) w (M (succ k)) i
-    (fn (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) => (calc |pw r k * (X (succ k)) (u + r * (t - u))| <= 1 * M (succ k) by product_size_below K (pw r k)
+Schema average_bound (k : Nat) (t w : Scalar) (i : IsAverage K complete X x M h u k t w) : |w| <= M (succ k) :=
+  (unit_integral_small K complete (averageIntegrand K complete X x M h u k t) w (M (succ k)) i
+    (fn (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) => (calc |pw r k * (X (succ k)) (u + r * (t - u))| <= 1 * M (succ k) by fabs_mul_le K (pw r k)
     ((X (succ k)) (u + r * (t - u))) 1 (M (succ k))
-    (fle_eq K (pw r k) (|pw r k|) 1 1 (eq_sym Scalar (|pw r k|) (pw r k) (fabs_of_nonneg K (pw r k) (fst (power_within em K complete r r0 r1 k)))) (refl 1)
-      (snd (power_within em K complete r r0 r1 k))) (h (succ k) (u + r * (t - u))) = M (succ k) by algebra))) ;
+    (fle_eq K (pw r k) (|pw r k|) 1 1 (eq_sym Scalar (|pw r k|) (pw r k) (fabs_of_nonneg K (pw r k) (fst (power_within K complete r r0 r1 k)))) (refl 1)
+      (snd (power_within K complete r r0 r1 k))) (h (succ k) (u + r * (t - u))) = M (succ k) by algebra))) ;
 Schema step_along (r q s : Scalar) : u + r * (q - u) - (u + r * (s - u)) = r * (q - s) := (calc u + r * (q - u) - (u + r * (s - u)) = r * (q - s) by algebra) ;
 Schema within_square (r y : Scalar) (r0 : 0 <= r) (r1 : r <= 1) : r * y * (r * y) <= y * y :=
   (calc r * y * (r * y) = r * r * (y * y) by algebra <= 1 * 1 * (y * y) by fmul_le_right K (r * r) (1 * 1) (y * y) (fsquare_nonneg K y)
   (fmul_le_both K r 1 r 1 r0 r1 r0 r1) = y * y by algebra) ;
 Schema power_size (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) (k : Nat) : |pw r k| <= 1 :=
-  (fle_eq K (pw r k) (|pw r k|) 1 1 (eq_sym Scalar (|pw r k|) (pw r k) (fabs_of_nonneg K (pw r k) (fst (power_within em K complete r r0 r1 k)))) (refl 1)
-  (snd (power_within em K complete r r0 r1 k))) ;
+  (fle_eq K (pw r k) (|pw r k|) 1 1 (eq_sym Scalar (|pw r k|) (pw r k) (fabs_of_nonneg K (pw r k) (fst (power_within K complete r r0 r1 k)))) (refl 1)
+  (snd (power_within K complete r r0 r1 k))) ;
 Schema average_error_identity (P a b c r q s : Scalar) : P * a + (-1) * (P * b + (q - s) * (r * P * c)) = P *
   (a - b - (u + r * (q - u) - (u + r * (s - u))) * c) := (calc P * a + (-1) * (P * b + (q - s) * (r * P * c)) = P *
   (a - b - (u + r * (q - u) - (u + r * (s - u))) * c) by algebra) ;
 Schema average_error_size (P Y N r q s : Scalar) (N0 : 0 <= N) (r0 : 0 <= r) (r1 : r <= 1) (h1 : |P| <= 1)
   (h2 : |Y| <= N * ((u + r * (q - u) - (u + r * (s - u))) * (u + r * (q - u) - (u + r * (s - u))))) : |P * Y| <= N * ((q - s) * (q - s)) :=
-  (calc |P * Y| <= 1 * (N * ((u + r * (q - u) - (u + r * (s - u))) * (u + r * (q - u) - (u + r * (s - u))))) by product_size_below K P Y 1
+  (calc |P * Y| <= 1 * (N * ((u + r * (q - u) - (u + r * (s - u))) * (u + r * (q - u) - (u + r * (s - u))))) by fabs_mul_le K P Y 1
     (N * ((u + r * (q - u) - (u + r * (s - u))) * (u + r * (q - u) - (u + r * (s - u))))) h1 h2
     = N * (r * (q - s) * (r * (q - s))) by algebra <= N * ((q - s) * (q - s)) by fmul_le K (r * (q - s) * (r * (q - s))) ((q - s) * (q - s)) N N0
-      (within_square em K complete X x M h u r (q - s) r0 r1)) ;
+      (within_square K complete X x M h u r (q - s) r0 r1)) ;
 Schema average_error_point (k : Nat) (q s r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) : |pw r k * (X (succ k)) (u + r * (q - u)) + (-1) *
   (pw r k * (X (succ k)) (u + r * (s - u)) + (q - s) * (r * pw r k * (X (succ (succ k))) (u + r * (s - u))))| <= M (succ (succ (succ k))) * ((q - s) * (q - s))
   :=
@@ -163,87 +165,87 @@ Schema average_error_point (k : Nat) (q s r : Scalar) (r0 : 0 <= r) (r1 : r <= 1
     (eq_sym Scalar (pw r k * (X (succ k)) (u + r * (q - u)) + (-1) * (pw r k * (X (succ k)) (u + r * (s - u)) + (q - s) *
       (r * pw r k * (X (succ (succ k))) (u + r * (s - u))))) (pw r k * ((X (succ k)) (u + r * (q - u)) - (X (succ k)) (u + r * (s - u)) -
       (u + r * (q - u) - (u + r * (s - u))) * (X (succ (succ k))) (u + r * (s - u))))
-      (average_error_identity em K complete X x M h u (pw r k) ((X (succ k)) (u + r * (q - u))) ((X (succ k)) (u + r * (s - u)))
+      (average_error_identity K complete X x M h u (pw r k) ((X (succ k)) (u + r * (q - u))) ((X (succ k)) (u + r * (s - u)))
         ((X (succ (succ k))) (u + r * (s - u))) r q s))
-    (average_error_size em K complete X x M h u (pw r k) ((X (succ k)) (u + r * (q - u)) - (X (succ k)) (u + r * (s - u)) -
+    (average_error_size K complete X x M h u (pw r k) ((X (succ k)) (u + r * (q - u)) - (X (succ k)) (u + r * (s - u)) -
       (u + r * (q - u) - (u + r * (s - u))) * (X (succ (succ k))) (u + r * (s - u))) (M (succ (succ (succ k)))) r q s
-      (chain_size_nonneg em K complete X x M h u (succ (succ (succ k)))) r0 r1 (power_size em K complete X x M h u r r0 r1 k)
-      (second_order_error em K complete (X (succ k)) (X (succ (succ k))) (X (succ (succ (succ k)))) (M (succ (succ (succ k)))) (x (succ k)) (x (succ (succ k)))
+      (chain_size_nonneg K complete X x M h u (succ (succ (succ k)))) r0 r1 (power_size K complete X x M h u r r0 r1 k)
+      (second_order_error K complete (X (succ k)) (X (succ (succ k))) (X (succ (succ (succ k)))) (M (succ (succ (succ k)))) (x (succ k)) (x (succ (succ k)))
         (h (succ (succ (succ k)))) (u + r * (s - u)) (u + r * (q - u))))) ;
-Schema average_error (k : Nat) (q s a b c : Scalar) (i : IsAverage em K complete X x M h u k q a) (j : IsAverage em K complete X x M h u k s b)
-  (l : IsAverage em K complete X x M h u (succ k) s c) : |a - b - (q - s) * c| <= M (succ (succ (succ k))) * ((q - s) * (q - s)) :=
+Schema average_error (k : Nat) (q s a b c : Scalar) (i : IsAverage K complete X x M h u k q a) (j : IsAverage K complete X x M h u k s b)
+  (l : IsAverage K complete X x M h u (succ k) s c) : |a - b - (q - s) * c| <= M (succ (succ (succ k))) * ((q - s) * (q - s)) :=
   (transport Scalar (z. |z| <= M (succ (succ (succ k))) * ((q - s) * (q - s))) (a + (-1) * (b + (q - s) * c)) (a - b - (q - s) * c)
     (calc a + (-1) * (b + (q - s) * c) = a - b - (q - s) * c by algebra)
-    (unit_integral_small em K complete (fn (r : Scalar) => (averageIntegrand em K complete X x M h u k q) r + (-1) *
-      ((averageIntegrand em K complete X x M h u k s) r + (q - s) * (averageIntegrand em K complete X x M h u (succ k) s) r)) (a + (-1) * (b + (q - s) * c))
+    (unit_integral_small K complete (fn (r : Scalar) => (averageIntegrand K complete X x M h u k q) r + (-1) *
+      ((averageIntegrand K complete X x M h u k s) r + (q - s) * (averageIntegrand K complete X x M h u (succ k) s) r)) (a + (-1) * (b + (q - s) * c))
       (M (succ (succ (succ k))) * ((q - s) * (q - s)))
-      (curve_integral_sum em K Line (averageIntegrand em K complete X x M h u k q)
-        (fn (r : Scalar) => (-1) * ((averageIntegrand em K complete X x M h u k s) r + (q - s) *
-        (averageIntegrand em K complete X x M h u (succ k) s) r)) 0 1 a ((-1) * (b + (q - s) * c)) i
-        (multiple_of_integral em K complete (-1) (fn (r : Scalar) => (averageIntegrand em K complete X x M h u k s) r + (q - s) *
-          (averageIntegrand em K complete X x M h u (succ k) s) r) 0 1 (b + (q - s) * c)
-          (curve_integral_sum em K Line (averageIntegrand em K complete X x M h u k s)
-          (fn (r : Scalar) => (q - s) * (averageIntegrand em K complete X x M h u (succ k) s) r) 0 1 b ((q - s) * c) j
-          (multiple_of_integral em K complete (q - s) (averageIntegrand em K complete X x M h u (succ k) s) 0 1 c l))))
-      (fn (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) => average_error_point em K complete X x M h u k q s r r0 r1))) ;
+      (curve_integral_sum K Line (averageIntegrand K complete X x M h u k q)
+        (fn (r : Scalar) => (-1) * ((averageIntegrand K complete X x M h u k s) r + (q - s) *
+        (averageIntegrand K complete X x M h u (succ k) s) r)) 0 1 a ((-1) * (b + (q - s) * c)) i
+        (multiple_of_integral K complete (-1) (fn (r : Scalar) => (averageIntegrand K complete X x M h u k s) r + (q - s) *
+          (averageIntegrand K complete X x M h u (succ k) s) r) 0 1 (b + (q - s) * c)
+          (curve_integral_sum K Line (averageIntegrand K complete X x M h u k s)
+          (fn (r : Scalar) => (q - s) * (averageIntegrand K complete X x M h u (succ k) s) r) 0 1 b ((q - s) * c) j
+          (multiple_of_integral K complete (q - s) (averageIntegrand K complete X x M h u (succ k) s) 0 1 c l))))
+      (fn (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) => average_error_point K complete X x M h u k q s r r0 r1))) ;
 Schema average_moves_point (k : Nat) (q s r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) : |pw r k * (X (succ k)) (u + r * (q - u)) + (-1) *
   (pw r k * (X (succ k)) (u + r * (s - u)))| <= M (succ (succ k)) * |q - s| :=
   (calc |pw r k * (X (succ k)) (u + r * (q - u)) + (-1) * (pw r k * (X (succ k)) (u + r * (s - u)))| = |pw r k *
     ((X (succ k)) (u + r * (q - u)) - (X (succ k)) (u + r * (s - u)))| by algebra
-    <= 1 * (M (succ (succ k)) * |u + r * (q - u) - (u + r * (s - u))|) by product_size_below K (pw r k)
+    <= 1 * (M (succ (succ k)) * |u + r * (q - u) - (u + r * (s - u))|) by fabs_mul_le K (pw r k)
       ((X (succ k)) (u + r * (q - u)) - (X (succ k)) (u + r * (s - u))) 1 (M (succ (succ k)) * |u + r * (q - u) - (u + r * (s - u))|)
-      (power_size em K complete X x M h u r r0 r1 k)
-      (first_moves em K complete (X k) (X (succ k)) (X (succ (succ k))) (M (succ (succ k))) (x k) (x (succ k)) (h (succ (succ k))) (u + r * (q - u))
+      (power_size K complete X x M h u r r0 r1 k)
+      (first_moves K complete (X k) (X (succ k)) (X (succ (succ k))) (M (succ (succ k))) (x k) (x (succ k)) (h (succ (succ k))) (u + r * (q - u))
         (u + r * (s - u)))
-    = M (succ (succ k)) * |u + r * (q - u) - (u + r * (s - u))| by algebra = M (succ (succ k)) * |r * (q - s)| by step_along em K complete X x M h u r q s = M
+    = M (succ (succ k)) * |u + r * (q - u) - (u + r * (s - u))| by algebra = M (succ (succ k)) * |r * (q - s)| by step_along K complete X x M h u r q s = M
       (succ (succ k)) * (|r| * |q - s|) by fabs_mul K r (q - s) = M (succ (succ k)) * (r * |q - s|) by fabs_of_nonneg K r r0
     <= M (succ (succ k)) * (1 * |q - s|) by fmul_le K (r * |q - s|) (1 * |q - s|) (M (succ (succ k)))
-      (chain_size_nonneg em K complete X x M h u (succ (succ k))) (fmul_le_right K r 1 (|q - s|) (fabs_nonneg K (q - s)) r1) = M
+      (chain_size_nonneg K complete X x M h u (succ (succ k))) (fmul_le_right K r 1 (|q - s|) (fabs_nonneg K (q - s)) r1) = M
       (succ (succ k)) * |q - s| by algebra) ;
-Schema average_moves (k : Nat) (q s a b : Scalar) (i : IsAverage em K complete X x M h u k q a) (j : IsAverage em K complete X x M h u k s b) : |a - b| <= M
+Schema average_moves (k : Nat) (q s a b : Scalar) (i : IsAverage K complete X x M h u k q a) (j : IsAverage K complete X x M h u k s b) : |a - b| <= M
   (succ (succ k)) * |q - s| :=
   (transport Scalar (z. |z| <= M (succ (succ k)) * |q - s|) (a + (-1) * b) (a - b) (calc a + (-1) * b = a - b by algebra)
-    (unit_integral_small em K complete (fn (r : Scalar) => (averageIntegrand em K complete X x M h u k q) r + (-1) *
-      (averageIntegrand em K complete X x M h u k s) r) (a + (-1) * b) (M (succ (succ k)) * |q - s|)
-      (curve_integral_sum em K Line (averageIntegrand em K complete X x M h u k q)
-        (fn (r : Scalar) => (-1) * (averageIntegrand em K complete X x M h u k s) r) 0 1 a ((-1) * b) i
-        (multiple_of_integral em K complete (-1) (averageIntegrand em K complete X x M h u k s) 0 1 b j))
-      (fn (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) => average_moves_point em K complete X x M h u k q s r r0 r1))) ;
-Schema average_start (t w : Scalar) (i : IsAverage em K complete X x M h u zero t w) : (t - u) * w = (X zero) t - (X zero) u :=
-  (curve_integral_unique em K Line complete (fn (r : Scalar) => (t - u) * (averageIntegrand em K complete X x M h u zero t) r)
-    (fn (r : Scalar) => (t - u) * (segmentOf em K complete (X (succ zero)) u t) r) 0 1 (fst (fzero_lt_one K)) ((t - u) * w) ((X zero) t - (X zero) u)
-    (multiple_of_integral em K complete (t - u) (averageIntegrand em K complete X x M h u zero t) 0 1 w i)
-    (exists_intro (F. Both (IsCurvePrimitive K Line (fn (r : Scalar) => (t - u) * (segmentOf em K complete (X (succ zero)) u t) r) F 0 1)
-      ((X zero) t - (X zero) u = F 1 - F 0)) (segmentOf em K complete (X zero) u t)
-      (both (IsCurvePrimitive K Line (fn (r : Scalar) => (t - u) * (segmentOf em K complete (X (succ zero)) u t) r) (segmentOf em K complete (X zero) u t) 0 1)
+    (unit_integral_small K complete (fn (r : Scalar) => (averageIntegrand K complete X x M h u k q) r + (-1) *
+      (averageIntegrand K complete X x M h u k s) r) (a + (-1) * b) (M (succ (succ k)) * |q - s|)
+      (curve_integral_sum K Line (averageIntegrand K complete X x M h u k q)
+        (fn (r : Scalar) => (-1) * (averageIntegrand K complete X x M h u k s) r) 0 1 a ((-1) * b) i
+        (multiple_of_integral K complete (-1) (averageIntegrand K complete X x M h u k s) 0 1 b j))
+      (fn (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) => average_moves_point K complete X x M h u k q s r r0 r1))) ;
+Schema average_start (t w : Scalar) (i : IsAverage K complete X x M h u zero t w) : (t - u) * w = (X zero) t - (X zero) u :=
+  (curve_integral_unique K Line complete (fn (r : Scalar) => (t - u) * (averageIntegrand K complete X x M h u zero t) r)
+    (fn (r : Scalar) => (t - u) * (segmentOf K complete (X (succ zero)) u t) r) 0 1 (fst (fzero_lt_one K)) ((t - u) * w) ((X zero) t - (X zero) u)
+    (multiple_of_integral K complete (t - u) (averageIntegrand K complete X x M h u zero t) 0 1 w i)
+    (exists_intro (F. Both (IsCurvePrimitive K Line (fn (r : Scalar) => (t - u) * (segmentOf K complete (X (succ zero)) u t) r) F 0 1)
+      ((X zero) t - (X zero) u = F 1 - F 0)) (segmentOf K complete (X zero) u t)
+      (both (IsCurvePrimitive K Line (fn (r : Scalar) => (t - u) * (segmentOf K complete (X (succ zero)) u t) r) (segmentOf K complete (X zero) u t) 0 1)
         ((X zero) t - (X zero) u = (X zero) (u + 1 * (t - u)) - (X zero) (u + 0 * (t - u)))
-        (segment_slope em K complete (X zero) (X (succ zero)) (X (succ (succ zero))) (M (succ (succ zero))) (x zero) (x (succ zero))
+        (segment_slope K complete (X zero) (X (succ zero)) (X (succ (succ zero))) (M (succ (succ zero))) (x zero) (x (succ zero))
           (h (succ (succ zero))) u t 0 1)
         (calc (X zero) t - (X zero) u = (X zero) (u + 1 * (t - u)) - (X zero) u by (calc t = u + 1 * (t - u) by algebra) at t = (X zero) (u + 1 * (t - u)) -
           (X zero) (u + 0 * (t - u)) by (calc u = u + 0 * (t - u) by algebra))))
     (fn (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) => calc (t - u) * (1 * (X (succ zero)) (u + r * (t - u))) = (t - u) * (X (succ zero))
       (u + r * (t - u)) by algebra)) ;
-Schema average_chain (g : Derivatives K) (i : (Forall (k : Nat) (t : Scalar) -> IsAverage em K complete X x M h u k t ((g k) t))) : IsDerivativeChain K g :=
+Schema average_chain (g : Derivatives K) (i : (Forall (k : Nat) (t : Scalar) -> IsAverage K complete X x M h u k t ((g k) t))) : IsDerivativeChain K g :=
   (fn (k : Nat) (a b : Scalar) => slope_from_squares K (g k) (g (succ k)) (M (succ (succ (succ k))))
-    (chain_size_nonneg em K complete X x M h u (succ (succ (succ k)))) (fn (s q : Scalar) => average_error em K complete X x M h u k q s ((g k) q) ((g k) s)
+    (chain_size_nonneg K complete X x M h u (succ (succ (succ k)))) (fn (s q : Scalar) => average_error K complete X x M h u k q s ((g k) q) ((g k) s)
     ((g (succ k)) s) (i k q) (i k s) (i (succ k) s))
-    (fn (q s : Scalar) => average_moves em K complete X x M h u (succ k) q s ((g (succ k)) q) ((g (succ k)) s) (i (succ k) q) (i (succ k) s)) a b) ;
-Schema segment_average_exists (cc : CountableChoice (Path K (fieldNormed K))) (us : UniqueChoice Scalar (Vec Line)) (k : Nat) (t : Scalar) :
-  (Exists (w : Scalar) * IsAverage em K complete X x M h u k t w) :=
-  (curve_integral_exists em K Line complete (field_banach K complete) cc us (averageIntegrand em K complete X x M h u k t) 0 1 (fst (fzero_lt_one K))
-    (average_integrand_continuous em K complete X x M h u k t 0 1)) ;
-Schema averages_exist (cc : CountableChoice (Path K (fieldNormed K))) (us : UniqueChoice Scalar (Vec Line)) (uo : UniqueChoice (OrderAndTime K) Scalar) :
-  (Exists (g : Derivatives K) * (Forall (k : Nat) (t : Scalar) -> IsAverage em K complete X x M h u k t ((g k) t))) :=
-  (exists_elim (f. l. exists_intro (g. (Forall (k : Nat) (t : Scalar) -> IsAverage em K complete X x M h u k t ((g k) t)))
+    (fn (q s : Scalar) => average_moves K complete X x M h u (succ k) q s ((g (succ k)) q) ((g (succ k)) s) (i (succ k) q) (i (succ k) s)) a b) ;
+Schema segment_average_exists (k : Nat) (t : Scalar) :
+  (Exists (w : Scalar) * IsAverage K complete X x M h u k t w) :=
+  (curve_integral_exists K Line complete (field_banach K complete) (averageIntegrand K complete X x M h u k t) 0 1 (fst (fzero_lt_one K))
+    (average_integrand_continuous K complete X x M h u k t 0 1)) ;
+Schema averages_exist :
+  (Exists (g : Derivatives K) * (Forall (k : Nat) (t : Scalar) -> IsAverage K complete X x M h u k t ((g k) t))) :=
+  (exists_elim (f. l. exists_intro (g. (Forall (k : Nat) (t : Scalar) -> IsAverage K complete X x M h u k t ((g k) t)))
     (fn (k : Nat) (s : Scalar) => f (pair (k. Scalar) k s)) (fn (k : Nat) (s : Scalar) => l (pair (k. Scalar) k s)))
-    ((uo (fn (q : OrderAndTime K) (w : Scalar) => IsAverage em K complete X x M h u (fst q) (snd q) w))
-      (fn (q : OrderAndTime K) => exists_elim (w. i. exists_intro (w. Both (IsAverage em K complete X x M h u (fst q) (snd q) w)
-      (Forall (z : Scalar) (j : IsAverage em K complete X x M h u (fst q) (snd q) z) -> z = w)) w
-      (both (IsAverage em K complete X x M h u (fst q) (snd q) w) (Forall (z : Scalar) (j : IsAverage em K complete X x M h u (fst q) (snd q) z) -> z = w) i
-        (fn (z : Scalar) (j : IsAverage em K complete X x M h u (fst q) (snd q) z) => curve_integral_unique em K Line complete
-        (averageIntegrand em K complete X x M h u (fst q) (snd q)) (averageIntegrand em K complete X x M h u (fst q) (snd q)) 0 1 (fst (fzero_lt_one K)) z w j i
-        (fn (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) => refl ((averageIntegrand em K complete X x M h u (fst q) (snd q)) r)))))
-          (segment_average_exists em K complete X x M h u cc us (fst q) (snd q))))) ;
+    ((uo (fn (q : OrderAndTime K) (w : Scalar) => IsAverage K complete X x M h u (fst q) (snd q) w))
+      (fn (q : OrderAndTime K) => exists_elim (w. i. exists_intro (w. Both (IsAverage K complete X x M h u (fst q) (snd q) w)
+      (Forall (z : Scalar) (j : IsAverage K complete X x M h u (fst q) (snd q) z) -> z = w)) w
+      (both (IsAverage K complete X x M h u (fst q) (snd q) w) (Forall (z : Scalar) (j : IsAverage K complete X x M h u (fst q) (snd q) z) -> z = w) i
+        (fn (z : Scalar) (j : IsAverage K complete X x M h u (fst q) (snd q) z) => curve_integral_unique K Line complete
+        (averageIntegrand K complete X x M h u (fst q) (snd q)) (averageIntegrand K complete X x M h u (fst q) (snd q)) 0 1 (fst (fzero_lt_one K)) z w j i
+        (fn (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) => refl ((averageIntegrand K complete X x M h u (fst q) (snd q)) r)))))
+          (segment_average_exists K complete X x M h u (fst q) (snd q))))) where uo := (unique_choice (OrderAndTime K) Scalar) ;
 End ;
 End ;
 
@@ -323,7 +325,7 @@ Schema admitted_by_bounds (g : Derivatives K) (c : IsDerivativeChain K g)
 End ;
 
 # ---- decay of the averages ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let RealMap := (Pi (t : Scalar) -> Scalar) ;
@@ -332,20 +334,20 @@ Schema same_start_same_chain (X Y : Derivatives K) (x : IsDerivativeChain K X) (
   (h : (Forall (t : Scalar) -> (X zero) t = (Y zero) t)) (k : Nat) : (Forall (t : Scalar) -> (X k) t = (Y k) t) :=
   (nat_rec (k. (Forall (t : Scalar) -> (X k) t = (Y k) t)) h (k. i. (fn (t : Scalar) => group_sub_zero (additive (ring K)) ((X (succ k)) t) ((Y (succ k)) t)
     (slope_of_zero_function K (fn (t : Scalar) => (X (succ k)) t - (Y (succ k)) t) (fn (t : Scalar) => (X k) t - (Y k) t)
-    (fn (a b : Scalar) => curve_primitive_difference em K Line (X (succ k)) (Y (succ k)) (X k) (Y k) a b (x k a b) (y k a b))
+    (fn (a b : Scalar) => curve_primitive_difference K Line (X (succ k)) (Y (succ k)) (X k) (Y k) a b (x k a b) (y k a b))
       (fn (t : Scalar) => (calc (X k) t - (Y k) t = (Y k) t - (Y k) t by i t = 0 by algebra)) t))) k) ;
 Schema weight_of_larger (n : Nat) (s t : Scalar) (l : |t| <= |s|) : (Wt n) t <= (Wt n) s :=
   (nat_rec (n. (Wt n) t <= (Wt n) s) (fle_refl K 1) (n. h. fmul_le_both K (1 + |t|) (1 + |s|) ((Wt n) t) ((Wt n) s)
-    (fst (one_and_more_pos K (|t|) (fabs_nonneg K t))) (second_term_le K 1 (|t|) (|s|) l) (growing_weight_nonneg K n t) h) n) ;
+    (fst (one_and_more_pos K (|t|) (fabs_nonneg K t))) (fle_add_left K 1 (|t|) (|s|) l) (growing_weight_nonneg K n t) h) n) ;
 Schema size_of_near (u t : Scalar) (l : |t - u| <= 1) : |t| <= |(|u| + 1)| :=
-  (calc |t| = |u + (t - u)| by algebra <= |u| + |t - u| by fabs_triangle K u (t - u) <= |u| + 1 by second_term_le K (|u|)
+  (calc |t| = |u + (t - u)| by algebra <= |u| + |t - u| by fabs_triangle K u (t - u) <= |u| + 1 by fle_add_left K (|u|)
   (|t - u|) 1 l <= |(|u| + 1)| by fle_abs K (|u| + 1)) ;
 # w |g| is bounded if |g| <= G and w |(t - u) g| <= B
 Schema decay_from_product (n : Nat) (u t G B y : Scalar) (B0 : 0 <= B) (h1 : |y| <= G) (h2 : (Wt n) t * |(t - u) * y| <= B) : (Wt n) t * |y| <= (Wt n)
   (|u| + 1) * G + B :=
   ((fn (G0 : 0 <= (Wt n) (|u| + 1) * G) => or_elim (|t - u| <= 1) (1 <= |t - u|) ((Wt n) t * |y| <= (Wt n) (|u| + 1) * G + B)
     (l. (calc (Wt n) t * |y| <= (Wt n) (|u| + 1) * G by fmul_le_both K ((Wt n) t) ((Wt n) (|u| + 1)) (|y|) G (growing_weight_nonneg K n t)
-      (weight_of_larger em K complete n (|u| + 1) t (size_of_near em K complete u t l)) (fabs_nonneg K y) h1 <= (Wt n) (|u| + 1) * G + B by fle_add_nonneg K
+      (weight_of_larger K complete n (|u| + 1) t (size_of_near K complete u t l)) (fabs_nonneg K y) h1 <= (Wt n) (|u| + 1) * G + B by fle_add_nonneg K
       ((Wt n) (|u| + 1) * G) B B0))
     (l. (calc (Wt n) t * |y| = 1 * ((Wt n) t * |y|) by algebra <= |t - u| * ((Wt n) t * |y|) by fmul_le_right K 1 (|t - u|) ((Wt n) t * |y|)
       (fmul_nonneg K ((Wt n) t) (|y|) (growing_weight_nonneg K n t) (fabs_nonneg K y)) l = (Wt n) t * (|t - u| * |y|) by algebra
@@ -372,7 +374,7 @@ Schema averages_fall (k : Nat) : (Exists (C : Scalar) * Both (0 <= C) (Forall (t
       (both (0 <= (Wt n) (|u| + 1) * G zero + B zero) (Forall (t : Scalar) -> (Wt n) t * |(g zero) t| <= (Wt n) (|u| + 1) * G zero + B zero)
       (fadd_nonneg K ((Wt n) (|u| + 1) * G zero) (B zero) (fmul_nonneg K ((Wt n) (|u| + 1)) (G zero) (growing_weight_nonneg K n (|u| + 1))
         (fle_trans K 0 (|(g zero) 0|) (G zero) (fabs_nonneg K ((g zero) 0)) (b zero 0))) (B0 zero))
-      (fn (t : Scalar) => decay_from_product em K complete n u t (G zero) (B zero) ((g zero) t) (B0 zero) (b zero t)
+      (fn (t : Scalar) => decay_from_product K complete n u t (G zero) (B zero) ((g zero) t) (B0 zero) (b zero t)
         (transport Scalar (z. (Wt n) t * |z| <= B zero) ((X zero) t) ((t - u) * (g zero) t) (eq_sym Scalar ((t - u) * (g zero) t) ((X zero) t) (e zero t))
         (w zero t)))))
     (k. h. exists_elim (C. c. exists_intro (C. Both (0 <= C) (Forall (t : Scalar) -> (Wt n) t * |(g (succ k)) t| <= C))
@@ -382,18 +384,18 @@ Schema averages_fall (k : Nat) : (Exists (C : Scalar) * Both (0 <= C) (Forall (t
       (fadd_nonneg K ((Wt n) (|u| + 1) * G (succ k)) (B (succ k) + orderCount K k * C)
         (fmul_nonneg K ((Wt n) (|u| + 1)) (G (succ k)) (growing_weight_nonneg K n (|u| + 1))
         (fle_trans K 0 (|(g (succ k)) 0|) (G (succ k)) (fabs_nonneg K ((g (succ k)) 0)) (b (succ k) 0))) D0)
-      (fn (t : Scalar) => decay_from_product em K complete n u t (G (succ k)) (B (succ k) + orderCount K k * C) ((g (succ k)) t) D0 (b (succ k) t)
+      (fn (t : Scalar) => decay_from_product K complete n u t (G (succ k)) (B (succ k) + orderCount K k * C) ((g (succ k)) t) D0 (b (succ k) t)
         (transport Scalar (z. (Wt n) t * |z| <= B (succ k) + orderCount K k * C) ((X (succ k)) t - orderCount K k * (g k) t) ((t - u) * (g (succ k)) t)
-        (eq_sym Scalar ((t - u) * (g (succ k)) t) ((X (succ k)) t - orderCount K k * (g k) t) (last_factor em K complete X g u G b n B B0 w e k t))
-        (difference_size em K complete X g u G b n B B0 w e ((X (succ k)) t) (orderCount K k) ((g k) t) ((Wt n) t) (B (succ k)) C (growing_weight_nonneg K n t)
+        (eq_sym Scalar ((t - u) * (g (succ k)) t) ((X (succ k)) t - orderCount K k * (g k) t) (last_factor K complete X g u G b n B B0 w e k t))
+        (difference_size K complete X g u G b n B B0 w e ((X (succ k)) t) (orderCount K k) ((g k) t) ((Wt n) t) (B (succ k)) C (growing_weight_nonneg K n t)
           (order_count_nonneg K k) (w (succ k) t) ((snd c) t)))))
       (fadd_nonneg K (B (succ k)) (orderCount K k * C) (B0 (succ k)) (fmul_nonneg K (orderCount K k) C (order_count_nonneg K k) (fst c))))) h) k) ;
 End ;
 End ;
 
 # ---- the theorem ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
-  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (uo : UniqueChoice (OrderAndTime K) (rel (ring K))) (V : AbelianGroup)
+Section (K : OrderedField) (complete : SupremumLaw K)
+  (V : AbelianGroup)
   (m : (Pi (c : rel (ring K)) (x : el V) -> el V))
   (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> Derivatives K)) (p : (Pi (n : Nat) -> SizeOn K V m))
     (sp : IsSmoothSpaceBy K V m ev (growingWeight K) (noPoint K)) (sz : IsWeightedSize K V m ev (growingWeight K) p) ;
@@ -405,51 +407,51 @@ Schema element_weighted_bound (x : el V) (n k : Nat) (t : Scalar) : (Wt n) t * |
   (calc (Wt n) t * |((ev x) k) t| <= (Wt (nadd n k)) t * |((ev x) k) t| by fmul_le_right K ((Wt n) t) ((Wt (nadd n k)) t) (|((ev x) k) t|)
     (fabs_nonneg K (((ev x) k) t)) (weight_grows_later K n k t) = |(Wt (nadd n k)) t| * |((ev x) k) t| by sym weight_size K (nadd n k) t
     <= (p (nadd n k)) x by (((((size_is_bound K V m vl ev Wt p (fst sp) sz (nadd n k) x) k) n) (nadd_comm n k)) t)) ;
-Schema quotient_chain (x : el V) (u : Scalar) (g : Derivatives K) (i : (Forall (k : Nat) (t : Scalar) -> IsAverage em K complete (ev x)
-  (element_chain em K V m vl ev p sp sz x) (fn (k : Nat) => (p k) x) (fn (k : Nat)
-  (t : Scalar) => element_bound em K complete cc us uo V m vl ev p sp sz x k t) u k t ((g k) t))) : IsDerivativeChain K g :=
-  (average_chain em K complete (ev x) (element_chain em K V m vl ev p sp sz x) (fn (k : Nat) => (p k) x)
-  (fn (k : Nat) (t : Scalar) => element_bound em K complete cc us uo V m vl ev p sp sz x k t) u g i) ;
-Schema quotient_start (x : el V) (u : Scalar) (g : Derivatives K) (i : (Forall (k : Nat) (t : Scalar) -> IsAverage em K complete (ev x)
-  (element_chain em K V m vl ev p sp sz x) (fn (k : Nat) => (p k) x) (fn (k : Nat)
-  (t : Scalar) => element_bound em K complete cc us uo V m vl ev p sp sz x k t) u k t ((g k) t))) (z : ((ev x) zero) u = 0) (t : Scalar) : (t - u) *
+Schema quotient_chain (x : el V) (u : Scalar) (g : Derivatives K) (i : (Forall (k : Nat) (t : Scalar) -> IsAverage K complete (ev x)
+  (element_chain K V m vl ev p sp sz x) (fn (k : Nat) => (p k) x) (fn (k : Nat)
+  (t : Scalar) => element_bound K complete V m vl ev p sp sz x k t) u k t ((g k) t))) : IsDerivativeChain K g :=
+  (average_chain K complete (ev x) (element_chain K V m vl ev p sp sz x) (fn (k : Nat) => (p k) x)
+  (fn (k : Nat) (t : Scalar) => element_bound K complete V m vl ev p sp sz x k t) u g i) ;
+Schema quotient_start (x : el V) (u : Scalar) (g : Derivatives K) (i : (Forall (k : Nat) (t : Scalar) -> IsAverage K complete (ev x)
+  (element_chain K V m vl ev p sp sz x) (fn (k : Nat) => (p k) x) (fn (k : Nat)
+  (t : Scalar) => element_bound K complete V m vl ev p sp sz x k t) u k t ((g k) t))) (z : ((ev x) zero) u = 0) (t : Scalar) : (t - u) *
   (g zero) t = ((ev x) zero) t :=
-  (calc (t - u) * (g zero) t = ((ev x) zero) t - ((ev x) zero) u by average_start em K complete (ev x) (element_chain em K V m vl ev p sp sz x)
-    (fn (k : Nat) => (p k) x) (fn (k : Nat) (t : Scalar) => element_bound em K complete cc us uo V m vl ev p sp sz x k t) u t ((g zero) t) (i zero t) =
+  (calc (t - u) * (g zero) t = ((ev x) zero) t - ((ev x) zero) u by average_start K complete (ev x) (element_chain K V m vl ev p sp sz x)
+    (fn (k : Nat) => (p k) x) (fn (k : Nat) (t : Scalar) => element_bound K complete V m vl ev p sp sz x k t) u t ((g zero) t) (i zero t) =
     ((ev x) zero) t - 0 by z = ((ev x) zero) t by algebra) ;
-Schema quotient_small (x : el V) (u : Scalar) (g : Derivatives K) (i : (Forall (k : Nat) (t : Scalar) -> IsAverage em K complete (ev x)
-  (element_chain em K V m vl ev p sp sz x) (fn (k : Nat) => (p k) x) (fn (k : Nat)
-  (t : Scalar) => element_bound em K complete cc us uo V m vl ev p sp sz x k t) u k t ((g k) t))) (k : Nat) (t : Scalar) : |(g k) t| <= (p (succ k)) x :=
-  (average_bound em K complete (ev x) (element_chain em K V m vl ev p sp sz x) (fn (k : Nat) => (p k) x)
-  (fn (k : Nat) (t : Scalar) => element_bound em K complete cc us uo V m vl ev p sp sz x k t) u k t ((g k) t) (i k t)) ;
+Schema quotient_small (x : el V) (u : Scalar) (g : Derivatives K) (i : (Forall (k : Nat) (t : Scalar) -> IsAverage K complete (ev x)
+  (element_chain K V m vl ev p sp sz x) (fn (k : Nat) => (p k) x) (fn (k : Nat)
+  (t : Scalar) => element_bound K complete V m vl ev p sp sz x k t) u k t ((g k) t))) (k : Nat) (t : Scalar) : |(g k) t| <= (p (succ k)) x :=
+  (average_bound K complete (ev x) (element_chain K V m vl ev p sp sz x) (fn (k : Nat) => (p k) x)
+  (fn (k : Nat) (t : Scalar) => element_bound K complete V m vl ev p sp sz x k t) u k t ((g k) t) (i k t)) ;
 Schema quotient_product (x : el V) (u : Scalar) (g : Derivatives K) (i :
-  (Forall (k : Nat) (t : Scalar) -> IsAverage em K complete (ev x) (element_chain em K V m vl ev p sp sz x) (fn (k : Nat) => (p k) x)
-  (fn (k : Nat) (t : Scalar) => element_bound em K complete cc us uo V m vl ev p sp sz x k t) u k t ((g k) t))) (z : ((ev x) zero) u = 0) (k : Nat)
+  (Forall (k : Nat) (t : Scalar) -> IsAverage K complete (ev x) (element_chain K V m vl ev p sp sz x) (fn (k : Nat) => (p k) x)
+  (fn (k : Nat) (t : Scalar) => element_bound K complete V m vl ev p sp sz x k t) u k t ((g k) t))) (z : ((ev x) zero) u = 0) (k : Nat)
   (t : Scalar) : ((productChain K (timeChain K u) g) k) t = ((ev x) k) t :=
-  ((same_start_same_chain em K complete (productChain K (timeChain K u) g) (ev x)
-    (product_chain K (timeChain K u) g (time_chain K u) (quotient_chain em K complete cc us uo V m vl ev p sp sz x u g i))
-    (element_chain em K V m vl ev p sp sz x) (fn (t : Scalar) => quotient_start em K complete cc us uo V m vl ev p sp sz x u g i z t) k) t) ;
-Schema quotient_falls (x : el V) (u : Scalar) (g : Derivatives K) (i : (Forall (k : Nat) (t : Scalar) -> IsAverage em K complete (ev x)
-  (element_chain em K V m vl ev p sp sz x) (fn (k : Nat) => (p k) x) (fn (k : Nat)
-  (t : Scalar) => element_bound em K complete cc us uo V m vl ev p sp sz x k t) u k t ((g k) t))) (z : ((ev x) zero) u = 0) (n : Nat) :
+  ((same_start_same_chain K complete (productChain K (timeChain K u) g) (ev x)
+    (product_chain K (timeChain K u) g (time_chain K u) (quotient_chain K complete V m vl ev p sp sz x u g i))
+    (element_chain K V m vl ev p sp sz x) (fn (t : Scalar) => quotient_start K complete V m vl ev p sp sz x u g i z t) k) t) ;
+Schema quotient_falls (x : el V) (u : Scalar) (g : Derivatives K) (i : (Forall (k : Nat) (t : Scalar) -> IsAverage K complete (ev x)
+  (element_chain K V m vl ev p sp sz x) (fn (k : Nat) => (p k) x) (fn (k : Nat)
+  (t : Scalar) => element_bound K complete V m vl ev p sp sz x k t) u k t ((g k) t))) (z : ((ev x) zero) u = 0) (n : Nat) :
   (Exists (C : Scalar) * IsWeightedBound K Wt g n C) :=
   (exists_elim (C. c. exists_intro (C. IsWeightedBound K Wt g n C) C (bound_from_values K g n C c))
-    (orders_fall_together K g n (fn (k : Nat) => averages_fall em K complete (ev x) g u (fn (k : Nat) => (p (succ k)) x)
-      (fn (k : Nat) (t : Scalar) => quotient_small em K complete cc us uo V m vl ev p sp sz x u g i k t) n (fn (k : Nat) => (p (nadd n k)) x)
+    (orders_fall_together K g n (fn (k : Nat) => averages_fall K complete (ev x) g u (fn (k : Nat) => (p (succ k)) x)
+      (fn (k : Nat) (t : Scalar) => quotient_small K complete V m vl ev p sp sz x u g i k t) n (fn (k : Nat) => (p (nadd n k)) x)
       (fn (k : Nat) => weighted_nonneg K V m vl ev Wt p (fst sp) sz (nadd n k) x)
-        (fn (k : Nat) (t : Scalar) => element_weighted_bound em K complete cc us uo V m vl ev p sp sz x n k t)
-        (fn (k : Nat) (t : Scalar) => quotient_product em K complete cc us uo V m vl ev p sp sz x u g i z k t) k) n)) ;
+        (fn (k : Nat) (t : Scalar) => element_weighted_bound K complete V m vl ev p sp sz x n k t)
+        (fn (k : Nat) (t : Scalar) => quotient_product K complete V m vl ev p sp sz x u g i z k t) k) n)) ;
 Schema quotient_admitted (x : el V) (u : Scalar) (g : Derivatives K) (i :
-  (Forall (k : Nat) (t : Scalar) -> IsAverage em K complete (ev x) (element_chain em K V m vl ev p sp sz x) (fn (k : Nat) => (p k) x)
-  (fn (k : Nat) (t : Scalar) => element_bound em K complete cc us uo V m vl ev p sp sz x k t) u k t ((g k) t))) (z : ((ev x) zero) u = 0) : IsAdmitted K Wt
+  (Forall (k : Nat) (t : Scalar) -> IsAverage K complete (ev x) (element_chain K V m vl ev p sp sz x) (fn (k : Nat) => (p k) x)
+  (fn (k : Nat) (t : Scalar) => element_bound K complete V m vl ev p sp sz x k t) u k t ((g k) t))) (z : ((ev x) zero) u = 0) : IsAdmitted K Wt
   (noPoint K) g :=
-  (admitted_by_bounds K g (quotient_chain em K complete cc us uo V m vl ev p sp sz x u g i)
-    (fn (n : Nat) => quotient_falls em K complete cc us uo V m vl ev p sp sz x u g i z n)) ;
+  (admitted_by_bounds K g (quotient_chain K complete V m vl ev p sp sz x u g i)
+    (fn (n : Nat) => quotient_falls K complete V m vl ev p sp sz x u g i z n)) ;
 Schema linear_factor (x : el V) (u : Scalar) (z : ((ev x) zero) u = 0) :
   (Exists (y : el V) * (Forall (t : Scalar) -> ((ev x) zero) t = (t - u) * ((ev y) zero) t)) :=
   (exists_elim (g. i. exists_elim (y. e. exists_intro (y. (Forall (t : Scalar) -> ((ev x) zero) t = (t - u) * ((ev y) zero) t)) y
-      (fn (t : Scalar) => (calc ((ev x) zero) t = (t - u) * (g zero) t by sym quotient_start em K complete cc us uo V m vl ev p sp sz x u g i z t = (t - u) *
-        ((ev y) zero) t by sym e zero t))) ((fst (snd (snd sp))) g (quotient_admitted em K complete cc us uo V m vl ev p sp sz x u g i z)))
-    (averages_exist em K complete (ev x) (element_chain em K V m vl ev p sp sz x) (fn (k : Nat) => (p k) x)
-      (fn (k : Nat) (t : Scalar) => element_bound em K complete cc us uo V m vl ev p sp sz x k t) u cc us uo)) ;
+      (fn (t : Scalar) => (calc ((ev x) zero) t = (t - u) * (g zero) t by sym quotient_start K complete V m vl ev p sp sz x u g i z t = (t - u) *
+        ((ev y) zero) t by sym e zero t))) ((fst (snd (snd sp))) g (quotient_admitted K complete V m vl ev p sp sz x u g i z)))
+    (averages_exist K complete (ev x) (element_chain K V m vl ev p sp sz x) (fn (k : Nat) => (p k) x)
+      (fn (k : Nat) (t : Scalar) => element_bound K complete V m vl ev p sp sz x k t) u)) ;
 End ;

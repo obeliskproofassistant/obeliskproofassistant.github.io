@@ -14,6 +14,7 @@
 use "resolvent_kernels.obt" ;
 use "arctangent.obt" ;
 use "plane_slopes.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -21,8 +22,6 @@ open normed_signs K ;
 # Example: pointValue H 1 0 0 = H 0 = 0.
 abbrevTerm pointValue (H : (Pi (t : Scalar) -> Scalar)) (s p r : Scalar) : Scalar := H (s * (p - r)) ;
 Schema number_step (u v w : Scalar) : u + (-1) * v + (-1) * w = u - v - w := (calc u + (-1) * v + (-1) * w = u - v - w by algebra) ;
-Schema number_step_two (u v : Scalar) : u + (-1) * v = u - v := (calc u + (-1) * v = u - v by algebra) ;
-Schema last_factors_exchanged (a b c : Scalar) : a * b * c = a * c * b := (calc a * b * c = a * c * b by algebra) ;
 Schema errors_are_short (D p q r d e : Scalar) (D0 : 0 <= D) (pq : p <= q) (i : |p - r| < d) (j : |q - r| < d) (n : (D + D + D) * d <= e)
   : D * ((q - p) * (q - p)) + (q - p) * (D * |p - r|) <= (q - p) * e :=
   proof
@@ -53,7 +52,7 @@ Schema curve_slope_from_errors (u F : Path K N) (D a b : Scalar) (D0 : 0 <= D)
 End ;
 
 # ---- the arctangent of s (p - r) ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (H : (Pi (t : rel (ring K)) -> rel (ring K))) (i : IsArctangent K H) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (H : (Pi (t : rel (ring K)) -> rel (ring K))) (i : IsArctangent K H) ;
 open normed_signs K ;
 let Four := (1 + 1 + (1 + 1)) ;
 let bell t := (bellCurve K t) ;
@@ -70,24 +69,24 @@ Schema point_step (s p q r : Scalar) : |H (s * (q - r)) - H (s * (p - r)) - (q -
       fle_eq
         (eq_map (z. |z|)
           (eq_sym
-            (step_by_factor em complete i (H (s * (q - r))) (H (s * (p - r))) (bell (s * (p - r))) e)))
-        (square_by_step_factor em complete i e) ((arctangent_slope em complete i) (s * (p - r)) (s * (q - r)))
+            (step_by_factor complete i (H (s * (q - r))) (H (s * (p - r))) (bell (s * (p - r))) e)))
+        (square_by_step_factor complete i e) ((arctangent_slope complete i) (s * (p - r)) (s * (q - r)))
   qed ;
 Schema point_bell_steady (s p q r : Scalar) : |bellAt K s p r - bellAt K s q r| <= Four * (|s| * |s|) * |p - q| :=
   (calc |s * bell (s * (p - r)) - s * bell (s * (q - r))| = |s * (bell (s * (p - r)) - bell (s * (q - r)))| by algebra
-    <= |s| * (Four * |s * (p - r) - s * (q - r)|) by abs_product_below fle_refl
+    <= |s| * (Four * |s * (p - r) - s * (q - r)|) by fabs_mul_le fle_refl
       bell_steady
     = |s| * (Four * |s * (p - q)|) by algebra = |s| * (Four * (|s| * |p - q|)) by fabs_mul = Four * (|s| * |s|) * |p - q| by algebra) ;
 Schema point_value_changes (s p r r' : Scalar) : |H (s * (p - r)) - H (s * (p - r'))| <= |s| * (|r - r'| + |r - r'|) :=
   (calc |H (s * (p - r)) - H (s * (p - r'))| <= 1 * |s * (p - r) - s * (p - r')| by
-      value_moves em complete (fst i) (fn (t : Scalar) => bell_size)
+      value_moves complete (fst i) (fn (t : Scalar) => bell_size)
     = |s * (p - r) - s * (p - r')| by algebra = |(-s) * (r - r')| by algebra = | -s| * |r - r'| by fabs_mul = |s| * |r - r'| by fabs_neg at | -s|
     <= |s| * (|r - r'| + |r - r'|) by fmul_le fabs_nonneg (fle_add_nonneg fabs_nonneg)) ;
 Schema point_step_sum (s p q r : Scalar) : |pointValue K H s q r + (-1) * pointValue K H s p r + (-1) * ((q - p) * bellAt K s p r)| <= Four * (|s| * |s|) *
   ((q - p) * (q - p)) :=
   (transport (z. |z| <= Four * (|s| * |s|) * ((q - p) * (q - p)))
     (eq_sym
-      (number_step (pointValue K H s q r) (pointValue K H s p r) ((q - p) * bellAt K s p r))) (point_step em complete i)) ;
+      (number_step (pointValue K H s q r) (pointValue K H s p r) ((q - p) * bellAt K s p r))) (point_step complete i)) ;
 Schema step_factor_nonneg (s : Scalar) : 0 <= Four * (|s| * |s|) := (fmul_nonneg four_positive (fmul_nonneg fabs_nonneg fabs_nonneg)) ;
 
 # ---- large points ----
@@ -96,7 +95,7 @@ Schema large_point (x d : Scalar) (d0 : 0 < d) (a : 1 <= x) (b : inv d <= x) : |
   proof
     have x0 : 0 < x by flt_le_trans fzero_lt_one a
     show |H x - h| <= d by
-      (calc |H x - h| <= inv x by arctangent_far em complete i cs qt a = inv x * 1 by algebra = inv x * (inv d * d) by sym finv_left
+      (calc |H x - h| <= inv x by arctangent_far complete i cs qt a = inv x * 1 by algebra = inv x * (inv d * d) by sym finv_left
         (fpos_ne_zero d0) at 1 = inv x * d * inv d by algebra
         <= inv x * d * x by fmul_le (fmul_nonneg (fst (finv_pos x0)) (fst d0)) b
         = d * (inv x * x) by algebra = d * 1 by finv_left (fpos_ne_zero x0) = d by algebra)
@@ -107,17 +106,17 @@ Schema product_grows (t b x : Scalar) (t0 : 0 < t) (l : b * inv t <= x) : b <= x
     (fst t0) l = x * t by algebra) ;
 Schema right_values_tend (t : Scalar) (t0 : 0 < t) : TendsTo K (fn (n : Nat) => H (s n * t)) h :=
   (fn (e : Scalar) (e0 : 0 < e) => eventually_map
-    (n. j. large_point em K complete H i Co Si cs h qt (s n * t) e e0 (product_grows em complete i cs qt g t0 (fst j))
-      (product_grows em complete i cs qt g t0 (snd j)))
+    (n. j. large_point K complete H i Co Si cs h qt (s n * t) e e0 (product_grows complete i cs qt g t0 (fst j))
+      (product_grows complete i cs qt g t0 (snd j)))
     (eventually_both (g (1 * inv t)) (g (inv e * inv t)))) ;
 Schema opposite_point_value (x t : Scalar) : (-1) * H (x * (-t)) = H (x * t) :=
-  (calc (-1) * H (x * (-t)) = (-1) * H (-(x * t)) by algebra = (-1) * (-H (x * t)) by arctangent_odd em complete i = H (x * t) by algebra) ;
+  (calc (-1) * H (x * (-t)) = (-1) * H (-(x * t)) by algebra = (-1) * (-H (x * t)) by arctangent_odd complete i = H (x * t) by algebra) ;
 Schema left_values_tend (t : Scalar) (t0 : t < 0) : TendsTo K (fn (n : Nat) => H (s n * t)) (-h) :=
   (transport (z. TendsTo K (fn (n : Nat) => H (s n * t)) z) (calc (-1) * h = -h by algebra)
     (tends_near
-      (tends_multiple (-1) (right_values_tend em complete i cs qt g
+      (tends_multiple (-1) (right_values_tend complete i cs qt g
         (flt_eq K (0) (0) (0 - t) (-t) refl (calc 0 - t = -t by algebra) (fsub_pos t0))))
-      (fn (n : Nat) => opposite_point_value em complete i cs qt g))) ;
+      (fn (n : Nat) => opposite_point_value complete i cs qt g))) ;
 Schema middle_values_tend (t : Scalar) (e : t = 0) : TendsTo K (fn (n : Nat) => H (s n * t)) 0 :=
   (tends_near (tends_constant 0)
     (fn (n : Nat) => (calc 0 = H 0 by sym snd i = H (s n * 0) by algebra = H (s n * t) by sym e))) ;
@@ -126,7 +125,7 @@ End ;
 End ;
 
 # ---- the curves of vectors ----
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (A : Relation E) (sa : SelfAdjointGraph E A)
+Section (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (A : Relation E) (sa : SelfAdjointGraph E A)
   (Phi : (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> Operator E)) (c : IsCalculusOf E A Phi)
   (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
 open inner_signs E ;
@@ -144,59 +143,59 @@ let T p := (fn (r : Real) => pointValue Reals H s p r) ;
 let B p := (fn (r : Real) => bellAt Reals s p r) ;
 let fac := ((1_R +_R 1_R +_R (1_R +_R 1_R)) *_R (fabs Reals s *_R fabs Reals s)) ;
 Schema point_value_borel (p : Real) : IsBoundedBorel E (T p) M :=
-  (continuous_bounded_borel (continuous_by_changes E (T p) (fabs Reals s) (fabs_nonneg Reals s) (fn (r r' : Real) => point_value_changes em sup i s p r r') M
+  (continuous_bounded_borel (continuous_by_changes E (T p) (fabs Reals s) (fabs_nonneg Reals s) (fn (r r' : Real) => point_value_changes sup i s p r r') M
     (fle_trans (fabs_nonneg Reals (H 0_R)) (hM 0_R)) (fn (r : Real) => hM (s *_R (p -_R r)))) (fn (r : Real) => hM (s *_R (p -_R r)))) ;
-Schema point_bell_borel (p : Real) : IsBoundedBorel E (B p) (fabs Reals s) := (bell_at_borel em sup sa c) ;
+Schema point_bell_borel (p : Real) : IsBoundedBorel E (B p) (fabs Reals s) := (bell_at_borel sup sa c) ;
 let Wa x := (fn (p : Real) => (Phi (T p)) x) ;
 let U x := (fn (p : Real) => (Phi (B p)) x) ;
 Schema value_difference_borel (p q : Real) : IsBoundedBorel E (fn (r : Real) => (T q) r +_R minus *_R (T p) r) (M +_R neg *_R M) :=
-  (bounded_borel_sum (point_value_borel em sup sa c nq i hM s q)
-    (borel_multiple em sup sa c minus (point_value_borel em sup sa c nq i hM s p))) ;
+  (bounded_borel_sum (point_value_borel sup sa c nq i hM s q)
+    (borel_multiple sup sa c minus (point_value_borel sup sa c nq i hM s p))) ;
 Schema bell_multiple_borel (t p : Real) : IsBoundedBorel E (fn (r : Real) => t *_R (B p) r) (fabs Reals t *_R fabs Reals s) :=
-  (borel_multiple em sup sa c (point_bell_borel em sup sa c nq i hM)) ;
+  (borel_multiple sup sa c (point_bell_borel sup sa c nq i hM)) ;
 Schema value_apart (g : RealFun) (m : Real) (hg : IsBoundedBorel E g m) (x v w : Vec) (e : (Phi g) x = vsub E v w) (l : Real) (h : m *_R n x =_R l)
   : IsNear Reals N l v w :=
-  (fle_eq (eq_map (v. n v) e) h (value_norm em sup sa c nq hg x)) ;
+  (fle_eq (eq_map (v. n v) e) h (value_norm sup sa c nq hg x)) ;
 let Dv p q := (fn (r : Real) => (T q) r +_R minus *_R (T p) r) ;
 let St p q := (fn (r : Real) => (Dv p q) r +_R minus *_R ((q -_R p) *_R (B p) r)) ;
-let hT p := (point_value_borel em E sup A sa Phi c n nq H i M hM s p) ;
+let hT p := (point_value_borel E sup A sa Phi c n nq H i M hM s p) ;
 Schema step_function_borel (p q : Real) : IsBoundedBorel E (St p q) (fac *_R ((q -_R p) *_R (q -_R p))) :=
   (both
-    (borel_sum (fst (value_difference_borel em sup sa c nq i hM s p q))
-      (fst (borel_multiple em sup sa c minus (bell_multiple_borel em sup sa c nq i hM s (q -_R p) p))))
-    (fn (r : Real) => point_step_sum em sup i s p q r)) ;
+    (borel_sum (fst (value_difference_borel sup sa c nq i hM s p q))
+      (fst (borel_multiple sup sa c minus (bell_multiple_borel sup sa c nq i hM s (q -_R p) p))))
+    (fn (r : Real) => point_step_sum sup i s p q r)) ;
 Schema point_value_difference (x : Vec) (p q : Real) : (Phi (Dv p q)) x = vsub E ((Wa x) q) ((Wa x) p) :=
   (difference_value ops (snd (snd c)) (fst (hT p)) (hT q) (hT p)) ;
 Schema bell_multiple_value (x : Vec) (t p : Real) : (Phi (fn (r : Real) => t *_R (B p) r)) x = complex t \Scaling (U x) p :=
-  ((snd (fst ops)) (B p) (fabs Reals s) t (point_bell_borel em sup sa c nq i hM) x) ;
+  ((snd (fst ops)) (B p) (fabs Reals s) t (point_bell_borel sup sa c nq i hM) x) ;
 Schema step_function_difference (x : Vec) (p q : Real) : (Phi (St p q)) x = vsub E ((Phi (Dv p q)) x) ((Phi (fn (r : Real) => (q -_R p) *_R (B p) r)) x) :=
-  (difference_value ops (snd (snd c)) (fst (hT p)) (value_difference_borel em sup sa c nq i hM s p q)
-    (bell_multiple_borel em sup sa c nq i hM s (q -_R p) p) x) ;
+  (difference_value ops (snd (snd c)) (fst (hT p)) (value_difference_borel sup sa c nq i hM s p q)
+    (bell_multiple_borel sup sa c nq i hM s (q -_R p) p) x) ;
 Schema step_function_value (x : Vec) (p q : Real) : (Phi (St p q)) x = vsub E (vsub E ((Wa x) q) ((Wa x) p)) (complex (q -_R p) \Scaling (U x) p) :=
-  (eq_trans (step_function_difference em sup sa c nq i hM)
-    (eq_map2 (v. w. vsub E v w) (point_value_difference em sup sa c nq i hM s x p q) (bell_multiple_value em sup sa c nq i hM s x (q -_R p) p))) ;
+  (eq_trans (step_function_difference sup sa c nq i hM)
+    (eq_map2 (v. w. vsub E v w) (point_value_difference sup sa c nq i hM s x p q) (bell_multiple_value sup sa c nq i hM s x (q -_R p) p))) ;
 Schema curve_step (x : Vec) (p q : Real) : IsNear Reals N (fac *_R n x *_R ((q -_R p) *_R (q -_R p))) (vsub E ((Wa x) q) ((Wa x) p))
   (complex (q -_R p) \Scaling (U x) p) :=
-  (value_apart em sup sa c i hM s (step_function_borel em sup sa c nq i hM s p q) (step_function_value em sup sa c nq i hM s x p q)
-    (last_factors_exchanged Reals fac ((q -_R p) *_R (q -_R p)) (n x))) ;
+  (value_apart sup sa c i hM s (step_function_borel sup sa c nq i hM s p q) (step_function_value sup sa c nq i hM s x p q)
+    (ring_swap_last Reals fac ((q -_R p) *_R (q -_R p)) (n x))) ;
 Schema curve_steady (x : Vec) (p q : Real) : IsNear Reals N (fac *_R n x *_R fabs Reals (p -_R q)) ((U x) p) ((U x) q) :=
   proof
     let G := (fn (r : Real) => (B p) r +_R minus *_R (B q) r)
-    let bp := (point_bell_borel em sup sa c nq i hM s p)
-    let bq := (point_bell_borel em sup sa c nq i hM)
+    let bp := (point_bell_borel sup sa c nq i hM s p)
+    let bq := (point_bell_borel sup sa c nq i hM)
     let d := (fabs Reals (p -_R q))
     have hG : IsBoundedBorel E G (fac *_R d) by both
-      (borel_sum (fst bp) (fst (borel_multiple em E sup A sa Phi c (B q) (fabs Reals s) minus bq)))
+      (borel_sum (fst bp) (fst (borel_multiple E sup A sa Phi c (B q) (fabs Reals s) minus bq)))
       (fn (r : Real) => fle_eq
-        (eq_map (z. fabs Reals z) (eq_sym (number_step_two ((B p) r) ((B q) r)))) refl
-        (point_bell_steady em sup i s p q r))
-    have e : (Phi G) x = vsub E ((U x) p) ((U x) q) by difference_value E Phi ops (snd (snd c)) (T p) (fst (point_value_borel em sup sa c nq i hM s p)) (B p)
+        (eq_map (z. fabs Reals z) (eq_sym (ring_add_minus_one ((B p) r) ((B q) r)))) refl
+        (point_bell_steady sup i s p q r))
+    have e : (Phi G) x = vsub E ((U x) p) ((U x) q) by difference_value E Phi ops (snd (snd c)) (T p) (fst (point_value_borel sup sa c nq i hM s p)) (B p)
       (B q) (fabs Reals s) (fabs Reals s) bp bq x
-    show IsNear Reals N (fac *_R n x *_R d) ((U x) p) ((U x) q) by value_apart em sup sa c i hM s hG e (last_factors_exchanged fac d (n x))
+    show IsNear Reals N (fac *_R n x *_R d) ((U x) p) ((U x) q) by value_apart sup sa c i hM s hG e (ring_swap_last fac d (n x))
   qed ;
 # See the head of the file.
 Schema bell_curve_integral (x : Vec) (a b : Real) : IsCurvePrimitive Reals N (U x) (Wa x) a b :=
-  (curve_slope_from_errors (fmul_nonneg Reals fac (n x) (step_factor_nonneg em sup i s) (snd (nq x)))
-    (fn (p q : Real) => curve_step em sup sa c nq i hM s x p q) (fn (p q : Real) => curve_steady em sup sa c nq i hM s x p q)) ;
+  (curve_slope_from_errors (fmul_nonneg Reals fac (n x) (step_factor_nonneg sup i s) (snd (nq x)))
+    (fn (p q : Real) => curve_step sup sa c nq i hM s x p q) (fn (p q : Real) => curve_steady sup sa c nq i hM s x p q)) ;
 End ;
 End ;

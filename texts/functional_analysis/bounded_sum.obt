@@ -15,6 +15,8 @@
 # [WHY] symmetric_form_real needs a proof: <x, V x> is equal to its conjugate, but the laws of a ComplexField do not say that such a number z is real. As z^2 is a
 # real number r >= 0, z is a root of r or minus that root, and here the real numbers must be complete.
 use "bounded_below_semigroup.obt";
+use "vector_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open scalar_signs K ;
@@ -51,10 +53,10 @@ Schema sum_products (V : Operator E) (s : SymmetricOperator E V) (x v y w : Vec)
     : inner x w =_C inner v y :=
   calc inner x w
     =_C inner x w -_C inner x (V y) +_C inner x (V y)      by algebra
-    =_C inner x (vsub E w (V y)) +_C inner x (V y)         by sym inner_sub_right E x w (V y)
+    =_C inner x (vsub E w (V y)) +_C inner x (V y)         by sym ip_sub_right E x w (V y)
     =_C inner (vsub E v (V x)) y +_C inner x (V y)         by e
     =_C inner (vsub E v (V x)) y +_C inner (V x) y         by sym (s x) y
-    =_C inner v y -_C inner (V x) y +_C inner (V x) y      by inner_sub_left E v (V x) y
+    =_C inner v y -_C inner (V x) y +_C inner (V x) y      by ip_sub_left E v (V x) y
     =_C inner v y                                          by algebra ;
 
 # the reverse direction
@@ -65,7 +67,7 @@ Schema sum_products_back (V : Operator E) (s : SymmetricOperator E V) (w v x z :
     =_C inner w (z + V x) -_C inner w (V x)            by sym ip_add_right E w z (V x)
     =_C inner v x -_C inner w (V x)                    by e
     =_C inner v x -_C inner (V w) x                    by sym (s w) x
-    =_C inner (vsub E v (V w)) x                       by sym inner_sub_left E v (V w) x ;
+    =_C inner (vsub E v (V w)) x                       by sym ip_sub_left E v (V w) x ;
 
 Schema sum_symmetric (G : Relation E) (y : SymmetricGraph E G) (V : Operator E) (s : SymmetricOperator E V) : SymmetricGraph E (SumWith E G V) :=
   (fn (x v : Vec) (g : (SumWith E G V) x v) (x' w : Vec) (g' : (SumWith E G V) x' w) =>
@@ -107,7 +109,7 @@ Schema sum_value_real (V : Operator E) (x w : Vec) (a b : Real) (e : complex a =
     =_C complex a +_C complex b                          by creal_add E a b
     =_C inner x (vsub E w (V x)) +_C complex b           by e
     =_C inner x (vsub E w (V x)) +_C inner x (V x)       by f
-    =_C inner x w -_C inner x (V x) +_C inner x (V x)    by inner_sub_right E x w (V x)
+    =_C inner x w -_C inner x (V x) +_C inner x (V x)    by ip_sub_right E x w (V x)
     =_C inner x w                                        by algebra ;
 
 # <x, (A + V) x> >= -M |x|^2, if <x, A x> >= 0 and <x, V x> >= -M |x|^2
@@ -157,7 +159,7 @@ End ;
 
 # ---- the lower bound from |V x| <= M |x| ----
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (RealField E)) ;
+Section (E : InnerProductSpace) (sup : SupremumLaw (RealField E)) ;
 open inner_signs E ;
 
 # (z - r)(z - r) = |z - r|^2 for a z that is its own conjugate, and a real number r
@@ -185,9 +187,9 @@ Schema root_or_minus (z : Complex) (h : conj z =_C z) (r : Real) (e : r *_R r =_
           =_C complex (sqabs (z -_C complex r)) *_C complex (sqabs (z -_C complex (gneg R r)))
               by creal_mul E (sqabs (z -_C complex r)) (sqabs (z -_C complex (gneg R r)))
           =_C (z -_C complex r) *_C (z -_C complex r) *_C complex (sqabs (z -_C complex (gneg R r)))
-              by square_of_shifted em E sup z h r
+              by square_of_shifted E sup z h r
           =_C (z -_C complex r) *_C (z -_C complex r) *_C ((z -_C complex (gneg R r)) *_C (z -_C complex (gneg R r)))
-              by square_of_shifted em E sup z h (gneg R r)
+              by square_of_shifted E sup z h (gneg R r)
           =_C (z -_C complex r) *_C (z -_C complex r) *_C ((z -_C gneg C (complex r)) *_C (z -_C gneg C (complex r)))
               by eq_map Complex Complex (w. (z -_C w) *_C (z -_C w)) (complex (gneg R r)) (gneg C (complex r)) m
           =_C 0_C            by opposite_roots_cancel (cf_ring (field_of E)) z (complex r) zz
@@ -198,7 +200,7 @@ Schema root_or_minus (z : Complex) (h : conj z =_C z) (r : Real) (e : r *_R r =_
         (a. or_left (sqabs (z -_C complex r) =_R 0_R) (sqabs (z -_C complex (gneg R r)) =_R 0_R) a)
         (n. (or_right (sqabs (z -_C complex r) =_R 0_R) (sqabs (z -_C complex (gneg R r)) =_R 0_R)
             (fmul_zero Reals (sqabs (z -_C complex r)) (sqabs (z -_C complex (gneg R r))) n o)))
-        (em (sqabs (z -_C complex r) =_R 0_R)))
+        (excluded_middle (sqabs (z -_C complex r) =_R 0_R)))
   qed ;
 
 # each real number is a product <v, x>, if x is not 0
@@ -215,7 +217,7 @@ Schema real_is_product (x : Vec) (n : sqnorm x ≠_R 0_R) (r : Real) : inner (co
 Schema product_is_real_number (x y : Vec) (n : sqnorm x ≠_R 0_R) (r : Real) (e : sqabs (inner x y -_C complex r) =_R 0_R) : inner x y =_C complex r :=
   proof
     let v := (complex (r *_R finv Reals (sqnorm x)) \Scaling x)
-    have k : inner v x =_C complex r by real_is_product em E sup x n r
+    have k : inner v x =_C complex r by real_is_product E sup x n r
     show inner x y =_C complex r
       by (calc inner x y
         =_C inner v x
@@ -229,20 +231,20 @@ Schema product_real (x y : Vec) (h : conj (inner x y) =_C inner x y) : (Exists (
     (e. (exists_intro (b. complex b =_C inner x y) 0_R
         (calc complex 0_R
           =_C 0_C        by creal_zero E
-          =_C inner 0 y  by sym inner_zero_left E y
+          =_C inner 0 y  by sym ip_zero_left E y
           =_C inner x y  by sym square_definite E x e in Vec)))
     (n. (exists_elim
         (r. i. (or_elim (sqabs (inner x y -_C complex r) =_R 0_R) (sqabs (inner x y -_C complex (gneg R r)) =_R 0_R) (Exists (b : Real) * complex b =_C inner x y)
-            (a. (exists_intro (b. complex b =_C inner x y) r (eq_sym Complex (inner x y) (complex r) (product_is_real_number em E sup x y n r a))))
+            (a. (exists_intro (b. complex b =_C inner x y) r (eq_sym Complex (inner x y) (complex r) (product_is_real_number E sup x y n r a))))
             (a. (exists_intro (b. complex b =_C inner x y) (gneg R r)
-                (eq_sym Complex (inner x y) (complex (gneg R r)) (product_is_real_number em E sup x y n (gneg R r) a))))
-            (root_or_minus em E sup (inner x y) h r (snd (fst i)))))
+                (eq_sym Complex (inner x y) (complex (gneg R r)) (product_is_real_number E sup x y n (gneg R r) a))))
+            (root_or_minus E sup (inner x y) h r (snd (fst i)))))
         (square_root (mkCompleteOrderedField Reals sup) (sqabs (inner x y)) (modulus_nonneg E (inner x y)))))
-    (em (sqnorm x =_R 0_R))) ;
+    (excluded_middle (sqnorm x =_R 0_R))) ;
 
 # <x, V x> is a real number for a symmetric V
 Schema symmetric_form_real (V : Operator E) (s : SymmetricOperator E V) (x : Vec) : (Exists (b : Real) * complex b =_C inner x (V x)) :=
-  (product_real em E sup x (V x)
+  (product_real E sup x (V x)
     (calc conj (inner x (V x)) =_C inner (V x) x by sym ip_hermitian E (V x) x =_C inner x (V x) by (s x) x)) ;
 
 # -M |x|^2 <= <x, V x>, if |V x| <= M |x|
@@ -257,5 +259,5 @@ Schema form_above_from_bound (V : Operator E) (s : SymmetricOperator E V) (M : R
                 (refl (M *_R sqnorm x *_R (M *_R sqnorm x)))
                 ((form_below_operator E V M k) x)))
             e)))
-      (symmetric_form_real em E sup V s x))) ;
+      (symmetric_form_real E sup V s x))) ;
 End ;

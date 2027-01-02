@@ -7,7 +7,7 @@
 # Proved:
 # - smooth_span_dense: the span of the classes of smooth functions of compact support is dense in L^2 of the line;
 # - position_momentum_in_l2: on this span P and Q are essentially self-adjoint and P Q - Q P = - i, and e^(itP), e^(itQ) have the Weyl relation.
-# Premises: excluded middle, the supremum law, the choice principles that the parts need, an integral on the line that does not change with translations (line_integral.obt has one), and functions Co and Si with the laws of cosine and
+# Used: excluded middle, the supremum law, the choice principles that the parts need, an integral on the line that does not change with translations (line_integral.obt has one), and functions Co and Si with the laws of cosine and
 # sine, which exist (cosine_sine_exist, ../analysis/cosine_sine.obt).
 use "momentum_slope_l2.obt" ;
 use "position_momentum.obt" ;
@@ -33,13 +33,11 @@ open normed_signs K ;
 Schema place_is_steady (x y : Scalar) : |x - y| <= 1 * |x - y| := (fle_eq refl (calc |x - y| = 1 * |x - y| by algebra) (fle_refl (|x - y|))) ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
+Section (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
   (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
     (p : (HasRealParts Z rpart ipart join))
   (I : (Pi (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) -> (rel (ring (cf_reals Z)))))
     (w : BumpIntegral (cf_reals Z) (fieldNormed (cf_reals Z)) I)
-  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
-    (uc : (UniqueChoice (el (vecs (fieldNormed (cf_reals Z)))) (rel (ring (cf_reals Z)))))
   (l : (L2Laws Z (el (vecs (fieldNormed (cf_reals Z)))) (fn (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) =>
     (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
     (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z)))))
@@ -47,7 +45,7 @@ Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_re
     (s : (IsL2Space Z (el (vecs (fieldNormed (cf_reals Z)))) (fn (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) =>
     (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) I rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
   (T : (Pi (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) -> el G))
-    (t : IsRealClassMap em Z complete (el (vecs (fieldNormed (cf_reals Z))))
+    (t : IsRealClassMap Z complete (el (vecs (fieldNormed (cf_reals Z))))
     (fn (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) => (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) I w rpart ipart join p
     (bump_products (cf_reals Z) (fieldNormed (cf_reals Z))) l G m B Q R s T)
   (F : (Pi (x : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (h : IsHump (cf_reals Z) F) (a : Averages (cf_reals Z) F F)
@@ -67,14 +65,14 @@ open l2_signs Z Points Bump I rpart ipart ;
 let Acts V H := (MapsVectors Fun InL2 G R (mulReal Z Points V) H) ;
 
 let RealMap := (Pi (t : Scalar) -> Scalar) ;
-let Ok := (AnyCopy em K complete F h a Co Si cs) ;
-let Any := (copyClass em K complete F h a Co Si cs Ok) ;
+let Ok := (AnyCopy K complete F h a Co Si cs) ;
+let Any := (copyClass K complete F h a Co Si cs Ok) ;
 let N := (normedFrom Space n nq) ;
-let bump_of ff k := (class_is_bump em K complete F h a Co Si cs ff k) ;
+let bump_of ff k := (class_is_bump K complete F h a Co Si cs ff k) ;
 let place := (fn (x : Points) => x) ;
 let c1 := (fst (fzero_lt_one K)) ;
 let sl := (place_is_steady K) ;
-let gU := (bump_translation_flow em Z complete rpart ipart join p Line I w cc un uc l G m B Q R s q T t mv 1 U jU n nq) ;
+let gU := (bump_translation_flow Z complete rpart ipart join p Line I w l G m B Q R s q T t mv 1 U jU n nq) ;
 Section (Cq Sq : (Pi (d : (rel (ring (cf_reals Z)))) -> Map G G))
   (jC : (Forall (d : (rel (ring (cf_reals Z)))) -> MapsVectors (ComplexFun Z (el (vecs (fieldNormed (cf_reals Z)))))
     (IsL2 Z (el (vecs (fieldNormed (cf_reals Z)))) (fn (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) =>
@@ -93,61 +91,58 @@ let quart e := (quarterReal Space e) ;
 Schema span_near_pair (v : el G) (e : Scalar) (e0 : 0 < e) (f g : RealMap) (b : Bump f) (c : Bump g)
   (k : Q (gadd G v (gneg G (gadd G (T f) ((m i) (T g))))) <= quart (e * e)) : Bound v e :=
   (exists_elim (ff. s1. exists_elim (gg. s2. span_member_near Space n nq i u T Any v e e0 f g ff gg (fst s1) (fst s2) k (snd s1) (snd s2))
-    (bump_near_smooth cc un uc q t h a cs c (fquarter_pos (fquarter_pos K (e * e) (fmul_pos e0 e0)))))
-    (bump_near_smooth cc un uc q t h a cs b (fquarter_pos (fquarter_pos K (e * e) (fmul_pos e0 e0))))) ;
+    (bump_near_smooth q t h a cs c (fquarter_pos (fquarter_pos K (e * e) (fmul_pos e0 e0)))))
+    (bump_near_smooth q t h a cs b (fquarter_pos (fquarter_pos K (e * e) (fmul_pos e0 e0))))) ;
 # See the head of the file.
 Schema smooth_span_dense : MeetsEachBall K N (fn (x : el G) => S x) :=
   (fn (v : el G) (e : Scalar) (e0 : 0 < e) => exists_elim (f. b1. exists_elim
-    (g. k. span_near_pair cc un uc t mv jU jC jS u e0 (fst (fst k)) (snd (fst k)) (snd k)) b1)
-    (bump_pairs_dense cc un uc t cs (fst (fzero_lt_one K)) (fn (x y : Points) => place_is_steady K x y) jC jS u gU v
+    (g. k. span_near_pair t mv jU jC jS u e0 (fst (fst k)) (snd (fst k)) (snd k)) b1)
+    (bump_pairs_dense t cs (fst (fzero_lt_one K)) (fn (x y : Points) => place_is_steady K x y) jC jS u gU v
       (fquarter_pos K (e * e) (fmul_pos e0 e0)))) ;
-let gV := (coordinate_flow em Z complete rpart ipart join p Line I w cc un uc l G m B Q R s q T t Co Si cs (fn (x : Points) => x) 1 (fst (fzero_lt_one K))
+let gV := (coordinate_flow Z complete rpart ipart join p Line I w l G m B Q R s q T t Co Si cs (fn (x : Points) => x) 1 (fst (fzero_lt_one K))
   (fn (x y : Points) => place_is_steady K x y) Cq Sq jC jS n nq i u U gU) ;
 Schema line_wave_on_class (ff : RealMap) (k : Any ff) (d : Scalar) : Id (el G) ((V d) (T ff))
   (gadd G (T (fn (x : Points) => Co (d * x) * ff x)) ((m i) (T (fn (x : Points) => Si (d * x) * ff x)))) :=
   (eq_trans
-    (eq_map (v. gadd G v ((m i) ((Sq d) (T ff)))) (cosine_of_class em Z complete rpart ipart join p Line I w cc un uc l G m B Q R s q T t Co Si cs
+    (eq_map (v. gadd G v ((m i) ((Sq d) (T ff)))) (cosine_of_class Z complete rpart ipart join p Line I w l G m B Q R s q T t Co Si cs
       (fn (x : Points) => x) 1 (fst (fzero_lt_one K)) (fn (x y : Points) => place_is_steady K x y) Cq Sq jC jS d ff (bump_of ff k)))
     (eq_map (v. gadd G (T (fn (x : Points) => Co (d * x) * ff x)) ((m i) v))
-      (sine_of_class em Z complete rpart ipart join p Line I w cc un uc l G m B Q R s q T t Co Si cs (fn (x : Points) => x) 1 (fst (fzero_lt_one K))
+      (sine_of_class Z complete rpart ipart join p Line I w l G m B Q R s q T t Co Si cs (fn (x : Points) => x) 1 (fst (fzero_lt_one K))
       (fn (x y : Points) => place_is_steady K x y) Cq Sq jC jS d ff (bump_of ff k)))) ;
 Schema line_position_slope (ff : RealMap) (k : Any ff) : HasSlope0 K N V (T ff) (gneg G ((m i) (T (fn (x : Points) => x * ff x)))) :=
-  (coordinate_slope_at em Z complete rpart ipart join p Line I w cc un uc l G m B Q R s q T t Co Si cs (fn (x : Points) => x) 1 (fst (fzero_lt_one K))
+  (coordinate_slope_at Z complete rpart ipart join p Line I w l G m B Q R s q T t Co Si cs (fn (x : Points) => x) 1 (fst (fzero_lt_one K))
     (fn (x y : Points) => place_is_steady K x y) Cq Sq jC jS n nq i u U gU ff (bump_of ff k)) ;
 Schema line_cosine_turned (d r : Scalar) (v : el G) : Id (el G) ((U d) ((Cq r) v))
   (gadd G ((m (complex (Co (d * r)))) ((Cq r) ((U d) v))) ((m (complex (-(Si (d * r))))) ((Sq r) ((U d) v)))) :=
-  (coordinate_cosine_turned em complete p w cc un uc l s q cs (fst (fzero_lt_one K)) (fn (x y : Points) => place_is_steady K x y) jC jS mv
+  (coordinate_cosine_turned complete p w l s q cs (fst (fzero_lt_one K)) (fn (x y : Points) => place_is_steady K x y) jC jS mv
     (fn (d x : Scalar) => unit_step_value x d) jU) ;
 Schema line_sine_turned (d r : Scalar) (v : el G) : Id (el G) ((U d) ((Sq r) v))
   (gadd G ((m (complex (Si (d * r)))) ((Cq r) ((U d) v))) ((m (complex (Co (d * r)))) ((Sq r) ((U d) v)))) :=
-  (coordinate_sine_turned em complete p w cc un uc l s q cs (fst (fzero_lt_one K)) (fn (x y : Points) => place_is_steady K x y) jC jS mv
+  (coordinate_sine_turned complete p w l s q cs (fst (fzero_lt_one K)) (fn (x y : Points) => place_is_steady K x y) jC jS mv
     (fn (d x : Scalar) => unit_step_value x d) jU) ;
 Schema line_weyl_relation : HasWeylRelation K N (fn (v : el G) => (m i) v) Co Si U V :=
-  (wave_group_weyl Space n nq i u Cq Sq (coordinate_circle_laws em complete p w cc un uc l s cs (fst (fzero_lt_one K))
-    (fn (x y : Points) => place_is_steady K x y) jC jS) U gU (coordinate_slopes_dense cc un uc t cs (fst (fzero_lt_one K))
-    (fn (x y : Points) => place_is_steady K x y) jC jS gU) Co Si (fn (r d : Scalar) (v : el G) => line_cosine_turned cc un uc t h a cs mv jU nq jC jS u)
-    (fn (r d : Scalar) (v : el G) => line_sine_turned cc un uc t h a cs mv jU nq jC jS u)) ;
-Schema position_momentum_on_line (one : Id Complex (complex 1) (rone (cf_ring Z))) (hs : HilbertSpace Space)
-  (cp : CountableChoice (Path K (normedFrom Space n nq))) (us : UniqueChoice Scalar (el G))
-  (ut : UniqueChoice (Sigma (y : Scalar) * (el G)) (el G)) (uv : UniqueChoice (el G) (el G)) : HasPositionMomentum Space n nq i u one Co Si T Any :=
-  (position_momentum_from_laws em hs cp us ut cs uv gU gV (line_weyl_relation cc un uc t h a cs mv jU jC jS)
-    copy_class_factors any_class_slopes copy_class_shifts (any_copy em complete h a cs 0 (fzero_lt_one K)) (smooth_span_dense cc un uc t mv jU jC jS u)
-    (fn (ff : RealMap) (k : Any ff) (d : Scalar) => line_class_shifted cc un uc t mv jU nq k d)
-      (fn (ff : RealMap) (k : Any ff) (d : Scalar) => line_wave_on_class cc un uc t mv jU nq jC jS u k d)
-    (fn (ff vv : RealMap) (k : Any ff) (k' : Any vv) (g : HasGoodSlope K ff vv) => momentum_slope cc un uc t mv jU k k' g)
-      (fn (ff : RealMap) (k : Any ff) => line_position_slope cc un uc t mv jU nq jC jS u k)) ;
+  (wave_group_weyl Space n nq i u Cq Sq (coordinate_circle_laws complete p w l s cs (fst (fzero_lt_one K))
+    (fn (x y : Points) => place_is_steady K x y) jC jS) U gU (coordinate_slopes_dense t cs (fst (fzero_lt_one K))
+    (fn (x y : Points) => place_is_steady K x y) jC jS gU) Co Si (fn (r d : Scalar) (v : el G) => line_cosine_turned t h a cs mv jU nq jC jS u)
+    (fn (r d : Scalar) (v : el G) => line_sine_turned t h a cs mv jU nq jC jS u)) ;
+Schema position_momentum_on_line (hs : HilbertSpace Space)
+  : HasPositionMomentum Space n nq i u Co Si T Any :=
+  (position_momentum_from_laws hs cs gU gV (line_weyl_relation t h a cs mv jU jC jS)
+    copy_class_factors any_class_slopes copy_class_shifts (any_copy complete h a cs 0 (fzero_lt_one K)) (smooth_span_dense t mv jU jC jS u)
+    (fn (ff : RealMap) (k : Any ff) (d : Scalar) => line_class_shifted t mv jU nq k d)
+      (fn (ff : RealMap) (k : Any ff) (d : Scalar) => line_wave_on_class t mv jU nq jC jS u k d)
+    (fn (ff vv : RealMap) (k : Any ff) (k' : Any vv) (g : HasGoodSlope K ff vv) => momentum_slope t mv jU k k' g)
+      (fn (ff : RealMap) (k : Any ff) => line_position_slope t mv jU nq jC jS u k)) ;
 End ;
 End ;
 
 # ---- the two groups exist ----
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
+Section (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z)))
   (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
     (p : (HasRealParts Z rpart ipart join))
   (I : (Pi (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) -> (rel (ring (cf_reals Z)))))
     (w : BumpIntegral (cf_reals Z) (fieldNormed (cf_reals Z)) I)
-  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z)))))
-    (uc : (UniqueChoice (el (vecs (fieldNormed (cf_reals Z)))) (rel (ring (cf_reals Z)))))
   (l : (L2Laws Z (el (vecs (fieldNormed (cf_reals Z)))) (fn (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) =>
     (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
     (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z)))))
@@ -155,7 +150,7 @@ Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_re
     (s : (IsL2Space Z (el (vecs (fieldNormed (cf_reals Z)))) (fn (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) =>
     (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) I rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
   (T : (Pi (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) -> el G))
-    (t : IsRealClassMap em Z complete (el (vecs (fieldNormed (cf_reals Z))))
+    (t : IsRealClassMap Z complete (el (vecs (fieldNormed (cf_reals Z))))
     (fn (f : (NumFun (cf_reals Z) (el (vecs (fieldNormed (cf_reals Z)))))) => (IsBump (cf_reals Z) (fieldNormed (cf_reals Z)) f)) I w rpart ipart join p
     (bump_products (cf_reals Z) (fieldNormed (cf_reals Z))) l G m B Q R s T)
   (F : (Pi (x : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (h : IsHump (cf_reals Z) F) (a : Averages (cf_reals Z) F F)
@@ -174,16 +169,14 @@ open l2_signs Z Points Bump I rpart ipart ;
 let Acts V H := (MapsVectors Fun InL2 G R (mulReal Z Points V) H) ;
 
 let RealMap := (Pi (t : Scalar) -> Scalar) ;
-let Any := (copyClass em K complete F h a Co Si cs (AnyCopy em K complete F h a Co Si cs)) ;
+let Any := (copyClass K complete F h a Co Si cs (AnyCopy K complete F h a Co Si cs)) ;
 # See the head of the file.
 Schema position_momentum_in_l2 (i : rel (cf_ring Z)) (u : IsImaginaryNumber Space i) (hs : HilbertSpace Space)
-  (cp : CountableChoice (Path K (normedFrom Space n nq)))
-  (us : UniqueChoice Scalar (el G)) (ut : UniqueChoice (Sigma (y : Scalar) * (el G)) (el G)) (uv : UniqueChoice (el G) (el G))
-    : HasPositionMomentum Space n nq i u (real_one_is_one em Z complete rpart ipart join p) Co Si T Any :=
-  (exists_elim (U. jU. exists_elim (Cq. jC. exists_elim (Sq. jS. position_momentum_on_line cc un uc t mv jU jC jS hs cp us ut uv)
-    (coordinate_sine_operators_exist em Z complete rpart ipart join p Line I w cc un uc l G m B Q R s q Co Si cs (fn (x : Points) => x) 1
-      (fst (fzero_lt_one K)) (fn (x y : Points) => place_is_steady K x y) uv ut))
-      (coordinate_cosine_operators_exist em Z complete rpart ipart join p Line I w cc un uc l G m B Q R s q Co Si cs (fn (x : Points) => x) 1
-      (fst (fzero_lt_one K)) (fn (x y : Points) => place_is_steady K x y) uv ut))
+    : HasPositionMomentum Space n nq i u Co Si T Any :=
+  (exists_elim (U. jU. exists_elim (Cq. jC. exists_elim (Sq. jS. position_momentum_on_line t mv jU jC jS hs)
+    (coordinate_sine_operators_exist Z complete rpart ipart join p Line I w l G m B Q R s q Co Si cs (fn (x : Points) => x) 1
+      (fst (fzero_lt_one K)) (fn (x y : Points) => place_is_steady K x y)))
+      (coordinate_cosine_operators_exist Z complete rpart ipart join p Line I w l G m B Q R s q Co Si cs (fn (x : Points) => x) 1
+      (fst (fzero_lt_one K)) (fn (x y : Points) => place_is_steady K x y)))
     (translation_family_exists complete p w mv s q l 1)) ;
 End ;

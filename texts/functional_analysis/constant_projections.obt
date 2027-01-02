@@ -12,17 +12,18 @@
 #
 # [WHY] A subspace of a Hilbert space has finite dimension exactly if there is no orthonormal sequence in it, with the axiom of dependent choice. This is used in
 # place of a finite basis, because projections_stop then needs no linear algebra: if the Q(e) do not stop, each change gives one more vector.
-# Premises: excluded middle, suprema, and dependent choice for the sequence in projections_stop.
+# Used: excluded middle, suprema, and dependent choice for the sequence in projections_stop.
 use "eigenvalue_projections.obt";
 use "compact_spectrum.obt";
 use "../common/dependent_choice.obt";
+use "../common/number_steps.obt" ;
+use "vector_steps.obt" ;
+use "../common/dependent_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open scalar_signs K ;
 let x - y := (rsub Ring x y) ;
-Schema twice_less (a u : Scalar) : a - (a - u) = u := (calc a - (a - u) = u by algebra) ;
-Schema less_moved (a e u : Scalar) (h : a - e <= u) : a - u <= e :=
-  (fle_eq K (a - e + (e - u)) (a - u) (u + (e - u)) e (calc a - e + (e - u) = a - u by algebra) (calc u + (e - u) = e by algebra) (fle_add K (a - e) u (e - u) h)) ;
 End ;
 
 Section (E : InnerProductSpace) ;
@@ -41,7 +42,6 @@ abbrevFm IsFlatBeside (P : Fam) (a e : Real) :=
 # Counterexample: l^2, with the unit vectors.
 abbrevFm HasNoOrthonormalSequence (U(x : Vec) : prop) := Not (Exists (u : Sequence E) * Both (IsOrthonormalSequence E u) (Forall (n : Nat) -> U (u n))) ;
 
-Schema multiple_of_zero (c : Complex) : c \Scaling 0 = 0 := (group_hom_zero (vectors E) (vectors E) (r. c \Scaling r) (r. s. scale_sum_of_vectors E c r s)) ;
 
 Section (P : Fam) (f : IsProjectionFamily E P) ;
 # P(u) = P(v) gives P(t) = P(u) for u <= t <= v
@@ -67,8 +67,8 @@ Schema flat_right (u : Real) (l : a <_Reals u) : (P u) x = x :=
 Schema flat_left (u : Real) (l : u <_Reals a) : (P u) x = 0 :=
   (or_elim (u <=_R (a -_R e)) ((a -_R e) <_Reals u) ((P u) x = 0)
     (i. flat_killed E P f rc a e e0 h x k u i)
-    (i. transport Real (q. (P q) x = 0) (a -_R (a -_R u)) u (twice_less Reals a u)
-      (eq_trans Vec ((P (a -_R (a -_R u))) x) ((P (a -_R e)) x) 0 ((snd h) (a -_R u) (fsub_pos Reals u a l) (less_moved Reals a e u (fst i)) x) (flat_killed E P f rc a e e0 h x k (a -_R e) (fle_refl Reals (a -_R e)))))
+    (i. transport Real (q. (P q) x = 0) (a -_R (a -_R u)) u (ring_sub_sub_self Reals a u)
+      (eq_trans Vec ((P (a -_R (a -_R u))) x) ((P (a -_R e)) x) 0 ((snd h) (a -_R u) (fsub_pos Reals u a l) (fsub_le_swap Reals a e u (fst i)) x) (flat_killed E P f rc a e e0 h x k (a -_R e) (fle_refl Reals (a -_R e)))))
     (fle_or_lt Reals u (a -_R e))) ;
 Schema flat_at_point : IsAtPoint E P a x :=
   (both ((P a) x = x) (Forall (r : Real) (l : r <_Reals a) -> (P r) x = 0) (rc a x (fn (u : Real) (l : a <_Reals u) => flat_right E P f rc a e e0 h x k u l)) (fn (u : Real) (l : u <_Reals a) => flat_left E P f rc a e e0 h x k u l)) ;
@@ -76,7 +76,7 @@ End ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) ;
+Section (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 let Fam := (Pi (r : Real) -> Operator E) ;
@@ -86,23 +86,23 @@ let Fam := (Pi (r : Real) -> Operator E) ;
 # the numbers t between r and s with P(t) x = P(r) x
 # Example: for P(t) = 1 for all t these are all numbers between r and s.
 abbrevFm KeptUntil (P : Fam) (r s : Real) (x : Vec) (t : Real) := Both (Both (r <=_R t) (t <=_R s)) ((P t) x = (P r) x) ;
-Section (P : Fam) (f : IsProjectionFamily E P) (r s : Real) (rs : r <=_R s) (x : Vec) (c d : Real) (hc : IsSupremum Reals (t. KeptUntil em E sup P r s x t) c) (d0 : pos E d) (h : (Forall (x : Vec) -> (P (c +_R d)) x = (P (c -_R d)) x)) ;
+Section (P : Fam) (f : IsProjectionFamily E P) (r s : Real) (rs : r <=_R s) (x : Vec) (c d : Real) (hc : IsSupremum Reals (t. KeptUntil E sup P r s x t) c) (d0 : pos E d) (h : (Forall (x : Vec) -> (P (c +_R d)) x = (P (c -_R d)) x)) ;
 Schema kept_near_supremum (t : Real) (l : (c -_R d) <=_R t) (m : t <=_R (c +_R d)) : (P t) x = (P (c -_R d)) x := (projections_constant_inside E P f (c -_R d) (c +_R d) t h l m x) ;
 Schema kept_below_supremum : (P (c -_R d)) x = (P r) x :=
-  (by_contradiction em ((P (c -_R d)) x = (P r) x) (n. flt_not_le Reals (c -_R d) c (fbelow Reals c d d0)
-    ((snd hc) (c -_R d) (fn (t : Real) (k : KeptUntil em E sup P r s x t) => or_elim (t <=_R (c -_R d)) ((c -_R d) <_Reals t) (t <=_R (c -_R d)) (i. i)
+  (by_contradiction excluded_middle ((P (c -_R d)) x = (P r) x) (n. flt_not_le Reals (c -_R d) c (fbelow Reals c d d0)
+    ((snd hc) (c -_R d) (fn (t : Real) (k : KeptUntil E sup P r s x t) => or_elim (t <=_R (c -_R d)) ((c -_R d) <_Reals t) (t <=_R (c -_R d)) (i. i)
       (i. false_elim (t <=_R (c -_R d)) (n (eq_trans Vec ((P (c -_R d)) x) ((P t) x) ((P r) x)
-        (eq_sym Vec ((P t) x) ((P (c -_R d)) x) (kept_near_supremum em E sup P f r s rs x c d hc d0 h t (fst i) (fle_trans Reals t c (c +_R d) ((fst hc) t k) (fst (fabove Reals c d d0))))) (snd k)))) (fle_or_lt Reals t (c -_R d)))))) ;
+        (eq_sym Vec ((P t) x) ((P (c -_R d)) x) (kept_near_supremum E sup P f r s rs x c d hc d0 h t (fst i) (fle_trans Reals t c (c +_R d) ((fst hc) t k) (fst (fabove Reals c d d0))))) (snd k)))) (fle_or_lt Reals t (c -_R d)))))) ;
 Schema kept_to_the_end : (P s) x = (P r) x :=
   proof
-    have z : (P (c -_R d)) x = (P r) x by kept_below_supremum em E sup P f r s rs x c d hc d0 h
-    have cs : c <=_R s by (snd hc) s (fn (t : Real) (k : KeptUntil em E sup P r s x t) => snd (fst k))
+    have z : (P (c -_R d)) x = (P r) x by kept_below_supremum E sup P f r s rs x c d hc d0 h
+    have cs : c <=_R s by (snd hc) s (fn (t : Real) (k : KeptUntil E sup P r s x t) => snd (fst k))
     have rc : r <=_R c by (fst hc) r (both (Both (r <=_R r) (r <=_R s)) ((P r) x = (P r) x) (both (r <=_R r) (r <=_R s) (fle_refl Reals r) rs) (refl ((P r) x)))
     have below : (c -_R d) <=_R c by fst (fbelow Reals c d d0)
     have above : c <=_R (c +_R d) by fst (fabove Reals c d d0)
     show (P s) x = (P r) x by
       (or_elim (s <=_R (c +_R d)) ((c +_R d) <_Reals s) ((P s) x = (P r) x)
-        (i. eq_trans Vec ((P s) x) ((P (c -_R d)) x) ((P r) x) (kept_near_supremum em E sup P f r s rs x c d hc d0 h s (fle_trans Reals (c -_R d) c s below cs) i) z)
+        (i. eq_trans Vec ((P s) x) ((P (c -_R d)) x) ((P r) x) (kept_near_supremum E sup P f r s rs x c d hc d0 h s (fle_trans Reals (c -_R d) c s below cs) i) z)
         (i. false_elim ((P s) x = (P r) x) (flt_not_le Reals c (c +_R d) (fabove Reals c d d0) ((fst hc) (c +_R d)
           (both (Both (r <=_R (c +_R d)) ((c +_R d) <=_R s)) ((P (c +_R d)) x = (P r) x) (both (r <=_R (c +_R d)) ((c +_R d) <=_R s) (fle_trans Reals r c (c +_R d) rc above) (fst i)) (eq_trans Vec ((P (c +_R d)) x) ((P (c -_R d)) x) ((P r) x) (h x) z)))))
         (fle_or_lt Reals s (c +_R d)))
@@ -110,17 +110,17 @@ Schema kept_to_the_end : (P s) x = (P r) x :=
 End ;
 Schema constant_between_gaps (P : Fam) (f : IsProjectionFamily E P) (r s : Real) (rs : r <=_R s) (h : (Forall (b : Real) (l : r <=_R b) (m : b <=_R s) -> HasGapAt E P b)) (x : Vec) : (P s) x = (P r) x :=
   proof
-    obtain c where hc by sup (fn (t : Real) => KeptUntil em E sup P r s x t)
-      (exists_intro (t. KeptUntil em E sup P r s x t) r (both (Both (r <=_R r) (r <=_R s)) ((P r) x = (P r) x) (both (r <=_R r) (r <=_R s) (fle_refl Reals r) rs) (refl ((P r) x))))
-      (exists_intro (b. UpperBound Reals (t. KeptUntil em E sup P r s x t) b) s (fn (t : Real) (k : KeptUntil em E sup P r s x t) => snd (fst k)))
-    have cs : c <=_R s by (snd hc) s (fn (t : Real) (k : KeptUntil em E sup P r s x t) => snd (fst k))
+    obtain c where hc by sup (fn (t : Real) => KeptUntil E sup P r s x t)
+      (exists_intro (t. KeptUntil E sup P r s x t) r (both (Both (r <=_R r) (r <=_R s)) ((P r) x = (P r) x) (both (r <=_R r) (r <=_R s) (fle_refl Reals r) rs) (refl ((P r) x))))
+      (exists_intro (b. UpperBound Reals (t. KeptUntil E sup P r s x t) b) s (fn (t : Real) (k : KeptUntil E sup P r s x t) => snd (fst k)))
+    have cs : c <=_R s by (snd hc) s (fn (t : Real) (k : KeptUntil E sup P r s x t) => snd (fst k))
     have rc : r <=_R c by (fst hc) r (both (Both (r <=_R r) (r <=_R s)) ((P r) x = (P r) x) (both (r <=_R r) (r <=_R s) (fle_refl Reals r) rs) (refl ((P r) x)))
     obtain d where hd by h c rc cs
-    show (P s) x = (P r) x by kept_to_the_end em E sup P f r s rs x c d hc (fst hd) (snd hd)
+    show (P s) x = (P r) x by kept_to_the_end E sup P f r s rs x c d hc (fst hd) (snd hd)
   qed ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) ;
+Section (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 let Fam := (Pi (r : Real) -> Operator E) ;
@@ -133,7 +133,7 @@ abbrevFm IsNextStep (Q : Fam) (e e' : Real) (u : Vec) := Both (Both (pos E e') (
 
 Section (Q : Fam) (q : IsProjectionFamily E Q) ;
 # If Q(e') is not Q(e), then there is such a vector: a multiple of Q(e) x - Q(e') x.
-Schema step_from_change (e e' : Real) (p : pos E e') (l : e' <=_R e) (x : Vec) (n : Not ((Q e') x = (Q e) x)) : (Exists (u : Vec) * IsNextStep em E sup Q e e' u) :=
+Schema step_from_change (e e' : Real) (p : pos E e') (l : e' <=_R e) (x : Vec) (n : Not ((Q e') x = (Q e) x)) : (Exists (u : Vec) * IsNextStep E sup Q e e' u) :=
   proof
     let w := ((familyStep E Q e' e) x)
     have n' : Not (sqnorm w =_R 0_R) by (fn (z : sqnorm w =_R 0_R) => n (eq_sym Vec ((Q e) x) ((Q e') x) (group_sub_zero (vectors E) ((Q e) x) ((Q e') x) (square_definite E w z))))
@@ -141,71 +141,71 @@ Schema step_from_change (e e' : Real) (p : pos E e') (l : e' <=_R e) (x : Vec) (
     obtain r where hr by unit_multiple E sup w w0
     let u := (complex r \Scaling w)
     have a : (Q e) u = u by eq_trans Vec ((Q e) u) (complex r \Scaling ((Q e) w)) u (symmetric_multiples E (Q e) ((fst q) e) (complex r) w) (eq_map Vec Vec (v. complex r \Scaling v) ((Q e) w) w (step_kept E Q q e' e e l (fle_refl Reals e) x))
-    have b : (Q e') u = 0 by eq_trans Vec ((Q e') u) (complex r \Scaling ((Q e') w)) 0 (symmetric_multiples E (Q e') ((fst q) e') (complex r) w) (eq_trans Vec (complex r \Scaling ((Q e') w)) (complex r \Scaling 0) 0 (eq_map Vec Vec (v. complex r \Scaling v) ((Q e') w) 0 (step_killed E Q q e' e l x)) (multiple_of_zero E (complex r)))
-    show (Exists (u : Vec) * IsNextStep em E sup Q e e' u) by
-      (exists_intro (u. IsNextStep em E sup Q e e' u) u (both (Both (pos E e') (e' <=_R e)) (Both (sqnorm u =_R 1_R) (Both ((Q e) u = u) ((Q e') u = 0))) (both (pos E e') (e' <=_R e) p l)
+    have b : (Q e') u = 0 by eq_trans Vec ((Q e') u) (complex r \Scaling ((Q e') w)) 0 (symmetric_multiples E (Q e') ((fst q) e') (complex r) w) (eq_trans Vec (complex r \Scaling ((Q e') w)) (complex r \Scaling 0) 0 (eq_map Vec Vec (v. complex r \Scaling v) ((Q e') w) 0 (step_killed E Q q e' e l x)) (scale_zero_vector E (complex r)))
+    show (Exists (u : Vec) * IsNextStep E sup Q e e' u) by
+      (exists_intro (u. IsNextStep E sup Q e e' u) u (both (Both (pos E e') (e' <=_R e)) (Both (sqnorm u =_R 1_R) (Both ((Q e) u = u) ((Q e') u = 0))) (both (pos E e') (e' <=_R e) p l)
         (both (sqnorm u =_R 1_R) (Both ((Q e) u = u) ((Q e') u = 0)) (snd hr) (both ((Q e) u = u) ((Q e') u = 0) a b))))
   qed ;
 
 # Q is constant from e downwards
 abbrevFm IsConstantBelow (e : Real) := (Forall (e' : Real) (p : pos E e') (l : e' <=_R e) (x : Vec) -> (Q e') x = (Q e) x) ;
-Schema step_if_not_stopped (e : Real) (n : Not (IsConstantBelow em E sup Q q e)) : (Exists (e' : Real) (u : Vec) * IsNextStep em E sup Q e e' u) :=
-  (by_contradiction em (Exists (e' : Real) (u : Vec) * IsNextStep em E sup Q e e' u) (m. n (fn (e' : Real) (p : pos E e') (l : e' <=_R e) (x : Vec) =>
-    (by_contradiction em ((Q e') x = (Q e) x) (k. m (exists_intro (e'. (Exists (u : Vec) * IsNextStep em E sup Q e e' u)) e' (step_from_change em E sup Q q e e' p l x k))))))) ;
+Schema step_if_not_stopped (e : Real) (n : Not (IsConstantBelow E sup Q q e)) : (Exists (e' : Real) (u : Vec) * IsNextStep E sup Q e e' u) :=
+  (by_contradiction excluded_middle (Exists (e' : Real) (u : Vec) * IsNextStep E sup Q e e' u) (m. n (fn (e' : Real) (p : pos E e') (l : e' <=_R e) (x : Vec) =>
+    (by_contradiction excluded_middle ((Q e') x = (Q e) x) (k. m (exists_intro (e'. (Exists (u : Vec) * IsNextStep E sup Q e e' u)) e' (step_from_change E sup Q q e e' p l x k))))))) ;
 
 # a sequence of numbers e(n) and vectors v(n) with these steps
-Section (e : (Pi (n : Nat) -> Real)) (v : Sequence E) (p : pos E (e zero)) (st : (Forall (n : Nat) -> IsNextStep em E sup Q (e n) (e (succ n)) (v n))) ;
+Section (e : (Pi (n : Nat) -> Real)) (v : Sequence E) (p : pos E (e zero)) (st : (Forall (n : Nat) -> IsNextStep E sup Q (e n) (e (succ n)) (v n))) ;
 Schema steps_go_down (n k : Nat) : e (nadd n k) <=_R e n :=
   (nat_rec (k. e (nadd n k) <=_R e n) (fle_refl Reals (e n)) (k. h. fle_trans Reals (e (succ (nadd n k))) (e (nadd n k)) (e n) (snd (fst (st (nadd n k)))) h) k) ;
 Schema step_in_earlier (n k : Nat) : (Q (e n)) (v (nadd n k)) = v (nadd n k) :=
-  (transport Vec (w. (Q (e n)) w = w) ((Q (e (nadd n k))) (v (nadd n k))) (v (nadd n k)) (fst (snd (snd (st (nadd n k))))) ((snd q) (e (nadd n k)) (e n) (steps_go_down em E sup Q q e v p st n k) (v (nadd n k)))) ;
+  (transport Vec (w. (Q (e n)) w = w) ((Q (e (nadd n k))) (v (nadd n k))) (v (nadd n k)) (fst (snd (snd (st (nadd n k))))) ((snd q) (e (nadd n k)) (e n) (steps_go_down E sup Q q e v p st n k) (v (nadd n k)))) ;
 Schema steps_orthonormal : IsOrthonormalSequence E v :=
   (both (Forall (n : Nat) -> sqnorm (v n) =_R 1_R) (Forall (n k : Nat) -> inner (v n) (v (nadd (succ n) k)) =_C 0_C) (fn (n : Nat) => fst (snd (st n)))
     (fn (n k : Nat) =>
       (calc inner (v n) (v (nadd (succ n) k))
-        =_C inner (v n) ((Q (e (succ n))) (v (nadd (succ n) k)))  by sym step_in_earlier em E sup Q q e v p st (succ n) k in Vec
+        =_C inner (v n) ((Q (e (succ n))) (v (nadd (succ n) k)))  by sym step_in_earlier E sup Q q e v p st (succ n) k in Vec
         =_C inner ((Q (e (succ n))) (v n)) (v (nadd (succ n) k))  by sym (((fst q) (e (succ n))) (v n)) (v (nadd (succ n) k))
         =_C inner 0 (v (nadd (succ n) k))                         by snd (snd (snd (st n))) in Vec
-        =_C 0_C                                                   by inner_zero_left E (v (nadd (succ n) k))))) ;
+        =_C 0_C                                                   by ip_zero_left E (v (nadd (succ n) k))))) ;
 End ;
 
 let State := (Sigma (r : Real) * Vec) ;
 Section (e0 : Real) (p0 : pos E e0) ;
 # b = (e', u) can follow a = (e, w): if 0 < e <= e0, then u is a next step from e to e'
 # Example: Q(e) = P(2 + e) as above: (1/2, (0, 1)) can follow (1, w), for each w.
-abbrevFm ShrinkFollows (a b : State) := (Forall (p : pos E (fst a)) (l : fst a <=_R e0) -> IsNextStep em E sup Q (fst a) (fst b) (snd b)) ;
-Schema next_state (n : (Forall (e : Real) (p : pos E e) (l : e <=_R e0) -> Not (IsConstantBelow em E sup Q q e))) (a : State) : (Exists (b : State) * ShrinkFollows em E sup Q q e0 p0 a b) :=
-  (or_elim (Both (pos E (fst a)) (fst a <=_R e0)) (Not (Both (pos E (fst a)) (fst a <=_R e0))) (Exists (b : State) * ShrinkFollows em E sup Q q e0 p0 a b)
-    (i. exists_elim (e'. h. (exists_elim (u. k. (exists_intro (b. ShrinkFollows em E sup Q q e0 p0 a b) (pair (r. Vec) e' u) (fn (p : pos E (fst a)) (l : fst a <=_R e0) => k))) h)) (step_if_not_stopped em E sup Q q (fst a) (n (fst a) (fst i) (snd i))))
-    (i. exists_intro (b. ShrinkFollows em E sup Q q e0 p0 a b) a (fn (p : pos E (fst a)) (l : fst a <=_R e0) => false_elim (IsNextStep em E sup Q (fst a) (fst a) (snd a)) (i (both (pos E (fst a)) (fst a <=_R e0) p l))))
-    (em (Both (pos E (fst a)) (fst a <=_R e0)))) ;
-Section (s : (Pi (n : Nat) -> State)) (z : fst (s zero) =_R e0) (f : (Forall (n : Nat) -> ShrinkFollows em E sup Q q e0 p0 (s n) (s (succ n)))) ;
+abbrevFm ShrinkFollows (a b : State) := (Forall (p : pos E (fst a)) (l : fst a <=_R e0) -> IsNextStep E sup Q (fst a) (fst b) (snd b)) ;
+Schema next_state (n : (Forall (e : Real) (p : pos E e) (l : e <=_R e0) -> Not (IsConstantBelow E sup Q q e))) (a : State) : (Exists (b : State) * ShrinkFollows E sup Q q e0 p0 a b) :=
+  (or_elim (Both (pos E (fst a)) (fst a <=_R e0)) (Not (Both (pos E (fst a)) (fst a <=_R e0))) (Exists (b : State) * ShrinkFollows E sup Q q e0 p0 a b)
+    (i. exists_elim (e'. h. (exists_elim (u. k. (exists_intro (b. ShrinkFollows E sup Q q e0 p0 a b) (pair (r. Vec) e' u) (fn (p : pos E (fst a)) (l : fst a <=_R e0) => k))) h)) (step_if_not_stopped E sup Q q (fst a) (n (fst a) (fst i) (snd i))))
+    (i. exists_intro (b. ShrinkFollows E sup Q q e0 p0 a b) a (fn (p : pos E (fst a)) (l : fst a <=_R e0) => false_elim (IsNextStep E sup Q (fst a) (fst a) (snd a)) (i (both (pos E (fst a)) (fst a <=_R e0) p l))))
+    (excluded_middle (Both (pos E (fst a)) (fst a <=_R e0)))) ;
+Section (s : (Pi (n : Nat) -> State)) (z : fst (s zero) =_R e0) (f : (Forall (n : Nat) -> ShrinkFollows E sup Q q e0 p0 (s n) (s (succ n)))) ;
 Schema state_in_range (n : Nat) : Both (pos E (fst (s n))) (fst (s n) <=_R e0) :=
   (nat_rec (n. Both (pos E (fst (s n))) (fst (s n) <=_R e0))
     (both (pos E (fst (s zero))) (fst (s zero) <=_R e0) (transport Real (r. pos E r) e0 (fst (s zero)) (eq_sym Real (fst (s zero)) e0 z) p0) (fle_of_eq Reals (fst (s zero)) e0 z))
     (n. h. (both (pos E (fst (s (succ n)))) (fst (s (succ n)) <=_R e0) (fst (fst (f n (fst h) (snd h)))) (fle_trans Reals (fst (s (succ n))) (fst (s n)) e0 (snd (fst (f n (fst h) (snd h)))) (snd h)))) n) ;
-Schema state_steps (n : Nat) : IsNextStep em E sup Q (fst (s n)) (fst (s (succ n))) (snd (s (succ n))) := (f n (fst (state_in_range em E sup Q q e0 p0 s z f n)) (snd (state_in_range em E sup Q q e0 p0 s z f n))) ;
+Schema state_steps (n : Nat) : IsNextStep E sup Q (fst (s n)) (fst (s (succ n))) (snd (s (succ n))) := (f n (fst (state_in_range E sup Q q e0 p0 s z f n)) (snd (state_in_range E sup Q q e0 p0 s z f n))) ;
 End ;
 
 # If the vectors that Q loses between e0 and 0 leave no room for an orthonormal sequence, then Q is constant for small e.
-Schema projections_stop (dc : DependentChoice State) (U(x : Vec) : prop) (k : (Forall (x : Vec) (e : Real) (p : pos E e) (l : e <=_R e0) (a : (Q e0) x = x) (b : (Q e) x = 0) -> U x)) (o : HasNoOrthonormalSequence E (x. U x))
-    : (Exists (e : Real) * Both (Both (pos E e) (e <=_R e0)) (IsConstantBelow em E sup Q q e)) :=
-  (by_contradiction em (Exists (e : Real) * Both (Both (pos E e) (e <=_R e0)) (IsConstantBelow em E sup Q q e)) (m.
+Schema projections_stop (U(x : Vec) : prop) (k : (Forall (x : Vec) (e : Real) (p : pos E e) (l : e <=_R e0) (a : (Q e0) x = x) (b : (Q e) x = 0) -> U x)) (o : HasNoOrthonormalSequence E (x. U x))
+    : (Exists (e : Real) * Both (Both (pos E e) (e <=_R e0)) (IsConstantBelow E sup Q q e)) :=
+  (by_contradiction excluded_middle (Exists (e : Real) * Both (Both (pos E e) (e <=_R e0)) (IsConstantBelow E sup Q q e)) (m.
     proof
-      have n : (Forall (e : Real) (p : pos E e) (l : e <=_R e0) -> Not (IsConstantBelow em E sup Q q e)) by
-        (fn (e : Real) (p : pos E e) (l : e <=_R e0) => (fn (h : IsConstantBelow em E sup Q q e) => m (exists_intro (e. Both (Both (pos E e) (e <=_R e0)) (IsConstantBelow em E sup Q q e)) e (both (Both (pos E e) (e <=_R e0)) (IsConstantBelow em E sup Q q e) (both (pos E e) (e <=_R e0) p l) h))))
-      obtain (s : (Pi (n : Nat) -> State)) where hs by dc (fn (a b : State) => ShrinkFollows em E sup Q q e0 p0 a b) (fn (a : State) => next_state em E sup Q q e0 p0 n a) (pair (r. Vec) e0 0)
+      have n : (Forall (e : Real) (p : pos E e) (l : e <=_R e0) -> Not (IsConstantBelow E sup Q q e)) by
+        (fn (e : Real) (p : pos E e) (l : e <=_R e0) => (fn (h : IsConstantBelow E sup Q q e) => m (exists_intro (e. Both (Both (pos E e) (e <=_R e0)) (IsConstantBelow E sup Q q e)) e (both (Both (pos E e) (e <=_R e0)) (IsConstantBelow E sup Q q e) (both (pos E e) (e <=_R e0) p l) h))))
+      obtain (s : (Pi (n : Nat) -> State)) where hs by dc (fn (a b : State) => ShrinkFollows E sup Q q e0 p0 a b) (fn (a : State) => next_state E sup Q q e0 p0 n a) (pair (r. Vec) e0 0)
       let e := (fn (n : Nat) => fst (s n))
       let v := (fn (n : Nat) => snd (s (succ n)))
       have z : fst (s zero) =_R e0 by eq_map State Real (a. fst a) (s zero) (pair (r. Vec) e0 0) (fst hs)
-      have r : (Forall (n : Nat) -> Both (pos E (fst (s n))) (fst (s n) <=_R e0)) by (fn (n : Nat) => state_in_range em E sup Q q e0 p0 s z (snd hs) n)
-      have st : (Forall (n : Nat) -> IsNextStep em E sup Q (e n) (e (succ n)) (v n)) by (fn (n : Nat) => state_steps em E sup Q q e0 p0 s z (snd hs) n)
-      have w : IsOrthonormalSequence E v by steps_orthonormal em E sup Q q e v (fst (r zero)) st
+      have r : (Forall (n : Nat) -> Both (pos E (fst (s n))) (fst (s n) <=_R e0)) by (fn (n : Nat) => state_in_range E sup Q q e0 p0 s z (snd hs) n)
+      have st : (Forall (n : Nat) -> IsNextStep E sup Q (e n) (e (succ n)) (v n)) by (fn (n : Nat) => state_steps E sup Q q e0 p0 s z (snd hs) n)
+      have w : IsOrthonormalSequence E v by steps_orthonormal E sup Q q e v (fst (r zero)) st
       have i : (Forall (n : Nat) -> U (v n)) by
         (fn (n : Nat) => k (v n) (e (succ n)) (fst (r (succ n))) (snd (r (succ n)))
           (transport Vec (x. (Q e0) x = x) ((Q (e n)) (v n)) (v n) (fst (snd (snd (st n)))) ((snd q) (e n) e0 (snd (r n)) (v n))) (snd (snd (snd (st n)))))
       show False by o (exists_intro (u. Both (IsOrthonormalSequence E u) (Forall (n : Nat) -> U (u n))) v (both (IsOrthonormalSequence E v) (Forall (n : Nat) -> U (v n)) w i))
-    qed)) ;
+    qed)) where dc := (dependent_choice State) ;
 End ;
 End ;
 End ;

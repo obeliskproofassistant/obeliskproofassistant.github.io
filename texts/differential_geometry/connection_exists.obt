@@ -1,0 +1,138 @@
+# One family of Christoffel symbols for all charts: Bär, Differential Geometry, Theorem 2.3.8, for metrics g(i) on the open sets V(i), one for each index i.
+#
+#   connections_exist         if each g(i) has smooth symbols on V(i), there is one map G that gives symbols G(i) for every i
+#   connections_exist_power   so for metrics on open sets of K^n
+#   symbol_derivatives_exist  there is one map GG that gives the derivatives of all G(i)
+#
+# So the premise of the files on manifolds that G is the Levi-Civita connection of g can be met for each metric: V(i) is the image of the chart c(i).
+#
+# [WHY] christoffel_exists.obt gives the symbols of one chart as "there is a G". For all charts at once this would be an axiom of choice. Symbols are unique
+# on V(i) (symbols_unique), so unique choice is enough (family_choice.obt). Its two forms uc3 and uc4 are about the values G(i)(x)(u)(v) and GG(i)(x)(t)(u)(v).
+use "symbols_on_sets.obt";
+use "christoffel_exists.obt";
+use "../common/family_choice.obt";
+
+Section (A : type) (B : type) ;
+
+# Three, and four, elements of A in one object.
+# Example: A = R: the triples and the quadruples of numbers.
+abbrevType ThreeOf := (Sigma (p : (Sigma (x : A) * A)) * A) ;
+abbrevType FourOf := (Sigma (x : A) * (Sigma (p : (Sigma (x : A) * A)) * A)) ;
+# The triple (x, u, v), and the quadruple (x, (t, u, v)).
+# Example: A = R: (1, 2, 3) and (0, (1, 2, 3)).
+abbrevTerm threeOf (x u v : A) : ThreeOf A B := pair (p. A) (pair (x. A) x u) v ;
+abbrevTerm fourOf (x t u v : A) : FourOf A B := pair (x. (Sigma (p : (Sigma (x : A) * A)) * A)) x (pair (p. A) (pair (x. A) t u) v) ;
+
+# A map of triples as a map of three variables, G x u v = F(x, u, v), and the way back; the same for quadruples.
+# Example: F(x, u, v) = u v / x on R.
+abbrevTerm ofThree (F : (Pi (s : ThreeOf A B) -> B)) : (Pi (x u v : A) -> B) := (fn (x u v : A) => F (threeOf A B x u v)) ;
+abbrevTerm fromThree (G : (Pi (x u v : A) -> B)) : (Pi (s : ThreeOf A B) -> B) := (fn (s : ThreeOf A B) => ((G (fst (fst s))) (snd (fst s))) (snd s)) ;
+abbrevTerm ofFour (F : (Pi (s : FourOf A B) -> B)) : (Pi (x t u v : A) -> B) := (fn (x t u v : A) => F (fourOf A B x t u v)) ;
+abbrevTerm fromFour (G : (Pi (x t u v : A) -> B)) : (Pi (s : FourOf A B) -> B) :=
+  (fn (s : FourOf A B) => (((G (fst s)) (fst (fst (snd s)))) (snd (fst (snd s)))) (snd (snd s))) ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (V : Sets (el (vecs E))) ;
+open normed_signs K ;
+
+# G(x)(u, v) are the smooth Christoffel symbols of the metric g on V.
+# Example: V the numbers above 0, g(x)(v, w) = v w / x^2 and G(x)(u, v) = -u v / x.
+# Counterexample: G = 0 for the same g.
+abbrevFm IsConnectionOf (g : (Pi (x u w : Vec E) -> Scalar)) (G : ConnectionMap K E) := Both (IsConnectionMap K E V G) (LeviCivitaIn K E V g G) ;
+
+End ;
+
+Section (K : OrderedField) (E : NormedSpace K) (I : type) (V(i : I) : Sets (el (vecs E))) ;
+open normed_signs K ;
+
+# F(x, u, v) are the Christoffel symbols of g(i), and F(x, (t, u, v)) the derivatives of G(i), on V(i).
+# Example: one index, V(i) the numbers above 0, g(i)(x)(v, w) = v w / x^2: F(x, u, v) = -u v / x. With these symbols F(x, (t, u, v)) = t u v / x^2.
+# Counterexample: F = 0.
+abbrevFm GivesSymbols (g : (Pi (i : I) -> (Pi (x u w : Vec E) -> Scalar))) (i : I) (F : (Pi (s : ThreeOf (Vec E) (Vec E)) -> Vec E)) :=
+  IsConnectionOf K E (V i) (g i) (ofThree (Vec E) (Vec E) F) ;
+abbrevFm GivesDerivatives (G : (Pi (i : I) -> ConnectionMap K E)) (i : I) (F : (Pi (s : FourOf (Vec E) (Vec E)) -> Vec E)) :=
+  IsSymbolDerivative K E (V i) (G i) (ofFour (Vec E) (Vec E) F) ;
+
+Schema given_symbols_agree (g : (Pi (i : I) -> (Pi (x u w : Vec E) -> Scalar))) (i : I) (F H : (Pi (s : ThreeOf (Vec E) (Vec E)) -> Vec E))
+    (p : GivesSymbols K E I (i. V i) g i F) (q : GivesSymbols K E I (i. V i) g i H) (s : ThreeOf (Vec E) (Vec E)) (d : (V i) (fst (fst s))) : F s =_E H s :=
+  (((((symbols_unique (snd p) (snd q)) (fst (fst s))) d) (snd (fst s))) (snd s)) ;
+Schema given_derivatives_agree (G : (Pi (i : I) -> ConnectionMap K E)) (i : I) (F H : (Pi (s : FourOf (Vec E) (Vec E)) -> Vec E))
+    (p : GivesDerivatives K E I (i. V i) G i F) (q : GivesDerivatives K E I (i. V i) G i H) (s : FourOf (Vec E) (Vec E)) (d : (V i) (fst s)) : F s =_E H s :=
+  (symbol_derivative_unique p q d (fst (fst (snd s))) (snd (fst (snd s))) (snd (snd s))) ;
+Schema given_symbols_same (g : (Pi (i : I) -> (Pi (x u w : Vec E) -> Scalar))) (i : I) (o : IsNormOpen K E (V i)) (F H : (Pi (s : ThreeOf (Vec E) (Vec E)) -> Vec E))
+    (p : GivesSymbols K E I (i. V i) g i F) (same : SameSymbolsOn K E (V i) (ofThree (Vec E) (Vec E) F) (ofThree (Vec E) (Vec E) H)) : GivesSymbols K E I (i. V i) g i H :=
+  (both (connection_same o (fst p) same)
+    (levi_civita_same (snd p) same)) ;
+
+Schema symbols_as_given (g : (Pi (i : I) -> (Pi (x u w : Vec E) -> Scalar))) (i : I) (o : IsNormOpen K E (V i)) (G : ConnectionMap K E)
+    (p : IsConnectionOf K E (V i) (g i) G) : GivesSymbols K E I (i. V i) g i (fromThree (Vec E) (Vec E) G) :=
+  proof
+    have same : SameSymbolsOn K E (V i) G (ofThree (Vec E) (Vec E) (fromThree (Vec E) (Vec E) G)) by (fn (x : Vec E) (d : (V i) x) (u v : Vec E) => refl)
+    show (GivesSymbols K E I (i. V i) g i (fromThree (Vec E) (Vec E) G)) by
+      (both (connection_same o (fst p) same)
+        (levi_civita_same (snd p) same))
+  qed ;
+Schema derivatives_as_given (G : (Pi (i : I) -> ConnectionMap K E)) (i : I) (o : IsNormOpen K E (V i)) (GG : (Pi (x t u v : Vec E) -> Vec E))
+    (p : IsSymbolDerivative K E (V i) (G i) GG) : GivesDerivatives K E I (i. V i) G i (fromFour (Vec E) (Vec E) GG) :=
+  (symbol_derivative_same o p
+    (fn (x : Vec E) (d : (V i) x) (t u v : Vec E) => refl)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (I : type) (V(i : I) : Sets (el (vecs E))) (o : (Forall (i : I) -> IsNormOpen K E (V i))) ;
+open normed_signs K ;
+
+Schema given_symbols_exist (uc3 : (UniqueChoice (Sigma (i : I) * (ThreeOf (Vec E) (Vec E))) (Vec E))) (g : (Pi (i : I) -> (Pi (x u w : Vec E) -> Scalar)))
+    (ex : (Forall (i : I) -> (Exists (F : (Pi (s : ThreeOf (Vec E) (Vec E)) -> Vec E)) * GivesSymbols K E I (i. V i) g i F)))
+    : (Exists (Fs : (Pi (i : I) -> (Pi (s : ThreeOf (Vec E) (Vec E)) -> Vec E))) * (Forall (i : I) -> GivesSymbols K E I (i. V i) g i (Fs i))) :=
+  (family_from_unique em I (ThreeOf (Vec E) (Vec E)) (Vec E) uc3 (i. s. ((V i) (fst (fst s)))) (i. F. (GivesSymbols K E I (i. V i) g i F)) 0_E
+    (fn (i : I) (F H : (Pi (s : ThreeOf (Vec E) (Vec E)) -> Vec E)) (p : GivesSymbols K E I (i. V i) g i F) (q : GivesSymbols K E I (i. V i) g i H)
+        (s : ThreeOf (Vec E) (Vec E)) (d : (V i) (fst (fst s))) => (given_symbols_agree p q d))
+    (fn (i : I) (F H : (Pi (s : ThreeOf (Vec E) (Vec E)) -> Vec E)) (p : GivesSymbols K E I (i. V i) g i F)
+        (e : (Forall (s : ThreeOf (Vec E) (Vec E)) (d : (V i) (fst (fst s))) -> F s =_E H s)) =>
+      (given_symbols_same (o i) p (fn (x : Vec E) (d : (V i) x) (u v : Vec E) => (e (threeOf (Vec E) (Vec E) x u v)) d)))
+    ex) ;
+Schema given_derivatives_exist (uc4 : (UniqueChoice (Sigma (i : I) * (FourOf (Vec E) (Vec E))) (Vec E))) (G : (Pi (i : I) -> ConnectionMap K E))
+    (ex : (Forall (i : I) -> (Exists (F : (Pi (s : FourOf (Vec E) (Vec E)) -> Vec E)) * GivesDerivatives K E I (i. V i) G i F)))
+    : (Exists (Fs : (Pi (i : I) -> (Pi (s : FourOf (Vec E) (Vec E)) -> Vec E))) * (Forall (i : I) -> GivesDerivatives K E I (i. V i) G i (Fs i))) :=
+  (family_from_unique em I (FourOf (Vec E) (Vec E)) (Vec E) uc4 (i. s. ((V i) (fst s))) (i. F. (GivesDerivatives K E I (i. V i) G i F)) 0_E
+    (fn (i : I) (F H : (Pi (s : FourOf (Vec E) (Vec E)) -> Vec E)) (p : GivesDerivatives K E I (i. V i) G i F) (q : GivesDerivatives K E I (i. V i) G i H)
+        (s : FourOf (Vec E) (Vec E)) (d : (V i) (fst s)) => (given_derivatives_agree p q d))
+    (fn (i : I) (F H : (Pi (s : FourOf (Vec E) (Vec E)) -> Vec E)) (p : GivesDerivatives K E I (i. V i) G i F)
+        (e : (Forall (s : FourOf (Vec E) (Vec E)) (d : (V i) (fst s)) -> F s =_E H s)) =>
+      (symbol_derivative_same (o i) p
+        (fn (x : Vec E) (d : (V i) x) (t u v : Vec E) => (e (fourOf (Vec E) (Vec E) x t u v)) d)))
+    ex) ;
+
+# One map G gives the symbols of all metrics g(i), and one map GG the derivatives of all symbols G(i).
+Schema connections_exist (uc3 : (UniqueChoice (Sigma (i : I) * (ThreeOf (Vec E) (Vec E))) (Vec E))) (g : (Pi (i : I) -> (Pi (x u w : Vec E) -> Scalar)))
+    (ex : (Forall (i : I) -> HasSmoothSymbols K E (V i) (g i)))
+    : (Exists (G : (Pi (i : I) -> ConnectionMap K E)) * (Forall (i : I) -> IsConnectionOf K E (V i) (g i) (G i))) :=
+  (exists_elim
+    (Fs. h. (exists_intro (fn (i : I) => ofThree (Vec E) (Vec E) (Fs i)) h))
+    (given_symbols_exist em o uc3
+      (fn (i : I) => (exists_elim (G. h. (exists_intro (F. (GivesSymbols K E I (i. V i) g i F)) (fromThree (Vec E) (Vec E) G) (symbols_as_given (o i) h))) (ex i))))) ;
+Schema symbol_derivatives_exist (hE : FiniteLike K E) (uc4 : (UniqueChoice (Sigma (i : I) * (FourOf (Vec E) (Vec E))) (Vec E)))
+    (G : (Pi (i : I) -> ConnectionMap K E)) (k : (Forall (i : I) -> IsConnectionMap K E (V i) (G i)))
+    : (Exists (GG : (Pi (i : I) -> (Pi (x t u v : Vec E) -> Vec E))) * (Forall (i : I) -> IsSymbolDerivative K E (V i) (G i) (GG i))) :=
+  (exists_elim
+    (Fs. h. (exists_intro (fn (i : I) => ofFour (Vec E) (Vec E) (Fs i)) h))
+    (given_derivatives_exist em o uc4
+      (fn (i : I) => (exists_elim (GG. h. (exists_intro (F. (GivesDerivatives K E I (i. V i) G i F)) (fromFour (Vec E) (Vec E) GG) (derivatives_as_given (o i) h)))
+        (symbol_derivative_exists hE (o i) (k i)))))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) (n : Nat) (I : type) (V(i : I) : Sets (el (vecs (normedPower K n))))
+  (o : (Forall (i : I) -> IsNormOpen K (normedPower K n) (V i))) ;
+open normed_signs K ;
+
+Schema connections_exist_power (uc : (UniqueChoice (PairOf K (normedPower K n) (normedPower K n)) (Coordinates K n)))
+    (uc3 : (UniqueChoice (Sigma (i : I) * (ThreeOf (Coordinates K n) (Coordinates K n))) (Coordinates K n)))
+    (g : (Pi (i : I) -> (Pi (x u w : Coordinates K n) -> Scalar))) (m : (Forall (i : I) -> IsMetric K (normedPower K n) (V i) (g i)))
+    : (Exists (G : (Pi (i : I) -> ConnectionMap K (normedPower K n))) *
+        (Forall (i : I) -> IsConnectionOf K (normedPower K n) (V i) (g i) (G i))) :=
+  (connections_exist em o uc3 (fn (i : I) => (christoffel_exists em uc (o i) (m i)))) ;
+
+End ;

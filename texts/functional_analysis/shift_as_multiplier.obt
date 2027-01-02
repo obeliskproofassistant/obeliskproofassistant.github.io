@@ -13,12 +13,14 @@
 use "sampled_isometry.obt" ;
 use "unitary_conjugation.obt" ;
 use "../integration/l2_complex_bound.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
+Section (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0))
   (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
   (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z))))
   (p : (HasRealParts Z rpart ipart join)) (full : (Forall (s t : (rel (ring (cf_reals Z)))) -> Id (rel (ring (cf_reals Z))) (ipart (join s t)) t))
-  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X)))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z)))))
   (pr : (SimpleProducts (cf_reals Z) X L)) (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup)
   (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z))))
   (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop))
@@ -27,7 +29,10 @@ Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_re
   (sp : IsSampleOf (cf_reals Z) X L I V times val S) (dn : IsDenseSample (cf_reals Z) X L I V times val S)
   (T move : (Pi (c : (Sigma (x : el V) * el V)) -> (Sigma (x : el V) * el V))) (q : (SpaceLaws Z G m B Q))
   (co : (Forall (c : (rel (ring (cf_reals Z)))) -> (IsMeasurable (cf_reals Z) X L I (fn (x : X) => c))))
-  (W : (ComplexFun Z X)) (mW : (HasMeasurableParts em Z complete X L I w rpart ipart join p W)) ;
+  (W : (ComplexFun Z X)) (mW : (HasMeasurableParts excluded_middle Z complete X L I w rpart ipart join p W)) ;
+let cc := (countable_choice (Pi (n : Nat) -> (NumFun (cf_reals Z) X))) ;
+let un := (unique_choice Nat (rel (ring (cf_reals Z)))) ;
+let uc := (unique_choice X (rel (ring (cf_reals Z)))) ;
 open l2_signs Z X L I rpart ipart ;
 open normed_signs (cf_reals Z) ;
 open complex_signs Z ;
@@ -35,22 +40,22 @@ let K := (cf_reals Z) ;
 let Couple := (Sigma (x : el V) * el V) ;
 let wave c := (waveOf Z X join V val c) ;
 let Space := (mkInnerProductSpace Z G m B Q q) ;
-let Graph := (ComplexGraph em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W) ;
+let Graph := (ComplexGraph excluded_middle Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W) ;
 Section (one : (Forall (x : X) -> sqabs (W x) = 1)) ;
 Schema unit_null : (IsNull K X L I (fn (x : X) => 1 < (sqabs (W x)))) :=
   (null_subset (null_empty w) (fn (x : X) (h : 1 < (sqabs (W x))) => (snd h) (eq_sym (one x)))) ;
 Schema unit_below (y z : el G) (g : Graph y z) : Q z <= Q y :=
-  (fle_trans (complex_bound_holds mW (unit_null full cc un uc pr l s sp dn T move q co mW one) g) (fle_of_eq (calc 1 * Q y = Q y by algebra))) ;
+  (fle_trans (complex_bound_holds mW (unit_null full pr l s sp dn T move q co mW one) g) (fle_of_eq (calc 1 * Q y = Q y by algebra))) ;
 Section (F U : (Map G G)) (hF : (Forall (c : Couple) (v u : el G) (i : R (wave c) v) (j : R (wave (T c)) u) -> Id (el G) (F v) u))
   (hU : (Forall (c : Couple) (v : el G) (i : R (wave c) v) -> R (wave (move c)) (U v)))
   (law : (Forall (c : Couple) (x : X) -> (wave (T (move c))) x =_Z (W x) *_Z ((wave (T c)) x))) ;
 Schema moved_on_sample (c : Couple) (v : el G) (i : R (wave c) v) : Graph (F v) (F (U v)) :=
   (exists_elim (u. j. exists_elim (u'. j'.
       transport (a. Graph a (F (U v))) (eq_sym (hF c v u i j)) (transport (a. Graph u a) (eq_sym (hF (move c) (U v) u' (hU c v i) j'))
-        (complex_multiplier_pair (wave_in_l2 em complete w p full cc un uc pr l s sp) (wave_in_l2 em complete w p full cc un uc pr l s sp)
+        (complex_multiplier_pair (wave_in_l2 complete w p full pr l s sp) (wave_in_l2 complete w p full pr l s sp)
           (null_subset (null_empty w)
             (fn (x : X) (h : Not (Id (rel (cf_ring Z)) ((wave (T (move c))) x) ((W x) *_Z ((wave (T c)) x)))) => h (law c x))) j j')))
-      (wave_has_class em complete w p full cc un uc pr l s sp (T (move c)))) (wave_has_class em complete w p full cc un uc pr l s sp (T c))) ;
+      (wave_has_class complete w p full pr l s sp (T (move c)))) (wave_has_class complete w p full pr l s sp (T c))) ;
 Section (iF : IsIsometricMap Space F) (iU : IsIsometricMap Space U) ;
 Schema moved_map_isometric : IsIsometricMap Space (fn (v : el G) => F (U v)) :=
   (both (pair
@@ -58,19 +63,19 @@ Schema moved_map_isometric : IsIsometricMap Space (fn (v : el G) => F (U v)) :=
       (fn (c : rel (cf_ring Z)) (x : el G) => eq_trans (eq_map (z. F z) (linear_multiples (fst iU) c x)) (linear_multiples (fst iF) c (U x))))
     (fn (x : el G) => eq_trans ((snd iF) (U x)) ((snd iU) x))) ;
 Schema sample_classes_dense (x : el G) (e : Scalar) (e0 : 0 < e) : (Exists (u : el G) * Both (Exists (c : Couple) * R (wave c) u) (dsq Space x u <= e)) :=
-  (exists_elim (c. i. exists_elim (u. j. exists_intro u (both (exists_intro c (fst j)) (snd j))) i) (waves_dense em complete w p full cc un uc pr l s sp dn x e0)) ;
+  (exists_elim (c. i. exists_elim (u. j. exists_intro u (both (exists_intro c (fst j)) (snd j))) i) (waves_dense complete w p full pr l s sp dn x e0)) ;
 # See the head of the file.
 Schema moved_everywhere (v : el G) : Graph (F v) (F (U v)) :=
-  (pair_on_dense Space Graph (complex_graph_linear co mW) (fn (y : el G) => complex_domain_whole mW (unit_null full cc un uc pr l s sp dn T move q co mW one)) (fn (y z : el G) (g : Graph y z) => unit_below full sp dn T move q co mW one g)
-    F (fn (v : el G) => F (U v)) iF (moved_map_isometric full cc un uc pr l s sp dn co mW one hF hU law iF iU) (fn (u : el G) => (Exists (c : Couple) * R (wave c) u))
-    (fn (x : el G) (e : Scalar) (e0 : 0 < e) => sample_classes_dense full cc un uc pr l s sp dn co mW one hF hU law iF iU e0)
+  (pair_on_dense Space Graph (complex_graph_linear co mW) (fn (y : el G) => complex_domain_whole mW (unit_null full pr l s sp dn T move q co mW one)) (fn (y z : el G) (g : Graph y z) => unit_below full sp dn T move q co mW one g)
+    F (fn (v : el G) => F (U v)) iF (moved_map_isometric full pr l s sp dn co mW one hF hU law iF iU) (fn (u : el G) => (Exists (c : Couple) * R (wave c) u))
+    (fn (x : el G) (e : Scalar) (e0 : 0 < e) => sample_classes_dense full pr l s sp dn co mW one hF hU law iF iU e0)
     (fn (u : el G) (d : (Exists (c : Couple) * R (wave c) u)) => exists_elim (c. i. moved_on_sample full sp dn q co mW one hF hU law i) d) v) ;
 End ;
 # See the head of the file.
 Schema moved_spectrum (F' : (Map G G)) (uF : IsUnitaryBetween Space (overOwn Space) F F') (iU : IsIsometricMap Space U) (c : rel (cf_ring Z)) :
   Both (Forall (n : InGraphSpectrum Space (fn (x z : el G) => Id (el G) (U x) z) c) -> InGraphSpectrum Space Graph c)
     (Forall (n : InGraphSpectrum Space Graph c) -> InGraphSpectrum Space (fn (x z : el G) => Id (el G) (U x) z) c) :=
-  (conjugated_spectrum Space Graph (complex_graph_linear co mW) (fn (y : el G) => complex_domain_whole mW (unit_null full cc un uc pr l s sp dn T move q co mW one)) (fn (y z : el G) (g : Graph y z) => unit_below full sp dn T move q co mW one g)
+  (conjugated_spectrum Space Graph (complex_graph_linear co mW) (fn (y : el G) => complex_domain_whole mW (unit_null full pr l s sp dn T move q co mW one)) (fn (y z : el G) (g : Graph y z) => unit_below full sp dn T move q co mW one g)
     F F' U uF (fn (v : el G) => moved_everywhere full sp dn co mW one hF hU law (unitary_isometric uF) iU) c) ;
 End ;
 End ;

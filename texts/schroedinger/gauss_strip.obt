@@ -8,11 +8,11 @@
 # [WHY] On a large cylinder v+ e^(-p) has a maximum. It is not inside by gauss_no_top (gauss_phase.obt), and at the edge |x| = R it is small, since n < m.
 use "gauss_weight.obt";
 use "../common/excluded_middle.obt" ;
+use "../analysis/trace.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
 Schema fall_split (m k C q q' t s : Scalar) : (m + k * t) * q + C * t = ((m + k * s) * q' + C * s) + ((m + k * s) * (q - q') + (t - s) * (k * q + C)) := (calc (m + k * t) * q + C * t = ((m + k * s) * q' + C * s) + ((m + k * s) * (q - q') + (t - s) * (k * q + C)) by algebra) ;
-Schema factor_order (x y : Scalar) : x * y = y * x := (calc x * y = y * x by algebra) ;
 Schema phase_fall_bound (m k C T q q' t s L g h : Scalar) (m0 : 0 <= m) (k0 : 0 <= k) (C0 : 0 <= C) (q0 : 0 <= q) (s0 : 0 <= s) (sT : s <= T) (L0 : 0 <= L) (g0 : 0 <= g) (h0 : 0 <= h) (l : q <= q' + L * g) (l' : t <= s + h) :
     (m + k * t) * q + C * t <= ((m + k * s) * q' + C * s) + ((m + k * T) * L + (k * q + C)) * (g + h) :=
   (fle_eq
@@ -22,16 +22,16 @@ Schema phase_fall_bound (m k C T q q' t s L g h : Scalar) (m0 : 0 <= m) (k0 : 0 
         (fle_add_both
           (fle_trans (fmul_le (fadd_nonneg m0 (fmul_nonneg k0 s0)) (fsub_le_of_le_add l))
             (fle_eq K ((m + k * s) * (L * g)) ((m + k * s) * (L * g)) ((m + k * T) * (L * g)) (((m + k * T) * L) * g) refl (calc (m + k * T) * (L * g) = ((m + k * T) * L) * g by algebra)
-              (multiple_kept_below (fmul_nonneg L0 g0) (fle_add_both fle_refl (fmul_le k0 sT)))))
-          (fle_eq K ((t - s) * (k * q + C)) ((t - s) * (k * q + C)) (h * (k * q + C)) ((k * q + C) * h) refl factor_order (multiple_kept_below (fadd_nonneg (fmul_nonneg k0 q0) C0) (fsub_le_of_le_add l'))))
+              (fmul_le_right (fmul_nonneg L0 g0) (fle_add_both fle_refl (fmul_le k0 sT)))))
+          (fle_eq K ((t - s) * (k * q + C)) ((t - s) * (k * q + C)) (h * (k * q + C)) ((k * q + C) * h) refl swap_factors (fmul_le_right (fadd_nonneg (fmul_nonneg k0 q0) C0) (fsub_le_of_le_add l'))))
         (mixed_below (fmul_nonneg (fadd_nonneg m0 (fmul_nonneg k0 (fle_trans s0 sT))) L0) (fadd_nonneg (fmul_nonneg k0 q0) C0) g0 h0)))) ;
 Schema phase_far (n g k C q t : Scalar) : ((n + g) + k * t) * q + C * t = (n * q + g * q) + (k * t * q + C * t) := (calc ((n + g) + k * t) * q + C * t = (n * q + g * q) + (k * t * q + C * t) by algebra) ;
 let plus x := (positivePart K x) ;
 Schema plus_times (v w M : Scalar) (w0 : 0 <= w) (l : v * w <= M) : plus v * w <= |M| :=
   (or_elim (a. (fle_eq (eq_map (z. z * w) (eq_sym (plus_same a))) refl (fle_trans l (fle_abs M))))
-    (a. (fle_trans (fle_eq refl (calc 0 * w = 0 by algebra) (multiple_kept_below w0 (fmax_le (fst a) (fle_refl 0)))) (fabs_nonneg M))) (fle_or_lt 0 v)) ;
+    (a. (fle_trans (fle_eq refl (calc 0 * w = 0 by algebra) (fmul_le_right w0 (fmax_le (fst a) (fle_refl 0)))) (fabs_nonneg M))) (fle_or_lt 0 v)) ;
 Schema plus_vanishes (v w e : Scalar) (w0 : 0 <= w) (e0 : 0 <= e) (l : v <= 0) : plus v * w <= e :=
-  (fle_trans (fle_eq refl (calc 0 * w = 0 by algebra) (multiple_kept_below w0 (fmax_le l (fle_refl 0)))) e0) ;
+  (fle_trans (fle_eq refl (calc 0 * w = 0 by algebra) (fmul_le_right w0 (fmax_le l (fle_refl 0)))) e0) ;
 End ;
 
 Section (K : OrderedField) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) ;
@@ -47,10 +47,10 @@ Schema far_value (n g k C q t v M e : Scalar) (n0 : 0 <= n) (g0 : 0 <= g) (k0 : 
             (fle_add_nonneg (fadd_nonneg (fmul_nonneg (fmul_nonneg k0 t0) q0) (fmul_nonneg C0 t0)))))))
     (fle_trans
       (fle_eq K ((plus v * d (n * q)) * d (g * q)) (plus v * (d (n * q) * d (g * q))) (|M| * d (g * q)) (|M| * d (g * q)) (calc (plus v * d (n * q)) * d (g * q) = plus v * (d (n * q) * d (g * q)) by algebra) refl
-        (multiple_kept_below (decay_nonneg i (fmul_nonneg g0 q0)) (plus_times (decay_nonneg i (fmul_nonneg n0 q0)) l))) f)) ;
+        (fmul_le_right (decay_nonneg i (fmul_nonneg g0 q0)) (plus_times (decay_nonneg i (fmul_nonneg n0 q0)) l))) f)) ;
 Schema nonpositive_from_weight (v p : Scalar) (p0 : 0 <= p) (l : plus v * d p <= 0) : v <= 0 :=
-  (fcancel_le (fst (((fst (snd i)) p) p0)) (fle_eq (factor_order v (d p)) (calc 0 = d p * 0 by algebra)
-    (fle_trans (multiple_kept_below (decay_nonneg i p0) plus_above) l))) ;
+  (fcancel_le (fst (((fst (snd i)) p) p0)) (fle_eq (swap_factors v (d p)) (calc 0 = d p * 0 by algebra)
+    (fle_trans (fmul_le_right (decay_nonneg i p0) plus_above) l))) ;
 End ;
 
 Section (K : OrderedField) (E : NormedSpace K) (a : Family K E) (r : Nat) (D D' : (Pi (x : (el (vecs E))) (t : (rel (ring K))) -> prop)) (n : (Forall (x : (el (vecs E))) (t : (rel (ring K))) (b : ((D x) t)) -> ((D' x) t))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (v g : (Pi (x : (el (vecs E))) (t : (rel (ring K))) -> (rel (ring K)))) ;
@@ -94,7 +94,7 @@ let p := (gaussPhase K E a Q m k C) ;
 let strip := (timeStrip K E a r T) ;
 let DS := (pairPart K E a r strip) ;
 Schema phase_nonneg_here (x : Vec E) (t : Scalar) (t0 : 0 <= t) : 0 <= (p x) t := (phase_nonneg r (barrier_nonneg bar) i m0 k0 C0 t0) ;
-Schema time_apart (t s : Scalar) : t <= s + |s -_F t|_F := (below_by_gap (near_flip K F (|s -_F t|_F) s t fle_refl)) ;
+Schema time_apart (t s : Scalar) : t <= s + |s -_F t|_F := (fabs_sub_upper (near_flip K F (|s -_F t|_F) s t fle_refl)) ;
 Schema phase_falls_here (x : Vec E) (t : Scalar) (e : (strip x) t) : (Exists (L : Scalar) * Both (0 <= L) (Forall (y : Vec E) (s : Scalar) (b : (strip y) s) -> (p x) t <= (p y) s + L * (|y -_E x|_E + |s -_F t|_F))) :=
   (exists_elim (L. l. (exists_intro ((m + k * T) * L + (k * Q x + C))
     (both
@@ -109,7 +109,7 @@ Schema weighted_pairs_upper (Rad : Scalar) (o : IsUpperContinuous K P DS (onPair
     (fn (x : Vec E) (t : Scalar) (b : (strip x) t) => (phase_nonneg_here r bar i m0 k0 C0 T v (fst b))) (fn (x : Vec E) (t : Scalar) (b : (strip x) t) => (phase_falls_here bar i m0 k0 C0 v b)) o) ;
 Section (x : Vec E) (t : Scalar) (t0 : 0 < t) (u0 : 0 <= (v x) t) ;
 Schema below_from_weighted (y : Vec E) (s : Scalar) (s0 : 0 <= s) (l : (wv y) s <= (wv x) t) : (v y) s * d ((p y) s) <= (v x) t * d ((p x) t) :=
-  (fle_trans (multiple_kept_below (decay_nonneg i (phase_nonneg_here r bar i m0 k0 C0 T v s0)) plus_above)
+  (fle_trans (fmul_le_right (decay_nonneg i (phase_nonneg_here r bar i m0 k0 C0 T v s0)) plus_above)
     (fle_eq K (plus ((v y) s) * d ((p y) s)) (plus ((v y) s) * d ((p y) s)) (plus ((v x) t) * d ((p x) t)) ((v x) t * d ((p x) t)) refl (eq_map (z. z * d ((p x) t)) (plus_same u0)) l)) ;
 let below y s := ((v y) s * d ((p y) s) <= (v x) t * d ((p x) t)) ;
 Schema weighted_top_of (top : IsLocalTop K E a r wv x t) : IsWeightedTop K E a r Q (barrier_nonneg K E a Q N bar) d i m k C m0 k0 C0 v x t t0 u0 :=
@@ -120,7 +120,7 @@ Schema weighted_top_of (top : IsLocalTop K E a r wv x t) : IsWeightedTop K E a r
           (fn (j : Nat) => (both
             (below_from_weighted t0 u0 (fst t0) (fst ((snd ((snd b) h h0 (fle_trans l (fst (snd e))))) j)))
             (below_from_weighted t0 u0 (fst t0) (snd ((snd ((snd b) h h0 (fle_trans l (fst (snd e))))) j))))))))))
-    (positive_below_both (fst b) t0))) top) ;
+    (fsmaller_of_two (fst b) t0))) top) ;
 End ;
 End ;
 
@@ -160,7 +160,7 @@ Section (fast : IsFastPhase K E a r Q N bar d i n g k C n0 g0 k0 C0 T v q q0 S0 
 Schema factor_below (t : Scalar) (l : t <= T) : (n + g) + k * t <= top := (fle_add_both fle_refl (fmul_le k0 l)) ;
 Schema factor_here_nonneg (t : Scalar) (t0 : 0 <= t) : 0 <= (n + g) + k * t := (fadd_nonneg (fadd_nonneg n0 (fst g0)) (fmul_nonneg k0 t0)) ;
 Schema fast_here (t : Scalar) (l : t <= T) : ((n + g) + k * t) * S + ((n + g) + k * t) * S < C :=
-  (fle_lt_trans (fle_add_both (multiple_kept_below S0 (factor_below fast h l)) (multiple_kept_below S0 (factor_below fast h l))) (fst (snd fast))) ;
+  (fle_lt_trans (fle_add_both (fmul_le_right S0 (factor_below fast h l)) (fmul_le_right S0 (factor_below fast h l))) (fst (snd fast))) ;
 Schema steep_here (t : Scalar) (t0 : 0 <= t) (l : t <= T) : eight (four (((n + g) + k * t) * ((n + g) + k * t))) <= k :=
   (fle_trans (eight_below (four_times_below (fsquare_le (factor_here_nonneg fast h t0) (factor_below fast h l)))) (snd (snd fast))) ;
 Schema no_positive_top (x : Vec E) (t : Scalar) (t0 : 0 < t) (l : t <= T) (up : 0 < (v x) t) (z : IsLocalTop K E a r wv x t) : False :=
@@ -191,6 +191,6 @@ Schema small_everywhere (complete : SupremumLaw K) (mx : HasMaxima K P) (o : IsU
     (radius_exists N z 0 (norm_nonneg x) g0))) (decay_far i excluded_middle complete M e0)) ;
 Schema gauss_short_time (complete : SupremumLaw K) (mx : HasMaxima K P) (o : IsUpperContinuous K P DS (onPairs K E a r strip v)) (x : Vec E) (t : Scalar) (t0 : 0 <= t) (l : t <= T) : (v x) t <= 0 :=
   (nonpositive_from_weight i (phase_nonneg_here r bar i (fadd_nonneg n0 (fst g0)) k0 C0 T v t0)
-    (fle_with_room (fn (e : Scalar) (e0 : 0 < e) => (fle_eq (refl ((wv x) t)) (calc e = 0 + e by algebra) (small_everywhere fast h complete mx o e0 (both t0 l)))))) ;
+    (fle_of_all_room (fn (e : Scalar) (e0 : 0 < e) => (fle_eq (refl ((wv x) t)) (calc e = 0 + e by algebra) (small_everywhere fast h complete mx o e0 (both t0 l)))))) ;
 End ;
 End ;

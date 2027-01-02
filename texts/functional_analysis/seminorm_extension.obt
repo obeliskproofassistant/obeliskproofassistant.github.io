@@ -13,6 +13,9 @@
 # Example: A = the line x2 = 0 in B = V = R^2, s x = |x1| and t x = 2 |x1| + |x2|: then g x = |x1| + |x2|.
 use "seminorm_family.obt" ;
 use "real_estimates.obt" ;
+use "../common/number_steps.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) ;
 open scalar_signs K ;
@@ -21,7 +24,7 @@ let x - y := (rsub Ring x y) ;
 Schema bound_carried_over (a b c d : Scalar) (h : c <= d) (e : d - c = b - a) : a <= b := (fle_of_sub (transport (z. 0 <= z) e (fsub_nonneg h))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) ;
 open scalar_signs K ;
 # a set of numbers >= 0 with an element has exactly one largest lower bound
 Schema largest_lower_bound (S : Sets Scalar) (r0 : Scalar) (i0 : S r0) (n : (Forall (r : Scalar) (i : S r) -> 0 <= r)) : (Exists (g : Scalar) *
@@ -33,9 +36,9 @@ Schema largest_lower_bound (S : Sets Scalar) (r0 : Scalar) (i0 : S r0) (n : (For
           (fn (h : Scalar) (k : Both (Forall (r : Scalar) (i : S r) -> h <= r)
             (Forall (c : Scalar) (l : (Forall (r : Scalar) (i : S r) -> c <= r)) -> c <= h)) =>
             fle_antisym (u h (fst k)) ((snd k) g (fst j))))
-        (fn (c : Scalar) (l : (Forall (r : Scalar) (i : S r) -> c <= r)) => fle_with_room
+        (fn (c : Scalar) (l : (Forall (r : Scalar) (i : S r) -> c <= r)) => fle_of_all_room
           (fn (d : Scalar) (d0 : 0 < d) => exists_elim (t. k. fle_trans (l t (fst k)) (snd k)) ((snd j) d d0)))))
-    (infimum_exists em complete (exists_intro r0 i0) (exists_intro (b. LowerBound K (r. S r) b) 0 n))) ;
+    (infimum_exists complete (exists_intro r0 i0) (exists_intro (b. LowerBound K (r. S r) b) 0 n))) ;
 End ;
 
 Section (K : OrderedField) (V : AbelianGroup) (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) ;
@@ -105,16 +108,16 @@ Schema merged_from_bound (g : SizeOn K V m) (h : (Forall (x : el V) -> Both
     show Both (Forall (y : el V) (a : A y) -> g x <= s y + t (x -_V y))
       (Forall (c : Scalar) (l : (Forall (y : el V) (a : A y) -> c <= s y + t (x -_V y))) -> c <= g x) by both low large
   qed) ;
-Schema merged_exists (em : ExcludedMiddle) (complete : SupremumLaw K) (uc : UniqueChoice (el V) Scalar) :
+Schema merged_exists (complete : SupremumLaw K) :
   (Exists (g : SizeOn K V m) * IsMergedSize K V m A B s t g) :=
   (exists_elim (g. h. exists_intro g (merged_from_bound vl sA sB ab hs ht st h))
     ((uc (fn (x : el V) (v : Scalar) => Both (Forall (r : Scalar) (i : (Exists (y : el V) * Both (A y) (r = |s y| + |t (x -_V y)|))) -> v <= r)
         (Forall (c : Scalar) (l : (Forall (r : Scalar) (i : (Exists (y : el V) * Both (A y) (r = |s y| + |t (x -_V y)|))) -> c <= r)) -> c <= v)))
-      (fn (x : el V) => largest_lower_bound em K complete (fn (r : Scalar) => (Exists (y : el V) * Both (A y) (r = |s y| + |t (x -_V y)|)))
+      (fn (x : el V) => largest_lower_bound K complete (fn (r : Scalar) => (Exists (y : el V) * Both (A y) (r = |s y| + |t (x -_V y)|)))
         (|s 0_V| + |t (x -_V 0_V)|)
         (exists_intro 0_V (both (fst sA) refl))
         (fn (r : Scalar) (i : (Exists (y : el V) * Both (A y) (r = |s y| + |t (x -_V y)|))) => exists_elim
-          (y. k. transport (z. 0 <= z) (eq_sym (snd k)) (fadd_nonneg fabs_nonneg fabs_nonneg)) i)))) ;
+          (y. k. transport (z. 0 <= z) (eq_sym (snd k)) (fadd_nonneg fabs_nonneg fabs_nonneg)) i)))) where uc := (unique_choice (el V) Scalar) ;
 Section (g : SizeOn K V m) (hg : IsMergedSize K V m A B s t g) ;
 Schema merged_at_most (x y : el V) (b : B x) (a : A y) : g x <= s y + t (x -_V y) := ((fst (hg x b)) y a) ;
 Schema merged_at_least (x : el V) (b : B x) (c : Scalar) (l : (Forall (y : el V) (a : A y) -> c <= s y + t (x -_V y))) : c <= g x := ((snd (hg x b)) c l) ;
@@ -133,8 +136,6 @@ Schema merged_nonneg (x : el V) (b : B x) : 0 <= g x :=
     (part_size_nonneg vl sB ht (subspace_difference vl sB b (ab y k))))) ;
 Schema four_sizes (a p q u v c d : Scalar) (h : a <= c + d) (i : c <= p + q) (j : d <= u + v) : a - (q + v) <= p + u :=
   (bound_carried_over (fle_trans h (fle_add_both i j)) (calc ((p + q) + (u + v)) - a = (p + u) - (a - (q + v)) by algebra)) ;
-Schema size_moved (a w b : Scalar) (h : a - w <= b) : a - b <= w := (bound_carried_over h (calc b - (a - w) = w - (a - b) by algebra)) ;
-Schema size_back (a w b : Scalar) (h : a - w <= b) : a <= w + b := (bound_carried_over h (calc b - (a - w) = w + b - a by algebra)) ;
 # y and y' are the points for x and x'
 Schema merged_sum_at (x x' y y' : el V) (b : B x) (b' : B x') (a : A y) (a' : A y') : g (x +_V x') - (s y' + t (x' -_V y')) <= s y + t (x -_V y) :=
   proof
@@ -147,8 +148,8 @@ Schema merged_sum_at (x x' y y' : el V) (b : B x) (b' : B x') (a : A y) (a' : A 
     show g (x +_V x') - (s y' + t (x' -_V y')) <= s y + t (x -_V y) by four_sizes vl sA sB ab hs ht st hg h i j
   qed ;
 Schema merged_sum (x x' : el V) (b : B x) (b' : B x') : g (x +_V x') <= g x + g x' :=
-  (size_back vl sA sB ab hs ht st hg (merged_at_least vl sA sB ab hs ht st hg b' (fn (y' : el V) (a' : A y') =>
-    size_moved vl sA sB ab hs ht st hg (merged_at_least vl sA sB ab hs ht st hg b
+  (fle_sum_of_sub_le (merged_at_least vl sA sB ab hs ht st hg b' (fn (y' : el V) (a' : A y') =>
+    fsub_le_swap (merged_at_least vl sA sB ab hs ht st hg b
       (fn (y : el V) (a : A y) => merged_sum_at vl sA sB ab hs ht st hg b b' a a'))))) ;
 Schema merged_multiple_at (c : Scalar) (x y : el V) (b : B x) (a : A y) : g (m c x) <= |c| * (s y + t (x -_V y)) :=
   (calc g (m c x) <= s (m c y) + t (m c x -_V m c y) by merged_at_most vl sA sB ab hs ht st hg (subspace_multiple vl sB b) (subspace_multiple vl sA a)
@@ -165,23 +166,21 @@ Schema factor_put_back (c a b : Scalar) (n : c ≠ 0) (h : |inv c| * a <= b) : a
 Schema merged_multiple_below (c : Scalar) (n : c ≠ 0) (x : el V) (b : B x) : g (m c x) <= |c| * g x :=
   (factor_put_back vl sA sB ab hs ht st hg n (merged_at_least vl sA sB ab hs ht st hg b
     (fn (y : el V) (a : A y) => merged_factor_undone vl sA sB ab hs ht st hg n (merged_multiple_at vl sA sB ab hs ht st hg b a)))) ;
-Schema merged_inverse_not_zero (c : Scalar) (n : c ≠ 0) : inv c ≠ 0 :=
-  (fn (e : inv c = 0) => (fpos_ne_zero (fzero_lt_one K)) (calc 1 = inv c * c by eq_sym (finv_left n) = 0 * c by e = 0 by algebra)) ;
 Schema merged_multiple_back (c : Scalar) (n : c ≠ 0) (x : el V) : m (inv c) (m c x) =_V x := (undo_multiple vl (finv_left n)) ;
 Schema inverse_twice (c a b : Scalar) (n : c ≠ 0) (h : b <= |inv c| * a) : |c| * b <= a :=
   (calc |c| * b <= |c| * (|inv c| * a) by fmul_le fabs_nonneg h = |inv c| * |c| * a by algebra = 1 * a by inverse_sizes vl sA sB ab hs ht st hg n = a by algebra) ;
 Schema merged_multiple_above (c : Scalar) (n : c ≠ 0) (x : el V) (b : B x) : |c| * g x <= g (m c x) :=
   (inverse_twice vl sA sB ab hs ht st hg n (transport (z. z <= |inv c| * g (m c x)) (eq_map (z. g z) (merged_multiple_back vl sA sB ab hs ht st hg n x))
-    (merged_multiple_below vl sA sB ab hs ht st hg (merged_inverse_not_zero vl sA sB ab hs ht st hg n) (subspace_multiple vl sB b)))) ;
+    (merged_multiple_below vl sA sB ab hs ht st hg (finv_ne_zero n) (subspace_multiple vl sB b)))) ;
 Schema merged_of_zero : g 0_V = 0 := (eq_trans (merged_same vl sA sB ab hs ht st hg (fst sA)) (part_size_zero vl sA hs)) ;
 Schema merged_multiple_zero (c : Scalar) (e : c = 0) (x : el V) : g (m c x) = |c| * g x :=
   (transport (c. g (m c x) = |c| * g x) (eq_sym e) (eq_trans (eq_map (z. g z) (zero_multiple vl x)) (eq_trans (merged_of_zero vl sA sB ab hs ht st hg)
     (calc 0 = 0 * g x by algebra = |0| * g x by eq_sym fabs_zero)))) ;
-Schema merged_multiple (em : ExcludedMiddle) (c : Scalar) (x : el V) (b : B x) : g (m c x) = |c| * g x :=
+Schema merged_multiple (c : Scalar) (x : el V) (b : B x) : g (m c x) = |c| * g x :=
   (or_elim (e. merged_multiple_zero vl sA sB ab hs ht st hg e) (n. fle_antisym (merged_multiple_below vl sA sB ab hs ht st hg n b)
-    (merged_multiple_above vl sA sB ab hs ht st hg n b)) (em (c = 0))) ;
-Schema merged_size (em : ExcludedMiddle) : IsPartSize K V m B g :=
+    (merged_multiple_above vl sA sB ab hs ht st hg n b)) (excluded_middle (c = 0))) ;
+Schema merged_size : IsPartSize K V m B g :=
   (both (fn (x y : el V) (h : B x) (k : B y) => merged_sum vl sA sB ab hs ht st hg h k)
-    (fn (c : Scalar) (x : el V) (h : B x) => merged_multiple vl sA sB ab hs ht st hg em h)) ;
+    (fn (c : Scalar) (x : el V) (h : B x) => merged_multiple vl sA sB ab hs ht st hg h)) ;
 End ;
 End ;

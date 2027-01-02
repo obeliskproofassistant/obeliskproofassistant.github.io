@@ -12,6 +12,7 @@
 use "directional_inversion.obt" ;
 use "product_on_space.obt" ;
 use "plancherel.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -31,7 +32,7 @@ Schema difference_of_changes (w x y u v A C : Scalar) (w0 : 0 <= w) (h : w * |x 
     = w * (|x - y| + |u - v|) by fabs_neg at | -(u - v)| = w * |x - y| + w * |u - v| by algebra <= A + C by fle_add_both h k) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (a : (Pi (i : Nat) -> el (vecs E))) (V : AbelianGroup)
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (a : (Pi (i : Nat) -> el (vecs E))) (V : AbelianGroup)
   (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K (el (vecs E)) Nat))
   (p : (Pi (n : Nat) -> SizeOn K V m)) (ss : IsSchwartzSpaceOn K E Nat a V m ev p) (d : (Pi (i : Nat) (x : el V) -> el V))
   (dd : AreDerivativesBy K E Nat a V m ev d) (f : (Pi (t : el (vecs E)) -> rel (ring K))) (r : IsReadOff K E Nat a f) ;
@@ -50,56 +51,55 @@ Schema square_of_read (x : el V) (t : Vec E) : square t * |at0 x t| <= (p two) x
   (calc square t * |at0 x t| <= (1 + |t|_E) * (1 + |t|_E) * |at0 x t| by fmul_le_right fabs_nonneg
       (fmul_le_both (fst (one_and_more_pos K (|f t|) fabs_nonneg)) (fle_add_both fle_refl ((fst (snd r)) t))
         (fst (one_and_more_pos K (|f t|) fabs_nonneg)) (fle_add_both fle_refl ((fst (snd r)) t)))
-    = (1 + |t|_E) * ((1 + |t|_E) * 1) * |at0 x t| by algebra <= (p two) x by space_weighted_value em vl ss two x t) ;
+    = (1 + |t|_E) * ((1 + |t|_E) * 1) * |at0 x t| by algebra <= (p two) x by space_weighted_value vl ss two x t) ;
 Schema square_nonneg_read (t : Vec E) : 0 <= square t :=
   (fmul_nonneg (fst (one_and_more_pos K (|f t|) fabs_nonneg)) (fst (one_and_more_pos K (|f t|) fabs_nonneg))) ;
 let change x y := ((p two) x * (p one) y + (p two) y * (p one) x) ;
 Schema product_changes_little (x y : el V) (j : Nat) (z : f (a j) = 0) (s : Scalar) (t : Vec E) :
   square t * |at0 x (move j s t) * at0 y (move j s t) - at0 x t * at0 y t| <= |s| * change x y :=
   (calc square t * |at0 x (move j s t) * at0 y (move j s t) - at0 x t * at0 y t|
-    <= (p two) x * (|s| * (p one) y) + (p two) y * (|s| * (p one) x) by weighted_product_change (square_nonneg_read em complete vl ss dd r t)
+    <= (p two) x * (|s| * (p one) y) + (p two) y * (|s| * (p one) x) by weighted_product_change (square_nonneg_read complete vl ss dd r t)
       (transport (z. (1 + |z|) * (1 + |z|) * |at0 x (move j s t)| <= (p two) x)
-        (calc f (move j s t) = f t + s * f (a j) by read_moved r = f t + s * 0 by z = f t by algebra) (square_of_read em complete vl ss dd r x (move j s t)))
-      (space_element_step em complete vl ss dd j y s t) (square_of_read em complete vl ss dd r y t) (space_element_step em complete vl ss dd j x s t)
+        (calc f (move j s t) = f t + s * f (a j) by read_moved r = f t + s * 0 by z = f t by algebra) (square_of_read complete vl ss dd r x (move j s t)))
+      (space_element_step complete vl ss dd j y s t) (square_of_read complete vl ss dd r y t) (space_element_step complete vl ss dd j x s t)
     = |s| * change x y by algebra) ;
 Section (x x' y y' : el V) ;
-let g := (movedDifference em K complete E a V m vl ev p ss d dd f r x x' y y') ;
+let g := (movedDifference K complete E a V m vl ev p ss d dd f r x x' y y') ;
 Schema moved_changes_little (i : Nat) : ChangesLittle K E a i f g (change x' y + change x y') :=
   (fn (j : Nat) (z : f (a j) = 0) (s : Scalar) (t : Vec E) => (calc (1 + |f t|) * ((1 + |f t|) * |g (move j s t) - g t|) = square t * |g
     (move j s t) - g t| by algebra
-    <= |s| * change x' y + |s| * change x y' by difference_of_changes (square_nonneg_read em complete vl ss dd r t)
-      (product_changes_little em complete vl ss dd r x' y z s t) (product_changes_little em complete vl ss dd r x y' z s t)
+    <= |s| * change x' y + |s| * change x y' by difference_of_changes (square_nonneg_read complete vl ss dd r t)
+      (product_changes_little complete vl ss dd r x' y z s t) (product_changes_little complete vl ss dd r x y' z s t)
     = |s| * (change x' y + change x y') by algebra)) ;
 Schema moved_bound_nonneg : 0 <= change x' y + change x y' :=
-  (fadd_nonneg (fadd_nonneg (fmul_nonneg (space_size_nonneg em vl ss two x') (space_size_nonneg em vl ss one y))
-      (fmul_nonneg (space_size_nonneg em vl ss two y) (space_size_nonneg em vl ss one x')))
-    (fadd_nonneg (fmul_nonneg (space_size_nonneg em vl ss two x) (space_size_nonneg em vl ss one y'))
-      (fmul_nonneg (space_size_nonneg em vl ss two y') (space_size_nonneg em vl ss one x)))) ;
+  (fadd_nonneg (fadd_nonneg (fmul_nonneg (space_size_nonneg vl ss two x') (space_size_nonneg vl ss one y))
+      (fmul_nonneg (space_size_nonneg vl ss two y) (space_size_nonneg vl ss one x')))
+    (fadd_nonneg (fmul_nonneg (space_size_nonneg vl ss two x) (space_size_nonneg vl ss one y'))
+      (fmul_nonneg (space_size_nonneg vl ss two y') (space_size_nonneg vl ss one x)))) ;
 Schema weighted_product_below (k : Nat) (u v : el V) (t : Vec E) : (Wt k) t * |at0 u t * at0 v t| <= (p k) u * (p zero) v :=
   (calc (Wt k) t * |at0 u t * at0 v t| = (Wt k) t * (|at0 u t| * |at0 v t|) by fabs_mul = (Wt k) t * |at0 u t| * |at0 v t| by algebra
-    <= (p k) u * (p zero) v by fmul_le_both (fmul_nonneg space_weight_nonneg fabs_nonneg) (space_weighted_value em vl ss k u t) fabs_nonneg
-      (space_element_below em complete vl ss dd v t)) ;
+    <= (p k) u * (p zero) v by fmul_le_both (fmul_nonneg space_weight_nonneg fabs_nonneg) (space_weighted_value vl ss k u t) fabs_nonneg
+      (space_element_below complete vl ss dd v t)) ;
 Schema moved_falls (n : Nat) : FallsOnSpace K E g n ((p (succ (succ (nadd n n)))) x' * (p zero) y + (p (succ (succ (nadd n n)))) x * (p zero) y') :=
   (fn (t : Vec E) => (calc (Wt (succ (succ (nadd n n)))) t * |at0 x' t * at0 y t - at0 x t * at0 y' t|
     <= (Wt (succ (succ (nadd n n)))) t * (|at0 x' t * at0 y t| + | -(at0 x t * at0 y' t)|) by fmul_le space_weight_nonneg fabs_triangle
     = (Wt (succ (succ (nadd n n)))) t * (|at0 x' t * at0 y t| + |at0 x t * at0 y' t|) by fabs_neg at | -(at0 x t * at0 y' t)|
     = (Wt (succ (succ (nadd n n)))) t * |at0 x' t * at0 y t| + (Wt (succ (succ (nadd n n)))) t * |at0 x t * at0 y' t| by algebra
     <= (p (succ (succ (nadd n n)))) x' * (p zero) y + (p (succ (succ (nadd n n)))) x * (p zero) y' by fle_add_both
-      (weighted_product_below em complete vl ss dd r x x' y y' (succ (succ (nadd n n))) x' y t)
-      (weighted_product_below em complete vl ss dd r x x' y y' (succ (succ (nadd n n))) x y' t))) ;
+      (weighted_product_below complete vl ss dd r x x' y y' (succ (succ (nadd n n))) x' y t)
+      (weighted_product_below complete vl ss dd r x x' y y' (succ (succ (nadd n n))) x y' t))) ;
 Schema moved_on_line (i : Nat) (t : Vec E) (u v : Scalar) : CurveContinuous K Line (fn (s : Scalar) => g (move i s t)) u v :=
-  (curves_add_continuous em
+  (curves_add_continuous
     (continuous_product_on
-      (space_element_on_line em complete vl ss dd i x' t u v) (space_element_on_line em complete vl ss dd i y t u v))
-    (opposite_curve_continuous em
+      (space_element_on_line complete vl ss dd i x' t u v) (space_element_on_line complete vl ss dd i y t u v))
+    (opposite_curve_continuous
       (continuous_product_on
-        (space_element_on_line em complete vl ss dd i x t u v) (space_element_on_line em complete vl ss dd i y' t u v)))) ;
+        (space_element_on_line complete vl ss dd i x t u v) (space_element_on_line complete vl ss dd i y' t u v)))) ;
 End ;
 End ;
 
 # ---- the transform ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
-  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (uo : UniqueChoice (OrderAndTime K) (rel (ring K)))
+Section (K : OrderedField) (complete : SupremumLaw K)
   (E : NormedSpace K) (a : (Pi (i : Nat) -> el (vecs E))) (V : AbelianGroup)
   (m : (Pi (c : rel (ring K)) (x : el V) -> el V)) (vl : VectorSpaceLaws K V (c. x. m c x)) (ev : (Pi (x : el V) -> WordValues K (el (vecs E)) Nat))
   (p : (Pi (n : Nat) -> SizeOn K V m)) (ss : IsSchwartzSpaceOn K E Nat a V m ev p) (d : (Pi (i : Nat) (x : el V) -> el V))
@@ -117,44 +117,43 @@ let move := (axisMove K E Nat a) ;
 let foot := (footOf K E Nat a i f) ;
 let at0 x t := (((ev x) (nil Nat)) t) ;
 let at1 y s := (((eU y) zero) s) ;
-let moved x y := (movedDifference em K complete E a V m vl ev p ss d dd f r x (G x) y (G y)) ;
+let moved x y := (movedDifference K complete E a V m vl ev p ss d dd f r x (G x) y (G y)) ;
 Schema transformed_on_line (t : Vec E) (x : el V) (s : Scalar) : at0 (G x) (move i s (foot t)) = at1 (F (R t x)) s :=
-  (eq_trans (eq_sym (((lr t) (G x)) s)) (eq_map (w. at1 w s) (transform_on_line em complete cc us vl ss dd vU sU r md lr tF tG t x))) ;
+  (eq_trans (eq_sym (((lr t) (G x)) s)) (eq_map (w. at1 w s) (transform_on_line complete vl ss dd vU sU r md lr tF tG t x))) ;
 Schema line_product_moves (X Y : el U) : BU (F X) Y + BU (-_U X) (F Y) = 0 :=
-  (calc BU (F X) Y + BU (-_U X) (F Y) = BU X (F Y) + BU (-_U X) (F Y) by transform_moves em complete cc us uo vU (fst sU) (snd sU) hU tg (snd (fst tF)) X Y
-    = BU X (F Y) + (-(BU X (F Y))) by product_minus_left em complete cc us uo vU (fst sU) (snd sU) hU X (F Y) = 0 by algebra) ;
+  (calc BU (F X) Y + BU (-_U X) (F Y) = BU X (F Y) + BU (-_U X) (F Y) by transform_moves complete vU (fst sU) (snd sU) hU tg (snd (fst tF)) X Y
+    = BU X (F Y) + (-(BU X (F Y))) by product_minus_left complete vU (fst sU) (snd sU) hU X (F Y) = 0 by algebra) ;
 Schema line_opposite_value (X : el U) (s : Scalar) : at1 (-_U X) s = -(at1 X s) :=
   (group_hom_neg (y. z. evaluated_sum vU (fst (fst sU)) (snd sU) y z zero s) X) ;
 Schema line_factor_continuous (X Y : el U) (u v : Scalar) : CurveContinuous K Line (fn (s : Scalar) => at1 X s * at1 Y s) u v :=
-  (continuous_product_on ((element_everywhere em complete cc us uo vU (fst sU) (snd sU) X) u v)
-    ((element_everywhere em complete cc us uo vU (fst sU) (snd sU) Y) u v)) ;
+  (continuous_product_on ((element_everywhere complete vU (fst sU) (snd sU) X) u v)
+    ((element_everywhere complete vU (fst sU) (snd sU) Y) u v)) ;
 Schema moved_zero_on_lines (x y : el V) (t : Vec E) : IsLineIntegral K (fn (s : Scalar) => (moved x y) (move i s (foot t))) 0 :=
-  (line_integral_same em complete (fn (s : Scalar) =>
+  (line_integral_same complete (fn (s : Scalar) =>
       (calc at1 (F (R t x)) s * at1 (R t y) s + at1 (-_U R t x) s * at1 (F (R t y)) s
         = at1 (F (R t x)) s * at1 (R t y) s + (-(at1 (R t x) s)) * at1 (F
-          (R t y)) s by line_opposite_value em complete cc us uo vl ss dd vU sU hU r md lr tg tF tG (R t x) s
+          (R t y)) s by line_opposite_value complete vl ss dd vU sU hU r md lr tg tF tG (R t x) s
         = at1 (F (R t x)) s * at1 (R t y) s - at1 (R t x) s * at1 (F (R t y)) s by algebra
         = at0 (G x) (move i s (foot t)) * at1 (R t y) s - at1 (R t x) s * at1 (F (R t y)) s by sym
-          transformed_on_line em complete cc us uo vl ss dd vU sU hU r md lr tg tF tG t x s at at1 (F (R t x)) s
+          transformed_on_line complete vl ss dd vU sU hU r md lr tg tF tG t x s at at1 (F (R t x)) s
         = at0 (G x) (move i s (foot t)) * at0 y (move i s (foot t)) - at1 (R t x) s * at1 (F (R t y)) s by ((lr t) y) s at at1 (R t y) s
         = at0 (G x) (move i s (foot t)) * at0 y (move i s (foot t)) - at0 x (move i s (foot t)) * at1 (F (R t y)) s by ((lr t) x) s at at1 (R t x) s
         = at0 (G x) (move i s (foot t)) * at0 y (move i s (foot t)) - at0 x (move i s (foot t)) * at0 (G y) (move i s (foot t)) by sym
-          transformed_on_line em complete cc us uo vl ss dd vU sU hU r md lr tg tF tG t y s at at1 (F (R t y)) s))
+          transformed_on_line complete vl ss dd vU sU hU r md lr tg tF tG t y s at at1 (F (R t y)) s))
     (transport (z. IsLineIntegral K (fn (s : Scalar) => at1 (F (R t x)) s * at1 (R t y) s + at1 (-_U R t x) s * at1 (F (R t y)) s) z)
-      (line_product_moves em complete cc us uo vl ss dd vU sU hU r md lr tg tF tG (R t x) (R t y))
-      (line_integral_sum em complete cc us (fn (u v : Scalar) => line_factor_continuous em complete cc us uo vl ss dd vU sU hU r md lr tg tF tG (F (R t x))
+      (line_product_moves complete vl ss dd vU sU hU r md lr tg tF tG (R t x) (R t y))
+      (line_integral_sum complete (fn (u v : Scalar) => line_factor_continuous complete vl ss dd vU sU hU r md lr tg tF tG (F (R t x))
         (R t y) u v)
-        (fn (u v : Scalar) => line_factor_continuous em complete cc us uo vl ss dd vU sU hU r md lr tg tF tG (-_U R t x) (F (R t y)) u v)
+        (fn (u v : Scalar) => line_factor_continuous complete vl ss dd vU sU hU r md lr tg tF tG (-_U R t x) (F (R t y)) u v)
         (hU (F (R t x)) (R t y)) (hU (-_U R t x) (F (R t y)))))) ;
 # See the head of the file.
 Schema transform_moves_on_space (I : (Pi (q : NumFun K (Vec E)) -> Scalar)) (w : BumpIntegral K E I)
-  (cs : CountableChoice (Pi (n : Nat) -> NumFun K (Vec E))) (un : UniqueChoice Nat Scalar) (ux : UniqueChoice (Vec E) Scalar)
   (ti : TranslationInvariant K E I) (n : Nat) (it : IsIntegrable K (Vec E) (fn (q : NumFun K (Vec E)) => IsBump K E q) I (normTail K E n))
   (ov : IsOneVariable K E Nat a i f) (al : IsAxisLipschitz K E a) (B : (Pi (x y : el V) -> Scalar)) (hb : IsSpaceProduct K E V ev I B) (x y : el V) :
   B (G x) y = B x (G y) :=
-  (group_sub_zero (integral_determined em complete w (integral_is_difference em complete w (hb (G x) y) (hb x (G y)))
-    (zero_on_lines em complete r md (moved_falls em complete vl ss dd r x (G x) y (G y) n)
-      (fn (t : Vec E) (u v : Scalar) => moved_on_line em complete vl ss dd r x (G x) y (G y) i t u v)
-      (moved_bound_nonneg em complete vl ss dd r x (G x) y (G y)) (moved_changes_little em complete vl ss dd r x (G x) y (G y) i)
-      w cs un ux ti it ov al cc us (fn (t : Vec E) => moved_zero_on_lines em complete cc us uo vl ss dd vU sU hU r md lr tg tF tG x y t)))) ;
+  (group_sub_zero (integral_determined excluded_middle complete w (integral_is_difference excluded_middle complete w (hb (G x) y) (hb x (G y)))
+    (zero_on_lines complete r md (moved_falls complete vl ss dd r x (G x) y (G y) n)
+      (fn (t : Vec E) (u v : Scalar) => moved_on_line complete vl ss dd r x (G x) y (G y) i t u v)
+      (moved_bound_nonneg complete vl ss dd r x (G x) y (G y)) (moved_changes_little complete vl ss dd r x (G x) y (G y) i)
+      w ti it ov al (fn (t : Vec E) => moved_zero_on_lines complete vl ss dd vU sU hU r md lr tg tF tG x y t)))) ;
 End ;

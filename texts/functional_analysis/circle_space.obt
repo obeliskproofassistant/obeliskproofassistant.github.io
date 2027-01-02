@@ -16,11 +16,12 @@ use "circle_approximation.obt" ;
 use "two_way_shift.obt" ;
 use "imaginary_number.obt" ;
 use "selfadjoint_extension.obt" ;
+use "../common/number_steps.obt" ;
+use "vector_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
 Schema restored_value (x y : Scalar) : 1 * x + (-1) * y + y = x := (calc 1 * x + (-1) * y + y = x by algebra) ;
-Schema times_negative_one (b : Scalar) : b * (-1) = -b := (calc b * (-1) = -b by algebra) ;
 End ;
 
 Section (K : OrderedField) (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si) ;
@@ -96,7 +97,6 @@ End ;
 Section (Q : CommutativeRing) ;
 open ring_signs Q ;
 let x - y := (rsub Q x y) ;
-Schema product_over_sum (a b c : F) : a * (b + c) = a * b + a * c := (calc a * (b + c) = a * b + a * c by algebra) ;
 Schema conjugate_products (a p q ib i o : F) (e : ib = -i) (d : ib * i = o) : a + i * p + (ib * p + ib * (i * q)) = a + o * q :=
   (calc a + i * p + (ib * p + ib * (i * q)) = a + i * p + ib * p + ib * i * q by algebra = a + i * p + ib * p + o * q by d = a + i * p +
     (-i) * p + o * q by e = a + o * q by algebra) ;
@@ -111,11 +111,6 @@ End ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
-Schema same_products_equal (x x' : Vec) (a : inner x x' =_C inner x x) (b : inner x' x =_C inner x x) (c : inner x' x' =_C inner x x) : x = x' :=
-  (group_sub_zero (vectors E) x x' (ip_definite E (x - x') (calc inner (x - x') (x - x') =_C inner x x -_C inner x x' -_C
-    (inner x' x -_C inner x' x') by product_of_differences E x x' x x'
-    =_C inner x x -_C inner x x -_C (inner x' x -_C inner x' x') by a at inner x x' =_C inner x x -_C inner x x -_C
-      (inner x x -_C inner x' x') by b at inner x' x =_C inner x x -_C inner x x -_C (inner x x -_C inner x x) by c at inner x' x' =_C 0_C by algebra))) ;
 Section (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i) ;
 Schema product_with_parts (x y z w : Vec) : inner (x + i \Scaling y) (z + i \Scaling w) =_C inner x z +_C i *_C inner x w +_C
   (conj i *_C inner y z +_C conj i *_C (i *_C inner y w)) :=
@@ -126,14 +121,14 @@ Schema product_with_parts (x y z w : Vec) : inner (x + i \Scaling y) (z + i \Sca
     =_C inner x z +_C i *_C inner x w +_C conj i *_C inner y (z + i \Scaling w) by ip_scale_left E i y
       (z + i \Scaling w) =_C inner x z +_C i *_C inner x w +_C conj i *_C (inner y z +_C inner y (i \Scaling w)) by ip_add_right E y z (i \Scaling w)
     =_C inner x z +_C i *_C inner x w +_C conj i *_C (inner y z +_C i *_C inner y w) by ip_scale_right E i y w =_C inner x z +_C i *_C inner x w +_C
-      (conj i *_C inner y z +_C conj i *_C (i *_C inner y w)) by product_over_sum (cf_ring (field_of E)) (conj i) (inner y z) (i *_C inner y w)) ;
+      (conj i *_C inner y z +_C conj i *_C (i *_C inner y w)) by rdistrib (cf_ring (field_of E)) (conj i) (inner y z) (i *_C inner y w)) ;
 Schema length_with_parts (x y : Vec) (h : inner x y =_C inner y x) : sqnorm (x + i \Scaling y) =_R sqnorm x +_R sqnorm y :=
   (creal_injective E (sqnorm (x + i \Scaling y)) (sqnorm x +_R sqnorm y)
     (calc complex (sqnorm (x + i \Scaling y)) =_C inner (x + i \Scaling y) (x + i \Scaling y) by square_real E (x + i \Scaling y)
     =_C inner x x +_C i *_C inner x y +_C (conj i *_C inner y x +_C conj i *_C (i *_C inner y y)) by product_with_parts E i u x y x y
     =_C inner x x +_C i *_C inner y x +_C (conj i *_C inner y x +_C conj i *_C (i *_C inner y y)) by h
     =_C inner x x +_C complex 1_R *_C inner y y by conjugate_products (cf_ring (field_of E)) (inner x x) (inner y x) (inner y y) (conj i) i (complex 1_R)
-      (fst u) (snd u) =_C inner x x +_C inner y y by one_times_inner E y y
+      (fst u) (snd u) =_C inner x x +_C inner y y by ctimes_one_ip E y y
     =_C complex (sqnorm x) +_C inner y y by sym square_real E x =_C complex (sqnorm x) +_C complex (sqnorm y) by sym square_real E y =_C complex
       (sqnorm x +_R sqnorm y) by sym creal_add E (sqnorm x) (sqnorm y))) ;
 # (a + b i) (x + i y) = (a x - b y) + i (a y + b x)
@@ -145,7 +140,7 @@ Schema multiple_of_parts (a b : Real) (x y : Vec) : (complex a +_C complex b *_C
     have p : B \Scaling (i \Scaling (i \Scaling y)) = complex (-_R b) \Scaling y by
       (calc B \Scaling (i \Scaling (i \Scaling y)) = B \Scaling (complex (-_R 1_R) \Scaling y) by imaginary_twice E i u y =
         (B *_C complex (-_R 1_R)) \Scaling y by scale_product E B (complex (-_R 1_R)) y
-        = complex (b *_R (-_R 1_R)) \Scaling y by sym creal_mul E b (-_R 1_R) in Complex = complex (-_R b) \Scaling y by times_negative_one Reals b in Real)
+        = complex (b *_R (-_R 1_R)) \Scaling y by sym creal_mul E b (-_R 1_R) in Complex = complex (-_R b) \Scaling y by ring_mul_minus_one Reals b in Real)
     show (A +_C B *_C i) \Scaling (x + i \Scaling y) = A \Scaling x + complex (-_R b) \Scaling y + i \Scaling (A \Scaling y + B \Scaling x) by
       (calc (A +_C B *_C i) \Scaling (x + i \Scaling y) = A \Scaling (x + i \Scaling y) + (B *_C i) \Scaling (x + i \Scaling y) by scale_sum_of_scalars E A
         (B *_C i) (x + i \Scaling y)
@@ -200,7 +195,7 @@ Schema circle_vector_same (f g : RealFun) (h : Good f) (j : Good g) (e : (Forall
       (eq_trans Complex (complex (J (prod a b))) (complex (J (prod f f))) (inner (V f) (V f))
         (eq_map Real Complex (z. complex z) (J (prod a b)) (J (prod f f)) (mean_of_equal_products Reals Co Si cs J m a b f f ha hb h h ea eb))
         (eq_sym Complex (inner (V f) (V f)) (complex (J (prod f f))) (P f f h h))))
-    show V f = V g by same_products_equal E (V f) (V g) (same f g h j r' r) (same g f j h r r') (same g g j j r r)
+    show V f = V g by equal_by_products E (V f) (V g) (same f g h j r' r) (same g f j h r r') (same g g j j r r)
   qed ;
 # the vector of a f + b g
 Schema circle_vector_combined (a b : Real) (f g : RealFun) (h : Good f) (j : Good g) : V (Comb a b f g) = complex a \Scaling V f + complex b \Scaling V g :=

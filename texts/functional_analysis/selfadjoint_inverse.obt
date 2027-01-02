@@ -13,8 +13,10 @@
 # - selfadjoint_resolvent_not_real: each s with Im s not 0 is in the resolvent set (InGraphResolvent) of T.
 #
 # Used for the spectrum of a multiplication operator: ../integration/l2_multiplier_spectrum.obt.
-# Premises: em (excluded middle), h (E is a HilbertSpace), and uc (unique choice) for the inverse as a function.
+# Used: excluded middle, h (E is a HilbertSpace), and unique choice for the inverse as a function.
 use "unbounded_selfadjoint.obt";
+use "vector_steps.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
@@ -63,7 +65,7 @@ Schema selfadjoint_large_perp (G : Relation E) (t : SelfAdjointGraph E G) (m : R
     (differences_injective E G (fst (snd (selfadjoint_graph_linear E G t))) m k w 0 0
       ((snd t) w 0 (fn (x z : Vec) (g : G x z) =>
           (eq_trans Complex (inner w z) 0_C (inner 0 x) (o z (exists_intro (r. G r z) x g))
-            (eq_sym Complex (inner 0 x) 0_C (inner_zero_left E x)))))
+            (eq_sym Complex (inner 0 x) 0_C (ip_zero_left E x)))))
       (fst (selfadjoint_graph_linear E G t)))) ;
 
 # x orthogonal to the domain is a value of T at 0
@@ -71,7 +73,7 @@ Schema selfadjoint_domain_perp (G : Relation E) (t : SelfAdjointGraph E G) (one 
     : OnlyZeroPerp E (DomainOf E G) :=
   (fn (w : Vec) (o : (PerpOf E (DomainOf E G)) w) =>
     (one w ((snd t) 0 w (fn (x z : Vec) (g : G x z) =>
-          (eq_trans Complex (inner 0 z) 0_C (inner w x) (inner_zero_left E z)
+          (eq_trans Complex (inner 0 z) 0_C (inner w x) (ip_zero_left E z)
             (eq_sym Complex (inner w x) 0_C (o x (exists_intro (r. G x r) z g)))))))) ;
 
 # if only 0 is orthogonal to M, then each vector is orthogonal to M^perp
@@ -121,7 +123,7 @@ Schema graph_inverse_from_values : IsGraphInverse E G (finv Reals m) S :=
 End ;
 
 # if T has one x for each value, unique choice gives the inverse
-Schema graph_inverse_exists (uc : UniqueChoice Vec Vec) (G : Relation E) (l : IsGraphSubspace E G) (m : Real) (k : ValuesLarge E G m)
+Schema graph_inverse_exists (G : Relation E) (l : IsGraphSubspace E G) (m : Real) (k : ValuesLarge E G m)
     (o : (Forall (w : Vec) -> (ValuesOf E G) w)) : (Exists (S : Operator E) * IsGraphInverse E G (finv Reals m) S) :=
   (exists_elim (S. r. (exists_intro (S. IsGraphInverse E G (finv Reals m) S) S (graph_inverse_from_values E G l m k S r)))
     ((uc (fn (w x : Vec) => G x w))
@@ -130,7 +132,7 @@ Schema graph_inverse_exists (uc : UniqueChoice Vec Vec) (G : Relation E) (l : Is
           (x. a. (exists_intro (x. OnlyOne E (r. G r w) x) x
               (both (G x w) (Forall (r : Vec) (b : G r w) -> r = x) a
                 (fn (r : Vec) (b : G r w) => (differences_injective E G (fst (snd l)) m k r x w b a)))))
-          (o w))))) ;
+          (o w))))) where uc := (unique_choice Vec Vec) ;
 
 # |x|^2 <= d |T x|^2 for an operator with such an inverse
 Schema graph_inverse_large (G : Relation E) (d : Real) (S : Operator E) (i : IsGraphInverse E G d S) (x z : Vec) (g : G x z)
@@ -177,25 +179,25 @@ Schema shift_inverse_is_graph_inverse (G : Relation E) (s : Complex) (d : Real) 
 
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) (G : Relation E) (t : SelfAdjointGraph E G) ;
+Section (E : InnerProductSpace) (h : HilbertSpace E) (G : Relation E) (t : SelfAdjointGraph E G) ;
 open inner_signs E ;
 
 # ---- self-adjoint operators ----
 
 Schema selfadjoint_large_onto (m : Real) (k : ValuesLarge E G m) (v : Vec) : (ValuesOf E G) v :=
-  ((fst (closed_double_perp em E h (ValuesOf E G)
+  ((fst (closed_double_perp E h (ValuesOf E G)
         (large_values_closed E (snd h) G (selfadjoint_graph_linear E G t) (selfadjoint_graph_closed E G t) m k)
         (graph_values_subspace E G (selfadjoint_graph_linear E G t)))) v
     (double_perp_full E (ValuesOf E G) (selfadjoint_large_perp E G t m k) v)) ;
 
-Schema selfadjoint_large_inverse (uc : UniqueChoice Vec Vec) (m : Real) (k : ValuesLarge E G m)
+Schema selfadjoint_large_inverse (m : Real) (k : ValuesLarge E G m)
     : (Exists (S : Operator E) * IsGraphInverse E G (finv Reals m) S) :=
-  (graph_inverse_exists E uc G (selfadjoint_graph_linear E G t) m k (fn (w : Vec) => (selfadjoint_large_onto em E h G t m k w))) ;
+  (graph_inverse_exists E G (selfadjoint_graph_linear E G t) m k (fn (w : Vec) => (selfadjoint_large_onto E h G t m k w))) ;
 
 # The orthogonal complement of the closure of the domain is that of the domain or smaller, so it is {0}.
 Schema selfadjoint_domain_dense (one : (Forall (z : Vec) (g : G 0 z) -> z = 0)) : DenseDomain E G :=
   (fn (v : Vec) =>
-    ((fst (closed_double_perp em E h (Closure E (DomainOf E G)) (closure_closed E (DomainOf E G))
+    ((fst (closed_double_perp E h (Closure E (DomainOf E G)) (closure_closed E (DomainOf E G))
         (closure_subspace E (DomainOf E G) (graph_domain_subspace E G (selfadjoint_graph_linear E G t))))) v
       (double_perp_full E (Closure E (DomainOf E G))
         (fn (w : Vec) (o : (PerpOf E (Closure E (DomainOf E G))) w) =>
@@ -203,10 +205,10 @@ Schema selfadjoint_domain_dense (one : (Forall (z : Vec) (g : G 0 z) -> z = 0)) 
         v))) ;
 
 # each s with Im s not 0 is in the resolvent set of a self-adjoint operator
-Schema selfadjoint_resolvent_not_real (uc : UniqueChoice Vec Vec) (s : Complex) (n : imaginarySquare E s ≠_R 0_R) : InGraphResolvent E G s :=
+Schema selfadjoint_resolvent_not_real (s : Complex) (n : imaginarySquare E s ≠_R 0_R) : InGraphResolvent E G s :=
   (exists_elim
     (S. i. (graph_resolvent_intro E G s (finv Reals (quarterReal E (imaginarySquare E s))) S
         (shift_inverse_is_graph_inverse E G s (finv Reals (quarterReal E (imaginarySquare E s))) S i)))
-    (selfadjoint_shift_inverse em E uc h G t s n)) ;
+    (selfadjoint_shift_inverse E h G t s n)) ;
 
 End ;

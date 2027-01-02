@@ -40,10 +40,8 @@ abbrevFm MetricPlane (E : NormedSpace K) (g : (Pi (x u w : Vec E) -> Scalar)) (x
 Schema metric_form_symmetric (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x u w : Vec E) -> Scalar))
     (m : IsMetric K E W g) (x : Vec E) (i : W x) : SymmetricForm Ring (vecs E) (c. u. c \Scaling_E u) (u. w. ((g x) u) w) :=
   (both
-    (Forall (v : Vec E) -> Linear Ring (vecs E) (c. u. c \Scaling_E u) (u. ((g x) u) v))
-    (Forall (u v : Vec E) -> ((g x) u) v = ((g x) v) u)
-    (fn (w : Vec E) => metric_linear_left K E W g m x i w)
-    (fn (u w : Vec E) => metric_symmetric K E W g m x i u w)) ;
+    (fn (w : Vec E) => metric_linear_left m i w)
+    (fn (u w : Vec E) => metric_symmetric m i)) ;
 
 End ;
 
@@ -52,8 +50,8 @@ open normed_signs K ;
 
 Schema curvature_slot (z : Vec E) (f : Fun K E E) (l : IsLinear K E E f)
     : Linear Ring (vecs E) (c. u. c \Scaling_E u) (u. ((g x) (f u)) z) :=
-  (linear_compose K E E (fieldNormed K) (fn (q : Vec E) => ((g x) q) z) f
-    (metric_linear_left K E W g (fst lc) x i z)
+  (linear_compose
+    (metric_linear_left (fst lc) i z)
     l) ;
 
 End ;
@@ -88,18 +86,12 @@ Schema form_from_parts (E : NormedSpace K) (T : FieldForm K (vecs E)) (a : Linea
     (c : LinearThird K E T) (d : SkewLast K E T)
     : CurvatureForm Ring (vecs E) (c. u. c \Scaling_E u) (u. v. w. z. val Ring (vecs E) T u v w z) :=
   (both
-    (Forall (z w : Vec E) -> SkewForm Ring (vecs E) (c. u. c \Scaling_E u) (x. y. val Ring (vecs E) T x y z w))
-    (Forall (x y : Vec E) -> SkewForm Ring (vecs E) (c. u. c \Scaling_E u) (z. w. val Ring (vecs E) T x y z w))
     (fn (w z : Vec E) =>
       (both
-        (Forall (v : Vec E) -> Linear Ring (vecs E) (c. u. c \Scaling_E u) (u. val Ring (vecs E) T u v w z))
-        (Forall (u v : Vec E) -> val Ring (vecs E) T u v w z = -val Ring (vecs E) T v u w z)
         (fn (v : Vec E) => ((a v) w) z)
         (fn (u v : Vec E) => (((b u) v) w) z)))
     (fn (u v : Vec E) =>
       (both
-        (Forall (v' : Vec E) -> Linear Ring (vecs E) (c. u. c \Scaling_E u) (u'. val Ring (vecs E) T u v u' v'))
-        (Forall (u' v' : Vec E) -> val Ring (vecs E) T u v u' v' = -val Ring (vecs E) T u v v' u')
         (fn (z : Vec E) => ((c u) v) z)
         (fn (w z : Vec E) => (((d u) v) w) z)))) ;
 
@@ -110,66 +102,55 @@ open normed_signs K ;
 
 Schema curvature_form_first : LinearFirst K E (curvatureForm K E G GG g x) :=
   (fn (v w z : Vec E) =>
-    (curvature_slot em K complete E hE W o G GG h d g lc x i z
-      (fn (u : Vec E) => curvatureAt K E G GG x u v w)
-      (curvature_linear_1 K E W o G GG h d (fst (snd lc)) x i v w))) ;
+    (curvature_slot em complete hE o h d lc i z
+      (curvature_linear_1 o h d (fst (snd lc)) i v w))) ;
 Schema curvature_form_skew_first : SkewFirst K E (curvatureForm K E G GG g x) :=
   (fn (u v w z : Vec E) =>
     (calc val Ring (vecs E) (curvatureForm K E G GG g x) u v w z
       = ((g x) (-_E curvatureAt K E G GG x v u w)) z
-          by (eq_map (Vec E) Scalar (q. ((g x) q) z) (curvatureAt K E G GG x u v w)
-            (-_E curvatureAt K E G GG x v u w)
-            (curvature_skew_at K E G GG x u v w))
+          by (eq_map (q. ((g x) q) z)
+            (curvature_skew_at G GG x u v w))
       = -val Ring (vecs E) (curvatureForm K E G GG g x) v u w z
-          by (linear_negative K E (fieldNormed K) (fn (q : Vec E) => ((g x) q) z)
-            (metric_linear_left K E W g (fst lc) x i z)
+          by (linear_negative
+            (metric_linear_left (fst lc) i z)
             (curvatureAt K E G GG x v u w)))) ;
 Schema curvature_form_third : LinearThird K E (curvatureForm K E G GG g x) :=
   (fn (u v z : Vec E) =>
-    (curvature_slot em K complete E hE W o G GG h d g lc x i z
-      (fn (w : Vec E) => curvatureAt K E G GG x u v w)
-      (curvature_linear_3 K E W o G GG h d (fst (snd lc)) x i u v))) ;
+    (curvature_slot em complete hE o h d lc i z
+      (curvature_linear_3 o h d (fst (snd lc)) i u v))) ;
 Schema curvature_form_last : SkewLast K E (curvatureForm K E G GG g x) :=
-  (fn (u v w z : Vec E) => curvature_metric_skew em K complete E hE W o G GG h d g lc x i u v w z) ;
+  (fn (u v w z : Vec E) => curvature_metric_skew em complete hE o h d lc i) ;
 Schema curvature_form_plane
     : CurvatureForm Ring (vecs E) (c. u. c \Scaling_E u) (u. v. w. z. val Ring (vecs E) (curvatureForm K E G GG g x) u v w z) :=
-  (form_from_parts K E (curvatureForm K E G GG g x)
-    (curvature_form_first em K complete E hE W o G GG h d g lc x i)
-    (curvature_form_skew_first em K complete E hE W o G GG h d g lc x i)
-    (curvature_form_third em K complete E hE W o G GG h d g lc x i)
-    (curvature_form_last em K complete E hE W o G GG h d g lc x i)) ;
+  (form_from_parts
+    (curvature_form_first em complete hE o h d lc i)
+    (curvature_form_skew_first em complete hE o h d lc i)
+    (curvature_form_third em complete hE o h d lc i)
+    (curvature_form_last em complete hE o h d lc i)) ;
 Schema curvature_form_bianchi : Bianchi Ring (vecs E) (curvatureForm K E G GG g x) :=
   (fn (u v w z : Vec E) =>
     (calc val Ring (vecs E) (curvatureForm K E G GG g x) u v w z + val Ring (vecs E) (curvatureForm K E G GG g x) v w u z + val Ring (vecs E) (curvatureForm K E G GG g x) w u v z
       = (fn (v : Vec E) => ((g x) v) z) (curvatureAt K E G GG x u v w +_E curvatureAt K E G GG x v w u +_E curvatureAt K E G GG x w u v)
           by sym (calc (fn (v : Vec E) => ((g x) v) z) (curvatureAt K E G GG x u v w +_E curvatureAt K E G GG x v w u +_E curvatureAt K E G GG x w u v)
             = gadd (vecs (fieldNormed K)) ((fn (v : Vec E) => ((g x) v) z) (curvatureAt K E G GG x u v w +_E curvatureAt K E G GG x v w u)) ((fn (v : Vec E) => ((g x) v) z) (curvatureAt K E G GG x w u v))
-                by (((fst (metric_linear_left K E W g (fst lc) x i z))
+                by (((fst (metric_linear_left (fst lc) i z))
                    (curvatureAt K E G GG x u v w +_E curvatureAt K E G GG x v w u))
                   (curvatureAt K E G GG x w u v))
             = val Ring (vecs E) (curvatureForm K E G GG g x) u v w z + val Ring (vecs E) (curvatureForm K E G GG g x) v w u z + val Ring (vecs E) (curvatureForm K E G GG g x) w u v z
-                by (eq_map Scalar Scalar
+                by (eq_map
                   (q. q + ((g x) (curvatureAt K E G GG x w u v)) z)
-                  ((fn (v : Vec E) => ((g x) v) z)
-                    (curvatureAt K E G GG x u v w +_E curvatureAt K E G GG x v w u))
-                  (val Ring (vecs E) (curvatureForm K E G GG g x) u v w z + val Ring (vecs E) (curvatureForm K E G GG g x) v w u z)
-                  (((fst (metric_linear_left K E W g (fst lc) x i z)) (curvatureAt K E G GG x u v w))
+                  (((fst (metric_linear_left (fst lc) i z)) (curvatureAt K E G GG x u v w))
                     (curvatureAt K E G GG x v w u))))
       = ((g x) 0_E) z
-          by (eq_map (Vec E) Scalar (q. ((g x) q) z)
-            (curvatureAt K E G GG x u v w +_E curvatureAt K E G GG x v w u +_E curvatureAt K E G GG x w u v)
-            0_E
-            (curvature_bianchi K E W o G GG h d (fst (snd lc)) x i u v w))
+          by (eq_map (q. ((g x) q) z)
+            (curvature_bianchi o h d (fst (snd lc)) i u v w))
       = 0
-          by (linear_zero K E (fieldNormed K) (fn (q : Vec E) => ((g x) q) z)
-            (metric_linear_left K E W g (fst lc) x i z)))) ;
+          by (linear_zero
+            (metric_linear_left (fst lc) i z)))) ;
 Schema curvature_form_like : CurvatureLike Ring (vecs E) (c. u. c \Scaling_E u) (curvatureForm K E G GG g x) :=
   (both
-    (CurvatureForm Ring (vecs E) (c. u. c \Scaling_E u)
-      (x'. y. z. w. val Ring (vecs E) (curvatureForm K E G GG g x) x' y z w))
-    (Bianchi Ring (vecs E) (curvatureForm K E G GG g x))
-    (curvature_form_plane em K complete E hE W o G GG h d g lc x i)
-    (curvature_form_bianchi em K complete E hE W o G GG h d g lc x i)) ;
+    (curvature_form_plane em complete hE o h d lc i)
+    (curvature_form_bianchi em complete hE o h d lc i)) ;
 
 # ---- Definition 3.2.6 ----
 
@@ -177,21 +158,13 @@ Schema sectional_same_plane (u v u' v' : Vec E) (p : SamePlane Ring (vecs E) (c.
     (n : NonDegeneratePlane K (vecs E) (u. w. ((g x) u) w) u v)
     (n' : NonDegeneratePlane K (vecs E) (u. w. ((g x) u) w) u' v')
     : sectionalAt K E G GG g x u' v' = sectionalAt K E G GG g x u v :=
-  (sectional_curvature_basis Ring (vecs E) (c. u. c \Scaling_E u)
-    (u. v. w. z. val Ring (vecs E) (curvatureForm K E G GG g x) u v w z)
-    (field_halving K)
-    (curvature_form_plane em K complete E hE W o G GG h d g lc x i)
-    (u. w. ((g x) u) w)
-    (metric_form_symmetric K E W g (fst lc) x i)
-    u
-    v
-    u'
-    v'
+  (sectional_curvature_basis
+    field_halving
+    (curvature_form_plane em complete hE o h d lc i)
+    (metric_form_symmetric (fst lc) i)
     p
-    (inv (areaForm Ring (vecs E) (u. w. ((g x) u) w) u v))
-    (finv_right K (areaForm Ring (vecs E) (u. w. ((g x) u) w) u v) n)
-    (inv (areaForm Ring (vecs E) (u. w. ((g x) u) w) u' v'))
-    (finv_right K (areaForm Ring (vecs E) (u. w. ((g x) u) w) u' v') n')) ;
+    (finv_right n)
+    (finv_right n')) ;
 
 # ---- Remark 3.2.9 ----
 
@@ -199,11 +172,9 @@ Schema sectional_determines_chart (plane : MetricPlane K E g x) (T : FieldForm K
     (t : CurvatureLike Ring (vecs E) (c. u. c \Scaling_E u) T)
     (s : SameSectional K (vecs E) (u. w. ((g x) u) w) (curvatureForm K E G GG g x) T)
     : SameForm Ring (vecs E) (curvatureForm K E G GG g x) T :=
-  (sectional_curvature_determines K (vecs E) (c. u. c \Scaling_E u) (u. w. ((g x) u) w)
-    (metric_form_symmetric K E W g (fst lc) x i)
-    (curvatureForm K E G GG g x)
-    T
-    (curvature_form_like em K complete E hE W o G GG h d g lc x i)
+  (sectional_curvature_determines
+    (metric_form_symmetric (fst lc) i)
+    (curvature_form_like em complete hE o h d lc i)
     t
     plane
     s) ;
@@ -212,9 +183,9 @@ Schema constant_sectional_chart (plane : MetricPlane K E g x) (c : Scalar)
     (u v w z : Vec E)
     : ((g x) (curvatureAt K E G GG x u v w)) z = c * (((g x) u) z * ((g x) v) w - ((g x) u) w * ((g x) v) z) :=
   (((((constant_sectional_tensor K (vecs E) (c. u. c \Scaling_E u) (u. w. ((g x) u) w)
-        (metric_form_symmetric K E W g (fst lc) x i)
+        (metric_form_symmetric (fst lc) i)
         (curvatureForm K E G GG g x)
-        (curvature_form_like em K complete E hE W o G GG h d g lc x i)
+        (curvature_form_like em complete hE o h d lc i)
         plane
         c
         s)
@@ -254,10 +225,9 @@ Schema flat_when_sectional_zero (plane : MetricPlane K E g x) (s : ZeroSectional
       (fn (z : Vec E) =>
         (calc ((g x) (curvatureAt K E G GG x u v w)) z
           = val Ring (vecs E) (zeroForm K (vecs E)) u v w z
-              by (((((flat_from_sectional K (vecs E) (c. u. c \Scaling_E u) (u. w. ((g x) u) w)
-                    (metric_form_symmetric K E W g (fst lc) x i)
-                    (curvatureForm K E G GG g x)
-                    (curvature_form_like em K complete E hE W o G GG h d g lc x i)
+              by (((((flat_from_sectional
+                    (metric_form_symmetric (fst lc) i)
+                    (curvature_form_like em complete hE o h d lc i)
                     plane
                     s)
                    u)
@@ -265,8 +235,8 @@ Schema flat_when_sectional_zero (plane : MetricPlane K E g x) (s : ZeroSectional
                  w)
                 z)
           = ((g x) 0_E) z
-              by sym (linear_zero K E (fieldNormed K) (fn (q : Vec E) => ((g x) q) z)
-                (metric_linear_left K E W g (fst lc) x i z)))))) ;
+              by sym (linear_zero
+                (metric_linear_left (fst lc) i z)))))) ;
 
 End ;
 
@@ -279,36 +249,28 @@ Schema sectional_zero_when_flat (E : NormedSpace K) (W : Sets (Vec E)) (G : Conn
   (fn (u v : Vec E) (n : NonDegeneratePlane K (vecs E) (u. w. ((g x) u) w) u v) =>
     (calc sectionalAt K E G GG g x u v
       = ((g x) 0_E) u * inv (areaForm Ring (vecs E) (u. w. ((g x) u) w) u v)
-          by (eq_map (Vec E) (el Group)
+          by (eq_map
             (q. ((g x) q) u * inv (areaForm Ring (vecs E) (u. w. ((g x) u) w) u v))
-            (curvatureAt K E G GG x u v v)
-            0_E
             (((f u) v) v))
       = gzero (vecs (fieldNormed K)) * inv (areaForm Ring (vecs E) (u. w. ((g x) u) w) u v)
-          by (eq_map (el Group) (el Group)
+          by (eq_map
             (r. r * inv (areaForm Ring (vecs E) (u. w. ((g x) u) w) u v))
-            (((g x) 0_E) u)
-            (gzero (vecs (fieldNormed K)))
-            (linear_zero K E (fieldNormed K) (fn (q : Vec E) => ((g x) q) u)
-              (metric_linear_left K E W g m x i u)))
+            (linear_zero
+              (metric_linear_left m i u)))
           at ((g x) 0_E) u * inv (areaForm Ring (vecs E) (u. w. ((g x) u) w) u v)
       = 0
-          by ring_zero_mul Ring (inv (areaForm Ring (vecs E) (u. w. ((g x) u) w) u v)))) ;
+          by ring_zero_mul (inv (areaForm Ring (vecs E) (u. w. ((g x) u) w) u v)))) ;
 
 # ---- another chart ----
 
 Schema area_from_products (E : NormedSpace K) (a b : (Pi (u w : Vec E) -> Scalar)) (L : Fun K E E)
     (e : (Forall (u w : Vec E) -> (b (L u)) (L w) = (a u) w)) (u v : Vec E)
     : areaForm Ring (vecs E) (u. w. (b u) w) (L u) (L v) = areaForm Ring (vecs E) (u. w. (a u) w) u v :=
-  (eq_map2 Scalar Scalar Scalar (p. q. p - q) ((b (L u)) (L u) * (b (L v)) (L v)) ((a u) u * (a v) v)
-    ((b (L u)) (L v) * (b (L v)) (L u))
-    ((a u) v * (a v) u)
-    (eq_map2 (el Group) (el Group) (el Group) (p. q. p * q) ((b (L u)) (L u)) ((a u) u) ((b (L v)) (L v))
-      ((a v) v)
+  (eq_map2 (p. q. p - q)
+    (eq_map2 (p. q. p * q)
       ((e u) u)
       ((e v) v))
-    (eq_map2 (el Group) (el Group) (el Group) (p. q. p * q) ((b (L u)) (L v)) ((a u) v) ((b (L v)) (L u))
-      ((a v) u)
+    (eq_map2 (p. q. p * q)
       ((e u) v)
       ((e v) u))) ;
 
@@ -326,26 +288,16 @@ Schema sectional_other_chart (complete : SupremumLaw K) (E : NormedSpace K) (hE 
     (r : HasSmoothReturn K E W V h j) (tf : IsTorsionFree K E W G) (tf' : IsTorsionFree K E V G')
     (g g' : (Pi (x u w : Vec E) -> Scalar)) (kp : KeepsMetric K E W h D g g') (x : Vec E) (i : W x) (u v : Vec E)
     : sectionalAt K E G' GG' g' (h x) ((D x) u) ((D x) v) = sectionalAt K E G GG g x u v :=
-  (eq_map2 (el Group) Scalar (el Group) (p. q. p * inv q)
-    (val Ring (vecs E) (curvatureForm K E G' GG' g' (h x)) ((D x) u) ((D x) v) ((D x) v) ((D x) u))
-    (val Ring (vecs E) (curvatureForm K E G GG g x) u v v u)
-    (areaForm Ring (vecs E) (u. w. ((g' (h x)) u) w) ((D x) u) ((D x) v))
-    (areaForm Ring (vecs E) (u. w. ((g x) u) w) u v)
-    (eq_trans (el Group)
-      (val Ring (vecs E) (curvatureForm K E G' GG' g' (h x)) ((D x) u) ((D x) v) ((D x) v) ((D x) u))
-      (((g' (h x)) ((D x) (curvatureAt K E G GG x u v v))) ((D x) u))
-      (val Ring (vecs E) (curvatureForm K E G GG g x) u v v u)
-      (eq_map (Vec E) Scalar (q. ((g' (h x)) q) ((D x) u))
-        (curvatureAt K E G' GG' (h x) ((D x) u) ((D x) v) ((D x) v))
-        ((D x) (curvatureAt K E G GG x u v v))
-        (curvature_in_other_chart em K complete E hE W o V o' h D DD t m G GG g0 d G' GG' g0' d' law j r tf
+  (eq_map2 (p. q. p * inv q)
+    (eq_trans
+      (eq_map (q. ((g' (h x)) q) ((D x) u))
+        (curvature_in_other_chart em complete hE o o' t m g0 d g0' d' law r tf
           tf'
-          x
           i
           u
           v
           v))
       ((((kp x) i) (curvatureAt K E G GG x u v v)) u))
-    (area_from_products K E (g x) (g' (h x)) (D x) ((kp x) i) u v)) ;
+    (area_from_products ((kp x) i) u v)) ;
 
 End ;

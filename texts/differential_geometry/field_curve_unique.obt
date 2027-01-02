@@ -26,8 +26,8 @@ abbrevFm SteadyNear (P(t : Scalar) : prop) (s : Scalar) :=
 
 End ;
 
-Schema same_truth_back (P : prop) (Q : prop) (h : (Iff P Q)) : (Iff Q P) := (both (Forall (q : Q) -> P) (Forall (p : P) -> Q) (snd h) (fst h)) ;
-Schema same_truth_after (P : prop) (Q : prop) (R : prop) (h : (Iff P Q)) (k : (Iff Q R)) : (Iff P R) := (both (Forall (p : P) -> R) (Forall (r : R) -> P) (fn (p : P) => ((fst k) ((fst h) p))) (fn (r : R) => ((snd h) ((snd k) r)))) ;
+Schema same_truth_back (P : prop) (Q : prop) (h : (Iff P Q)) : (Iff Q P) := (both (snd h) (fst h)) ;
+Schema same_truth_after (P : prop) (Q : prop) (R : prop) (h : (Iff P Q)) (k : (Iff Q R)) : (Iff P R) := (both (fn (p : P) => ((fst k) ((fst h) p))) (fn (r : R) => ((snd h) ((snd k) r)))) ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -36,17 +36,13 @@ Schema steady_related (P(t : Scalar) : prop) (s : Scalar) (h : SteadyNear K (t. 
     : LocallyRelated K (s. t. Iff (P s) (P t)) s :=
   (exists_elim
     (d. i. (exists_intro
-        (d. Both (0 < d) (RelatedWithin K (s. t. Iff (P s) (P t)) s d))
         d
-        (both (0 < d)
-          (RelatedWithin K (s. t. Iff (P s) (P t)) s d)
+        (both
           (fst i)
           (fn (t : Scalar) (l : |t - s| < d) =>
             (both
-              (Forall (l : s <= t) -> Iff (P s) (P t))
-              (Forall (l : t <= s) -> Iff (P t) (P s))
               (fn (m : s <= t) => ((snd i) t) l)
-              (fn (m : t <= s) => same_truth_back (P s) (P t) (((snd i) t) l)))))))
+              (fn (m : t <= s) => same_truth_back (((snd i) t) l)))))))
     h) ;
 
 End ;
@@ -58,8 +54,8 @@ Schema steady_on_interval (complete : SupremumLaw K) (P(t : Scalar) : prop) (a b
     (h : (Forall (s : Scalar) (i : a <= s) (j : s <= b) -> SteadyNear K (t. P t) s)) : Iff (P a) (P b) :=
   (interval_chain em K complete (s. t. Iff (P s) (P t)) a b ab
     (fn (r s t : Scalar) (h : Iff (P r) (P s)) (k : Iff (P s) (P t)) =>
-      same_truth_after (P r) (P s) (P t) h k)
-    (fn (s : Scalar) (i : a <= s) (j : s <= b) => steady_related K (t. P t) s (((h s) i) j))) ;
+      same_truth_after h k)
+    (fn (s : Scalar) (i : a <= s) (j : s <= b) => steady_related (((h s) i) j))) ;
 
 End ;
 
@@ -69,36 +65,36 @@ open normed_signs K ;
 # ---- the times near s ----
 
 Schema time_step_right (s r u : Scalar) (h : u < s + r) : u - s < r :=
-  (transport Scalar (z. u - s < z) (s + r - s) r
+  (transport (z. u - s < z)
     (calc s + r + (-s) = r by algebra)
-    (flt_add K u (s + r) (-s) h)) ;
+    (flt_add h)) ;
 Schema time_step_left (s r u : Scalar) (h : s - r < u) : -(u - s) < r :=
-  (transport Scalar (z. z < r) (s - r - (u - r)) (-(u - s))
+  (transport (z. z < r)
     (calc s - r - (u - r) = -(u - s) by algebra)
-    (transport Scalar (z. s - r - (u - r) < z) (u - (u - r)) r
+    (transport (z. s - r - (u - r) < z)
       (calc u + (-(u - r)) = r by algebra)
-      (flt_add K (s - r) u (-(u - r)) h))) ;
+      (flt_add h))) ;
 Schema near_time (s r u : Scalar) (i : s - r < u) (j : u < s + r) : |u - s| < r :=
-  fabs_lt K (u - s) r (time_step_right K s r u j) (time_step_left K s r u i) ;
+  fabs_lt (time_step_right j) (time_step_left i) ;
 Schema near_time_left (s r u : Scalar) (h : |u - s| < r) : s - r < u :=
-  (transport Scalar (z. s - r < z) (r + (u - r)) u
+  (transport (z. s - r < z)
     (calc r + (u - r) = u by algebra)
-    (transport Scalar (z. z < r + (u - r)) (-(u - s) + (u - r)) (s - r)
+    (transport (z. z < r + (u - r))
       (calc -(u - s) + (u - r) = s - r by algebra)
-      (flt_add K (-(u - s)) r (u - r) (fle_lt_trans K (-(u - s)) (|u - s|) r (fneg_le_abs K (u - s)) h)))) ;
+      (flt_add (fle_lt_trans fneg_le_abs h)))) ;
 Schema near_time_right (s r u : Scalar) (h : |u - s| < r) : u < s + r :=
-  (transport Scalar (z. z < s + r) (u - s + s) u
+  (transport (z. z < s + r)
     (calc u - s + s = u by algebra)
-    (transport Scalar (z. u - s + s < z) (r + s) (s + r)
-      (eq_sym Scalar (s + r) (r + s) (gcomm Group s r))
-      (flt_add K (u - s) r s (fle_lt_trans K (u - s) (|u - s|) r (fle_abs K (u - s)) h)))) ;
+    (transport (z. u - s + s < z)
+      (eq_sym (gcomm s r))
+      (flt_add s (fle_lt_trans (fle_abs (u - s)) h)))) ;
 Schema time_itself (s r : Scalar) (p : 0 < r) : |s - s| < r := norm_ball_center K (fieldNormed K) s r p ;
 
 End ;
 
 # ---- the coordinates of a curve that is smooth at s ----
 
-Schema same_place (irr : ProofIrrelevance) (M : (LargeType 0)) (T : TopSpace) (c : (Chart M T)) (s : (Part M (domainOf c))) (s' : (Part M (domainOf c))) (e : (Id (pt T) (fst ((mapOf c) s)) (fst ((mapOf c) s')))) : (Id M (fst s) (fst s')) := (eq_map (Part M (domainOf c)) M (z. (fst z)) s s' (chart_injective irr M T c s s' e)) ;
+Schema same_place (irr : ProofIrrelevance) (M : (LargeType 0)) (T : TopSpace) (c : (Chart M T)) (s : (Part M (domainOf c))) (s' : (Part M (domainOf c))) (e : (Id (pt T) (fst ((mapOf c) s)) (fst ((mapOf c) s')))) : (Id M (fst s) (fst s')) := (eq_map (z. (fst z)) (chart_injective irr e)) ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -110,14 +106,12 @@ Schema line_form_values (D : Sets Scalar) (x : Reading K Scalar (fieldNormed K) 
     (r : ReadsAs K Scalar (fieldNormed K) D x M E (domainOf c) (reading K M E c) (t. f t) V Y)
     (all : (Forall (t : Scalar) -> D t)) : ReadsCurve K M E c f V Y :=
   (fn (t : Scalar) (v : V t) =>
-    (transport Scalar
+    (transport
       (z. (Exists (k : (domainOf c) (f t)) * Y z =_E fst ((mapOf c) (part M (domainOf c) (f t) k))))
-      (x (part Scalar D t (all t)))
-      t
       (id (part Scalar D t (all t)))
       ((r (part Scalar D t (all t)))
-        (transport Scalar (z. V z) t (x (part Scalar D t (all t)))
-          (eq_sym Scalar (x (part Scalar D t (all t))) t (id (part Scalar D t (all t))))
+        (transport (z. V z)
+          (eq_sym (id (part Scalar D t (all t))))
           v)))) ;
 
 # Y is a smooth reading of the curve f in the chart c on the open set V of times, and V contains the time s.
@@ -130,13 +124,11 @@ Schema line_form_reading (D : Sets Scalar) (x : Reading K Scalar (fieldNormed K)
     (f : (Pi (t : Scalar) -> M)) (all : (Forall (t : Scalar) -> D t)) (s : Scalar) (V : Sets Scalar) (Y : Path K E)
     (i : IsLocalForm K Scalar (fieldNormed K) D x M E (domainOf c) (reading K M E c) (t. f t) (part Scalar D s (all s)) V Y)
     : ReadingAt K M E c f s V Y :=
-  (both (V s) (CurveReading K M E c f V Y)
-    (transport Scalar (z. V z) (x (part Scalar D s (all s))) s (id (part Scalar D s (all s))) (snd (fst i)))
+  (both
+    (transport (z. V z) (id (part Scalar D s (all s))) (snd (fst i)))
     (both
-      (Both (IsNormOpen K (fieldNormed K) V) (IsSmooth K (fieldNormed K) E V Y))
-      (ReadsCurve K M E c f V Y)
-      (both (IsNormOpen K (fieldNormed K) V) (IsSmooth K (fieldNormed K) E V Y) (fst (fst i)) (fst (snd i)))
-      (line_form_values K D x id M E c f V Y (snd (snd i)) all))) ;
+      (both (fst (fst i)) (fst (snd i)))
+      (line_form_values id (snd (snd i)) all))) ;
 
 # The curve f has a smooth reading in the chart c around the time s. So near s it lies in the chart domain and is smooth.
 # Example: f(t) = (sin t, cos t) on the circle and the chart of the upper half by x, at s = 0.
@@ -154,18 +146,17 @@ Schema curve_has_reading (M : Large) (E : NormedSpace K) (c : Chart M (normSpace
   (exists_elim
     (V. i. (exists_elim
         (Y. j. (exists_intro
-            (V. (Exists (Y : Path K E) * ReadingAt K M E c f s V Y))
             V
-            (exists_intro (Y. ReadingAt K M E c f s V Y) Y
+            (exists_intro Y
               (line_form_reading K
                 (domainOf (spaceChart irr K (fieldNormed K)))
                 (reading K Scalar (fieldNormed K) (spaceChart irr K (fieldNormed K)))
-                (fn (r : Part Scalar (domainOf (spaceChart irr K (fieldNormed K)))) => line_reading irr K r)
+                (fn (r : Part Scalar (domainOf (spaceChart irr K (fieldNormed K)))) => line_reading)
                 M
                 E
                 c
                 f
-                (fn (t : Scalar) => refl t)
+                (fn (t : Scalar) => refl)
                 s
                 V
                 Y
@@ -180,7 +171,7 @@ Schema stays_in_open (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E
     (z : (partSentInto K (fieldNormed K) E V Y (chartImage M (normSpace K E) c U)) t) : U (f t) :=
   (exists_elim
     (s. i. (exists_elim
-        (k. e. (transport M (z. U z) (fst s) (f t)
+        (k. e. (transport (z. U z)
             (same_place irr M (normSpace K E) c s (part M (domainOf c) (f t) k)
               (calc fst ((mapOf c) s)
                 =_E Y t                                            by snd i
@@ -197,12 +188,11 @@ open normed_signs K ;
 Schema starts_in_open (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E)) (f : (Pi (t : Scalar) -> M))
     (V : Sets Scalar) (Y : Path K E) (r : CurveReading K M E c f V Y) (U : Sets M) (s : Scalar) (v : V s)
     (u : U (f s)) : (partSentInto K (fieldNormed K) E V Y (chartImage M (normSpace K E) c U)) s :=
-  (both (V s)
-    ((chartImage M (normSpace K E) c U) (Y s))
+  (both
     v
     (exists_elim
       (k. e. (in_image M (normSpace K E) c U (Y s) (part M (domainOf c) (f s) k) u
-          (eq_sym (Vec E) (Y s) (fst ((mapOf c) (part M (domainOf c) (f s) k))) e)))
+          (eq_sym e)))
       (((snd r) s) v))) ;
 
 # The curve f lies in the set U for all times near s.
@@ -224,17 +214,17 @@ Schema stays_near (M : Large) (E : NormedSpace K) (A : type) (c(a : A) : Chart M
     (a. k. (exists_elim
         (V. i. (exists_elim
             (Y. r. (exists_elim
-                (d. b. (has_norm_ball K (fieldNormed K) (fn (t : Scalar) => U (f t)) s d (fst b)
+                (d. b. (has_norm_ball (fst b)
                     (fn (t : Scalar) (n : (normBall K (fieldNormed K) s d) t) =>
-                      stays_in_open irr K M E (c a) f V Y (snd r) U t (((snd b) t) n))))
+                      stays_in_open irr (snd r) (((snd b) t) n))))
                 (((part_sent_open K (fieldNormed K) E V (fst (fst (snd r))) Y
-                    (smooth_continuous_on K (fieldNormed K) E V Y (snd (fst (snd r))))
+                    (smooth_continuous_on (snd (fst (snd r))))
                     (chartImage M (normSpace K E) (c a) U)
                     (o a))
                    s)
-                  (starts_in_open K M E (c a) f V Y (snd r) U s (fst r) u))))
+                  (starts_in_open (snd r) (fst r) u))))
             i))
-        (curve_has_reading irr K M E (c a) f s ((h a) k))))
+        (curve_has_reading ((h a) k))))
     (cover (f s))) ;
 
 End ;
@@ -272,50 +262,23 @@ Schema apart_steady (M : Large) (E : NormedSpace K) (A : type) (c(a : A) : Chart
             (d. b. (exists_elim
                 (d'. b'. (exists_elim
                     (m. l. (exists_intro
-                        (d. (Both (0 < d)
-                            (Forall (t : Scalar) (l : |t - s| < d) ->
-                              Iff (Id M (f s) (g s)) (Id M (f t) (g t)))))
                         m
-                        (both (0 < m)
-                          (Forall (t : Scalar) (l : |t - s| < m) ->
-                            Iff (Id M (f s) (g s)) (Id M (f t) (g t)))
+                        (both
                           (fst l)
                           (fn (t : Scalar) (o : |t - s| < m) =>
                             (both
-                              (Forall (p : Id M (f s) (g s)) -> Id M (f t) (g t))
-                              (Forall (q : Id M (f t) (g t)) -> Id M (f s) (g s))
-                              (fn (p : Id M (f s) (g s)) => false_elim (Id M (f t) (g t)) (n p))
+                              (fn (p : Id M (f s) (g s)) => false_elim (n p))
                               (fn (q : Id M (f t) (g t)) =>
-                                (false_elim (Id M (f s) (g s))
+                                (false_elim
                                   ((((snd (snd j)) (g t))
-                                     (transport M (z. U z) (f t) (g t) q
-                                       (((snd b) t) (flt_le_trans K (|t - s|) m d o (fst (snd l))))))
-                                    (((snd b') t) (flt_le_trans K (|t - s|) m d' o (snd (snd l))))))))))))
-                    (smaller_above K d d' 0 (fst b) (fst b'))))
-                (stays_near irr K M E A c cover g s hg U' (snd (fst j)) (snd (fst (snd j))))))
-            (stays_near irr K M E A c cover f s hf U (fst (fst j)) (fst (fst (snd j))))))
+                                     (transport (z. U z) q
+                                       (((snd b) t) (flt_le_trans o (fst (snd l))))))
+                                    (((snd b') t) (flt_le_trans o (snd (snd l))))))))))))
+                    (smaller_above (fst b) (fst b'))))
+                (stays_near cover hg (snd (fst j)) (snd (fst (snd j))))))
+            (stays_near cover hf (fst (fst j)) (fst (fst (snd j))))))
         i))
     (((sep (f s)) (g s)) n)) ;
-
-End ;
-
-Section (K : OrderedField) ;
-open normed_signs K ;
-
-# ---- near a common point both curves are integral curves in one chart ----
-
-Schema derivative_from_slope (E : NormedSpace K) (X : Path K E) (u : Scalar) (L : Fun K (fieldNormed K) E)
-    (h : IsDerivative K (fieldNormed K) E X u L) (y : Vec E) (e : L 1 =_E y)
-    : IsDerivative K (fieldNormed K) E X u (multiples K E y) :=
-  (both
-    (IsLinear K (fieldNormed K) E (multiples K E y))
-    (SmallRemainder K (fieldNormed K) E X u (multiples K E y))
-    (multiples_linear K E y)
-    (small_remainder_same K (fieldNormed K) E X u L (multiples K E y)
-      (w. (calc L w
-          =_E w \Scaling_E L 1  by linear_at_one K E L (fst h) w
-          =_E w \Scaling_E y    by e))
-      (snd h))) ;
 
 End ;
 
@@ -329,18 +292,17 @@ Schema reading_derivative (M : Large) (E : NormedSpace K) (A : type) (c(a : A) :
     (u : Scalar) (v : V u) (w : W (Y u)) (i : IsVelocity irr K M E A c (f u) (t. f t) u (X (f u)))
     : IsDerivative K (fieldNormed K) E Y u (multiples K E (F (Y u))) :=
   (exists_elim
-    (k. e. (derivative_from_slope K E Y u (D u) (fst ((d u) v)) (F (Y u))
+    (k. e. (derivative_from_slope (fst ((d u) v))
         (calc (D u) 1
-          =_E (X (f u)) (pair (a. (domainOf (c a)) (f u)) a k)
-              by ((((snd i) (pair (a. (domainOf (c a)) (f u)) a k)) (D u))
-                (path_curve_derivative irr K M E (c a) f V Y r u v (D u) ((d u) v)))
+          =_E (X (f u)) (pair a k)
+              by ((((snd i) (pair a k)) (D u))
+                (path_curve_derivative r v ((d u) v)))
           =_E F (Y u)
               by sym (calc F (Y u)
                 =_E F (fst ((mapOf (c a)) (part M (domainOf (c a)) (f u) k)))  by e
-                =_E (X (f u)) (pair (a. (domainOf (c a)) (f u)) a k)
+                =_E (X (f u)) (pair a k)
                     by ((q (part M (domainOf (c a)) (f u) k))
-                      (transport (Vec E) (z. W z) (Y u)
-                        (fst ((mapOf (c a)) (part M (domainOf (c a)) (f u) k)))
+                      (transport (z. W z)
                         e
                         w))))))
     (((snd r) u) v)) ;
@@ -352,13 +314,12 @@ Schema reading_integral (M : Large) (E : NormedSpace K) (A : type) (c(a : A) : C
     : IsIntegralCurve K E W F Y (s - m) (s + m) :=
   (exists_elim
     (D. d. (fn (u : Scalar) (j : s - m < u) (j' : u < s + m) =>
-        (both (W (Y u))
-          (IsDerivative K (fieldNormed K) E Y u (multiples K E (F (Y u))))
-          (snd (fst ((z u) (near_time K s m u j j'))))
-          (reading_derivative irr K M E A c X a W F q f V Y r D (fst d) u
-            (fst (fst ((z u) (near_time K s m u j j'))))
-            (snd (fst ((z u) (near_time K s m u j j'))))
-            (snd ((i u) (snd ((z u) (near_time K s m u j j')))))))))
+        (both
+          (snd (fst ((z u) (near_time j j'))))
+          (reading_derivative q r (fst d)
+            (fst (fst ((z u) (near_time j j'))))
+            (snd (fst ((z u) (near_time j j'))))
+            (snd ((i u) (snd ((z u) (near_time j j')))))))))
     ((snd (fst r)) one)) ;
 Schema same_reading (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E)) (f : (Pi (t : Scalar) -> M))
     (V : Sets Scalar) (Y : Path K E) (r : CurveReading K M E c f V Y) (g : (Pi (t : Scalar) -> M))
@@ -376,17 +337,13 @@ Schema same_reading (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E)
 Schema reading_value (M : Large) (E : NormedSpace K) (c : Chart M (normSpace K E)) (f : (Pi (t : Scalar) -> M))
     (V : Sets Scalar) (Y : Path K E) (r : CurveReading K M E c f V Y) (t : Scalar) (v : V t) (m : M)
     (e : Id M (f t) m) (k : (domainOf c) m) : Y t =_E fst ((mapOf c) (part M (domainOf c) m k)) :=
-  ((transport M
+  ((transport
      (m. (Forall (k : (domainOf c) m) -> Y t =_E fst ((mapOf c) (part M (domainOf c) m k))))
-     (f t)
-     m
      e
      (fn (k : (domainOf c) (f t)) =>
        (exists_elim
-         (k'. i. (transport ((domainOf c) (f t))
+         (k'. i. (transport
              (z. Y t =_E fst ((mapOf c) (part M (domainOf c) (f t) z)))
-             k'
-             k
              (((irr ((domainOf c) (f t))) k') k)
              i))
          (((snd r) t) v))))
@@ -415,17 +372,15 @@ Schema agree_near (E : NormedSpace K) (complete : SupremumLaw K) (irr : ProofIrr
     (g : (Pi (t : Scalar) -> M)) (i' : IsFieldCurve irr K M E A c X g T) (V' : Sets Scalar) (Y' : Path K E)
     (r' : CurveReading K M E (c a) g V' Y') (s m : Scalar) (p : 0 < m) (z : BothStay K E W V Y T s m)
     (z' : BothStay K E W V' Y' T s m) (e : Y s =_E Y' s) (t : Scalar) (l : |t - s| < m) : Id M (f t) (g t) :=
-  (same_reading irr K M E (c a) f V Y r g V' Y' r' t (fst (fst ((z t) l))) (fst (fst ((z' t) l)))
-    (integral_curves_agree em K E complete W F tame Y Y' (s - m) (s + m)
-      (reading_integral irr K M E A c X a W F q f V Y r T i s m z)
-      (reading_integral irr K M E A c X a W F q g V' Y' r' T i' s m z')
-      s
-      (near_time_left K s m s (time_itself K s m p))
-      (near_time_right K s m s (time_itself K s m p))
+  (same_reading irr r r' (fst (fst ((z t) l))) (fst (fst ((z' t) l)))
+    (integral_curves_agree em complete tame
+      (reading_integral q r i z)
+      (reading_integral q r' i' z')
+      (near_time_left (time_itself p))
+      (near_time_right (time_itself p))
       e
-      t
-      (near_time_left K s m t l)
-      (near_time_right K s m t l))) ;
+      (near_time_left l)
+      (near_time_right l))) ;
 
 End ;
 
@@ -438,20 +393,19 @@ Schema stays_ball (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W) 
     : (Exists (m : Scalar) * Both (0 < m) (BothStay K E W V Y T s m)) :=
   (exists_elim
     (m. b. (exists_intro
-        (m. Both (0 < m) (BothStay K E W V Y T s m))
         m
-        (both (0 < m) (BothStay K E W V Y T s m) (fst b)
+        (both (fst b)
           (fn (t : Scalar) (l : |t - s| < m) => ((snd b) t) l))))
     (((open_meet (normSpace K (fieldNormed K))
         (partSentInto K (fieldNormed K) E V Y W)
         T
-        (part_sent_open K (fieldNormed K) E V oV Y (smooth_continuous_on K (fieldNormed K) E V Y y) W o)
+        (part_sent_open oV (smooth_continuous_on y) o)
         oT)
        s)
-      (both ((partSentInto K (fieldNormed K) E V Y W) s) (T s) (both (V s) (W (Y s)) v w) j))) ;
+      (both (both v w) j))) ;
 Schema both_stay_smaller (E : NormedSpace K) (W : Sets (Vec E)) (V : Sets Scalar) (Y : Path K E) (T : Sets Scalar)
     (s d m : Scalar) (l : m <= d) (h : BothStay K E W V Y T s d) : BothStay K E W V Y T s m :=
-  (fn (t : Scalar) (o : |t - s| < m) => (h t) (flt_le_trans K (|t - s|) m d o l)) ;
+  (fn (t : Scalar) (o : |t - s| < m) => (h t) (flt_le_trans o l)) ;
 
 # The curves f and g are equal near the time s: f(t) = g(t) for |t - s| < m, with some m > 0.
 # Example: f(t) = |t| and g(t) = t on R at s = 1.
@@ -478,39 +432,28 @@ Schema agrees_in_chart (E : NormedSpace K) (complete : SupremumLaw K) (irr : Pro
     (d. b. (exists_elim
         (d'. b'. (exists_elim
             (m. l. (exists_intro
-                (m. Both (0 < m) (Forall (t : Scalar) (l : |t - s| < m) -> Id M (f t) (g t)))
                 m
-                (both (0 < m)
-                  (Forall (t : Scalar) (l : |t - s| < m) -> Id M (f t) (g t))
+                (both
                   (fst l)
                   (fn (t : Scalar) (o : |t - s| < m) =>
-                    (agree_near em K E complete irr M A c X a W F tame (snd (snd h)) T f i V Y (snd r) g i'
-                      V'
-                      Y'
+                    (agree_near em complete tame (snd (snd h)) i (snd r) i'
                       (snd r')
-                      s
-                      m
                       (fst l)
-                      (both_stay_smaller K E W V Y T s d m (fst (snd l)) (snd b))
-                      (both_stay_smaller K E W V' Y' T s d' m (snd (snd l)) (snd b'))
+                      (both_stay_smaller (fst (snd l)) (snd b))
+                      (both_stay_smaller (snd (snd l)) (snd b'))
                       (calc Y s
                         =_E coordinatesOf K M E A c a (part M (domainOf (c a)) (f s) k)  by y
                         =_E Y' s                                                         by sym y')
-                      t
                       o)))))
-            (smaller_above K d d' 0 (fst b) (fst b'))))
-        (stays_ball K E W (fst (fst h)) V' (fst (fst (snd r'))) Y' (snd (fst (snd r'))) T oT s (fst r')
-          (transport (Vec E) (z. W z)
-            (coordinatesOf K M E A c a (part M (domainOf (c a)) (f s) k))
-            (Y' s)
-            (eq_sym (Vec E) (Y' s) (coordinatesOf K M E A c a (part M (domainOf (c a)) (f s) k)) y')
+            (smaller_above (fst b) (fst b'))))
+        (stays_ball (fst (fst h)) (fst (fst (snd r'))) (snd (fst (snd r'))) oT (fst r')
+          (transport (z. W z)
+            (eq_sym y')
             (snd (fst h)))
           j)))
-    (stays_ball K E W (fst (fst h)) V (fst (fst (snd r))) Y (snd (fst (snd r))) T oT s (fst r)
-      (transport (Vec E) (z. W z)
-        (coordinatesOf K M E A c a (part M (domainOf (c a)) (f s) k))
-        (Y s)
-        (eq_sym (Vec E) (Y s) (coordinatesOf K M E A c a (part M (domainOf (c a)) (f s) k)) y)
+    (stays_ball (fst (fst h)) (fst (fst (snd r))) (snd (fst (snd r))) oT (fst r)
+      (transport (z. W z)
+        (eq_sym y)
         (snd (fst h)))
       j)) ;
 Schema agrees_from (E : NormedSpace K) (complete : SupremumLaw K) (hE : AlwaysUniform K E) (irr : ProofIrrelevance)
@@ -526,24 +469,19 @@ Schema agrees_from (E : NormedSpace K) (complete : SupremumLaw K) (hE : AlwaysUn
                 (V. r. (exists_elim
                     (Y. r. (exists_elim
                         (V'. r'. (exists_elim
-                            (Y'. r'. (agrees_in_chart em K E complete irr M A c X T oT f i g i' s j e a k W F
-                                (class_tame em K E complete hE W (fst (fst h)) F ((fst (snd h)) one))
+                            (Y'. r'. (agrees_in_chart em complete oT i i' j e
+                                (class_tame em complete hE (fst (fst h)) ((fst (snd h)) one))
                                 h
-                                V
-                                Y
                                 r
-                                V'
-                                Y'
                                 r'
-                                (reading_value irr K M E (c a) f V Y (snd r) s (fst r) (f s) (refl (f s)) k)
-                                (reading_value irr K M E (c a) g V' Y' (snd r') s (fst r') (f s)
-                                  (eq_sym M (f s) (g s) e)
-                                  k)))
+                                (reading_value irr (snd r) (fst r) refl)
+                                (reading_value irr (snd r') (fst r')
+                                  (eq_sym e))))
                             r'))
-                        (curve_has_reading irr K M E (c a) g s
-                          ((fst ((i' s) j)) a (transport M (z. (domainOf (c a)) z) (f s) (g s) e k)))))
+                        (curve_has_reading
+                          ((fst ((i' s) j)) a (transport (z. (domainOf (c a)) z) e k)))))
                     r))
-                (curve_has_reading irr K M E (c a) f s (((fst ((i s) j)) a) k))))
+                (curve_has_reading (((fst ((i s) j)) a) k))))
             h))
         ((sX a) (part M (domainOf (c a)) (f s) k))))
     (cover (f s))) ;
@@ -553,23 +491,18 @@ Schema agreement_steady (E : NormedSpace K) (complete : SupremumLaw K) (hE : Alw
     (sX : IsSmoothField K M E A c X) (T : Sets Scalar) (oT : IsNormOpen K (fieldNormed K) T)
     (f : (Pi (t : Scalar) -> M)) (i : IsFieldCurve irr K M E A c X f T) (g : (Pi (t : Scalar) -> M))
     (i' : IsFieldCurve irr K M E A c X g T) (s : Scalar) (j : T s) : SteadyNear K (t. Id M (f t) (g t)) s :=
-  (or_elim (Id M (f s) (g s)) (Not (Id M (f s) (g s))) (SteadyNear K (t. Id M (f t) (g t)) s)
+  (or_elim
     (e. (exists_elim
         (m. b. (exists_intro
-            (d. (Both (0 < d)
-                (Forall (t : Scalar) (l : |t - s| < d) -> Iff (Id M (f s) (g s)) (Id M (f t) (g t)))))
             m
-            (both (0 < m)
-              (Forall (t : Scalar) (l : |t - s| < m) -> Iff (Id M (f s) (g s)) (Id M (f t) (g t)))
+            (both
               (fst b)
               (fn (t : Scalar) (l : |t - s| < m) =>
                 (both
-                  (Forall (p : Id M (f s) (g s)) -> Id M (f t) (g t))
-                  (Forall (q : Id M (f t) (g t)) -> Id M (f s) (g s))
                   (fn (p : Id M (f s) (g s)) => ((snd b) t) l)
                   (fn (q : Id M (f t) (g t)) => e))))))
-        (agrees_from em K E complete hE irr M A c cover X sX T oT f i g i' s j e)))
-    (n. apart_steady irr K M E A c cover sep f g s (fst ((i s) j)) (fst ((i' s) j)) n)
+        (agrees_from em complete hE cover sX oT i i' j e)))
+    (n. apart_steady cover sep (fst ((i s) j)) (fst ((i' s) j)) n)
     (em (Id M (f s) (g s)))) ;
 
 End ;
@@ -595,19 +528,19 @@ Schema field_curves_agree (E : NormedSpace K) (complete : SupremumLaw K) (hE : A
     (f : (Pi (t : Scalar) -> M)) (i : IsFieldCurve irr K M E A c X f T) (g : (Pi (t : Scalar) -> M))
     (i' : IsFieldCurve irr K M E A c X g T) (s : Scalar) (j : T s) (e : Id M (f s) (g s)) (t : Scalar) (k : T t)
     : Id M (f t) (g t) :=
-  (or_elim (s <= t) (t <= s) (Id M (f t) (g t))
+  (or_elim
     (l. ((fst
-         (steady_on_interval em K complete (t. Id M (f t) (g t)) s t l
+         (steady_on_interval em complete l
            (fn (u : Scalar) (n : s <= u) (n' : u <= t) =>
-             (agreement_steady em K E complete hE irr M A c cover sep X sX T oT f i g i' u
+             (agreement_steady em complete hE cover sep sX oT i i'
                (((((((cT s) j) t) k) u) n) n')))))
         e))
     (l. ((snd
-         (steady_on_interval em K complete (t. Id M (f t) (g t)) t s l
+         (steady_on_interval em complete l
            (fn (u : Scalar) (n : t <= u) (n' : u <= s) =>
-             (agreement_steady em K E complete hE irr M A c cover sep X sX T oT f i g i' u
+             (agreement_steady em complete hE cover sep sX oT i i'
                (((((((cT t) k) s) j) u) n) n')))))
         e))
-    (fle_total K s t)) ;
+    (fle_total s t)) ;
 
 End ;

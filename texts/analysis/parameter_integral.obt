@@ -1,0 +1,576 @@
+# The derivative of an integral that depends on a parameter: if F(s) is the integral of f(s, t) over t in [a, b], then F'(s0) is the integral of df/ds (s0, t).
+# Bär, Differential Geometry, uses this in the proofs of Theorems 2.6.5 and 5.2.2 without a proof.
+#
+#   SegmentIn Q s0 a b     the points (s0, t) with a <= t <= b lie in Q
+#   IsPartial Q f f1       f1(s, t) is the slope of s -> f(s, t) at each point of Q
+#   BoundOnBox h s0 s t    one bound for |h| and points of Q, for all (r, u) with r near s0 and s <= u <= t
+#
+# Main statements:
+#   bound_near_segment     a smooth function is bounded near the segment
+#   uniform_remainder      |f(y, t) - f(s0, t) - (y - s0) f1(s0, t)| <= B |y - s0|^2 for all t in [a, b] and all y near s0
+#   integral_derivative    the derivative of the integral
+#   smooth_is_tame         (bonnet_myers.obt) a smooth function of t is Lipschitz on [a, b], so it has an integral
+#
+# Idea: "[s, t] has a common bound" is a transitive relation that holds near each time (interval_chain), so no covering is needed.
+# Premises: excluded middle and the supremum law.
+use "field_derivative.obt";
+use "integral.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# The points (s0, t) with a <= t <= b lie in the set Q of pairs of numbers.
+# Example: Q = the pairs (s, t) with |s| < 1, s0 = 0, a = 0 and b = 5.
+# Counterexample: The same Q with s0 = 2.
+abbrevFm SegmentIn (Q : (Pi (r u : Scalar) -> prop)) (s0 a b : Scalar) :=
+  (Forall (t : Scalar) (i : a <= t) (j : t <= b) -> (Q s0) t) ;
+
+# f1 is the derivative of f in the first argument: at each point (s, t) of Q the function r to f(r, t) has the slope f1(s, t) at s.
+# Example: f(s, t) = s^2 t and f1(s, t) = 2 s t on all pairs.
+# Counterexample: f(s, t) = s^2 t and f1(s, t) = s^2: this is the derivative in the second argument.
+abbrevFm IsPartial (Q : (Pi (r u : Scalar) -> prop)) (f f1 : (Pi (r u : Scalar) -> Scalar)) :=
+  (Forall (s t : Scalar) (i : (Q s) t) ->
+    HasSlopeAt K (fieldNormed K) (fn (r : Scalar) => (f r) t) s ((f1 s) t)) ;
+
+# For all r with |r - s0| < d and all u with s <= u <= t the point (r, u) lies in Q, and |h(r, u)| <= M.
+# Example: Q = all pairs, h(r, u) = r + u, s0 = 0, s = 0, t = 1, d = 1 and M = 2.
+# Counterexample: The same with M = 1: r = 1/2 and u = 1 give 3/2.
+abbrevFm BoxBound (Q : (Pi (r u : Scalar) -> prop)) (h : (Pi (r u : Scalar) -> Scalar)) (s0 s t d M : Scalar) :=
+  (Forall (r u : Scalar) (n : |r - s0| < d) (i : s <= u) (j : u <= t) -> Both ((Q r) u) (|(h r) u| <= M)) ;
+
+# Some d > 0 and some M >= 0 give a BoxBound: h is bounded on a box around the segment from (s0, s) to (s0, t), and the box lies in Q.
+# Example: Q = all pairs and h(r, u) = r + u, for each segment.
+# Counterexample: h(r, u) = 1 / r for r not 0 and h(0, u) = 0, with s0 = 0: h is not bounded near the segment.
+abbrevFm BoundOnBox (Q : (Pi (r u : Scalar) -> prop)) (h : (Pi (r u : Scalar) -> Scalar)) (s0 s t : Scalar) :=
+  (Exists (d M : Scalar) * Both (Both (0 < d) (0 <= M)) (BoxBound K Q h s0 s t d M)) ;
+
+# Near the point (s0, s) the function h is bounded: there are d > 0 and M >= 0 such that (r, u) lies in Q and |h(r, u)| <= M for all r and u with |r -
+# s0| < d and |u - s| < d.
+# Example: Q = all pairs and h(r, u) = r u at (0, 0): d = 1 and M = 1.
+# Counterexample: h(r, u) = 1 / r for r not 0 and h(0, u) = 0, at (0, 0).
+abbrevFm BoundAround (Q : (Pi (r u : Scalar) -> prop)) (h : (Pi (r u : Scalar) -> Scalar)) (s0 s : Scalar) :=
+  (Exists (d M : Scalar) *
+    (Both (Both (0 < d) (0 <= M))
+      (Forall (r u : Scalar) (n : |r - s0| < d) (m : |u - s| < d) -> Both ((Q r) u) (|(h r) u| <= M)))) ;
+
+# ---- one bound near the segment ----
+Schema box_bound_on (Q : (Pi (r u : Scalar) -> prop)) (h : (Pi (r u : Scalar) -> Scalar)) (s0 r s t : Scalar)
+    (x : BoundOnBox K Q h s0 r s) (y : BoundOnBox K Q h s0 s t) : BoundOnBox K Q h s0 r t :=
+  (exists_elim
+    (d. x1. (exists_elim
+        (M. x2. (exists_elim
+            (d'. y1. (exists_elim
+                (M'. y2. (exists_elim
+                    (e. z. (exists_intro
+                        e
+                        (exists_intro
+                          (M + M')
+                          (both
+                            (both (fst z)
+                              (fadd_nonneg (snd (fst x2)) (snd (fst y2))))
+                            (fn (q u : Scalar) (n : |q - s0| < e) (i : r <= u) (j : u <= t) =>
+                              (or_elim
+                                (l. (both
+                                    (fst
+                                      ((((((snd x2) q) u) (flt_le_trans n (fst (snd z)))) i)
+                                        l))
+                                    (fle_trans
+                                      (snd
+                                        ((((((snd x2) q) u) (flt_le_trans n (fst (snd z))))
+                                           i)
+                                          l))
+                                      (fle_add_nonneg (snd (fst y2))))))
+                                (l. (both
+                                    (fst
+                                      ((((((snd y2) q) u) (flt_le_trans n (snd (snd z))))
+                                         l)
+                                        j))
+                                    (fle_trans
+                                      (snd
+                                        ((((((snd y2) q) u) (flt_le_trans n (snd (snd z))))
+                                           l)
+                                          j))
+                                      (fle_eq refl gcomm
+                                        (fle_add_nonneg M' (snd (fst x2)))))))
+                                (fle_total u s)))))))
+                    (smaller_above (fst (fst x2)) (fst (fst y2)))))
+                y1))
+            y))
+        x1))
+    x) ;
+Schema near_pair (r u s0 s e : Scalar) (n : |r - s0| < half * e) (m : |u - s| < half * e)
+    : norm (normedProduct K (fieldNormed K) (fieldNormed K))
+      (nsub K (normedProduct K (fieldNormed K) (fieldNormed K)) (vpair K (fieldNormed K) (fieldNormed K) r u)
+         (vpair K (fieldNormed K) (fieldNormed K) s0 s)) < e :=
+  (flt_eq
+    (eq_sym
+      (product_norm_is
+        (vpair K (fieldNormed K) (fieldNormed K) (r - s0) (u - s))))
+    fhalf_sum
+    (flt_le_trans
+      (flt_add (|u - s|) n)
+      (fle_eq
+        (eq_sym Scalar (half * e + |u - s|) (|u - s| + half * e) gcomm)
+        (refl (half * e + half * e))
+        (fle_add (fst m))))) ;
+Schema near_between (s t u q : Scalar) (h : |t - s| < q) (i : s <= u) (j : u <= t) : |u - s| < q :=
+  (fle_lt_trans
+    (fle_eq
+      (eq_sym (fabs_of_nonneg (fsub_nonneg i)))
+      refl
+      (fle_add (-s) j))
+    (fle_lt_trans (fle_abs (t - s)) h)) ;
+Schema near_before (s t u q : Scalar) (h : |t - s| < q) (i : t <= u) (j : u <= s) : |u - s| < q :=
+  (fle_lt_trans
+    (fle_eq
+      (calc s - u
+        = |s - u|  by sym fabs_of_nonneg (fsub_nonneg j)
+        = |u - s|  by fabs_sub_comm at |s - u|)
+      (calc s - t
+        = |s - t|  by sym fabs_of_nonneg (fsub_nonneg (fle_trans i j))
+        = |t - s|  by fabs_sub_comm at |s - t|)
+      (fle_add_both fle_refl (fle_neg i)))
+    h) ;
+Schema bound_from_value (x y : Scalar) (h : |y - x| < 1) : |y| <= |x| + 1 :=
+  (fle_eq
+    (eq_map (z. |z|)
+      (calc x + (y + (-x)) = y by algebra))
+    refl
+    (abs_sum (fle_refl (|x|)) (fst h))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema bound_near_segment (complete : SupremumLaw K) (Q : (Pi (r u : Scalar) -> prop))
+    (h : (Pi (r u : Scalar) -> Scalar)) (s0 a b : Scalar) (ab : a <= b)
+    (loc : (Forall (s : Scalar) (i : a <= s) (j : s <= b) -> BoundAround K Q h s0 s)) : BoundOnBox K Q h s0 a b :=
+  (interval_chain em K complete (s. t. BoundOnBox K Q h s0 s t) a b ab
+    (fn (r s t : Scalar) (x : BoundOnBox K Q h s0 r s) (y : BoundOnBox K Q h s0 s t) =>
+      box_bound_on x y)
+    (fn (s : Scalar) (i : a <= s) (j : s <= b) =>
+      (exists_elim
+        (d. x1. (exists_elim
+            (M. x. (exists_intro
+                d
+                (both
+                  (fst (fst x))
+                  (fn (t : Scalar) (n : |t - s| < d) =>
+                    (both
+                      (fn (l : s <= t) =>
+                        (exists_intro
+                          d
+                          (exists_intro
+                            M
+                            (both (fst x)
+                              (fn (r u : Scalar) (m : |r - s0| < d) (i' : s <= u) (j' : u <= t) =>
+                                ((((snd x) r) u) m) (near_between n i' j'))))))
+                      (fn (l : t <= s) =>
+                        (exists_intro
+                          d
+                          (exists_intro
+                            M
+                            (both (fst x)
+                              (fn (r u : Scalar) (m : |r - s0| < d) (i' : t <= u) (j' : u <= s) =>
+                                ((((snd x) r) u) m) (near_before n i' j')))))))))))
+            x1))
+        (((loc s) i) j)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# If two pairs of numbers differ by less than e / 2 in each number, then their points p(r, u) and p(s0, s) in H have a distance less than e.
+# Example: H = the pairs of numbers and p(r, u) = (r, u).
+# Counterexample: H = R and p(r, u) = 4 r: the distance can be nearly 2 e.
+abbrevFm PairsAreNear (H : NormedSpace K) (p : (Pi (r u : Scalar) -> Vec H)) :=
+  (Forall (r u s0 s e : Scalar) (n : |r - s0| < half * e) (m : |u - s| < half * e) ->
+    |(p r) u -_H (p s0) s|_H < e) ;
+Schema half_smaller_than (x d e : Scalar) (h : x < half * d) (l : d <= e) : x < half * e :=
+  flt_le_trans h (fmul_le (fst (fhalf_pos K)) l) ;
+Schema bound_around_pair (H : NormedSpace K) (p : (Pi (r u : Scalar) -> Vec H)) (pn : PairsAreNear K H p)
+    (Q : Sets (Vec H)) (o : IsNormOpen K H Q) (h : Fun K H (fieldNormed K))
+    (c : ContinuousOn K H (fieldNormed K) Q h) (s0 s : Scalar) (i0 : Q ((p s0) s))
+    : BoundAround K (fn (r u : Scalar) => Q ((p r) u)) (fn (r u : Scalar) => h ((p r) u)) s0 s :=
+  (exists_elim
+    (e. x. (exists_elim
+        (e'. y. (exists_elim
+            (d. z. (exists_intro
+                (half * d)
+                (exists_intro
+                  (|h ((p s0) s)| + 1)
+                  (both
+                    (both (fhalf_of_pos (fst z))
+                      (fadd_nonneg fabs_nonneg
+                        (fst (fzero_lt_one K))))
+                    (fn (r u : Scalar) (n : |r - s0| < half * d) (m : |u - s| < half * d) =>
+                      (both
+                        (((snd x) ((p r) u))
+                          (((((((pn r) u) s0) s) e) (half_smaller_than n (fst (snd z))))
+                            (half_smaller_than m (fst (snd z)))))
+                        (bound_from_value
+                          (((snd y) ((p r) u))
+                            (((((((pn r) u) s0) s) e') (half_smaller_than n (snd (snd z))))
+                              (half_smaller_than m (snd (snd z))))))))))))
+            (smaller_above (fst x) (fst y))))
+        ((((c ((p s0) s)) i0) 1) fzero_lt_one)))
+    ((o ((p s0) s)) i0)) ;
+Schema pairs_are_near
+    : PairsAreNear K (normedProduct K (fieldNormed K) (fieldNormed K)) (fn (r u : Scalar) => vpair K (fieldNormed K) (fieldNormed K) r u) :=
+  (fn (r u s0 s e : Scalar) (n : |r - s0| < half * e) (m : |u - s| < half * e) =>
+    near_pair n m) ;
+# ---- the remainder is small, uniformly in t ----
+# A bound made from the number M; it is 6 M + 4. The proof needs only that it is large enough.
+# Example: M = 1: it is 10.
+abbrevTerm twoTwice (M : Scalar) : Scalar := aboveTwice K (aboveTwice K M) + aboveTwice K M ;
+Schema above_twice_nonneg (M : Scalar) (M0 : 0 <= M) : 0 <= aboveTwice K M := fst (above_twice_pos M0) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema remainder_of_twice (complete : SupremumLaw K) (X A A' : Path K (fieldNormed K)) (l r M : Scalar)
+    (M0 : 0 <= M) (h : HasSlope K (fieldNormed K) X A l r) (h' : HasSlope K (fieldNormed K) A A' l r)
+    (m : (Forall (u : Scalar) (i : l <= u) (j : u <= r) -> |A' u| <= M)) (s y : Scalar) (i : l <= s) (j : s <= r)
+    (i' : l <= y) (j' : y <= r) : |X y - X s - (y - s) * A s| <= twoTwice K M * (|y - s| * |y - s|) :=
+  (slope_near
+    (velocity_from_slope em complete h
+      (above_twice_nonneg M0)
+      (speed_from_slope em complete h' M0 m))
+    (above_twice_nonneg M0)
+    (speed_from_slope em complete h' M0 m)
+    i
+    j
+    i'
+    j') ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema between_from_abs (s0 y d : Scalar) (h : |y - s0| <= d) : Both (s0 - d <= y) (y <= s0 + d) :=
+  (both
+    (fle_eq
+      (calc -(y + (-s0)) + (y + (-d)) = s0 + (-d) by algebra)
+      (calc d + (y + (-d)) = y by algebra)
+      (fle_add (fle_trans fneg_le_abs h)))
+    (fle_eq
+      (calc y + (-s0) + s0 = y by algebra)
+      (eq_sym gcomm)
+      (fle_add s0 (fle_trans (fle_abs (y - s0)) h)))) ;
+Schema abs_from_between (s0 y d : Scalar) (h : s0 - d <= y) (h' : y <= s0 + d) : |y - s0| <= d :=
+  (fabs_le
+    (fle_eq refl
+      (calc s0 + d + (-s0) = d by algebra)
+      (fle_add (-s0) h'))
+    (fle_eq
+      (calc s0 + (-d) + (d + (-y)) = -(y + (-s0)) by algebra)
+      (calc y + (d + (-y)) = d by algebra)
+      (fle_add h))) ;
+
+# The error of the tangent is at most C (y - s0)^2, with one C for all times: |f(y, t) - f(s0, t) - (y - s0) f1(s0, t)| <= C |y - s0|^2 for |y - s0| <=
+# e and a <= t <= b.
+# Example: f(s, t) = s^2 t and f1(s, t) = 2 s t on [0, 1]: the error is (y - s0)^2 t, so C = 1 and each e will do.
+abbrevFm RemainderBelow (f f1 : (Pi (r u : Scalar) -> Scalar)) (s0 a b e C : Scalar) :=
+  (Forall (y : Scalar) (n : |y - s0| <= e) (t : Scalar) (i : a <= t) (j : t <= b) ->
+    |(f y) t - (f s0) t - (y - s0) * (f1 s0) t| <= C * (|y - s0| * |y - s0|)) ;
+
+# Some e > 0 and some C >= 0 give a RemainderBelow.
+# Example: f(s, t) = s^2 t and f1(s, t) = 2 s t on [0, 1].
+# Counterexample: f(s, t) = |s| and f1 = 0 at s0 = 0: |y| is not below C y^2 near 0.
+abbrevFm UniformRemainder (f f1 : (Pi (r u : Scalar) -> Scalar)) (s0 a b : Scalar) :=
+  (Exists (e C : Scalar) * Both (Both (0 < e) (0 <= C)) (RemainderBelow K f f1 s0 a b e C)) ;
+Schema self_near (s0 d : Scalar) (d0 : 0 <= d) : |s0 - s0| <= d :=
+  (fle_eq
+    (calc 0
+      = |0|        by sym fabs_of_nonneg fle_refl
+      = |s0 - s0|  by eq_sym group_neg_right)
+    refl
+    d0) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema remainder_in_box (complete : SupremumLaw K) (Q : (Pi (r u : Scalar) -> prop))
+    (f f1 f2 : (Pi (r u : Scalar) -> Scalar)) (p : IsPartial K Q f f1) (q : IsPartial K Q f1 f2)
+    (s0 a b d M : Scalar) (d0 : 0 < d) (M0 : 0 <= M) (x : BoxBound K Q f2 s0 a b d M) (e : Scalar) (e0 : 0 <= e)
+    (ed : e < d) : RemainderBelow K f f1 s0 a b e (twoTwice K M) :=
+  (fn (y : Scalar) (n : |y - s0| <= e) (t : Scalar) (i : a <= t) (j : t <= b) =>
+    ((fn (g : (Forall (r : Scalar) (i' : s0 - e <= r) (j' : r <= s0 + e) -> Both ((Q r) t) (|(f2 r) t| <= M))) =>
+        remainder_of_twice em K complete (fn (r : Scalar) => (f r) t) (fn (r : Scalar) => (f1 r) t)
+          (fn (r : Scalar) => (f2 r) t) (s0 - e) (s0 + e) M M0
+          (fn (r : Scalar) (i' : s0 - e <= r) (j' : r <= s0 + e) => ((p r) t) (fst (((g r) i') j')))
+          (fn (r : Scalar) (i' : s0 - e <= r) (j' : r <= s0 + e) => ((q r) t) (fst (((g r) i') j')))
+          (fn (r : Scalar) (i' : s0 - e <= r) (j' : r <= s0 + e) => snd (((g r) i') j')) s0 y
+          (fst (between_from_abs (self_near s0 e0)))
+          (snd (between_from_abs (self_near s0 e0))) (fst (between_from_abs n))
+          (snd (between_from_abs n)))
+      (fn (r : Scalar) (i' : s0 - e <= r) (j' : r <= s0 + e) =>
+        ((((x r) t) (fle_lt_trans (abs_from_between i' j') ed)) i) j))) ;
+Schema uniform_remainder (complete : SupremumLaw K) (Q : (Pi (r u : Scalar) -> prop))
+    (f f1 f2 : (Pi (r u : Scalar) -> Scalar)) (p : IsPartial K Q f f1) (q : IsPartial K Q f1 f2) (s0 a b : Scalar)
+    (bb : BoundOnBox K Q f2 s0 a b) : UniformRemainder K f f1 s0 a b :=
+  (exists_elim
+    (d. x1. (exists_elim
+        (M. x. (exists_intro
+            (half * d)
+            (exists_intro
+              (twoTwice K M)
+              (both
+                (both (fhalf_of_pos (fst (fst x)))
+                  (fadd_nonneg
+                    (above_twice_nonneg (above_twice_nonneg (snd (fst x))))
+                    (above_twice_nonneg (snd (fst x)))))
+                (remainder_in_box em complete p q (fst (fst x)) (snd (fst x)) (snd x)
+                  (fst (fhalf_of_pos (fst (fst x))))
+                  (fhalf_lt_self (fst (fst x))))))))
+        x1))
+    bb) ;
+
+# ---- the derivative of the integral ----
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema remainder_integral (g g0 g1 : Path K (fieldNormed K)) (a b c I I0 J : Scalar) (p : IsIntegral K g a b I)
+    (q : IsIntegral K g0 a b I0) (r : IsIntegral K g1 a b J)
+    : IsIntegral K (fn (t : Scalar) => g t - g0 t - c * g1 t) a b (I - I0 - c * J) :=
+  (integral_difference
+    (integral_multiple c r)
+    (integral_difference q p)) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema integral_derivative (complete : SupremumLaw K) (f f1 : (Pi (r u : Scalar) -> Scalar)) (s0 a b : Scalar)
+    (ab : a <= b) (u : UniformRemainder K f f1 s0 a b) (I : Path K (fieldNormed K)) (d : Scalar) (d0 : 0 < d)
+    (p : (Forall (y : Scalar) (n : |y - s0| < d) -> IsIntegral K (f y) a b (I y))) (J : Scalar)
+    (q : IsIntegral K (f1 s0) a b J) : HasSlopeAt K (fieldNormed K) I s0 J :=
+  (exists_elim
+    (e. x1. (exists_elim
+        (C. x. (exists_elim
+            (m. z. (quadratic_derivative
+                multiples_linear
+                (fst z)
+                (fmul_nonneg (snd (fst x)) (fsub_nonneg ab))
+                (fn (y : Vec (fieldNormed K)) (n : (normBall K (fieldNormed K) s0 m) y) =>
+                  (fle_eq
+                    refl
+                    ring_swap_last
+                    (integral_below_constant em K complete
+                      (fn (t : Scalar) => (f y) t - (f s0) t - (y - s0) * (f1 s0) t)
+                      a
+                      b
+                      ab
+                      (C * (|y - s0| * |y - s0|))
+                      (((snd x) y)
+                        (fst
+                          (flt_le_trans
+                            n
+                            (fst (snd z)))))
+                      (I y - I s0 - (y - s0) * J)
+                      (remainder_integral
+                        ((p y) (flt_le_trans n (snd (snd z))))
+                        ((p s0) (fle_lt_trans (self_near fle_refl) d0))
+                        q))))))
+            (smaller_above (fst (fst x)) d0)))
+        x1))
+    u) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- a smooth function on a space H with a grid p : (s, t) -> H, which moves in the direction ds with s and dt with t ----
+# p puts the pairs of numbers into the space H. Near pairs have near points; the point p(r, u) moves in the direction ds if r grows, and in the
+# direction dt if u grows.
+# Example: H = the pairs of numbers, p(r, u) = (r, u), ds = (1, 0) and dt = (0, 1).
+abbrevFm IsGrid (H : NormedSpace K) (p : (Pi (r u : Scalar) -> Vec H)) (ds dt : Vec H) :=
+  (Both (PairsAreNear K H p)
+    (Both
+      (Forall (r u : Scalar) -> HasSlopeAt K H (fn (y : Scalar) => (p y) u) r ds)
+      (Forall (r u : Scalar) -> HasSlopeAt K H (p r) u dt))) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema smooth_box (complete : SupremumLaw K) (H : NormedSpace K) (p : (Pi (r u : Scalar) -> Vec H)) (ds dt : Vec H)
+    (gr : IsGrid K H p ds dt) (Q : Sets (Vec H)) (o : IsNormOpen K H Q) (s0 a b : Scalar) (ab : a <= b)
+    (sg : SegmentIn K (fn (r u : Scalar) => Q ((p r) u)) s0 a b) (h : Fun K H (fieldNormed K))
+    (s : IsSmooth K H (fieldNormed K) Q h)
+    : BoundOnBox K (fn (r u : Scalar) => Q ((p r) u)) (fn (r u : Scalar) => h ((p r) u)) s0 a b :=
+  (bound_near_segment em complete
+    ab
+    (fn (t : Scalar) (i : a <= t) (j : t <= b) =>
+      (bound_around_pair (fst gr) o
+        (smooth_continuous_on s)
+        (((sg t) i) j)))) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema parameter_slope (H : NormedSpace K) (p : (Pi (r u : Scalar) -> Vec H)) (ds dt : Vec H)
+    (gr : IsGrid K H p ds dt) (Q : Sets (Vec H)) (o : IsNormOpen K H Q) (h : Fun K H (fieldNormed K))
+    (Dh : MapField K H H (fieldNormed K)) (d : IsDerivativeField K H (fieldNormed K) Q h Dh)
+    : IsPartial K (fn (r u : Scalar) => Q ((p r) u)) (fn (r u : Scalar) => h ((p r) u)) (fn (r u : Scalar) => (Dh ((p r) u)) ds) :=
+  (fn (r u : Scalar) (i : ((fn (r u : Scalar) => Q ((p r) u)) r) u) =>
+    slope_of_field K (fieldNormed K) H Q h Dh d (fn (y : Scalar) => (p y) u) r i ds (((fst (snd gr)) r) u)) ;
+Schema time_slope (H : NormedSpace K) (p : (Pi (r u : Scalar) -> Vec H)) (ds dt : Vec H) (gr : IsGrid K H p ds dt)
+    (Q : Sets (Vec H)) (o : IsNormOpen K H Q) (h : Fun K H (fieldNormed K)) (Dh : MapField K H H (fieldNormed K))
+    (d : IsDerivativeField K H (fieldNormed K) Q h Dh) (r u : Scalar) (i : Q ((p r) u))
+    : HasSlopeAt K (fieldNormed K) (fn (t : Scalar) => h ((p r) t)) u ((Dh ((p r) u)) dt) :=
+  slope_of_field d i (((snd (snd gr)) r) u) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema smooth_remainder (complete : SupremumLaw K) (H : NormedSpace K) (p : (Pi (r u : Scalar) -> Vec H))
+    (ds dt : Vec H) (gr : IsGrid K H p ds dt) (Q : Sets (Vec H)) (o : IsNormOpen K H Q) (s0 a b : Scalar)
+    (ab : a <= b) (sg : SegmentIn K (fn (r u : Scalar) => Q ((p r) u)) s0 a b) (h : Fun K H (fieldNormed K))
+    (Dh : MapField K H H (fieldNormed K)) (d : FirstPart K H (fieldNormed K) Q h Dh)
+    : UniformRemainder K (fn (r u : Scalar) => h ((p r) u)) (fn (r u : Scalar) => (Dh ((p r) u)) ds) s0 a b :=
+  (exists_elim
+    (D2. e. (uniform_remainder em complete
+        (parameter_slope gr o (fst d))
+        (parameter_slope gr o (fst e))
+        (smooth_box em complete gr o ab sg
+          ((snd e) ds))))
+    (first_exists o ((snd d) ds))) ;
+Schema tame_from_boxes (complete : SupremumLaw K) (Q : (Pi (r u : Scalar) -> prop))
+    (h h1 : (Pi (r u : Scalar) -> Scalar)) (y a b M : Scalar) (M0 : 0 <= M) (N : Scalar) (N0 : 0 <= N)
+    (sl : HasSlope K (fieldNormed K) (h y) (h1 y) a b)
+    (m : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> |(h y) u| <= M))
+    (n : (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> |(h1 y) u| <= N)) : IsTameFunction K (h y) a b :=
+  (exists_intro
+    M
+    (exists_intro
+      (aboveTwice K N)
+      (proof show (Both (Both (0 <= M) (0 <= aboveTwice K N)) (Both
+          (Forall (u : Scalar) (i : a <= u) (j : u <= b) -> |(h y) u| <= M)
+          (SpeedBelow K (fieldNormed K) (h y) a b (aboveTwice K N))))
+ by (both M0 (above_twice_nonneg N0))
+ and m
+ and (speed_from_slope em complete sl N0 n) qed))) ;
+Schema smooth_tame (complete : SupremumLaw K) (H : NormedSpace K) (p : (Pi (r u : Scalar) -> Vec H)) (ds dt : Vec H)
+    (gr : IsGrid K H p ds dt) (Q : Sets (Vec H)) (o : IsNormOpen K H Q) (s0 a b : Scalar) (ab : a <= b)
+    (sg : SegmentIn K (fn (r u : Scalar) => Q ((p r) u)) s0 a b) (h : Fun K H (fieldNormed K))
+    (s : IsSmooth K H (fieldNormed K) Q h)
+    : (Exists (d : Scalar) * Both (0 < d) (Forall (y : Scalar) (n : |y - s0| < d) -> IsTameFunction K (fn (t : Scalar) => h ((p y) t)) a b)) :=
+  (exists_elim
+    (Dh. e. (exists_elim
+        (d1. x1. (exists_elim
+            (M. x. (exists_elim
+                (d2. y1. (exists_elim
+                    (N. y. (exists_elim
+                        (d. z. (exists_intro
+                            d
+                            (both
+                              (fst z)
+                              (fn (r : Scalar) (n : |r - s0| < d) =>
+                                (tame_from_boxes em complete (fn (r u : Scalar) => Q ((p r) u))
+                                  (snd (fst x))
+                                  (snd (fst y))
+                                  (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
+                                    (time_slope gr o (fst e)
+                                      (fst
+                                        ((((((snd x) r) u) (flt_le_trans n (fst (snd z))))
+                                           i)
+                                          j))))
+                                  (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
+                                    (snd
+                                      ((((((snd x) r) u) (flt_le_trans n (fst (snd z)))) i)
+                                        j)))
+                                  (fn (u : Scalar) (i : a <= u) (j : u <= b) =>
+                                    (snd
+                                      ((((((snd y) r) u) (flt_le_trans n (snd (snd z)))) i)
+                                        j))))))))
+                        (smaller_above (fst (fst x)) (fst (fst y)))))
+                    y1))
+                (smooth_box em complete gr o ab sg
+                  ((snd e) dt))))
+            x1))
+        (smooth_box em complete gr o ab sg s)))
+    (first_exists o s)) ;
+Schema smooth_tame_at (complete : SupremumLaw K) (H : NormedSpace K) (p : (Pi (r u : Scalar) -> Vec H))
+    (ds dt : Vec H) (gr : IsGrid K H p ds dt) (Q : Sets (Vec H)) (o : IsNormOpen K H Q) (s0 a b : Scalar)
+    (ab : a <= b) (sg : SegmentIn K (fn (r u : Scalar) => Q ((p r) u)) s0 a b) (h : Fun K H (fieldNormed K))
+    (s : IsSmooth K H (fieldNormed K) Q h) : IsTameFunction K (fn (t : Scalar) => h ((p s0) t)) a b :=
+  (exists_elim
+    (d. x. ((snd x) s0) (fle_lt_trans (self_near fle_refl) (fst x)))
+    (smooth_tame em complete gr o ab sg s)) ;
+Schema integral_of_slope (complete : SupremumLaw K) (F f : Path K (fieldNormed K)) (a b : Scalar)
+    (h : HasSlope K (fieldNormed K) F f a b) (t : IsTameFunction K f a b) : IsIntegral K f a b (F b - F a) :=
+  (exists_elim
+    (M. x1. (exists_elim
+        (N. x. (exists_intro
+            F
+            (both
+              (exists_intro
+                (aboveTwice K N)
+                (both
+                  (above_twice_nonneg (snd (fst x)))
+                  (velocity_from_slope em complete h (snd (fst x)) (snd (snd x)))))
+              refl)))
+        x1))
+    t) ;
+Schema smooth_integral_derivative (complete : SupremumLaw K) (H : NormedSpace K) (p : (Pi (r u : Scalar) -> Vec H))
+    (ds dt : Vec H) (gr : IsGrid K H p ds dt) (Q : Sets (Vec H)) (o : IsNormOpen K H Q) (s0 a b : Scalar)
+    (ab : a <= b) (sg : SegmentIn K (fn (r u : Scalar) => Q ((p r) u)) s0 a b) (h : Fun K H (fieldNormed K))
+    (Dh : MapField K H H (fieldNormed K)) (e : FirstPart K H (fieldNormed K) Q h Dh) (I : Path K (fieldNormed K))
+    (d : Scalar) (d0 : 0 < d)
+    (q : (Forall (y : Scalar) (n : |y - s0| < d) -> IsIntegral K (fn (t : Scalar) => h ((p y) t)) a b (I y)))
+    (J : Scalar) (j : IsIntegral K (fn (t : Scalar) => (Dh ((p s0) t)) ds) a b J)
+    : HasSlopeAt K (fieldNormed K) I s0 J :=
+  (integral_derivative em complete
+    ab
+    (smooth_remainder em complete gr o ab sg e)
+    d0
+    q
+    j) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema pairs_grid
+    : IsGrid K (normedProduct K (fieldNormed K) (fieldNormed K))
+      (fn (r u : Scalar) => vpair K (fieldNormed K) (fieldNormed K) r u) (vpair K (fieldNormed K) (fieldNormed K) 1 0)
+      (vpair K (fieldNormed K) (fieldNormed K) 0 1) :=
+  proof show (Both (PairsAreNear K
+      (normedProduct K (fieldNormed K) (fieldNormed K))
+      (fn (r u : Scalar) => vpair K (fieldNormed K) (fieldNormed K) r u)) (Both
+      (Forall (r u : Scalar) ->
+        (HasSlopeAt K
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          (fn (y : Scalar) => ((fn (r u : Scalar) => vpair K (fieldNormed K) (fieldNormed K) r u) y) u)
+          r
+          (vpair K (fieldNormed K) (fieldNormed K) 1 0)))
+      (Forall (r u : Scalar) ->
+        (HasSlopeAt K
+          (normedProduct K (fieldNormed K) (fieldNormed K))
+          ((fn (r u : Scalar) => vpair K (fieldNormed K) (fieldNormed K) r u) r)
+          u
+          (vpair K (fieldNormed K) (fieldNormed K) 0 1)))))
+ by pairs_are_near
+ and (fn (r u : Scalar) => moving_parameter)
+ and (fn (r u : Scalar) => moving_time) qed ;
+
+End ;

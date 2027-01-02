@@ -15,16 +15,18 @@
 # [WHY] For the product, h is first replaced by a continuous function h' near h. Then f(A) h'(A) x = h'(A) f(A) x by the commuting law, and this is near
 # the value of f h', because g h' is near f h' if the continuous g is near f.
 use "borel_operators.obt";
+use "../common/number_steps.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
 Schema sum_of_changes (a b c d : Scalar) : (a - b + (c - d)) * (a - b + (c - d)) = (a + c - (b + d)) * (a + c - (b + d)) := (eq_map Scalar Scalar (z. z * z) (a - b + (c - d)) (a + c - (b + d)) (calc a - b + (c - d) = a + c - (b + d) by algebra)) ;
 Schema square_of_factor (a b c : Scalar) : (a * c - b * c) * (a * c - b * c) = c * c * ((a - b) * (a - b)) := (calc (a * c - b * c) * (a * c - b * c) = c * c * ((a - b) * (a - b)) by algebra) ;
-Schema square_within (c n : Scalar) (h : |c| <= n) : c * c <= n * n :=
-  (fle_eq K (|c| * |c|) (c * c) (n * n) (n * n) (fabs_square K c) (refl (n * n)) (fmul_le_both K (|c|) n (|c|) n (fabs_nonneg K c) h (fabs_nonneg K c) h)) ;
 Schema factor_square_below (a b c n : Scalar) (h : |c| <= n) : (a * c - b * c) * (a * c - b * c) <= n * n * ((a - b) * (a - b)) :=
   (fle_eq K (c * c * ((a - b) * (a - b))) ((a * c - b * c) * (a * c - b * c)) (n * n * ((a - b) * (a - b))) (n * n * ((a - b) * (a - b))) (eq_sym Scalar ((a * c - b * c) * (a * c - b * c)) (c * c * ((a - b) * (a - b))) (square_of_factor K a b c)) (refl (n * n * ((a - b) * (a - b))))
-    (fmul_le_right K (c * c) (n * n) ((a - b) * (a - b)) (fsquare_nonneg K (a - b)) (square_within K c n h))) ;
+    (fmul_le_right K (c * c) (n * n) ((a - b) * (a - b)) (fsquare_nonneg K (a - b)) (fsquare_le_of_abs K c n h))) ;
 Schema left_factor_square_below (c a b n : Scalar) (h : |c| <= n) : (c * a - c * b) * (c * a - c * b) <= n * n * ((a - b) * (a - b)) :=
   (fle_eq K ((a * c - b * c) * (a * c - b * c)) ((c * a - c * b) * (c * a - c * b)) (n * n * ((a - b) * (a - b))) (n * n * ((a - b) * (a - b))) (eq_map Scalar Scalar (z. z * z) (a * c - b * c) (c * a - c * b) (calc a * c - b * c = c * a - c * b by algebra)) (refl (n * n * ((a - b) * (a - b)))) (factor_square_below K a b c n h)) ;
 Schema cut_off_nearer (m x y : Scalar) (m0 : 0 <= m) (h : |x| <= m) : (x - clip K m y) * (x - clip K m y) <= (x - y) * (x - y) :=
@@ -42,21 +44,13 @@ End ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
-Schema below_after_division (q y C : Scalar) (q0 : 0 < q) (h : q * y <= C) : y <= inv q * C :=
-  proof
-    have a : inv q * (q * y) = y by (calc inv q * (q * y) = inv q * q * y by algebra
-      = 1 * y by finv_left K q (fpos_ne_zero K q q0)
-      = y by algebra)
-    show y <= inv q * C by fle_eq K (inv q * (q * y)) y (inv q * C) (inv q * C) a (refl (inv q * C)) (fmul_le K (q * y) C (inv q) (fst (finv_pos K q q0)) h)
-  qed ;
 Schema flipped_square (a b q : Scalar) : q * ((a - b) * (a - b)) = (b - a) * (b - a) * q := (calc q * ((a - b) * (a - b)) = (b - a) * (b - a) * q by algebra) ;
-Schema factor_first (h t c : Scalar) : h * (t * c) = h * c * t := (calc h * (t * c) = h * c * t by algebra) ;
 Schema square_added_negative (a b : Scalar) : (a + (-b)) * (a + (-b)) = (a - b) * (a - b) := (calc (a + (-b)) * (a + (-b)) = (a - b) * (a - b) by algebra) ;
-Schema bound_from_positive (em : ExcludedMiddle) (a b q t : Scalar) (n : 0 <= q) (t0 : 0 <= t) (h : (Forall (q0 : 0 < q) -> t = q * ((a - b) * (a - b)))) : (b - a) * (b - a) * q <= t :=
+Schema bound_from_positive (a b q t : Scalar) (n : 0 <= q) (t0 : 0 <= t) (h : (Forall (q0 : 0 < q) -> t = q * ((a - b) * (a - b)))) : (b - a) * (b - a) * q <= t :=
   (or_elim (q = 0) (Not (q = 0)) ((b - a) * (b - a) * q <= t)
     (o. fle_eq K 0 ((b - a) * (b - a) * q) t t (eq_sym Scalar ((b - a) * (b - a) * q) 0 (eq_trans Scalar ((b - a) * (b - a) * q) ((b - a) * (b - a) * 0) 0 (eq_map Scalar Scalar (y. (b - a) * (b - a) * y) q 0 o) (ring_mul_zero (ring K) ((b - a) * (b - a))))) (refl t) t0)
     (o. fle_eq K t ((b - a) * (b - a) * q) t t (eq_trans Scalar t (q * ((a - b) * (a - b))) ((b - a) * (b - a) * q) (h (both (0 <= q) (Not (0 = q)) n (fn (y : 0 = q) => o (eq_sym Scalar 0 q y)))) (flipped_square K a b q)) (refl t) (fle_refl K t))
-    (em (q = 0))) ;
+    (excluded_middle (q = 0))) ;
 Section (complete : SupremumLaw K) (X : Large) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> Scalar)) (w : IsSimpleIntegral K X L I) (a : X) (q : Scalar) (q0 : 0 < q) (v : (Forall (g : NumFun K X) (h : L g) -> I g = q * g a)) ;
 # If the integral of each simple function g is q g(a), then so is that of each integrable function.
 Schema integral_of_point_value (f : NumFun K X) (J : Scalar) (j : IntegralIs K X L I f J) : J = q * f a :=
@@ -66,7 +60,7 @@ Schema integral_of_point_value (f : NumFun K X) (J : Scalar) (j : IntegralIs K X
     let u := (fn (n : Nat) => |(s n) a|)
     let l := (fst (fst (fst hs)))
     have b : (Forall (n : Nat) -> I (fn (x : X) => |(s n) x|) = q * u n) by (fn (n : Nat) => v (fn (x : X) => |(s n) x|) (simple_abs K X L I w (s n) (l n)))
-    have c : (Forall (n : Nat) -> psum K u n <= inv q * C) by (fn (n : Nat) => below_after_division K q (psum K u n) C q0
+    have c : (Forall (n : Nat) -> psum K u n <= inv q * C) by (fn (n : Nat) => fdivide_le_inv K q (psum K u n) C q0
       (fle_eq K (psum K (fn (n : Nat) => I (fn (x : X) => |(s n) x|)) n) (q * psum K u n) C C (eq_trans Scalar (psum K (fn (n : Nat) => I (fn (x : X) => |(s n) x|)) n) (psum K (fn (n : Nat) => q * u n) n) (q * psum K u n) (psum_same K (fn (n : Nat) => I (fn (x : X) => |(s n) x|)) (fn (n : Nat) => q * u n) b n) (psum_multiple K q u n)) (refl C) (hC n)))
     have t : SumsTo K (fn (n : Nat) => (s n) a) (f a) by (snd (fst hs)) a (exists_intro (C. PartialSumsBelow K u C) (inv q * C) c)
     show J = q * f a by tends_unique K (fn (n : Nat) => psum K (fn (n : Nat) => q * (s n) a) n) J (q * f a) (series_same K (fn (n : Nat) => I (s n)) (fn (n : Nat) => q * (s n) a) (fn (n : Nat) => v (s n) (l n)) J (snd hs)) (sums_of_multiple K q (fn (n : Nat) => (s n) a) (f a) t)
@@ -74,30 +68,33 @@ Schema integral_of_point_value (f : NumFun K X) (J : Scalar) (j : IntegralIs K X
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E)))
+Section (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) 
   (I : (Pi (g : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E)))) (w : IsSimpleIntegral (cf_reals (field_of E)) (el (Rx E)) (fn (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) => IsBoundedContinuous E f) I) ;
+let cc := (countable_choice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) ;
+let un := (unique_choice Nat (el (Rx E))) ;
+let ur := (unique_choice (el (Rx E)) (el (Rx E))) ;
 open inner_signs E ;
 let RealFun := (Pi (r : Real) -> Real) ;
 let L := (fn (f : RealFun) => IsBoundedContinuous E f) ;
 let sq := (fn (f g : RealFun) => (fn (r : Real) => (f r -_R g r) *_R (f r -_R g r))) ;
 Schema square_change_integrable (f g : RealFun) (m n : Real) (hf : IsBoundedMeasurable E f m) (hg : IsBoundedMeasurable E g n) : IsIntegrable Reals Real L I (fn (r : Real) => (f r -_R g r) *_R (f r -_R g r)) :=
-  (snd (square_integrable_difference em Reals sup Real L I w cc un ur (simple_products_continuous E) f (bounded_square_integrable em E sup cc un ur I w f m hf) g (bounded_square_integrable em E sup cc un ur I w g n hg))) ;
+  (snd (square_integrable_difference excluded_middle Reals sup Real L I w cc un ur (simple_products_continuous E) f (bounded_square_integrable E sup I w f m hf) g (bounded_square_integrable E sup I w g n hg))) ;
 # a pointwise estimate gives nearness
 Schema square_near_by_values (f g f' g' : RealFun) (m n : Real) (hf : IsBoundedMeasurable E f m) (hg : IsBoundedMeasurable E g n) (c : Real) (c0 : 0_R <=_R c) (l : (Forall (r : Real) -> (f r -_R g r) *_R (f r -_R g r) <=_R c *_R ((f' r -_R g' r) *_R (f' r -_R g' r))))
   (d e : Real) (h : SquareNear Reals Real L I f' g' d) (k : c *_R d <=_R e) : SquareNear Reals Real L I f g e :=
   proof
     obtain t where ht by h
-    obtain u where hu by square_change_integrable em E sup cc un ur I w f g m n hf hg
+    obtain u where hu by square_change_integrable E sup I w f g m n hf hg
     let s := (fn (r : Real) => (f r -_R g r) *_R (f r -_R g r))
     let s' := (fn (r : Real) => (f' r -_R g' r) *_R (f' r -_R g' r))
-    have a : u <=_R c *_R t by integral_is_monotone em Reals sup Real L I w s u hu (fn (r : Real) => c *_R s' r) (c *_R t) (integral_is_multiple em Reals sup Real L I w c s' t (fst ht)) l
+    have a : u <=_R c *_R t by integral_is_monotone excluded_middle Reals sup Real L I w s u hu (fn (r : Real) => c *_R s' r) (c *_R t) (integral_is_multiple excluded_middle Reals sup Real L I w c s' t (fst ht)) l
     show SquareNear Reals Real L I f g e by exists_intro (d. Both (IntegralIs Reals Real L I s d) (d <=_R e)) u (both (IntegralIs Reals Real L I s u) (u <=_R e) hu (fle_trans Reals u (c *_R t) e a (fle_trans Reals (c *_R t) (c *_R d) e (fmul_le Reals t d c c0 (snd ht)) k)))
   qed ;
 Schema borel_product_near (f g h : RealFun) (m n q : Real) (hf : IsBoundedMeasurable E f m) (hg : IsBoundedMeasurable E g n) (hh : IsBoundedMeasurable E h q) (d e : Real) (a : SquareNear Reals Real L I f g d) (k : q *_R q *_R d <=_R e) : SquareNear Reals Real L I (fn (r : Real) => f r *_R h r) (fn (r : Real) => g r *_R h r) e :=
-  (square_near_by_values em E sup cc un ur I w (fn (r : Real) => f r *_R h r) (fn (r : Real) => g r *_R h r) f g (m *_R q) (n *_R q) (bounded_measurable_product em E sup cc un ur f h m q hf hh) (bounded_measurable_product em E sup cc un ur g h n q hg hh) (q *_R q) (fsquare_nonneg Reals q)
+  (square_near_by_values E sup I w (fn (r : Real) => f r *_R h r) (fn (r : Real) => g r *_R h r) f g (m *_R q) (n *_R q) (bounded_measurable_product E sup f h m q hf hh) (bounded_measurable_product E sup g h n q hg hh) (q *_R q) (fsquare_nonneg Reals q)
     (fn (r : Real) => factor_square_below Reals (f r) (g r) (h r) q ((snd hh) r)) d e a k) ;
 Schema left_product_near (h f g : RealFun) (m n q : Real) (hf : IsBoundedMeasurable E f m) (hg : IsBoundedMeasurable E g n) (hh : IsBoundedMeasurable E h q) (d e : Real) (a : SquareNear Reals Real L I f g d) (k : q *_R q *_R d <=_R e) : SquareNear Reals Real L I (fn (r : Real) => h r *_R f r) (fn (r : Real) => h r *_R g r) e :=
-  (square_near_by_values em E sup cc un ur I w (fn (r : Real) => h r *_R f r) (fn (r : Real) => h r *_R g r) f g (q *_R m) (q *_R n) (bounded_measurable_product em E sup cc un ur h f q m hh hf) (bounded_measurable_product em E sup cc un ur h g q n hh hg) (q *_R q) (fsquare_nonneg Reals q)
+  (square_near_by_values E sup I w (fn (r : Real) => h r *_R f r) (fn (r : Real) => h r *_R g r) f g (q *_R m) (q *_R n) (bounded_measurable_product E sup h f q m hh hf) (bounded_measurable_product E sup h g q n hh hg) (q *_R q) (fsquare_nonneg Reals q)
     (fn (r : Real) => left_factor_square_below Reals (h r) (f r) (g r) q ((snd hh) r)) d e a k) ;
 Schema sum_near (f g f' g' : RealFun) (m n m' n' : Real) (hf : IsBoundedMeasurable E f m) (hg : IsBoundedMeasurable E g n) (hf' : IsBoundedMeasurable E f' m') (hg' : IsBoundedMeasurable E g' n') (e : Real) (a : SquareNear Reals Real L I f f' (quarterReal E e)) (b : SquareNear Reals Real L I g g' (quarterReal E e))
   : SquareNear Reals Real L I (fn (r : Real) => f r +_R g r) (fn (r : Real) => f' r +_R g' r) e :=
@@ -106,9 +103,9 @@ Schema sum_near (f g f' g' : RealFun) (m n m' n' : Real) (hf : IsBoundedMeasurab
     obtain u where hu by b
     let s := (fn (r : Real) => (f r +_R g r -_R (f' r +_R g' r)) *_R (f r +_R g r -_R (f' r +_R g' r)))
     let s' := (fn (r : Real) => (f r -_R f' r +_R (g r -_R g' r)) *_R (f r -_R f' r +_R (g r -_R g' r)))
-    obtain z where hz by square_change_integrable em E sup cc un ur I w (fn (r : Real) => f r +_R g r) (fn (r : Real) => f' r +_R g' r) (m +_R n) (m' +_R n') (bounded_measurable_sum em E sup cc un ur f g m n hf hg) (bounded_measurable_sum em E sup cc un ur f' g' m' n' hf' hg')
-    have i : IntegralIs Reals Real L I s' z by integral_is_same em Reals sup Real L I w s z hz s' (fn (r : Real) => eq_sym Real (s' r) (s r) (sum_of_changes Reals (f r) (f' r) (g r) (g' r)))
-    have l : z <=_R t +_R t +_R (u +_R u) by square_sum_integral em Reals sup Real L I w (fn (r : Real) => f r -_R f' r) (fn (r : Real) => g r -_R g' r) t (fst ht) u (fst hu) z i
+    obtain z where hz by square_change_integrable E sup I w (fn (r : Real) => f r +_R g r) (fn (r : Real) => f' r +_R g' r) (m +_R n) (m' +_R n') (bounded_measurable_sum E sup f g m n hf hg) (bounded_measurable_sum E sup f' g' m' n' hf' hg')
+    have i : IntegralIs Reals Real L I s' z by integral_is_same excluded_middle Reals sup Real L I w s z hz s' (fn (r : Real) => eq_sym Real (s' r) (s r) (sum_of_changes Reals (f r) (f' r) (g r) (g' r)))
+    have l : z <=_R t +_R t +_R (u +_R u) by square_sum_integral excluded_middle Reals sup Real L I w (fn (r : Real) => f r -_R f' r) (fn (r : Real) => g r -_R g' r) t (fst ht) u (fst hu) z i
     show SquareNear Reals Real L I (fn (r : Real) => f r +_R g r) (fn (r : Real) => f' r +_R g' r) e by exists_intro (d. Both (IntegralIs Reals Real L I s d) (d <=_R e)) z (both (IntegralIs Reals Real L I s z) (z <=_R e) hz (fquarter_sum Reals z t u e l (snd ht) (snd hu)))
   qed ;
 End ;
@@ -128,7 +125,7 @@ Schema bounded_moves_near (S : Operator E) (sS : SymmetricOperator E S) (c : Rea
 Schema form_value_of_multiple (T : Operator E) (x : Vec) (t : Real) (h : T x = complex t \Scaling x) : formValue E T x =_R sqnorm x *_R t :=
   (calc formValue E T x =_R fhalf Reals *_R Cross E x (complex t \Scaling x) by eq_map Vec Real (w. fhalf Reals *_R Cross E x w) (T x) (complex t \Scaling x) h
       =_R fhalf Reals *_R (t *_R Cross E x x) by cross_scale E x x t
-      =_R fhalf Reals *_R Cross E x x *_R t by factor_first Reals (fhalf Reals) t (Cross E x x)
+      =_R fhalf Reals *_R Cross E x x *_R t by ring_swap_inner Reals (fhalf Reals) t (Cross E x x)
       =_R sqnorm x *_R t by form_value_identity E x) ;
 Schema multiples_apart (a b : Real) (x : Vec) : dsq E (complex a \Scaling x) (complex b \Scaling x) =_R (a -_R b) *_R (a -_R b) *_R sqnorm x :=
   (calc dsq E (complex a \Scaling x) (complex b \Scaling x) =_R sqnorm (complex (a -_R b) \Scaling x) by eq_map Vec Real (z. sqnorm z) (vsub E (complex a \Scaling x) (complex b \Scaling x)) (complex (a -_R b) \Scaling x) (multiple_of_difference E a b x)
@@ -145,73 +142,72 @@ Schema length_of_limit (z : Vec) (b : Real) (b0 : 0_R <=_R b) (h : (Forall (s : 
     qed))) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : IsProjectionFamily E P) (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (v : FadesAway E P) (nc : NestedComplete E)
-  (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E)))
-  (M : (Pi (x : (el (vectors E))) -> (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E))))) (mi : (Forall (x : (el (vectors E))) -> IsVectorIntegral em E sup P p uc v nc x (M x))) ;
+Section (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (P : (Pi (r : (el (Rx E))) -> Operator E)) (p : IsProjectionFamily E P) (v : FadesAway E P) (nc : NestedComplete E)
+  (M : (Pi (x : (el (vectors E))) -> (Pi (f : (Pi (r : (el (Rx E))) -> (el (Rx E)))) -> (el (Rx E))))) (mi : (Forall (x : (el (vectors E))) -> IsVectorIntegral E sup P p v nc x (M x))) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 let RealFun := (Pi (r : Real) -> Real) ;
 let L := (fn (f : RealFun) => IsBoundedContinuous E f) ;
 let sixteenth e := (quarterReal E (quarterReal E (quarterReal E (quarterReal E e)))) ;
 Schema borel_bound_nonneg (f : RealFun) (m : Real) (hf : IsBoundedMeasurable E f m) : 0_R <=_R m := (fle_trans Reals 0_R (fabs Reals (f 0_R)) m (fabs_nonneg Reals (f 0_R)) ((snd hf) 0_R)) ;
-Section (f : RealFun) (m : Real) (hf : IsBoundedMeasurable E f m) (T : Op) (hT : IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi f T) ;
+Section (f : RealFun) (m : Real) (hf : IsBoundedMeasurable E f m) (T : Op) (hT : IsBorelFunctionOf E sup P p v nc M mi f T) ;
 # a continuous function near f may be taken with the bound of f
-Schema bounded_near_exists (x : Vec) (e : Real) (e0 : pos E e) : (Exists (g : RealFun) * (Exists (G : Op) * Both (IsContinuousNear em E sup P p uc v nc cc un ur M mi f x e g G) (Forall (r : Real) -> fabs Reals (g r) <=_R m))) :=
+Schema bounded_near_exists (x : Vec) (e : Real) (e0 : pos E e) : (Exists (g : RealFun) * (Exists (G : Op) * Both (IsContinuousNear E sup P p v nc M mi f x e g G) (Forall (r : Real) -> fabs Reals (g r) <=_R m))) :=
   proof
-    let m0 := (borel_bound_nonneg em E sup P p uc v nc cc un ur M mi f m hf)
-    obtain (h : RealFun) where h1 by near_by_exists em E sup P p uc v nc cc un ur M mi f m hf x e e0
+    let m0 := (borel_bound_nonneg E sup P p v nc M mi f m hf)
+    obtain (h : RealFun) where h1 by near_by_exists E sup P p v nc M mi f m hf x e e0
     obtain (H : Op) where h2 by h1
     let g := (fn (r : Real) => clip Reals m (h r))
     let kh := (fst (fst h2))
     obtain n where hn by snd kh
-    have kg : IsBoundedContinuous E g by simple_clip Reals Real L (M x) (vector_integral_simple em E sup P p uc v nc cc un ur M mi x) (fn (r : Real) => m) (bounded_continuous_constant E m) h kh
+    have kg : IsBoundedContinuous E g by simple_clip Reals Real L (M x) (vector_integral_simple E sup P p v nc M mi x) (fn (r : Real) => m) (bounded_continuous_constant E m) h kh
     have bg : (Forall (r : Real) -> fabs Reals (g r) <=_R m) by (fn (r : Real) => clip_bounded Reals m m0 (h r))
-    obtain (G : Op) where hG by continuous_function_exists em E sup P p uc v nc g kg
-    have a : SquareNear Reals Real L (M x) f g e by square_near_by_values em E sup cc un ur (M x) (vector_integral_simple em E sup P p uc v nc cc un ur M mi x) f g f h m m hf (continuous_bounded_measurable em E sup cc un ur g kg m bg) 1_R (fst (fzero_lt_one Reals))
+    obtain (G : Op) where hG by continuous_function_exists E sup P p v nc g kg
+    have a : SquareNear Reals Real L (M x) f g e by square_near_by_values E sup (M x) (vector_integral_simple E sup P p v nc M mi x) f g f h m m hf (continuous_bounded_measurable E sup g kg m bg) 1_R (fst (fzero_lt_one Reals))
       (fn (r : Real) => fle_one_times Reals ((f r -_R g r) *_R (f r -_R g r)) ((f r -_R h r) *_R (f r -_R h r)) (cut_off_nearer Reals m (f r) (h r) m0 ((snd hf) r))) e e (snd h2) (fle_of_eq Reals (1_R *_R e) e (rone_left (ring Reals) e))
-    let N := (IsContinuousNear em E sup P p uc v nc cc un ur M mi f x e g G)
+    let N := (IsContinuousNear E sup P p v nc M mi f x e g G)
     let B := (Forall (r : Real) -> fabs Reals (g r) <=_R m)
-    have c : N by both (Both (IsBoundedContinuous E g) (IsWholeFunctionOf em E sup P p uc v g G)) (SquareNear Reals Real L (M x) f g e) (both (IsBoundedContinuous E g) (IsWholeFunctionOf em E sup P p uc v g G) kg hG) a
-    show (Exists (g : RealFun) * (Exists (G : Op) * Both (IsContinuousNear em E sup P p uc v nc cc un ur M mi f x e g G) (Forall (r : Real) -> fabs Reals (g r) <=_R m))) by
-      exists_intro (g. (Exists (G : Op) * Both (IsContinuousNear em E sup P p uc v nc cc un ur M mi f x e g G) (Forall (r : Real) -> fabs Reals (g r) <=_R m))) g (exists_intro (G. Both (IsContinuousNear em E sup P p uc v nc cc un ur M mi f x e g G) (Forall (r : Real) -> fabs Reals (g r) <=_R m)) G (both N B c bg))
+    have c : N by both (Both (IsBoundedContinuous E g) (IsWholeFunctionOf E sup P p v g G)) (SquareNear Reals Real L (M x) f g e) (both (IsBoundedContinuous E g) (IsWholeFunctionOf E sup P p v g G) kg hG) a
+    show (Exists (g : RealFun) * (Exists (G : Op) * Both (IsContinuousNear E sup P p v nc M mi f x e g G) (Forall (r : Real) -> fabs Reals (g r) <=_R m))) by
+      exists_intro (g. (Exists (G : Op) * Both (IsContinuousNear E sup P p v nc M mi f x e g G) (Forall (r : Real) -> fabs Reals (g r) <=_R m))) g (exists_intro (G. Both (IsContinuousNear E sup P p v nc M mi f x e g G) (Forall (r : Real) -> fabs Reals (g r) <=_R m)) G (both N B c bg))
   qed ;
 # See the head of the file.
 Schema borel_operator_bounded (x : Vec) : sqnorm (T x) <=_R m *_R m *_R sqnorm x :=
   (length_of_limit E (T x) (m *_R m *_R sqnorm x) (fmul_nonneg Reals (m *_R m) (sqnorm x) (fsquare_nonneg Reals m) (square_nonneg E x)) (fn (e : Real) (e0 : pos E e) =>
     proof
-      obtain (g : RealFun) where h1 by bounded_near_exists em E sup P p uc v nc cc un ur M mi f m hf T hT x (sixteenth e) (small_part_positive em E sup P p uc v nc cc un ur M mi e e0)
+      obtain (g : RealFun) where h1 by bounded_near_exists E sup P p v nc M mi f m hf T hT x (sixteenth e) (small_part_positive E sup P p v nc M mi e e0)
       obtain (G : Op) where h2 by h1
-      have a : dsq E (T x) (G x) <=_R e by continuous_near_value em E sup P p uc v nc cc un ur M mi f m hf T hT x e e0 g G (fst h2)
-      have b : sqnorm (G x) <=_R m *_R m *_R sqnorm x by whole_function_bounded em E sup P p uc v nc g (fst (fst (fst (fst h2)))) m (both (0_R <=_R m) (Forall (r : Real) -> fabs Reals (g r) <=_R m) (borel_bound_nonneg em E sup P p uc v nc cc un ur M mi f m hf) (snd h2)) G (snd (fst (fst h2))) x
+      have a : dsq E (T x) (G x) <=_R e by continuous_near_value E sup P p v nc M mi f m hf T hT x e e0 g G (fst h2)
+      have b : sqnorm (G x) <=_R m *_R m *_R sqnorm x by whole_function_bounded E sup P p v nc g (fst (fst (fst (fst h2)))) m (both (0_R <=_R m) (Forall (r : Real) -> fabs Reals (g r) <=_R m) (borel_bound_nonneg E sup P p v nc M mi f m hf) (snd h2)) G (snd (fst (fst h2))) x
       show (Exists (y : Vec) * Both (sqnorm y <=_R m *_R m *_R sqnorm x) (dsq E (T x) y <=_R e)) by exists_intro (y. Both (sqnorm y <=_R m *_R m *_R sqnorm x) (dsq E (T x) y <=_R e)) (G x) (both (sqnorm (G x) <=_R m *_R m *_R sqnorm x) (dsq E (T x) (G x) <=_R e) b a)
     qed)) ;
 End ;
 # ---- sums and products ----
 
-Schema borel_value_intro (f : RealFun) (x z : Vec) (e : Real) (g : RealFun) (G : Op) (k : IsBoundedContinuous E g) (hG : IsWholeFunctionOf em E sup P p uc v g G) (a : SquareNear Reals Real L (M x) f g e) (b : dsq E z (G x) <=_R e) : (Exists (g : RealFun) * (Exists (G : Op) * Both (IsContinuousNear em E sup P p uc v nc cc un ur M mi f x e g G) (dsq E z (G x) <=_R e))) :=
-  (exists_intro (g. (Exists (G : Op) * Both (IsContinuousNear em E sup P p uc v nc cc un ur M mi f x e g G) (dsq E z (G x) <=_R e))) g (exists_intro (G. Both (IsContinuousNear em E sup P p uc v nc cc un ur M mi f x e g G) (dsq E z (G x) <=_R e)) G
-    (both (IsContinuousNear em E sup P p uc v nc cc un ur M mi f x e g G) (dsq E z (G x) <=_R e) (both (Both (IsBoundedContinuous E g) (IsWholeFunctionOf em E sup P p uc v g G)) (SquareNear Reals Real L (M x) f g e) (both (IsBoundedContinuous E g) (IsWholeFunctionOf em E sup P p uc v g G) k hG) a) b))) ;
-Schema continuous_near_bounded (f : RealFun) (x : Vec) (e : Real) (g : RealFun) (G : Op) (h : IsContinuousNear em E sup P p uc v nc cc un ur M mi f x e g G) : (Exists (n : Real) * IsBoundedMeasurable E g n) :=
+Schema borel_value_intro (f : RealFun) (x z : Vec) (e : Real) (g : RealFun) (G : Op) (k : IsBoundedContinuous E g) (hG : IsWholeFunctionOf E sup P p v g G) (a : SquareNear Reals Real L (M x) f g e) (b : dsq E z (G x) <=_R e) : (Exists (g : RealFun) * (Exists (G : Op) * Both (IsContinuousNear E sup P p v nc M mi f x e g G) (dsq E z (G x) <=_R e))) :=
+  (exists_intro (g. (Exists (G : Op) * Both (IsContinuousNear E sup P p v nc M mi f x e g G) (dsq E z (G x) <=_R e))) g (exists_intro (G. Both (IsContinuousNear E sup P p v nc M mi f x e g G) (dsq E z (G x) <=_R e)) G
+    (both (IsContinuousNear E sup P p v nc M mi f x e g G) (dsq E z (G x) <=_R e) (both (Both (IsBoundedContinuous E g) (IsWholeFunctionOf E sup P p v g G)) (SquareNear Reals Real L (M x) f g e) (both (IsBoundedContinuous E g) (IsWholeFunctionOf E sup P p v g G) k hG) a) b))) ;
+Schema continuous_near_bounded (f : RealFun) (x : Vec) (e : Real) (g : RealFun) (G : Op) (h : IsContinuousNear E sup P p v nc M mi f x e g G) : (Exists (n : Real) * IsBoundedMeasurable E g n) :=
   proof
     obtain n where hn by snd (fst (fst h))
-    show (Exists (n : Real) * IsBoundedMeasurable E g n) by exists_intro (n. IsBoundedMeasurable E g n) n (continuous_bounded_measurable em E sup cc un ur g (fst (fst h)) n (snd hn))
+    show (Exists (n : Real) * IsBoundedMeasurable E g n) by exists_intro (n. IsBoundedMeasurable E g n) n (continuous_bounded_measurable E sup g (fst (fst h)) n (snd hn))
   qed ;
-Section (g h : RealFun) (kg : IsBoundedContinuous E g) (kh : IsBoundedContinuous E h) (G H : Op) (hG : IsWholeFunctionOf em E sup P p uc v g G) (hH : IsWholeFunctionOf em E sup P p uc v h H) ;
+Section (g h : RealFun) (kg : IsBoundedContinuous E g) (kh : IsBoundedContinuous E h) (G H : Op) (hG : IsWholeFunctionOf E sup P p v g G) (hH : IsWholeFunctionOf E sup P p v h H) ;
 Schema continuous_functions_commute (x : Vec) : G (H x) = H (G x) :=
   proof
     obtain i where hi by snd kg
     obtain j where hj by snd kh
-    show G (H x) = H (G x) by (whole_functions_commute em E sup P p uc v nc g h G H hG hH (fst kg) (fst kh) i j hi hj) x
+    show G (H x) = H (G x) by (whole_functions_commute E sup P p v nc g h G H hG hH (fst kg) (fst kh) i j hi hj) x
   qed ;
-Schema continuous_product_whole : IsWholeFunctionOf em E sup P p uc v (fn (r : Real) => g r *_R h r) (fn (x : Vec) => G (H x)) :=
+Schema continuous_product_whole : IsWholeFunctionOf E sup P p v (fn (r : Real) => g r *_R h r) (fn (x : Vec) => G (H x)) :=
   proof
     obtain i where hi by snd kg
     obtain j where hj by snd kh
-    show IsWholeFunctionOf em E sup P p uc v (fn (r : Real) => g r *_R h r) (fn (x : Vec) => G (H x)) by whole_function_of_product em E sup P p uc v nc g h G H hG hH (fst kg) (fst kh) i j hi hj
+    show IsWholeFunctionOf E sup P p v (fn (r : Real) => g r *_R h r) (fn (x : Vec) => G (H x)) by whole_function_of_product E sup P p v nc g h G H hG hH (fst kg) (fst kh) i j hi hj
   qed ;
 End ;
-Section (f h : RealFun) (m n : Real) (hf : IsBoundedMeasurable E f m) (hh : IsBoundedMeasurable E h n) (T S : Op) (hT : IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi f T) (hS : IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi h S) ;
-Schema borel_operator_sum : IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi (fn (r : Real) => f r +_R h r) (fn (x : Vec) => T x + S x) :=
+Section (f h : RealFun) (m n : Real) (hf : IsBoundedMeasurable E f m) (hh : IsBoundedMeasurable E h n) (T S : Op) (hT : IsBorelFunctionOf E sup P p v nc M mi f T) (hS : IsBorelFunctionOf E sup P p v nc M mi h S) ;
+Schema borel_operator_sum : IsBorelFunctionOf E sup P p v nc M mi (fn (r : Real) => f r +_R h r) (fn (x : Vec) => T x + S x) :=
   (fn (x : Vec) => (fn (e : Real) (e0 : pos E e) =>
     proof
       let q := (quarterReal E e)
@@ -220,49 +216,49 @@ Schema borel_operator_sum : IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi
       obtain (G : Op) where a2 by a1
       obtain (k : RealFun) where b1 by hS x q q0
       obtain (K' : Op) where b2 by b1
-      obtain i where hi by continuous_near_bounded em E sup P p uc v nc cc un ur M mi f x q g G (fst a2)
-      obtain j where hj by continuous_near_bounded em E sup P p uc v nc cc un ur M mi h x q k K' (fst b2)
+      obtain i where hi by continuous_near_bounded E sup P p v nc M mi f x q g G (fst a2)
+      obtain j where hj by continuous_near_bounded E sup P p v nc M mi h x q k K' (fst b2)
       let cg := (fst (fst a2))
       let ck := (fst (fst b2))
-      show (Exists (g : RealFun) * (Exists (G : Op) * Both (IsContinuousNear em E sup P p uc v nc cc un ur M mi (fn (r : Real) => f r +_R h r) x e g G) (dsq E (T x + S x) (G x) <=_R e))) by
-        borel_value_intro em E sup P p uc v nc cc un ur M mi (fn (r : Real) => f r +_R h r) x (T x + S x) e (fn (r : Real) => g r +_R k r) (fn (x : Vec) => G x + K' x) (bounded_continuous_sum E g k (fst cg) (fst ck)) (whole_function_of_sum em E sup P p uc v nc g k G K' (snd cg) (snd ck))
-          (sum_near em E sup cc un ur (M x) (vector_integral_simple em E sup P p uc v nc cc un ur M mi x) f h g k m n i j hf hh hi hj e (snd (fst a2)) (snd (fst b2))) (sums_near E (T x) (S x) (G x) (K' x) e (snd a2) (snd b2))
+      show (Exists (g : RealFun) * (Exists (G : Op) * Both (IsContinuousNear E sup P p v nc M mi (fn (r : Real) => f r +_R h r) x e g G) (dsq E (T x + S x) (G x) <=_R e))) by
+        borel_value_intro E sup P p v nc M mi (fn (r : Real) => f r +_R h r) x (T x + S x) e (fn (r : Real) => g r +_R k r) (fn (x : Vec) => G x + K' x) (bounded_continuous_sum E g k (fst cg) (fst ck)) (whole_function_of_sum E sup P p v nc g k G K' (snd cg) (snd ck))
+          (sum_near E sup (M x) (vector_integral_simple E sup P p v nc M mi x) f h g k m n i j hf hh hi hj e (snd (fst a2)) (snd (fst b2))) (sums_near E (T x) (S x) (G x) (K' x) e (snd a2) (snd b2))
     qed)) ;
 End ;
-Section (f : RealFun) (m : Real) (hf : IsBoundedMeasurable E f m) (T : Op) (hT : IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi f T) ;
+Section (f : RealFun) (m : Real) (hf : IsBoundedMeasurable E f m) (T : Op) (hT : IsBorelFunctionOf E sup P p v nc M mi f T) ;
 # See the head of the file.
 Schema borel_operator_commutes (S : Op) (sS : (Forall (x y : Vec) -> S (vsub E x y) = vsub E (S x) (S y))) (c : Real) (c0 : 0_R <=_R c) (bS : (Forall (x : Vec) -> sqnorm (S x) <=_R c *_R sqnorm x))
-  (co : (Forall (g : RealFun) (k : IsBoundedContinuous E g) (G : Op) (hG : IsWholeFunctionOf em E sup P p uc v g G) (x : Vec) -> G (S x) = S (G x))) (x : Vec) : T (S x) = S (T x) :=
+  (co : (Forall (g : RealFun) (k : IsBoundedContinuous E g) (G : Op) (hG : IsWholeFunctionOf E sup P p v g G) (x : Vec) -> G (S x) = S (G x))) (x : Vec) : T (S x) = S (T x) :=
   (dsq_definite E (T (S x)) (S (T x)) (fzero_of_small Reals (dsq E (T (S x)) (S (T x))) (square_nonneg E (vsub E (T (S x)) (S (T x)))) (e. e0.
     proof
       let q := (quarterReal E e)
       have q0 : pos E q by fquarter_pos Reals e e0
       obtain d1 where h1 by small_factor Reals c q c0 q0
       obtain d where hd by smaller_above Reals d1 q 0_R (fst h1) q0
-      obtain (g : RealFun) where a1 by common_near em E sup P p uc v nc cc un ur M mi f m hf T hT (S x) x (sixteenth d) (small_part_positive em E sup P p uc v nc cc un ur M mi d (fst hd))
+      obtain (g : RealFun) where a1 by common_near E sup P p v nc M mi f m hf T hT (S x) x (sixteenth d) (small_part_positive E sup P p v nc M mi d (fst hd))
       obtain (G : Op) where a2 by a1
-      have a : dsq E (T (S x)) (G (S x)) <=_R d by continuous_near_value em E sup P p uc v nc cc un ur M mi f m hf T hT (S x) d (fst hd) g G (fst a2)
-      have b : dsq E (T x) (G x) <=_R d by continuous_near_value em E sup P p uc v nc cc un ur M mi f m hf T hT x d (fst hd) g G (snd a2)
+      have a : dsq E (T (S x)) (G (S x)) <=_R d by continuous_near_value E sup P p v nc M mi f m hf T hT (S x) d (fst hd) g G (fst a2)
+      have b : dsq E (T x) (G x) <=_R d by continuous_near_value E sup P p v nc M mi f m hf T hT x d (fst hd) g G (snd a2)
       have i : sqnorm (S (vsub E (G x) (T x))) <=_R q by fle_trans Reals (sqnorm (S (vsub E (G x) (T x)))) (c *_R dsq E (G x) (T x)) q (bS (vsub E (G x) (T x))) (fle_trans Reals (c *_R dsq E (G x) (T x)) (c *_R d1) q
         (fmul_le Reals (dsq E (G x) (T x)) d1 c c0 (fle_trans Reals (dsq E (G x) (T x)) d d1 (dsq_near_flip E (T x) (G x) d b) (fst (snd hd)))) (fle_eq Reals (d1 *_R c) (c *_R d1) q q (rmul_comm (ring Reals) d1 c) (refl q) (snd (snd h1))))
       have j : dsq E (G (S x)) (S (T x)) <=_R q by transport Vec (z. dsq E z (S (T x)) <=_R q) (S (G x)) (G (S x)) (eq_sym Vec (G (S x)) (S (G x)) (co g (fst (fst (fst a2))) G (snd (fst (fst a2))) x)) (transport Vec (z. sqnorm z <=_R q) (S (vsub E (G x) (T x))) (vsub E (S (G x)) (S (T x))) (sS (G x) (T x)) i)
       show dsq E (T (S x)) (S (T x)) <=_R e by near_common E (T (S x)) (G (S x)) (S (T x)) e (dsq_near_flip E (T (S x)) (G (S x)) q (fle_trans Reals (dsq E (T (S x)) (G (S x))) d q a (snd (snd hd)))) j
     qed))) ;
-Section (h : RealFun) (kh : IsBoundedContinuous E h) (H : Op) (hH : IsWholeFunctionOf em E sup P p uc v h H) ;
+Section (h : RealFun) (kh : IsBoundedContinuous E h) (H : Op) (hH : IsWholeFunctionOf E sup P p v h H) ;
 Schema commutes_with_continuous (x : Vec) : T (H x) = H (T x) :=
   proof
     obtain n where hn by snd kh
-    show T (H x) = H (T x) by borel_operator_commutes em E sup P p uc v nc cc un ur M mi f m hf T hT H (fn (x y : Vec) => symmetric_sub E H (whole_symmetric em E sup P p uc v nc h H hH) x y) (n *_R n) (fsquare_nonneg Reals n) (fn (y : Vec) => whole_function_bounded em E sup P p uc v nc h (fst kh) n hn H hH y)
-      (fn (g : RealFun) (k : IsBoundedContinuous E g) (G : Op) (hG : IsWholeFunctionOf em E sup P p uc v g G) (x : Vec) => continuous_functions_commute em E sup P p uc v nc cc un ur M mi g h k kh G H hG hH x) x
+    show T (H x) = H (T x) by borel_operator_commutes E sup P p v nc M mi f m hf T hT H (fn (x y : Vec) => symmetric_sub E H (whole_symmetric E sup P p v nc h H hH) x y) (n *_R n) (fsquare_nonneg Reals n) (fn (y : Vec) => whole_function_bounded E sup P p v nc h (fst kh) n hn H hH y)
+      (fn (g : RealFun) (k : IsBoundedContinuous E g) (G : Op) (hG : IsWholeFunctionOf E sup P p v g G) (x : Vec) => continuous_functions_commute E sup P p v nc M mi g h k kh G H hG hH x) x
   qed ;
-Schema near_product_with_continuous (x : Vec) (n : Real) (hn : Both (0_R <=_R n) (Forall (r : Real) -> fabs Reals (h r) <=_R n)) (d e : Real) (l : d *_R (n *_R n) <=_R e) (g : RealFun) (G : Op) (i : Real) (hi : IsBoundedMeasurable E g i) (a : IsContinuousNear em E sup P p uc v nc cc un ur M mi f x d g G) (b : dsq E (T x) (G x) <=_R d)
+Schema near_product_with_continuous (x : Vec) (n : Real) (hn : Both (0_R <=_R n) (Forall (r : Real) -> fabs Reals (h r) <=_R n)) (d e : Real) (l : d *_R (n *_R n) <=_R e) (g : RealFun) (G : Op) (i : Real) (hi : IsBoundedMeasurable E g i) (a : IsContinuousNear E sup P p v nc M mi f x d g G) (b : dsq E (T x) (G x) <=_R d)
   : Both (SquareNear Reals Real L (M x) (fn (r : Real) => f r *_R h r) (fn (r : Real) => g r *_R h r) e) (dsq E (H (T x)) (G (H x)) <=_R e) :=
   (both (SquareNear Reals Real L (M x) (fn (r : Real) => f r *_R h r) (fn (r : Real) => g r *_R h r) e) (dsq E (H (T x)) (G (H x)) <=_R e)
-    (borel_product_near em E sup cc un ur (M x) (vector_integral_simple em E sup P p uc v nc cc un ur M mi x) f g h m i n hf hi (continuous_bounded_measurable em E sup cc un ur h kh n (snd hn)) d e (snd a) (fle_eq Reals (d *_R (n *_R n)) (n *_R n *_R d) e e (rmul_comm (ring Reals) d (n *_R n)) (refl e) l))
-    (transport Vec (z. dsq E (H (T x)) z <=_R e) (H (G x)) (G (H x)) (eq_sym Vec (G (H x)) (H (G x)) (continuous_functions_commute em E sup P p uc v nc cc un ur M mi g h (fst (fst a)) kh G H (snd (fst a)) hH x))
-      (bounded_moves_near E H (whole_symmetric em E sup P p uc v nc h H hH) (n *_R n) (fsquare_nonneg Reals n) (fn (y : Vec) => whole_function_bounded em E sup P p uc v nc h (fst kh) n hn H hH y) (T x) (G x) d e b l))) ;
+    (borel_product_near E sup (M x) (vector_integral_simple E sup P p v nc M mi x) f g h m i n hf hi (continuous_bounded_measurable E sup h kh n (snd hn)) d e (snd a) (fle_eq Reals (d *_R (n *_R n)) (n *_R n *_R d) e e (rmul_comm (ring Reals) d (n *_R n)) (refl e) l))
+    (transport Vec (z. dsq E (H (T x)) z <=_R e) (H (G x)) (G (H x)) (eq_sym Vec (G (H x)) (H (G x)) (continuous_functions_commute E sup P p v nc M mi g h (fst (fst a)) kh G H (snd (fst a)) hH x))
+      (bounded_moves_near E H (whole_symmetric E sup P p v nc h H hH) (n *_R n) (fsquare_nonneg Reals n) (fn (y : Vec) => whole_function_bounded E sup P p v nc h (fst kh) n hn H hH y) (T x) (G x) d e b l))) ;
 # H (T x) is the value of f h
-Schema continuous_product_value (x : Vec) : IsBorelValue em E sup P p uc v nc cc un ur M mi (fn (r : Real) => f r *_R h r) x (H (T x)) :=
+Schema continuous_product_value (x : Vec) : IsBorelValue E sup P p v nc M mi (fn (r : Real) => f r *_R h r) x (H (T x)) :=
   (fn (e : Real) (e0 : pos E e) =>
     proof
       obtain n where hn by snd kh
@@ -270,98 +266,98 @@ Schema continuous_product_value (x : Vec) : IsBorelValue em E sup P p uc v nc cc
       obtain (g : RealFun) where a1 by hT x d (fst hd)
       obtain (G : Op) where a2 by a1
       let cg := (fst (fst a2))
-      obtain i where hi by continuous_near_bounded em E sup P p uc v nc cc un ur M mi f x d g G (fst a2)
-      let c := (near_product_with_continuous em E sup P p uc v nc cc un ur M mi f m hf T hT h kh H hH x n hn d e (snd (snd hd)) g G i hi (fst a2) (snd a2))
-      show (Exists (g : RealFun) * (Exists (G : Op) * Both (IsContinuousNear em E sup P p uc v nc cc un ur M mi (fn (r : Real) => f r *_R h r) x e g G) (dsq E (H (T x)) (G x) <=_R e))) by
-        borel_value_intro em E sup P p uc v nc cc un ur M mi (fn (r : Real) => f r *_R h r) x (H (T x)) e (fn (r : Real) => g r *_R h r) (fn (x : Vec) => G (H x)) (bounded_continuous_product E g h (fst cg) kh) (continuous_product_whole em E sup P p uc v nc cc un ur M mi g h (fst cg) kh G H (snd cg) hH) (fst c) (snd c)
+      obtain i where hi by continuous_near_bounded E sup P p v nc M mi f x d g G (fst a2)
+      let c := (near_product_with_continuous E sup P p v nc M mi f m hf T hT h kh H hH x n hn d e (snd (snd hd)) g G i hi (fst a2) (snd a2))
+      show (Exists (g : RealFun) * (Exists (G : Op) * Both (IsContinuousNear E sup P p v nc M mi (fn (r : Real) => f r *_R h r) x e g G) (dsq E (H (T x)) (G x) <=_R e))) by
+        borel_value_intro E sup P p v nc M mi (fn (r : Real) => f r *_R h r) x (H (T x)) e (fn (r : Real) => g r *_R h r) (fn (x : Vec) => G (H x)) (bounded_continuous_product E g h (fst cg) kh) (continuous_product_whole E sup P p v nc M mi g h (fst cg) kh G H (snd cg) hH) (fst c) (snd c)
     qed) ;
 End ;
-Section (h : RealFun) (n : Real) (hh : IsBoundedMeasurable E h n) (S : Op) (hS : IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi h S) ;
-Schema product_first_step (x z : Vec) (hz : IsBorelValue em E sup P p uc v nc cc un ur M mi (fn (r : Real) => f r *_R h r) x z) (q : Real) (q0 : pos E q) (d : Real) (l : d *_R (m *_R m) <=_R sixteenth q) (g : RealFun) (G : Op) (i : Real) (hi : IsBoundedMeasurable E g i) (a : IsContinuousNear em E sup P p uc v nc cc un ur M mi h x d g G) : dsq E z (G (T x)) <=_R q :=
-  (borel_values_near em E sup P p uc v nc cc un ur M mi (fn (r : Real) => f r *_R h r) (fn (r : Real) => f r *_R g r) (m *_R n) (m *_R i) (bounded_measurable_product em E sup cc un ur f h m n hf hh) (bounded_measurable_product em E sup cc un ur f g m i hf hi) x z (G (T x)) hz (continuous_product_value em E sup P p uc v nc cc un ur M mi f m hf T hT g (fst (fst a)) G (snd (fst a)) x) q q0
-    (left_product_near em E sup cc un ur (M x) (vector_integral_simple em E sup P p uc v nc cc un ur M mi x) f h g n i m hh hi hf d (sixteenth q) (snd a) (fle_eq Reals (d *_R (m *_R m)) (m *_R m *_R d) (sixteenth q) (sixteenth q) (rmul_comm (ring Reals) d (m *_R m)) (refl (sixteenth q)) l))) ;
-Schema second_step_near (x : Vec) (q d2 : Real) (e2 : pos E d2) (l : d2 *_R (m *_R m) <=_R q) (g : RealFun) (G : Op) (a : IsContinuousNear em E sup P p uc v nc cc un ur M mi h x (sixteenth d2) g G) : dsq E (G (T x)) (T (S x)) <=_R q :=
-  (transport Vec (y. dsq E y (T (S x)) <=_R q) (T (G x)) (G (T x)) (commutes_with_continuous em E sup P p uc v nc cc un ur M mi f m hf T hT g (fst (fst a)) G (snd (fst a)) x)
-    (bounded_moves_near E T (borel_operator_symmetric em E sup P p uc v nc cc un ur M mi f m hf T hT) (m *_R m) (fsquare_nonneg Reals m) (fn (y : Vec) => borel_operator_bounded em E sup P p uc v nc cc un ur M mi f m hf T hT y) (G x) (S x) d2 q (dsq_near_flip E (S x) (G x) d2 (continuous_near_value em E sup P p uc v nc cc un ur M mi h n hh S hS x d2 e2 g G a)) l)) ;
-Schema product_value_near (x z : Vec) (hz : IsBorelValue em E sup P p uc v nc cc un ur M mi (fn (r : Real) => f r *_R h r) x z) (e : Real) (e0 : pos E e) : dsq E z (T (S x)) <=_R e :=
+Section (h : RealFun) (n : Real) (hh : IsBoundedMeasurable E h n) (S : Op) (hS : IsBorelFunctionOf E sup P p v nc M mi h S) ;
+Schema product_first_step (x z : Vec) (hz : IsBorelValue E sup P p v nc M mi (fn (r : Real) => f r *_R h r) x z) (q : Real) (q0 : pos E q) (d : Real) (l : d *_R (m *_R m) <=_R sixteenth q) (g : RealFun) (G : Op) (i : Real) (hi : IsBoundedMeasurable E g i) (a : IsContinuousNear E sup P p v nc M mi h x d g G) : dsq E z (G (T x)) <=_R q :=
+  (borel_values_near E sup P p v nc M mi (fn (r : Real) => f r *_R h r) (fn (r : Real) => f r *_R g r) (m *_R n) (m *_R i) (bounded_measurable_product E sup f h m n hf hh) (bounded_measurable_product E sup f g m i hf hi) x z (G (T x)) hz (continuous_product_value E sup P p v nc M mi f m hf T hT g (fst (fst a)) G (snd (fst a)) x) q q0
+    (left_product_near E sup (M x) (vector_integral_simple E sup P p v nc M mi x) f h g n i m hh hi hf d (sixteenth q) (snd a) (fle_eq Reals (d *_R (m *_R m)) (m *_R m *_R d) (sixteenth q) (sixteenth q) (rmul_comm (ring Reals) d (m *_R m)) (refl (sixteenth q)) l))) ;
+Schema second_step_near (x : Vec) (q d2 : Real) (e2 : pos E d2) (l : d2 *_R (m *_R m) <=_R q) (g : RealFun) (G : Op) (a : IsContinuousNear E sup P p v nc M mi h x (sixteenth d2) g G) : dsq E (G (T x)) (T (S x)) <=_R q :=
+  (transport Vec (y. dsq E y (T (S x)) <=_R q) (T (G x)) (G (T x)) (commutes_with_continuous E sup P p v nc M mi f m hf T hT g (fst (fst a)) G (snd (fst a)) x)
+    (bounded_moves_near E T (borel_operator_symmetric E sup P p v nc M mi f m hf T hT) (m *_R m) (fsquare_nonneg Reals m) (fn (y : Vec) => borel_operator_bounded E sup P p v nc M mi f m hf T hT y) (G x) (S x) d2 q (dsq_near_flip E (S x) (G x) d2 (continuous_near_value E sup P p v nc M mi h n hh S hS x d2 e2 g G a)) l)) ;
+Schema product_value_near (x z : Vec) (hz : IsBorelValue E sup P p v nc M mi (fn (r : Real) => f r *_R h r) x z) (e : Real) (e0 : pos E e) : dsq E z (T (S x)) <=_R e :=
   proof
     let c := (m *_R m)
     let q := (quarterReal E e)
     have c0 : 0_R <=_R c by fsquare_nonneg Reals m
     have q0 : pos E q by fquarter_pos Reals e e0
-    obtain d1 where h1 by small_factor Reals c (sixteenth q) c0 (small_part_positive em E sup P p uc v nc cc un ur M mi q q0)
+    obtain d1 where h1 by small_factor Reals c (sixteenth q) c0 (small_part_positive E sup P p v nc M mi q q0)
     obtain d2 where h2 by small_factor Reals c q c0 q0
-    obtain d where hd by smaller_above Reals d1 (sixteenth d2) 0_R (fst h1) (small_part_positive em E sup P p uc v nc cc un ur M mi d2 (fst h2))
-    obtain (g : RealFun) where a1 by near_by_exists em E sup P p uc v nc cc un ur M mi h n hh x d (fst hd)
+    obtain d where hd by smaller_above Reals d1 (sixteenth d2) 0_R (fst h1) (small_part_positive E sup P p v nc M mi d2 (fst h2))
+    obtain (g : RealFun) where a1 by near_by_exists E sup P p v nc M mi h n hh x d (fst hd)
     obtain (G : Op) where a2 by a1
-    obtain i where hi by continuous_near_bounded em E sup P p uc v nc cc un ur M mi h x d g G a2
-    have a3 : IsContinuousNear em E sup P p uc v nc cc un ur M mi h x (sixteenth d2) g G by both (Both (IsBoundedContinuous E g) (IsWholeFunctionOf em E sup P p uc v g G)) (SquareNear Reals Real L (M x) h g (sixteenth d2)) (fst a2) (square_near_weaker em E sup P p uc v nc cc un ur M mi x h g d (sixteenth d2) (snd (snd hd)) (snd a2))
-    have u : dsq E z (G (T x)) <=_R q by product_first_step em E sup P p uc v nc cc un ur M mi f m hf T hT h n hh S hS x z hz q q0 d (fle_trans Reals (d *_R c) (d1 *_R c) (sixteenth q) (factor_le Reals d d1 c c0 (fst (snd hd))) (snd (snd h1))) g G i hi a2
-    have w : dsq E (G (T x)) (T (S x)) <=_R q by second_step_near em E sup P p uc v nc cc un ur M mi f m hf T hT h n hh S hS x q d2 (fst h2) (snd (snd h2)) g G a3
+    obtain i where hi by continuous_near_bounded E sup P p v nc M mi h x d g G a2
+    have a3 : IsContinuousNear E sup P p v nc M mi h x (sixteenth d2) g G by both (Both (IsBoundedContinuous E g) (IsWholeFunctionOf E sup P p v g G)) (SquareNear Reals Real L (M x) h g (sixteenth d2)) (fst a2) (square_near_weaker E sup P p v nc M mi x h g d (sixteenth d2) (snd (snd hd)) (snd a2))
+    have u : dsq E z (G (T x)) <=_R q by product_first_step E sup P p v nc M mi f m hf T hT h n hh S hS x z hz q q0 d (fle_trans Reals (d *_R c) (d1 *_R c) (sixteenth q) (factor_le Reals d d1 c c0 (fst (snd hd))) (snd (snd h1))) g G i hi a2
+    have w : dsq E (G (T x)) (T (S x)) <=_R q by second_step_near E sup P p v nc M mi f m hf T hT h n hh S hS x q d2 (fst h2) (snd (snd h2)) g G a3
     show dsq E z (T (S x)) <=_R e by near_common E z (G (T x)) (T (S x)) e (dsq_near_flip E z (G (T x)) q u) w
   qed ;
 # See the head of the file.
-Schema borel_operator_product : IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi (fn (r : Real) => f r *_R h r) (fn (x : Vec) => T (S x)) :=
+Schema borel_operator_product : IsBorelFunctionOf E sup P p v nc M mi (fn (r : Real) => f r *_R h r) (fn (x : Vec) => T (S x)) :=
   (fn (x : Vec) =>
     proof
       let fh := (fn (r : Real) => f r *_R h r)
-      obtain (z : Vec) where hz by borel_value_exists em E sup P p uc v nc cc un ur M mi fh (m *_R n) (bounded_measurable_product em E sup cc un ur f h m n hf hh) x
-      have a : z = T (S x) by dsq_definite E z (T (S x)) (fzero_of_small Reals (dsq E z (T (S x))) (square_nonneg E (vsub E z (T (S x)))) (e. e0. product_value_near em E sup P p uc v nc cc un ur M mi f m hf T hT h n hh S hS x z hz e e0))
-      show IsBorelValue em E sup P p uc v nc cc un ur M mi fh x (T (S x)) by transport Vec (y. IsBorelValue em E sup P p uc v nc cc un ur M mi fh x y) z (T (S x)) a hz
+      obtain (z : Vec) where hz by borel_value_exists E sup P p v nc M mi fh (m *_R n) (bounded_measurable_product E sup f h m n hf hh) x
+      have a : z = T (S x) by dsq_definite E z (T (S x)) (fzero_of_small Reals (dsq E z (T (S x))) (square_nonneg E (vsub E z (T (S x)))) (e. e0. product_value_near E sup P p v nc M mi f m hf T hT h n hh S hS x z hz e e0))
+      show IsBorelValue E sup P p v nc M mi fh x (T (S x)) by transport Vec (y. IsBorelValue E sup P p v nc M mi fh x y) z (T (S x)) a hz
     qed) ;
 End ;
 End ;
-Section (f : RealFun) (m : Real) (hf : IsBoundedMeasurable E f m) (T : Op) (hT : IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi f T) ;
+Section (f : RealFun) (m : Real) (hf : IsBoundedMeasurable E f m) (T : Op) (hT : IsBorelFunctionOf E sup P p v nc M mi f T) ;
 # See the head of the file.
-Schema borel_operator_multiple (b : Real) : IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi (fn (r : Real) => f r *_R b) (fn (x : Vec) => complex b \Scaling (T x)) :=
-  (fn (x : Vec) => continuous_product_value em E sup P p uc v nc cc un ur M mi f m hf T hT (fn (r : Real) => b) (bounded_continuous_constant E b) (fn (x : Vec) => complex b \Scaling x) (fn (c : Real) => function_of_constant E P c p b) x) ;
-Schema borel_operator_lowered (t : Real) : IsBorelFunctionOf em E sup P p uc v nc cc un ur M mi (fn (r : Real) => f r +_R t) (fn (x : Vec) => T x + complex t \Scaling x) :=
-  (borel_operator_sum em E sup P p uc v nc cc un ur M mi f (fn (r : Real) => t) m (fabs Reals t) hf (continuous_bounded_measurable em E sup cc un ur (fn (r : Real) => t) (bounded_continuous_constant E t) (fabs Reals t) (fn (r : Real) => fle_refl Reals (fabs Reals t))) T (fn (x : Vec) => complex t \Scaling x) hT
-    (continuous_borel_operator em E sup P p uc v nc cc un ur M mi (fn (r : Real) => t) (bounded_continuous_constant E t) (fn (x : Vec) => complex t \Scaling x) (fn (c : Real) => function_of_constant E P c p t))) ;
+Schema borel_operator_multiple (b : Real) : IsBorelFunctionOf E sup P p v nc M mi (fn (r : Real) => f r *_R b) (fn (x : Vec) => complex b \Scaling (T x)) :=
+  (fn (x : Vec) => continuous_product_value E sup P p v nc M mi f m hf T hT (fn (r : Real) => b) (bounded_continuous_constant E b) (fn (x : Vec) => complex b \Scaling x) (fn (c : Real) => function_of_constant E P c p b) x) ;
+Schema borel_operator_lowered (t : Real) : IsBorelFunctionOf E sup P p v nc M mi (fn (r : Real) => f r +_R t) (fn (x : Vec) => T x + complex t \Scaling x) :=
+  (borel_operator_sum E sup P p v nc M mi f (fn (r : Real) => t) m (fabs Reals t) hf (continuous_bounded_measurable E sup (fn (r : Real) => t) (bounded_continuous_constant E t) (fabs Reals t) (fn (r : Real) => fle_refl Reals (fabs Reals t))) T (fn (x : Vec) => complex t \Scaling x) hT
+    (continuous_borel_operator E sup P p v nc M mi (fn (r : Real) => t) (bounded_continuous_constant E t) (fn (x : Vec) => complex t \Scaling x) (fn (c : Real) => function_of_constant E P c p t))) ;
 Section (M' : Real) (m0 : pos E M') (f0 : (Forall (r : Real) -> Both (0_R <=_R f r) (f r <=_R M' +_R M'))) ;
 Schema borel_values_positive (x : Vec) : 0_R <=_R Cross E x (T x) :=
   proof
     let t := (-_R M')
     let g := (fn (r : Real) => f r +_R t)
-    have mt : IsBoundedMeasurable E (fn (r : Real) => t) (fabs Reals t) by continuous_bounded_measurable em E sup cc un ur (fn (r : Real) => t) (bounded_continuous_constant E t) (fabs Reals t) (fn (r : Real) => fle_refl Reals (fabs Reals t))
-    have mg : IsBoundedMeasurable E g M' by both (IsMeasurableForAll E g) (Forall (r : Real) -> fabs Reals (g r) <=_R M') (fst (bounded_measurable_sum em E sup cc un ur f (fn (r : Real) => t) m (fabs Reals t) hf mt)) (fn (r : Real) => distance_to_middle Reals (f r) M' (fst (f0 r)) (snd (f0 r)))
-    show 0_R <=_R Cross E x (T x) by value_from_vectors E x (T x) M' m0 (borel_operator_bounded em E sup P p uc v nc cc un ur M mi g M' mg (fn (x : Vec) => T x + complex t \Scaling x) (borel_operator_lowered em E sup P p uc v nc cc un ur M mi f m hf T hT t) x)
+    have mt : IsBoundedMeasurable E (fn (r : Real) => t) (fabs Reals t) by continuous_bounded_measurable E sup (fn (r : Real) => t) (bounded_continuous_constant E t) (fabs Reals t) (fn (r : Real) => fle_refl Reals (fabs Reals t))
+    have mg : IsBoundedMeasurable E g M' by both (IsMeasurableForAll E g) (Forall (r : Real) -> fabs Reals (g r) <=_R M') (fst (bounded_measurable_sum E sup f (fn (r : Real) => t) m (fabs Reals t) hf mt)) (fn (r : Real) => distance_to_middle Reals (f r) M' (fst (f0 r)) (snd (f0 r)))
+    show 0_R <=_R Cross E x (T x) by value_from_vectors E x (T x) M' m0 (borel_operator_bounded E sup P p v nc M mi g M' mg (fn (x : Vec) => T x + complex t \Scaling x) (borel_operator_lowered E sup P p v nc M mi f m hf T hT t) x)
   qed ;
 # See the head of the file.
 Schema borel_operator_positive : IsPositive E T :=
-  (positive_from_values E T (borel_operator_symmetric em E sup P p uc v nc cc un ur M mi f m hf T hT) (fn (x : Vec) => fmul_nonneg Reals (fhalf Reals) (Cross E x (T x)) (fst (fhalf_pos Reals)) (borel_values_positive em E sup P p uc v nc cc un ur M mi f m hf T hT M' m0 f0 x))) ;
+  (positive_from_values E T (borel_operator_symmetric E sup P p v nc M mi f m hf T hT) (fn (x : Vec) => fmul_nonneg Reals (fhalf Reals) (Cross E x (T x)) (fst (fhalf_pos Reals)) (borel_values_positive E sup P p v nc M mi f m hf T hT M' m0 f0 x))) ;
 End ;
 Section (a : Real) (x : Vec) (i : IsAtPoint E P a x) ;
 Schema vector_integral_at_point (g : RealFun) (k : IsBoundedContinuous E g) : (M x) g =_R sqnorm x *_R g a :=
   proof
-    obtain G where hG by continuous_function_exists em E sup P p uc v nc g k
-    show (M x) g =_R sqnorm x *_R g a by eq_trans Real ((M x) g) (formValue E G x) (sqnorm x *_R g a) ((mi x) g k G hG) (form_value_of_multiple E G x (g a) (whole_function_at_point em E sup P p uc v g G hG a x i))
+    obtain G where hG by continuous_function_exists E sup P p v nc g k
+    show (M x) g =_R sqnorm x *_R g a by eq_trans Real ((M x) g) (formValue E G x) (sqnorm x *_R g a) ((mi x) g k G hG) (form_value_of_multiple E G x (g a) (whole_function_at_point E sup P p v g G hG a x i))
   qed ;
 Schema near_functions_at_point (g : RealFun) (n : Real) (hg : IsBoundedMeasurable E g n) (d : Real) (h : SquareNear Reals Real L (M x) f g d) : dsq E (complex (g a) \Scaling x) (complex (f a) \Scaling x) <=_R d :=
   proof
     let z := (dsq E (complex (g a) \Scaling x) (complex (f a) \Scaling x))
     let s := (fn (r : Real) => (f r -_R g r) *_R (f r -_R g r))
     obtain t where ht by h
-    have t0 : 0_R <=_R t by integral_is_nonneg em Reals sup Real L (M x) (vector_integral_simple em E sup P p uc v nc cc un ur M mi x) s t (fst ht) (fn (r : Real) => fsquare_nonneg Reals (f r -_R g r))
-    have k : (g a -_R f a) *_R (g a -_R f a) *_R sqnorm x <=_R t by bound_from_positive Reals em (f a) (g a) (sqnorm x) t (square_nonneg E x) t0
-      (fn (q0 : pos E (sqnorm x)) => integral_of_point_value Reals sup Real L (M x) (vector_integral_simple em E sup P p uc v nc cc un ur M mi x) a (sqnorm x) q0 (fn (g : RealFun) (k : IsBoundedContinuous E g) => vector_integral_at_point em E sup P p uc v nc cc un ur M mi f m hf T hT a x i g k) s t (fst ht))
+    have t0 : 0_R <=_R t by integral_is_nonneg excluded_middle Reals sup Real L (M x) (vector_integral_simple E sup P p v nc M mi x) s t (fst ht) (fn (r : Real) => fsquare_nonneg Reals (f r -_R g r))
+    have k : (g a -_R f a) *_R (g a -_R f a) *_R sqnorm x <=_R t by bound_from_positive Reals (f a) (g a) (sqnorm x) t (square_nonneg E x) t0
+      (fn (q0 : pos E (sqnorm x)) => integral_of_point_value Reals sup Real L (M x) (vector_integral_simple E sup P p v nc M mi x) a (sqnorm x) q0 (fn (g : RealFun) (k : IsBoundedContinuous E g) => vector_integral_at_point E sup P p v nc M mi f m hf T hT a x i g k) s t (fst ht))
     have l : z <=_R t by fle_eq Reals ((g a -_R f a) *_R (g a -_R f a) *_R sqnorm x) z t t (eq_sym Real z ((g a -_R f a) *_R (g a -_R f a) *_R sqnorm x) (multiples_apart E (g a) (f a) x)) (refl t) k
     show dsq E (complex (g a) \Scaling x) (complex (f a) \Scaling x) <=_R d by fle_trans Reals z t d l (snd ht)
   qed ;
-Schema continuous_near_at_point (d : Real) (g : RealFun) (G : Op) (h : IsContinuousNear em E sup P p uc v nc cc un ur M mi f x d g G) (z : Vec) (k : dsq E z (G x) <=_R d) : dsq E z (complex (g a) \Scaling x) <=_R d :=
-  (transport Vec (y. dsq E z y <=_R d) (G x) (complex (g a) \Scaling x) (whole_function_at_point em E sup P p uc v g G (snd (fst h)) a x i) k) ;
+Schema continuous_near_at_point (d : Real) (g : RealFun) (G : Op) (h : IsContinuousNear E sup P p v nc M mi f x d g G) (z : Vec) (k : dsq E z (G x) <=_R d) : dsq E z (complex (g a) \Scaling x) <=_R d :=
+  (transport Vec (y. dsq E z y <=_R d) (G x) (complex (g a) \Scaling x) (whole_function_at_point E sup P p v g G (snd (fst h)) a x i) k) ;
 Schema near_value_at_point (e : Real) (e0 : pos E e) : dsq E (T x) (complex (f a) \Scaling x) <=_R e :=
   proof
     obtain (g : RealFun) where a1 by hT x (quarterReal E e) (fquarter_pos Reals e e0)
     obtain (G : Op) where a2 by a1
-    obtain n where hn by continuous_near_bounded em E sup P p uc v nc cc un ur M mi f x (quarterReal E e) g G (fst a2)
-    have b : dsq E (T x) (complex (g a) \Scaling x) <=_R quarterReal E e by continuous_near_at_point em E sup P p uc v nc cc un ur M mi f m hf T hT a x i (quarterReal E e) g G (fst a2) (T x) (snd a2)
-    have c : dsq E (complex (g a) \Scaling x) (complex (f a) \Scaling x) <=_R quarterReal E e by near_functions_at_point em E sup P p uc v nc cc un ur M mi f m hf T hT a x i g n hn (quarterReal E e) (snd (fst a2))
+    obtain n where hn by continuous_near_bounded E sup P p v nc M mi f x (quarterReal E e) g G (fst a2)
+    have b : dsq E (T x) (complex (g a) \Scaling x) <=_R quarterReal E e by continuous_near_at_point E sup P p v nc M mi f m hf T hT a x i (quarterReal E e) g G (fst a2) (T x) (snd a2)
+    have c : dsq E (complex (g a) \Scaling x) (complex (f a) \Scaling x) <=_R quarterReal E e by near_functions_at_point E sup P p v nc M mi f m hf T hT a x i g n hn (quarterReal E e) (snd (fst a2))
     show dsq E (T x) (complex (f a) \Scaling x) <=_R e by near_in_two_steps E (T x) (complex (g a) \Scaling x) (complex (f a) \Scaling x) e b c
   qed ;
 # See the head of the file.
 Schema borel_operator_at_point : T x = complex (f a) \Scaling x :=
-  (dsq_definite E (T x) (complex (f a) \Scaling x) (fzero_of_small Reals (dsq E (T x) (complex (f a) \Scaling x)) (square_nonneg E (vsub E (T x) (complex (f a) \Scaling x))) (e. e0. near_value_at_point em E sup P p uc v nc cc un ur M mi f m hf T hT a x i e e0))) ;
+  (dsq_definite E (T x) (complex (f a) \Scaling x) (fzero_of_small Reals (dsq E (T x) (complex (f a) \Scaling x)) (square_nonneg E (vsub E (T x) (complex (f a) \Scaling x))) (e. e0. near_value_at_point E sup P p v nc M mi f m hf T hT a x i e e0))) ;
 End ;
 End ;
 End ;

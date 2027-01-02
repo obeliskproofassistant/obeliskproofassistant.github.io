@@ -8,6 +8,7 @@
 # x, T(x), T(T(x)), ...
 use "complete_spaces.obt";
 use "../functional_analysis/real_estimates.obt";
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -24,15 +25,12 @@ abbrevTerm halved (c : Scalar) (n : Nat) : Scalar := nat_rec (j. Scalar) c (j. h
 abbrevFm IsHalved (c x : Scalar) := (Exists (n : Nat) * halved K c n = x) ;
 Schema halved_nonneg (c : Scalar) (h : 0 <= c) (n : Nat) : 0 <= halved K c n :=
   nat_rec (j. 0 <= halved K c j) h (j. r. fmul_nonneg K half (halved K c j) (fst (fhalf_pos K)) r) n ;
-Schema half_smaller (a : Scalar) (h : 0 <= a) : half * a <= a :=
-  (fle_eq K (half * a) (half * a) (half * a + half * a) a (refl (half * a)) (fhalf_sum K a)
-    (fle_add_nonneg K (half * a) (half * a) (fmul_nonneg K half a (fst (fhalf_pos K)) h))) ;
 Schema halved_decreases (c : Scalar) (h : 0 <= c) (n k : Nat) : halved K c (nadd n k) <= halved K c n :=
   (nat_rec
     (j. halved K c (nadd n j) <= halved K c n)
     (fle_refl K (halved K c n))
     (j. r. (fle_trans K (halved K c (succ (nadd n j))) (halved K c (nadd n j)) (halved K c n)
-        (half_smaller K (halved K c (nadd n j)) (halved_nonneg K c h (nadd n j)))
+        (fhalf_le_self K (halved K c (nadd n j)) (halved_nonneg K c h (nadd n j)))
         r))
     k) ;
 # d + d <= d + e gives d <= e
@@ -72,7 +70,7 @@ Schema halved_small (complete : SupremumLaw K) (c : Scalar) (h : 0 <= c) (e : Sc
                       (infimum_small K c d i (half * e) (fhalf_of_pos K e p)))))))
             (fst j)))
         (((snd i) (half * e)) (fhalf_of_pos K e p))))
-    (infimum_exists em K complete (x. IsHalved K c x)
+    (infimum_exists K complete (x. IsHalved K c x)
       (exists_intro (x. IsHalved K c x) c (exists_intro (n. halved K c n = c) zero (refl c)))
       (exists_intro (b. LowerBound K (x. IsHalved K c x) b) 0
         (fn (x : Scalar) (j : IsHalved K c x) =>
@@ -230,7 +228,7 @@ Schema limit_almost_fixed (S : Sets (Vec E)) (T : Fun K E E) (m : MapsSet K E S 
             (half * e)
             ((((h ((iterates K E T x) N)) (iterates_in_set K E S T m x s N)) y) t)
             (fmul_le K (|(iterates K E T x) N -_E y|_E) e half (fst (fhalf_pos K))
-              (fle_trans K (|(iterates K E T x) N -_E y|_E) (half * e) e (i zero) (half_smaller K e (fst p))))))))
+              (fle_trans K (|(iterates K E T x) N -_E y|_E) (half * e) e (i zero) (fhalf_le_self K e (fst p))))))))
     ((l (half * e)) (fhalf_of_pos K e p))) ;
 
 # x is a point of S with T(x) = x.
@@ -298,7 +296,7 @@ Schema fixed_point_unique (S : Sets (Vec E)) (T : Fun K E E) (h : HalvesDistance
 abbrevTerm closedBall (a : Vec E) (r : Scalar) : Sets (Vec E) := (fn (x : Vec E) => IsNear K E r x a) ;
 Schema closed_ball_closed (a : Vec E) (r : Scalar) : ClosedUnderLimits K E (closedBall K E a r) :=
   (fn (u : NormSequence K E) (x : Vec E) (i : (Forall (n : Nat) -> IsNear K E r (u n) a)) (l : HasLimit K E u x) =>
-    (fle_with_room K (|x -_E a|_E) r
+    (fle_of_all_room K (|x -_E a|_E) r
       (fn (d : Scalar) (p : 0 < d) =>
         (exists_elim
           (N. j. (transport Scalar (z. IsNear K E z x a) (d + r) (r + d) (gcomm Group d r)

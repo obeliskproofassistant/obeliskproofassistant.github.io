@@ -12,7 +12,7 @@
 # f(v)^2 <= f(w_x) g_x(v, v), and f(w_x) is bounded near p. The norm of K^n is a sum of n functionals.
 # Premises: excluded middle.
 use "metric_inverse.obt";
-use "smooth_between.obt";
+use "manifold_metric.obt";
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -35,24 +35,19 @@ Schema two_squares (a b : Scalar) : a * a + a * a + (b * b + b * b) - (a + b) * 
   calc a * a + a * a + (b * b + b * b) - (a + b) * (a + b) = (a - b) * (a - b) by algebra ;
 Schema sum_square (a b C D q : Scalar) (h : a * a <= C * q) (l : b * b <= D * q)
     : (a + b) * (a + b) <= (C + C + (D + D)) * q :=
-  (fle_trans K ((a + b) * (a + b)) (a * a + a * a + (b * b + b * b)) ((C + C + (D + D)) * q)
-    (fle_of_sub K ((a + b) * (a + b)) (a * a + a * a + (b * b + b * b))
-      (fle_eq K 0 0 ((a - b) * (a - b))
-        (a * a + a * a + (b * b + b * b) + (-((a + b) * (a + b))))
-        (refl 0)
-        (eq_sym Scalar
-          (a * a + a * a + (b * b + b * b) + (-((a + b) * (a + b))))
-          ((a - b) * (a - b))
-          (two_squares K a b))
-        (fsquare_nonneg K (a - b))))
-    (fle_eq K (a * a + a * a + (b * b + b * b)) (a * a + a * a + (b * b + b * b))
-      (C * q + C * q + (D * q + D * q))
-      ((C + C + (D + D)) * q)
+  (fle_trans
+    (fle_of_sub
+      (fle_eq
+        refl
+        (eq_sym
+          (two_squares a b))
+        (fsquare_nonneg (a - b))))
+    (fle_eq
       (refl (a * a + a * a + (b * b + b * b)))
       (calc C * q + C * q + (D * q + D * q) = (C + C + (D + D)) * q by algebra)
-      (fle_add_both K (a * a + a * a) (C * q + C * q) (b * b + b * b) (D * q + D * q)
-        (fle_add_both K (a * a) (C * q) (a * a) (C * q) h h)
-        (fle_add_both K (b * b) (D * q) (b * b) (D * q) l l)))) ;
+      (fle_add_both
+        (fle_add_both h h)
+        (fle_add_both l l)))) ;
 Schema square_below_sum (D : type) (nu q r r' : (Pi (h : D) -> Scalar)) (h : SquaresBelow K D nu q r)
     (h' : SquaresBelow K D nu q r') : SquaresBelow K D nu q (fn (h : D) => r h + r' h) :=
   (exists_elim
@@ -61,29 +56,20 @@ Schema square_below_sum (D : type) (nu q r r' : (Pi (h : D) -> Scalar)) (h : Squ
             (C'. y1. (exists_elim
                 (d'. y. (exists_elim
                     (e. z. (exists_intro
-                        (C. (Exists (d : Scalar) *
-                            (Both (Both (0 <= C) (0 < d))
-                              (Forall (h : D) (n : nu h < d) ->
-                                (fn (h : D) => r h + r' h) h * (fn (h : D) => r h + r' h) h <= C * q h))))
                         (C + C + (C' + C'))
                         (exists_intro
-                          (d. (Both (Both (0 <= C + C + (C' + C')) (0 < d))
-                              (Forall (h : D) (n : nu h < d) ->
-                                (fn (h : D) => r h + r' h) h * (fn (h : D) => r h + r' h) h <= (C + C + (C' + C')) * q h)))
                           e
-                          (both (Both (0 <= C + C + (C' + C')) (0 < e))
-                            (Forall (h : D) (n : nu h < e) ->
-                              (fn (h : D) => r h + r' h) h * (fn (h : D) => r h + r' h) h <= (C + C + (C' + C')) * q h)
-                            (both (0 <= C + C + (C' + C')) (0 < e)
-                              (fadd_nonneg K (C + C) (C' + C')
-                                (fadd_nonneg K C C (fst (fst x)) (fst (fst x)))
-                                (fadd_nonneg K C' C' (fst (fst y)) (fst (fst y))))
+                          (both
+                            (both
+                              (fadd_nonneg
+                                (fadd_nonneg (fst (fst x)) (fst (fst x)))
+                                (fadd_nonneg (fst (fst y)) (fst (fst y))))
                               (fst z))
                             (fn (h : D) (n : nu h < e) =>
-                              (sum_square K (r h) (r' h) C C' (q h)
-                                (((snd x) h) (flt_le_trans K (nu h) e d n (fst (snd z))))
-                                (((snd y) h) (flt_le_trans K (nu h) e d' n (snd (snd z))))))))))
-                    (smaller_above K d d' 0 (snd (fst x)) (snd (fst y)))))
+                              (sum_square
+                                (((snd x) h) (flt_le_trans n (fst (snd z))))
+                                (((snd y) h) (flt_le_trans n (snd (snd z))))))))))
+                    (smaller_above (snd (fst x)) (snd (fst y)))))
                 y1))
             h'))
         x1))
@@ -93,133 +79,86 @@ Schema square_below_same (D : type) (nu q r r' : (Pi (h : D) -> Scalar)) (e : (F
   (exists_elim
     (C. x1. (exists_elim
         (d. x. (exists_intro
-            (C. (Exists (d : Scalar) *
-                Both (Both (0 <= C) (0 < d)) (Forall (h : D) (n : nu h < d) -> r' h * r' h <= C * q h)))
             C
             (exists_intro
-              (d. Both (Both (0 <= C) (0 < d)) (Forall (h : D) (n : nu h < d) -> r' h * r' h <= C * q h))
               d
-              (both (Both (0 <= C) (0 < d))
-                (Forall (h : D) (n : nu h < d) -> r' h * r' h <= C * q h)
+              (both
                 (fst x)
                 (fn (h : D) (n : nu h < d) =>
-                  transport Scalar (z. z * z <= C * q h) (r h) (r' h) (e h) (((snd x) h) n))))))
+                  transport (z. z * z <= C * q h) (e h) (((snd x) h) n))))))
         x1))
     h) ;
 Schema size_zero : SizeFromFunctionals K (zeroNormed K) :=
   (fn (H : NormedSpace K) (nu q : (Pi (h : Vec H) -> Scalar)) (A : (Pi (h : Vec H) -> Vec (zeroNormed K))) (s : (Forall (f : Fun K (zeroNormed K) (fieldNormed K)) (l : IsLinear K (zeroNormed K) (fieldNormed K) f) -> SquaresBelow K (Vec H) nu q (fn (h : Vec H) => f (A h)))) =>
     (exists_intro
-      (C. (Exists (d : Scalar) *
-          (Both (Both (0 <= C) (0 < d))
-            (Forall (h : Vec H) (n : nu h < d) ->
-              (fn (h : Vec H) => norm (zeroNormed K) (A h)) h * (fn (h : Vec H) => norm (zeroNormed K) (A h)) h <= C * q h))))
       0
       (exists_intro
-        (d. (Both (Both (0 <= 0) (0 < d))
-            (Forall (h : Vec H) (n : nu h < d) ->
-              (fn (h : Vec H) => norm (zeroNormed K) (A h)) h * (fn (h : Vec H) => norm (zeroNormed K) (A h)) h <= 0 * q h)))
         1
-        (both (Both (0 <= 0) (0 < 1))
-          (Forall (h : Vec H) (n : nu h < 1) ->
-            (fn (h : Vec H) => norm (zeroNormed K) (A h)) h * (fn (h : Vec H) => norm (zeroNormed K) (A h)) h <= 0 * q h)
-          (both (0 <= 0) (0 < 1) (fle_refl K 0) (fzero_lt_one K))
+        (both
+          (both fle_refl fzero_lt_one)
           (fn (h : Vec H) (n : nu h < 1) =>
-            (fle_of_eq K (0 * 0) (0 * q h)
+            (fle_of_eq
               (calc 0 * 0 = 0 * q h by algebra))))))) ;
 Schema size_field : SizeFromFunctionals K (fieldNormed K) :=
   (fn (H : NormedSpace K) (nu q : (Pi (h : Vec H) -> Scalar)) (A : (Pi (h : Vec H) -> Vec (fieldNormed K))) (s : (Forall (f : Fun K (fieldNormed K) (fieldNormed K)) (l : IsLinear K (fieldNormed K) (fieldNormed K) f) -> SquaresBelow K (Vec H) nu q (fn (h : Vec H) => f (A h)))) =>
     (exists_elim
       (C. x1. (exists_elim
           (d. x. (exists_intro
-              (C. (Exists (d : Scalar) *
-                  (Both (Both (0 <= C) (0 < d))
-                    (Forall (h : Vec H) (n : nu h < d) ->
-                      (fn (h : Vec H) => norm (fieldNormed K) (A h)) h * (fn (h : Vec H) => norm (fieldNormed K) (A h)) h <= C * q h))))
               C
               (exists_intro
-                (d. (Both (Both (0 <= C) (0 < d))
-                    (Forall (h : Vec H) (n : nu h < d) ->
-                      (fn (h : Vec H) => norm (fieldNormed K) (A h)) h * (fn (h : Vec H) => norm (fieldNormed K) (A h)) h <= C * q h)))
                 d
-                (both (Both (0 <= C) (0 < d))
-                  (Forall (h : Vec H) (n : nu h < d) ->
-                    (fn (h : Vec H) => norm (fieldNormed K) (A h)) h * (fn (h : Vec H) => norm (fieldNormed K) (A h)) h <= C * q h)
+                (both
                   (fst x)
                   (fn (h : Vec H) (n : nu h < d) =>
-                    (fle_eq K (A h * A h)
-                      ((fn (h : Vec H) => norm (fieldNormed K) (A h)) h * (fn (h : Vec H) => norm (fieldNormed K) (A h)) h)
-                      (C * q h)
-                      (C * q h)
-                      (eq_sym Scalar
-                        ((fn (h : Vec H) => norm (fieldNormed K) (A h)) h * (fn (h : Vec H) => norm (fieldNormed K) (A h)) h)
-                        (A h * A h)
-                        (fabs_square K (A h)))
-                      (refl (C * q h))
+                    (fle_eq
+                      (eq_sym
+                        fabs_square)
+                      refl
                       (((snd x) h) n)))))))
           x1))
       ((s (fn (x : Scalar) => x))
         (both
-          (Forall (x y : Vec (fieldNormed K)) ->
-            (Id (Vec (fieldNormed K))
-              ((fn (x : Scalar) => x) (gadd (vecs (fieldNormed K)) x y))
-              (gadd (vecs (fieldNormed K)) ((fn (x : Scalar) => x) x) ((fn (x : Scalar) => x) y))))
-          (Forall (c : Scalar) (x : Vec (fieldNormed K)) ->
-            (Id (Vec (fieldNormed K))
-              ((fn (x : Scalar) => x) (scaled (fieldNormed K) c x))
-              (scaled (fieldNormed K) c ((fn (x : Scalar) => x) x))))
-          (fn (x y : Vec (fieldNormed K)) => refl (x + y))
-          (fn (c : Scalar) (x : Vec (fieldNormed K)) => refl (c * x)))))) ;
+          (fn (x y : Vec (fieldNormed K)) => refl)
+          (fn (c : Scalar) (x : Vec (fieldNormed K)) => refl))))) ;
 Schema functionals_through (E G : NormedSpace K) (P : Fun K E G) (l : IsLinear K E G P) (H : NormedSpace K)
     (nu q : (Pi (h : Vec H) -> Scalar)) (A : (Pi (h : Vec H) -> Vec E))
     (s : (Forall (f : Fun K E (fieldNormed K)) (l : IsLinear K E (fieldNormed K) f) -> SquaresBelow K (Vec H) nu q (fn (h : Vec H) => f (A h))))
     (n : SizeFromFunctionals K G) : SquaresBelow K (Vec H) nu q (fn (h : Vec H) => |P (A h)|_G) :=
   (((((n H) nu) q) (fn (h : Vec H) => P (A h)))
     (fn (f : Fun K G (fieldNormed K)) (m : IsLinear K G (fieldNormed K) f) =>
-      (s (fn (x : Vec E) => f (P x))) (linear_compose K E G (fieldNormed K) f P m l))) ;
+      (s (fn (x : Vec E) => f (P x))) (linear_compose m l))) ;
 Schema pair_size (E F H : NormedSpace K) (nu q : (Pi (h : Vec H) -> Scalar))
     (A : (Pi (h : Vec H) -> Vec (normedProduct K E F)))
     (x : SquaresBelow K (Vec H) nu q (fn (h : Vec H) => |(firstMap K E F) (A h)|_E))
     (y : SquaresBelow K (Vec H) nu q (fn (h : Vec H) => |(secondMap K E F) (A h)|_F))
     : SquaresBelow K (Vec H) nu q (fn (h : Vec H) => norm (normedProduct K E F) (A h)) :=
-  (square_below_same K (Vec H) nu q
-    (fn (h : Vec H) => |(firstMap K E F) (A h)|_E + |(secondMap K E F) (A h)|_F)
-    (fn (h : Vec H) => norm (normedProduct K E F) (A h))
+  (square_below_same
     (fn (h : Vec H) =>
-      (eq_sym Scalar
-        ((fn (h : Vec H) => norm (normedProduct K E F) (A h)) h)
-        ((fn (h : Vec H) => |(firstMap K E F) (A h)|_E + |(secondMap K E F) (A h)|_F) h)
+      (eq_sym
         (product_norm_is K E F (A h))))
-    (square_below_sum K (Vec H) nu q
-      (fn (h : Vec H) => |(firstMap K E F) (A h)|_E)
-      (fn (h : Vec H) => |(secondMap K E F) (A h)|_F)
+    (square_below_sum
       x
       y)) ;
 Schema size_product (E F : NormedSpace K) (hE : SizeFromFunctionals K E) (hF : SizeFromFunctionals K F)
     : SizeFromFunctionals K (normedProduct K E F) :=
   (fn (H : NormedSpace K) (nu q : (Pi (h : Vec H) -> Scalar)) (A : (Pi (h : Vec H) -> Vec (normedProduct K E F))) (s : (Forall (f : Fun K (normedProduct K E F) (fieldNormed K)) (l : IsLinear K (normedProduct K E F) (fieldNormed K) f) -> SquaresBelow K (Vec H) nu q (fn (h : Vec H) => f (A h)))) =>
-    (pair_size K E F H nu q A
-      (functionals_through K (normedProduct K E F) E (firstMap K E F) (first_linear K E F) H nu q A s hE)
-      (functionals_through K (normedProduct K E F) F (secondMap K E F) (second_linear K E F) H nu q A s hF))) ;
+    (pair_size
+      (functionals_through first_linear s hE)
+      (functionals_through second_linear s hF))) ;
 Schema size_power (n : Nat) : SizeFromFunctionals K (normedPower K n) :=
   (nat_rec
     (j. SizeFromFunctionals K (normedPower K j))
-    (size_zero K)
-    (j. r. size_product K (normedPower K j) (fieldNormed K) r (size_field K))
+    size_zero
+    (j. r. size_product r size_field)
     n) ;
 
 # ---- the inequality of Cauchy and Schwarz ----
-# The metric g is positive definite on W: g(x)(v, v) > 0 for each x of W and each vector v that is not 0.
-# Example: The scalar product of R^2 at each point.
-# Counterexample: R^2 with v_1 w_1 - v_2 w_2: the vector (1, 1) has the value 0.
-abbrevFm IsPositive (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) :=
-  (Forall (x : Vec E) (i : W x) (v : Vec E) (n : v ≠_E 0_E) -> 0 < ((g x) v) v) ;
 Schema functional_combined (E : NormedSpace K) (f : Fun K E (fieldNormed K)) (l : IsLinear K E (fieldNormed K) f)
     (x y : Scalar) (w v : Vec E) : f (x \Scaling_E w +_E y \Scaling_E v) = x * f w + y * f v :=
   calc f (x \Scaling_E w +_E y \Scaling_E v)
     = f (x \Scaling_E w) + f (y \Scaling_E v)  by ((fst l) (x \Scaling_E w)) (y \Scaling_E v)
     = x * f w + y * f v
-        by (eq_map2 Scalar Scalar Scalar (r. s. r + s) (f (x \Scaling_E w)) (x * f w) (f (y \Scaling_E v))
-          (y * f v)
+        by (eq_map2 (r. s. r + s)
           (((snd l) x) w)
           (((snd l) y) v)) ;
 Schema square_of_combination (E : NormedSpace K) (b : (Pi (v w : Vec E) -> Scalar)) (l : TwoLinear K E E b)
@@ -235,23 +174,19 @@ Schema square_of_combination (E : NormedSpace K) (b : (Pi (v w : Vec E) -> Scala
           w
           v)
     = x * (x * (b w) w + y * (b w) v) + y * (x * (b v) w + y * (b v) v)
-        by (eq_map2 Scalar Scalar Scalar (r. s. x * r + y * s)
-          ((fn (u : Vec E) => (b u) (x \Scaling_E w +_E y \Scaling_E v)) w)
-          (x * (b w) w + y * (b w) v)
-          ((fn (u : Vec E) => (b u) (x \Scaling_E w +_E y \Scaling_E v)) v)
-          (x * (b v) w + y * (b v) v)
-          (functional_combined K E (b w) ((snd l) w) x y w v)
-          (functional_combined K E (b v) ((snd l) v) x y w v)) ;
+        by (eq_map2 (r. s. x * r + y * s)
+          (functional_combined ((snd l) w) x y w v)
+          (functional_combined ((snd l) v) x y w v)) ;
 Schema schwarz_square_numbers (a b c : Scalar)
     : a * (a * c + (-b) * b) + (-b) * (a * b + (-b) * a) = a * (c * a - b * b) :=
   calc a * (a * c + (-b) * b) + (-b) * (a * b + (-b) * a) = a * (c * a - b * b) by algebra ;
 Schema positive_factor (a : Scalar) (a0 : 0 < a) (x : Scalar) (h : 0 <= a * x) : 0 <= x :=
-  (fle_of_not_lt K 0 x
+  (fle_of_not_lt
     (fn (l : x < 0) =>
-      (flt_not_le K (a * x) (a * 0) (fmul_lt_left K x 0 a a0 l)
-        (fle_eq K 0 (a * 0) (a * x) (a * x)
-          (eq_sym Scalar (a * 0) 0 (ring_mul_zero Ring a))
-          (refl (a * x))
+      (flt_not_le (fmul_lt_left a0 l)
+        (fle_eq
+          (eq_sym ring_mul_zero)
+          refl
           h)))) ;
 
 End ;
@@ -263,53 +198,44 @@ Schema positive_schwarz (E : NormedSpace K) (b : (Pi (v w : Vec E) -> Scalar)) (
     (s : (Forall (v w : Vec E) -> (b v) w = (b w) v)) (p : (Forall (v : Vec E) (n : v ≠_E 0_E) -> 0 < (b v) v))
     (n : (Forall (v : Vec E) -> 0 <= (b v) v)) (w v : Vec E) (v0 : v ≠_E 0_E)
     : (b w) v * (b w) v <= (b w) w * (b v) v :=
-  (fle_of_sub K ((b w) v * (b w) v) ((b w) w * (b v) v)
-    (positive_factor K ((b v) v) ((p v) v0)
-      ((b w) w * (b v) v + (-((b w) v * (b w) v)))
-      (fle_eq K 0 0
-        ((b ((b v) v \Scaling_E w +_E (-(b w) v) \Scaling_E v))
-          ((b v) v \Scaling_E w +_E (-(b w) v) \Scaling_E v))
-        ((b v) v * ((b w) w * (b v) v + (-((b w) v * (b w) v))))
-        (refl 0)
+  (fle_of_sub
+    (positive_factor ((p v) v0)
+      (fle_eq
+        refl
         (calc (b ((b v) v \Scaling_E w +_E (-(b w) v) \Scaling_E v)) ((b v) v \Scaling_E w +_E (-(b w) v) \Scaling_E v)
           = (b v) v * ((b v) v * (b w) w + (-(b w) v) * (b w) v) + (-(b w) v) * ((b v) v * (b v) w + (-(b w) v) * (b v) v)
-              by square_of_combination K E b l ((b v) v) (-(b w) v) w v
+              by square_of_combination l
           = (b v) v * ((b v) v * (b w) w + (-(b w) v) * (b w) v) + (-(b w) v) * ((b v) v * (b w) v + (-(b w) v) * (b v) v)  by (s v) w in el Group
           = (b v) v * ((b w) w * (b v) v + (-((b w) v * (b w) v)))
-              by schwarz_square_numbers K ((b v) v) ((b w) v) ((b w) w))
+              by schwarz_square_numbers ((b v) v) ((b w) v) ((b w) w))
         (n ((b v) v \Scaling_E w +_E (-(b w) v) \Scaling_E v))))) ;
 
 # ---- the bound near a point ----
 Schema square_not_negative (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar))
     (m : IsMetric K E W g) (pos : IsPositive K E W g) (x : Vec E) (i : W x) (v : Vec E) : 0 <= ((g x) v) v :=
-  (or_elim (v =_E 0_E) (v ≠_E 0_E) (0 <= ((g x) v) v)
-    (e. (fle_of_eq K 0 (((g x) v) v)
-        (eq_sym Scalar (((g x) v) v) 0
+  (or_elim
+    (e. (fle_of_eq
+        (eq_sym
           (calc ((g x) v) v
             = ((g x) v) 0_E  by e in Vec E
-            = 0              by linear_zero K E (fieldNormed K) ((g x) v) (metric_linear_right K E W g m x i v)))))
+            = 0              by linear_zero (metric_linear_right m i v)))))
     (n. fst ((((pos x) i) v) n))
     (em (v =_E 0_E))) ;
 Schema metric_schwarz (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar))
     (m : IsMetric K E W g) (pos : IsPositive K E W g) (x : Vec E) (i : W x) (w v : Vec E)
     : ((g x) w) v * ((g x) w) v <= ((g x) w) w * ((g x) v) v :=
-  (or_elim (v =_E 0_E) (v ≠_E 0_E)
-    (((g x) w) v * ((g x) w) v <= ((g x) w) w * ((g x) v) v)
-    (e. ((fn (e0 : ((g x) w) v = 0) => fle_eq K 0 (((g x) w) v * ((g x) w) v) (((g x) w) w * ((g x) v) v) (((g x) w) w * ((g x) v) v) (calc 0 = 0 * 0 by sym ring_zero_mul Ring 0 = ((g x) w) v * ((g x) w) v by sym eq_map (el Group) (el Group) (r. r * r) (((g x) w) v) 0 e0) (refl (((g x) w) w * ((g x) v) v)) (fmul_nonneg K (((g x) w) w) (((g x) v) v) (square_not_negative em K E W g m pos x i w) (square_not_negative em K E W g m pos x i v)))
+  (or_elim
+    (e. ((fn (e0 : ((g x) w) v = 0) => fle_eq (calc 0 = 0 * 0 by sym ring_zero_mul = ((g x) w) v * ((g x) w) v by sym eq_map (r. r * r) e0) refl (fmul_nonneg (square_not_negative em m pos i w) (square_not_negative em m pos i v)))
         (calc ((g x) w) v
           = ((g x) w) 0_E  by e in Vec E
-          = 0              by linear_zero K E (fieldNormed K) ((g x) w) (metric_linear_right K E W g m x i w))))
-    (n. (positive_schwarz em K E (g x)
+          = 0              by linear_zero (metric_linear_right m i w))))
+    (n. (positive_schwarz em
         (both
-          (Forall (w : Vec E) -> IsLinear K E (fieldNormed K) (fn (u : Vec E) => ((g x) u) w))
-          (Forall (u : Vec E) -> IsLinear K E (fieldNormed K) ((g x) u))
-          (fn (w : Vec E) => metric_linear_left K E W g m x i w)
-          (fn (v : Vec E) => metric_linear_right K E W g m x i v))
-        (fn (a b : Vec E) => metric_symmetric K E W g m x i a b)
+          (fn (w : Vec E) => metric_linear_left m i)
+          (fn (v : Vec E) => metric_linear_right m i))
+        (fn (a b : Vec E) => metric_symmetric m i)
         ((pos x) i)
-        (fn (u : Vec E) => square_not_negative em K E W g m pos x i u)
-        w
-        v
+        (fn (u : Vec E) => square_not_negative em m pos i)
         n))
     (em (v =_E 0_E))) ;
 Schema functional_square (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W)
@@ -318,7 +244,7 @@ Schema functional_square (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen 
     (f : Fun K E (fieldNormed K)) (l : IsLinear K E (fieldNormed K) f) (B : Scalar)
     (fb : BoundedBy K E (fieldNormed K) f B) (B0 : 0 <= B) (x : Vec E) (i : W x) (S : Scalar) (s : |(T x) f|_E <= S)
     (v : Vec E) : f v * f v <= B * S * ((g x) v) v :=
-  ((fn (e : (Forall (w : Vec E) -> ((g x) ((T x) f)) w = f w)) => fle_trans K (f v * f v) (f ((T x) f) * ((g x) v) v) (B * S * ((g x) v) v) (fle_eq K (((g x) ((T x) f)) v * ((g x) ((T x) f)) v) (f v * f v) (((g x) ((T x) f)) ((T x) f) * ((g x) v) v) (f ((T x) f) * ((g x) v) v) (eq_map (el Group) (el Group) (z. z * z) (((g x) ((T x) f)) v) (f v) (e v)) (eq_map (el Group) (el Group) (z. z * ((g x) v) v) (((g x) ((T x) f)) ((T x) f)) (f ((T x) f)) (e ((T x) f))) (metric_schwarz em K E W g m pos x i ((T x) f) v)) (fmul_le_right K (f ((T x) f)) (B * S) (((g x) v) v) (square_not_negative em K E W g m pos x i v) (fle_trans K (f ((T x) f)) (|f ((T x) f)|) (B * S) (fle_abs K (f ((T x) f))) (fle_trans K (|f ((T x) f)|) (B * |(T x) f|_E) (B * S) (fb ((T x) f)) (fmul_le K (|(T x) f|_E) S B B0 s)))))
+  ((fn (e : (Forall (w : Vec E) -> ((g x) ((T x) f)) w = f w)) => fle_trans (fle_eq (eq_map (z. z * z) (e v)) (eq_map (z. z * ((g x) v) v) (e ((T x) f))) (metric_schwarz em m pos i ((T x) f) v)) (fmul_le_right (square_not_negative em m pos i v) (fle_trans (fle_abs K (f ((T x) f))) (fle_trans (fb ((T x) f)) (fmul_le B0 s)))))
     (((((fst t) x) i) f) l)) ;
 
 End ;
@@ -326,7 +252,7 @@ End ;
 Section (K : OrderedField) ;
 open normed_signs K ;
 
-Schema sum_flipped (x y : Scalar) : x + y = y + x := eq_sym Scalar (y + x) (x + y) (gcomm Group y x) ;
+Schema sum_flipped (x y : Scalar) : x + y = y + x := eq_sym gcomm ;
 Schema dual_vector_near (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K E W)
     (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t : RaisesSmoothly K E W T)
     (f : Fun K E (fieldNormed K)) (p : Vec E) (ip : W p)
@@ -335,56 +261,40 @@ Schema dual_vector_near (E : NormedSpace K) (W : Sets (Vec E)) (o : IsNormOpen K
     (r. y. (exists_elim
         (e. z. (exists_elim
             (c. u. (exists_intro
-                (d. (Both (0 < d)
-                    (Forall (x : Vec E) (n : |x -_E p|_E < d) ->
-                      Both (W x) (|(T x) f|_E <= |(T p) f|_E + 1))))
                 c
-                (both (0 < c)
-                  (Forall (x : Vec E) (n : |x -_E p|_E < c) -> Both (W x) (|(T x) f|_E <= |(T p) f|_E + 1))
+                (both
                   (fst u)
                   (fn (x : Vec E) (n : |x -_E p|_E < c) =>
-                    (both (W x) (|(T x) f|_E <= |(T p) f|_E + 1)
-                      (((snd y) x) (flt_le_trans K (|x -_E p|_E) c r n (fst (snd u))))
-                      (fle_trans K (|(T x) f|_E) (|(T p) f|_E + |(T p) f -_E (T x) f|_E) (|(T p) f|_E + 1)
-                        (norm_from_difference K E ((T p) f) ((T x) f))
-                        (fle_eq K (|(T p) f -_E (T x) f|_E + |(T p) f|_E)
-                          (|(T p) f|_E + |(T p) f -_E (T x) f|_E)
-                          (1 + |(T p) f|_E)
-                          (|(T p) f|_E + 1)
-                          (sum_flipped K (|(T p) f -_E (T x) f|_E) (|(T p) f|_E))
-                          (sum_flipped K 1 (|(T p) f|_E))
-                          (fle_add K (|(T p) f -_E (T x) f|_E) 1 (|(T p) f|_E)
-                            (fle_eq K (|(T x) f -_E (T p) f|_E) (|(T p) f -_E (T x) f|_E) 1 1
-                              (norm_sub_flip K E ((T x) f) ((T p) f))
-                              (refl 1)
-                              (fst (((snd z) x) (flt_le_trans K (|x -_E p|_E) c e n (snd (snd u))))))))))))))
-            (smaller_above K r e 0 (fst y) (fst z))))
-        (((((smooth_continuous_on K E E W (fn (x : Vec E) => (T x) f)
-              ((t (fn (x : Vec E) => f)) (fn (w : Vec E) => smooth_constant K E (fieldNormed K) W (f w))))
+                    (both
+                      (((snd y) x) (flt_le_trans n (fst (snd u))))
+                      (fle_trans
+                        norm_from_difference
+                        (fle_eq
+                          (sum_flipped (|(T p) f -_E (T x) f|_E) (|(T p) f|_E))
+                          (sum_flipped 1 (|(T p) f|_E))
+                          (fle_add
+                            (fle_eq
+                              norm_sub_flip
+                              refl
+                              (fst (((snd z) x) (flt_le_trans n (snd (snd u))))))))))))))
+            (smaller_above (fst y) (fst z))))
+        (((((smooth_continuous_on
+              ((t (fn (x : Vec E) => f)) (fn (w : Vec E) => smooth_constant W (f w))))
              p)
             ip)
            1)
-          (fzero_lt_one K))))
+          fzero_lt_one)))
     ((o p) ip)) ;
 Schema from_points (E : NormedSpace K) (g : (Pi (x v w : Vec E) -> Scalar)) (p : Vec E)
     (r : (Pi (v : Vec E) -> Scalar)) (C : Scalar) (C0 : 0 <= C) (d : Scalar) (d0 : 0 < d)
     (a : (Forall (x : Vec E) (n : |x -_E p|_E < d) (v : Vec E) -> r v * r v <= C * ((g x) v) v))
     : SquaresBelow K (PairOf K E E) (fn (h : PairOf K E E) => |fst h -_E p|_E) (fn (h : PairOf K E E) => ((g (fst h)) (snd h)) (snd h)) (fn (h : PairOf K E E) => r (snd h)) :=
   (exists_intro
-    (C. (Exists (d : Scalar) *
-        (Both (Both (0 <= C) (0 < d))
-          (Forall (h : PairOf K E E) (n : (fn (h : PairOf K E E) => |fst h -_E p|_E) h < d) ->
-            (fn (h : PairOf K E E) => r (snd h)) h * (fn (h : PairOf K E E) => r (snd h)) h <= C * (fn (h : PairOf K E E) => ((g (fst h)) (snd h)) (snd h)) h))))
     C
     (exists_intro
-      (d. (Both (Both (0 <= C) (0 < d))
-          (Forall (h : PairOf K E E) (n : (fn (h : PairOf K E E) => |fst h -_E p|_E) h < d) ->
-            (fn (h : PairOf K E E) => r (snd h)) h * (fn (h : PairOf K E E) => r (snd h)) h <= C * (fn (h : PairOf K E E) => ((g (fst h)) (snd h)) (snd h)) h)))
       d
-      (both (Both (0 <= C) (0 < d))
-        (Forall (h : PairOf K E E) (n : (fn (h : PairOf K E E) => |fst h -_E p|_E) h < d) ->
-          (fn (h : PairOf K E E) => r (snd h)) h * (fn (h : PairOf K E E) => r (snd h)) h <= C * (fn (h : PairOf K E E) => ((g (fst h)) (snd h)) (snd h)) h)
-        (both (0 <= C) (0 < d) C0 d0)
+      (both
+        (both C0 d0)
         (fn (h : PairOf K E E) (n : (fn (h : PairOf K E E) => |fst h -_E p|_E) h < d) =>
           ((a (fst h)) n) (snd h))))) ;
 
@@ -400,17 +310,15 @@ Schema functional_near (E : NormedSpace K) (hE : FiniteLike K E) (W : Sets (Vec 
     : SquaresBelow K (PairOf K E E) (fn (h : PairOf K E E) => |fst h -_E p|_E) (fn (h : PairOf K E E) => ((g (fst h)) (snd h)) (snd h)) (fn (h : PairOf K E E) => f (snd h)) :=
   (exists_elim
     (B. y. (exists_elim
-        (d. z. (from_points K E g p f (B * (|(T p) f|_E + 1))
-            (fmul_nonneg K B (|(T p) f|_E + 1) (fst (fst y))
-              (fadd_nonneg K (|(T p) f|_E) 1 (norm_nonneg K E ((T p) f)) (fst (fzero_lt_one K))))
-            d
+        (d. z. (from_points
+            (fmul_nonneg (fst (fst y))
+              (fadd_nonneg norm_nonneg (fst (fzero_lt_one K))))
             (fst z)
             (fn (x : Vec E) (n : |x -_E p|_E < d) (v : Vec E) =>
-              (functional_square em K E W o g m pos T t f l B (snd y) (fst (fst y)) x (fst (((snd z) x) n))
-                (|(T p) f|_E + 1)
+              (functional_square em o m pos t l (snd y) (fst (fst y)) (fst (((snd z) x) n))
                 (snd (((snd z) x) n))
                 v))))
-        (dual_vector_near K E W o T (snd t) f p ip)))
+        (dual_vector_near o (snd t) f ip)))
     ((((fst (snd hE)) (fieldNormed K)) f) l)) ;
 
 End ;
@@ -445,7 +353,7 @@ Schema norm_near (E : NormedSpace K) (hE : FiniteLike K E) (size : SizeFromFunct
       (fn (h : PairOf K E E) => ((g (fst h)) (snd h)) (snd h)))
      (secondMap K E E))
     (fn (f : Fun K E (fieldNormed K)) (l : IsLinear K E (fieldNormed K) f) =>
-      functional_near em K E hE W o g m pos T t p ip f l)) ;
+      functional_near em hE o m pos t ip l)) ;
 Schema metric_lower_bound (E : NormedSpace K) (hE : FiniteLike K E) (size : SizeFromFunctionals K E)
     (W : Sets (Vec E)) (o : IsNormOpen K E W) (g : (Pi (x v w : Vec E) -> Scalar)) (m : IsMetric K E W g)
     (pos : IsPositive K E W g) (T : (Pi (x : Vec E) (f : Fun K E (fieldNormed K)) -> Vec E)) (t : Raises K E W g T)
@@ -455,31 +363,39 @@ Schema metric_lower_bound (E : NormedSpace K) (hE : FiniteLike K E) (size : Size
         (d. x. (exists_elim
             (r. y. (exists_elim
                 (c. u. (exists_intro
-                    (C. (Exists (d : Scalar) *
-                        (Both (Both (0 <= C) (0 < d))
-                          (Forall (x : Vec E) (n : |x -_E p|_E < d) ->
-                            Both (W x) (Forall (v : Vec E) -> |v|_E * |v|_E <= C * ((g x) v) v)))))
                     C
                     (exists_intro
-                      (d. (Both (Both (0 <= C) (0 < d))
-                          (Forall (x : Vec E) (n : |x -_E p|_E < d) ->
-                            Both (W x) (Forall (v : Vec E) -> |v|_E * |v|_E <= C * ((g x) v) v))))
                       c
-                      (both (Both (0 <= C) (0 < c))
-                        (Forall (x : Vec E) (n : |x -_E p|_E < c) ->
-                          Both (W x) (Forall (v : Vec E) -> |v|_E * |v|_E <= C * ((g x) v) v))
-                        (both (0 <= C) (0 < c) (fst (fst x)) (fst u))
+                      (both
+                        (both (fst (fst x)) (fst u))
                         (fn (q : Vec E) (n : |q -_E p|_E < c) =>
-                          (both (W q)
-                            (Forall (v : Vec E) -> |v|_E * |v|_E <= C * ((g q) v) v)
-                            (((snd y) q) (flt_le_trans K (|q -_E p|_E) c r n (fst (snd u))))
+                          (both
+                            (((snd y) q) (flt_le_trans n (fst (snd u))))
                             (fn (v : Vec E) =>
-                              (at_the_pair K E g p C d (snd x) q
-                                (flt_le_trans K (|q -_E p|_E) c d n (snd (snd u)))
-                                v))))))))
-                (smaller_above K r d 0 (fst y) (snd (fst x)))))
+                              (at_the_pair (snd x)
+                                (flt_le_trans n (snd (snd u)))))))))))
+                (smaller_above (fst y) (snd (fst x)))))
             ((o p) ip)))
         x1))
-    (norm_near em K E hE size W o g m pos T t p ip)) ;
+    (norm_near em hE size o m pos t ip)) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# g is a Riemannian metric on W, so a positive one, and G are its Christoffel symbols.
+# Example: W = K^n, g the usual product and G = 0.
+# Counterexample: g(v, w) = v1 w1 - v2 w2 on K^2 with G = 0: it is not positive.
+abbrevFm IsRiemannianIn (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (G : ConnectionMap K E) :=
+  (Both (LeviCivitaIn K E W g G) (IsPositive K E W g)) ;
+Schema riemannian_in (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) (G : ConnectionMap K E) (lc : LeviCivitaIn K E W g G)
+  (pos : IsPositive K E W g) : IsRiemannianIn K E W g G := (both lc pos) ;
+
+# g(v, v) is at least a positive multiple of |v|^2 near each point of W.
+# Example: an open set of K^n with any positive metric (power_metric_bound).
+# Counterexample: W the line with g(x)(v, w) = x x v w, near the point 0.
+abbrevFm BoundedBelowOn (E : NormedSpace K) (W : Sets (Vec E)) (g : (Pi (x v w : Vec E) -> Scalar)) :=
+  (Forall (p : Vec E) (ip : W p) -> BoundedBelowNear K E W g p) ;
 
 End ;

@@ -17,16 +17,20 @@
 use "line_measure.obt";
 use "half_powers.obt";
 use "half_line_projections.obt";
+use "../common/number_steps.obt" ;
+use "vector_steps.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
 Schema count_grows (n : Nat) : fnat K n <= fnat K (succ n) := (fle_add_nonneg K (fnat K n) 1 (fst (fzero_lt_one K))) ;
-Schema half_powers_fall (r : Scalar) (n : Nat) : r + halfPower K (succ n) <= r + halfPower K n := (fle_add_both K r r (halfPower K (succ n)) (halfPower K n) (fle_refl K r) (half_at_most_itself K (halfPower K n) (fst (half_power_positive K n)))) ;
+Schema half_powers_fall (r : Scalar) (n : Nat) : r + halfPower K (succ n) <= r + halfPower K n := (fle_add_both K r r (halfPower K (succ n)) (halfPower K n) (fle_refl K r) (fhalf_le_self K (halfPower K n) (fst (half_power_positive K n)))) ;
 Schema below_after_step (r t h : Scalar) (l : h < t - r) : r + h < t :=
   (transport Scalar (z. r + h < z) (t - r + r) t (calc t - r + r = t by algebra) (transport Scalar (z. z < t - r + r) (h + r) (r + h) (calc h + r = r + h by algebra) (flt_add K h (t - r) r l))) ;
-Schema counts_exceed (em : ExcludedMiddle) (complete : SupremumLaw K) (t : Scalar) : (Exists (n : Nat) * t < fnat K n) :=
+Schema counts_exceed (complete : SupremumLaw K) (t : Scalar) : (Exists (n : Nat) * t < fnat K n) :=
   (exists_elim (N. h. exists_intro (n. t < fnat K n) (nadd N zero) (flt_le_trans K t (t + 1) (fnat K (nadd N zero)) (fabove K t 1 (fzero_lt_one K))
-    (fle_eq K (t + 1) (t + 1) (fnat K (nadd N zero) * 1) (fnat K (nadd N zero)) (refl (t + 1)) (calc fnat K (nadd N zero) * 1 = fnat K (nadd N zero) by algebra) (h zero)))) (naturals_reach K em complete 1 (t + 1) (fzero_lt_one K))) ;
+    (fle_eq K (t + 1) (t + 1) (fnat K (nadd N zero) * 1) (fnat K (nadd N zero)) (refl (t + 1)) (calc fnat K (nadd N zero) * 1 = fnat K (nadd N zero) by algebra) (h zero)))) (naturals_reach K complete 1 (t + 1) (fzero_lt_one K))) ;
 Schema above_opposite (t n : Scalar) (l : -t < n) : -n < t :=
   (transport Scalar (z. -n < z) (n + (t - n)) t (calc n + (t - n) = t by algebra) (transport Scalar (z. z < n + (t - n)) (-t + (t - n)) (-n) (calc -t + (t - n) = -n by algebra) (flt_add K (-t) n (t - n) l))) ;
 End ;
@@ -34,7 +38,6 @@ End ;
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
 Schema differences_from_one (x a b : Vec) : vsub E (vsub E x a) (vsub E b a) = vsub E x b := (calc (x - a) - (b - a) = x - b by algebra) ;
-Schema rest_of_rest (x y : Vec) : vsub E x (vsub E x y) = y := (calc x - (x - y) = y by algebra) ;
 Section (D : Operator E) (d : SymmetricOperator E D) (i : (Forall (x : Vec) -> D (D x) = D x)) ;
 let Still := (fn (r : Real) => D) ;
 Schema one_projection_is_family : IsProjectionFamily E Still := (both (Forall (r : Real) -> SymmetricOperator E D) (Forall (r s : Real) (l : r <=_R s) (x : Vec) -> D (D x) = D x) (fn (r : Real) => d) (fn (r s : Real) (l : r <=_R s) (x : Vec) => i x)) ;
@@ -42,12 +45,12 @@ Schema rest_is_dropped (x : Vec) : D (vsub E x (D x)) = 0 := (rest_in_kernel E S
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E))) ;
+Section (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 let RealFun := (Pi (r : Real) -> Real) ;
 let RealSet := (Pi (r : Real) -> prop) ;
-let Ind W f := (IsIndicator em E sup cc un ur W f) ;
+let Ind W f := (IsIndicator E sup W f) ;
 # See the head of the file.
 # Example: halfLine 0 contains -1 and 0, and not 1.
 abbrevTerm halfLine (a : Real) : RealSet := (fn (r : Real) => r <=_R a) ;
@@ -55,15 +58,16 @@ abbrevTerm halfLine (a : Real) : RealSet := (fn (r : Real) => r <=_R a) ;
 # Example: lineInterval 0 1 contains 1 and 1/2, and not 0.
 abbrevTerm lineInterval (a b : Real) : RealSet := (fn (r : Real) => Both (Not (r <=_R a)) (r <=_R b)) ;
 let Relates := (Pi (W : RealSet) (Q : Op) -> prop) ;
-let half a := (halfLine em E sup cc un ur a) ;
-let Borel W := (IsLineBorel em E sup cc un ur W) ;
-Schema interval_is_borel (a b : Real) : Borel (lineInterval em E sup cc un ur a b) := (line_common em E sup cc un ur (fn (r : Real) => Not (r <=_R a)) (half b) (line_complement em E sup cc un ur (half a) (half_line_is_borel em E sup cc un ur a)) (half_line_is_borel em E sup cc un ur b)) ;
+let half a := (halfLine E sup a) ;
+let Borel W := (IsLineBorel E sup W) ;
+Schema interval_is_borel (a b : Real) : Borel (lineInterval E sup a b) := (line_common E sup (fn (r : Real) => Not (r <=_R a)) (half b) (line_complement E sup (half a) (half_line_is_borel E sup a)) (half_line_is_borel E sup b)) ;
 Schema half_line_part (a b : Real) (l : a <=_R b) (r : Real) (k : (half a) r) : (half b) r := (fle_trans Reals r a b k l) ;
 # See the head of the file.
 # Example: E = C, Pr W Q says Q = 1 if W contains 2 and Q = 0 if not: P(a) = 1 for a >= 2 and P(a) = 0 for a < 2.
 # Counterexample: for this measure, P(a) = 1 for a > 2 and P(a) = 0 for a <= 2.
 abbrevFm IsHalfLineFamily (Pr : Relates) (P : (Pi (r : Real) -> Op)) := (Forall (a : Real) (Q : Op) (q : (Pr (half a)) Q) (x : Vec) -> (P a) x = Q x) ;
-Section (Pr : Relates) (m : IsLineMeasure em E sup cc un ur Pr) (co : CountableChoice Op) ;
+Section (Pr : Relates) (m : IsLineMeasure E sup Pr) ;
+let co := (countable_choice Op) ;
 let exist := (fst m) ;
 let project := (fst (snd m)) ;
 let common := (fst (snd (snd m))) ;
@@ -72,12 +76,12 @@ let grow := (fst (snd (snd (snd (snd m))))) ;
 let same := (snd (snd (snd (snd (snd m))))) ;
 Schema empty_has_nothing (N : RealSet) (n : Borel N) (e : (Forall (r : Real) (k : N r) -> False)) (S : Op) (s : (Pr N) S) (x : Vec) : S x = 0 :=
   (eq_trans Vec (S x) (S (vsub E x (S x))) 0
-    (same N (fn (r : Real) => Both (N r) (Not (N r))) n (line_common em E sup cc un ur N (fn (r : Real) => Not (N r)) n (line_complement em E sup cc un ur N n)) (fn (r : Real) (k : N r) => false_elim (Both (N r) (Not (N r))) (e r k)) (fn (r : Real) (k : Both (N r) (Not (N r))) => fst k)
-      S (fn (x : Vec) => S (vsub E x (S x))) s (common N (fn (r : Real) => Not (N r)) n (line_complement em E sup cc un ur N n) S (fn (x : Vec) => vsub E x (S x)) s (outside N n S s)) x)
+    (same N (fn (r : Real) => Both (N r) (Not (N r))) n (line_common E sup N (fn (r : Real) => Not (N r)) n (line_complement E sup N n)) (fn (r : Real) (k : N r) => false_elim (Both (N r) (Not (N r))) (e r k)) (fn (r : Real) (k : Both (N r) (Not (N r))) => fst k)
+      S (fn (x : Vec) => S (vsub E x (S x))) s (common N (fn (r : Real) => Not (N r)) n (line_complement E sup N n) S (fn (x : Vec) => vsub E x (S x)) s (outside N n S s)) x)
     (rest_is_dropped E S (fst (project N n S s)) (snd (project N n S s)) x)) ;
 Schema whole_has_everything (U : RealSet) (u : Borel U) (e : (Forall (r : Real) -> U r)) (S : Op) (s : (Pr U) S) (x : Vec) : S x = x :=
-  (eq_sym Vec x (S x) (equal_from_no_difference E x (S x) (empty_has_nothing em E sup cc un ur Pr m co (fn (r : Real) => Not (U r)) (line_complement em E sup cc un ur U u) (fn (r : Real) (k : Not (U r)) => k (e r)) (fn (x : Vec) => vsub E x (S x)) (outside U u S s) x))) ;
-Section (Wn : (Pi (n : Nat) -> RealSet)) (b : (Forall (n : Nat) -> Borel (Wn n))) (g : AreGrowingSets em E sup cc un ur Wn) (S : Op) (s : (Pr (fn (r : Real) => (Exists (n : Nat) * (Wn n) r))) S) ;
+  (eq_sym Vec x (S x) (equal_from_no_difference E x (S x) (empty_has_nothing E sup Pr m (fn (r : Real) => Not (U r)) (line_complement E sup U u) (fn (r : Real) (k : Not (U r)) => k (e r)) (fn (x : Vec) => vsub E x (S x)) (outside U u S s) x))) ;
+Section (Wn : (Pi (n : Nat) -> RealSet)) (b : (Forall (n : Nat) -> Borel (Wn n))) (g : AreGrowingSets E sup Wn) (S : Op) (s : (Pr (fn (r : Real) => (Exists (n : Nat) * (Wn n) r))) S) ;
 Schema near_union (x : Vec) (e : Real) (e0 : pos E e) : (Exists (n : Nat) (Q : Op) * Both ((Pr (Wn n)) Q) (dsq E (Q x) (S x) <=_R e)) :=
   (exists_elim (F. f. exists_elim (N. h. exists_intro (n. (Exists (Q : Op) * Both ((Pr (Wn n)) Q) (dsq E (Q x) (S x) <=_R e))) (nadd N zero) (exists_intro (Q. Both ((Pr (Wn (nadd N zero))) Q) (dsq E (Q x) (S x) <=_R e)) (F (nadd N zero))
     (both ((Pr (Wn (nadd N zero))) (F (nadd N zero))) (dsq E ((F (nadd N zero)) x) (S x) <=_R e) (f (nadd N zero)) (h zero)))) (grow Wn b g F f S s x e e0))
@@ -85,11 +89,11 @@ Schema near_union (x : Vec) (e : Real) (e0 : pos E e) : (Exists (n : Nat) (Q : O
 Schema union_drops (x : Vec) (h : (Forall (n : Nat) (Q : Op) (q : (Pr (Wn n)) Q) -> Q x = 0)) : S x = 0 :=
   (square_definite E (S x) (fzero_of_small Reals (sqnorm (S x)) (square_nonneg E (S x)) (e. e0. exists_elim (n. t. exists_elim (Q. q. fle_eq Reals (dsq E (Q x) (S x)) (sqnorm (S x)) e e
     (eq_trans Real (dsq E (Q x) (S x)) (dsq E (S x) (Q x)) (sqnorm (S x)) (dsq_sym E (Q x) (S x)) (eq_map Vec Real (z. sqnorm z) (vsub E (S x) (Q x)) (S x) (eq_trans Vec (vsub E (S x) (Q x)) (vsub E (S x) 0) (S x) (eq_map Vec Vec (z. vsub E (S x) z) (Q x) 0 (h n Q (fst q))) (less_nothing E (S x)))))
-    (refl e) (snd q)) t) (near_union em E sup cc un ur Pr m co Wn b g S s x e e0)))) ;
+    (refl e) (snd q)) t) (near_union E sup Pr m Wn b g S s x e e0)))) ;
 End ;
 
-Section (P : (Pi (r : Real) -> Op)) (hP : IsHalfLineFamily em E sup cc un ur Pr P) ;
-let hb a := (half_line_is_borel em E sup cc un ur a) ;
+Section (P : (Pi (r : Real) -> Op)) (hP : IsHalfLineFamily E sup Pr P) ;
+let hb a := (half_line_is_borel E sup a) ;
 Schema member_is_projection (a : Real) : Both (SymmetricOperator E (P a)) (Forall (x : Vec) -> (P a) ((P a) x) = (P a) x) :=
   (exists_elim (Q. q. both (SymmetricOperator E (P a)) (Forall (x : Vec) -> (P a) ((P a) x) = (P a) x)
       (fn (x y : Vec) => eq_trans Complex (inner ((P a) x) y) (inner (Q x) y) (inner x ((P a) y)) (eq_map Vec Complex (z. inner z y) ((P a) x) (Q x) (hP a Q q x))
@@ -100,38 +104,38 @@ Schema member_is_projection (a : Real) : Both (SymmetricOperator E (P a)) (Foral
 Schema members_ordered (a b : Real) (l : a <=_R b) (x : Vec) : (P b) ((P a) x) = (P a) x :=
   (exists_elim (Q. q. exists_elim (S. s. eq_trans Vec ((P b) ((P a) x)) (S (Q x)) ((P a) x) (eq_trans Vec ((P b) ((P a) x)) (S ((P a) x)) (S (Q x)) (hP b S s ((P a) x)) (eq_map Vec Vec (z. S z) ((P a) x) (Q x) (hP a Q q x)))
       (eq_trans Vec (S (Q x)) (Q x) ((P a) x)
-        (same (fn (r : Real) => Both ((half b) r) ((half a) r)) (half a) (line_common em E sup cc un ur (half b) (half a) (hb b) (hb a)) (hb a) (fn (r : Real) (k : Both ((half b) r) ((half a) r)) => snd k)
-          (fn (r : Real) (k : (half a) r) => both ((half b) r) ((half a) r) (half_line_part em E sup cc un ur a b l r k) k) (fn (x : Vec) => S (Q x)) Q (common (half b) (half a) (hb b) (hb a) S Q s q) q x)
+        (same (fn (r : Real) => Both ((half b) r) ((half a) r)) (half a) (line_common E sup (half b) (half a) (hb b) (hb a)) (hb a) (fn (r : Real) (k : Both ((half b) r) ((half a) r)) => snd k)
+          (fn (r : Real) (k : (half a) r) => both ((half b) r) ((half a) r) (half_line_part E sup a b l r k) k) (fn (x : Vec) => S (Q x)) Q (common (half b) (half a) (hb b) (hb a) S Q s q) q x)
         (eq_sym Vec ((P a) x) (Q x) (hP a Q q x)))) (exist (half b) (hb b))) (exist (half a) (hb a))) ;
 Schema earlier_kept (a b : Real) (l : a <=_R b) (x : Vec) : (P a) ((P b) x) = (P a) x :=
-  (family_absorbs E P (both (Forall (r : Real) -> SymmetricOperator E (P r)) (Forall (r s : Real) (l : r <=_R s) (x : Vec) -> (P s) ((P r) x) = (P r) x) (fn (r : Real) => fst (member_is_projection em E sup cc un ur Pr m co P hP r)) (fn (r s : Real) (l : r <=_R s) (x : Vec) => members_ordered em E sup cc un ur Pr m co P hP r s l x)) a b l x) ;
+  (family_absorbs E P (both (Forall (r : Real) -> SymmetricOperator E (P r)) (Forall (r s : Real) (l : r <=_R s) (x : Vec) -> (P s) ((P r) x) = (P r) x) (fn (r : Real) => fst (member_is_projection E sup Pr m P hP r)) (fn (r s : Real) (l : r <=_R s) (x : Vec) => members_ordered E sup Pr m P hP r s l x)) a b l x) ;
 # See the head of the file.
-Schema projection_of_interval (a b : Real) (l : a <=_R b) (Q : Op) (q : (Pr (lineInterval em E sup cc un ur a b)) Q) (x : Vec) : Q x = vsub E ((P b) x) ((P a) x) :=
+Schema projection_of_interval (a b : Real) (l : a <=_R b) (Q : Op) (q : (Pr (lineInterval E sup a b)) Q) (x : Vec) : Q x = vsub E ((P b) x) ((P a) x) :=
   proof
-    let I := (lineInterval em E sup cc un ur a b)
-    let ib := (interval_is_borel em E sup cc un ur a b)
-    let oc := (line_complement em E sup cc un ur (half a) (hb a))
+    let I := (lineInterval E sup a b)
+    let ib := (interval_is_borel E sup a b)
+    let oc := (line_complement E sup (half a) (hb a))
     obtain (S : Op) where s by exist (half b) (hb b)
     obtain (J : Op) where j by exist (half a) (hb a)
     have c : Q x = vsub E (S x) (J (S x)) by same I I ib ib (fn (r : Real) (l : I r) => l) (fn (r : Real) (l : I r) => l) Q (fn (x : Vec) => vsub E (S x) (J (S x))) q
       (common (fn (r : Real) => Not ((half a) r)) (half b) oc (hb b) (fn (x : Vec) => vsub E x (J x)) S (outside (half a) (hb a) J j) s) x
     have d : J (S x) = (P a) x by eq_trans Vec (J (S x)) ((P a) ((P b) x)) ((P a) x) (eq_trans Vec (J (S x)) ((P a) (S x)) ((P a) ((P b) x)) (eq_sym Vec ((P a) (S x)) (J (S x)) (hP a J j (S x))) (eq_map Vec Vec (y. (P a) y) (S x) ((P b) x) (eq_sym Vec ((P b) x) (S x) (hP b S s x))))
-      (earlier_kept em E sup cc un ur Pr m co P hP a b l x)
+      (earlier_kept E sup Pr m P hP a b l x)
     show Q x = vsub E ((P b) x) ((P a) x) by eq_trans Vec (Q x) (vsub E (S x) (J (S x))) (vsub E ((P b) x) ((P a) x)) c (eq_map2 Vec Vec Vec (y. z. vsub E y z) (S x) ((P b) x) (J (S x)) ((P a) x) (eq_sym Vec ((P b) x) (S x) (hP b S s x)) d)
   qed ;
 # See the head of the file.
 Schema family_of_measure_projects : IsProjectionFamily E P :=
-  (both (Forall (r : Real) -> SymmetricOperator E (P r)) (Forall (r s : Real) (l : r <=_R s) (x : Vec) -> (P s) ((P r) x) = (P r) x) (fn (r : Real) => fst (member_is_projection em E sup cc un ur Pr m co P hP r)) (fn (r s : Real) (l : r <=_R s) (x : Vec) => members_ordered em E sup cc un ur Pr m co P hP r s l x)) ;
+  (both (Forall (r : Real) -> SymmetricOperator E (P r)) (Forall (r s : Real) (l : r <=_R s) (x : Vec) -> (P s) ((P r) x) = (P r) x) (fn (r : Real) => fst (member_is_projection E sup Pr m P hP r)) (fn (r s : Real) (l : r <=_R s) (x : Vec) => members_ordered E sup Pr m P hP r s l x)) ;
 Section (r : Real) (x : Vec) (h : (Forall (s : Real) (l : r <_Reals s) -> (P s) x = x)) ;
 let Up := (fn (n : Nat) => (fn (t : Real) => Not ((half (r +_R halfPower Reals n)) t))) ;
-let ub := (fn (n : Nat) => line_complement em E sup cc un ur (half (r +_R halfPower Reals n)) (hb (r +_R halfPower Reals n))) ;
-Schema after_grows : AreGrowingSets em E sup cc un ur Up := (fn (n : Nat) (t : Real) (k : (Up n) t) => (fn (j : (half (r +_R halfPower Reals (succ n))) t) => k (half_line_part em E sup cc un ur (r +_R halfPower Reals (succ n)) (r +_R halfPower Reals n) (half_powers_fall Reals r n) t j))) ;
+let ub := (fn (n : Nat) => line_complement E sup (half (r +_R halfPower Reals n)) (hb (r +_R halfPower Reals n))) ;
+Schema after_grows : AreGrowingSets E sup Up := (fn (n : Nat) (t : Real) (k : (Up n) t) => (fn (j : (half (r +_R halfPower Reals (succ n))) t) => k (half_line_part E sup (r +_R halfPower Reals (succ n)) (r +_R halfPower Reals n) (half_powers_fall Reals r n) t j))) ;
 Schema after_some (t : Real) (k : Not ((half r) t)) : (Exists (n : Nat) * (Up n) t) :=
   (or_elim (t <=_R r) (r <_Reals t) (Exists (n : Nat) * (Up n) t) (o. false_elim (Exists (n : Nat) * (Up n) t) (k o))
-    (o. exists_elim (n. l. exists_intro (n. (Up n) t) n (fn (j : (half (r +_R halfPower Reals n)) t) => never_both Reals t (r +_R halfPower Reals n) j (below_after_step Reals r t (halfPower Reals n) l))) (half_powers_reach Reals em sup (t -_R r) (fsub_pos Reals r t o)))
+    (o. exists_elim (n. l. exists_intro (n. (Up n) t) n (fn (j : (half (r +_R halfPower Reals n)) t) => never_both Reals t (r +_R halfPower Reals n) j (below_after_step Reals r t (halfPower Reals n) l))) (half_powers_reach Reals sup (t -_R r) (fsub_pos Reals r t o)))
     (fle_or_lt Reals t r)) ;
 Schema after_part (t : Real) (k : (Exists (n : Nat) * (Up n) t)) : Not ((half r) t) :=
-  (fn (j : (half r) t) => exists_elim (n. l. l (half_line_part em E sup cc un ur r (r +_R halfPower Reals n) (fle_add_nonneg Reals r (halfPower Reals n) (fst (half_power_positive Reals n))) t j)) k) ;
+  (fn (j : (half r) t) => exists_elim (n. l. l (half_line_part E sup r (r +_R halfPower Reals n) (fle_add_nonneg Reals r (halfPower Reals n) (fst (half_power_positive Reals n))) t j)) k) ;
 Schema after_projection_drops (n : Nat) (Q : Op) (q : (Pr (Up n)) Q) : Q x = 0 :=
   (exists_elim (S. s. eq_trans Vec (Q x) (vsub E x (S x)) 0 (same (Up n) (Up n) (ub n) (ub n) (fn (t : Real) (k : (Up n) t) => k) (fn (t : Real) (k : (Up n) t) => k) Q (fn (x : Vec) => vsub E x (S x)) q (outside (half (r +_R halfPower Reals n)) (hb (r +_R halfPower Reals n)) S s) x)
     (eq_trans Vec (vsub E x (S x)) (vsub E x x) 0 (eq_map Vec Vec (z. vsub E x z) (S x) x (eq_trans Vec (S x) ((P (r +_R halfPower Reals n)) x) x (eq_sym Vec ((P (r +_R halfPower Reals n)) x) (S x) (hP (r +_R halfPower Reals n) S s x)) (h (r +_R halfPower Reals n) (fabove Reals r (halfPower Reals n) (half_power_positive Reals n))))) (nothing_left E x)))
@@ -139,49 +143,49 @@ Schema after_projection_drops (n : Nat) (Q : Op) (q : (Pr (Up n)) Q) : Q x = 0 :
 Schema right_value : (P r) x = x :=
   (exists_elim (Q. q. exists_elim (S. s.
       eq_trans Vec ((P r) x) (Q x) x (hP r Q q x) (eq_sym Vec x (Q x) (equal_from_no_difference E x (Q x)
-        (eq_trans Vec (vsub E x (Q x)) (S x) 0 (same (fn (t : Real) => Not ((half r) t)) (fn (t : Real) => (Exists (n : Nat) * (Up n) t)) (line_complement em E sup cc un ur (half r) (hb r)) (line_union em E sup cc un ur Up ub (after_grows em E sup cc un ur Pr m co P hP r x h)) (fn (t : Real) (k : Not ((half r) t)) => after_some em E sup cc un ur Pr m co P hP r x h t k) (fn (t : Real) (k : (Exists (n : Nat) * (Up n) t)) => after_part em E sup cc un ur Pr m co P hP r x h t k)
+        (eq_trans Vec (vsub E x (Q x)) (S x) 0 (same (fn (t : Real) => Not ((half r) t)) (fn (t : Real) => (Exists (n : Nat) * (Up n) t)) (line_complement E sup (half r) (hb r)) (line_union E sup Up ub (after_grows E sup Pr m P hP r x h)) (fn (t : Real) (k : Not ((half r) t)) => after_some E sup Pr m P hP r x h t k) (fn (t : Real) (k : (Exists (n : Nat) * (Up n) t)) => after_part E sup Pr m P hP r x h t k)
             (fn (x : Vec) => vsub E x (Q x)) S (outside (half r) (hb r) Q q) s x)
-          (union_drops em E sup cc un ur Pr m co Up ub (after_grows em E sup cc un ur Pr m co P hP r x h) S s x (fn (n : Nat) (Q : Op) (q : (Pr (Up n)) Q) => after_projection_drops em E sup cc un ur Pr m co P hP r x h n Q q))))))
-      (exist (fn (t : Real) => (Exists (n : Nat) * (Up n) t)) (line_union em E sup cc un ur Up ub (after_grows em E sup cc un ur Pr m co P hP r x h)))) (exist (half r) (hb r))) ;
+          (union_drops E sup Pr m Up ub (after_grows E sup Pr m P hP r x h) S s x (fn (n : Nat) (Q : Op) (q : (Pr (Up n)) Q) => after_projection_drops E sup Pr m P hP r x h n Q q))))))
+      (exist (fn (t : Real) => (Exists (n : Nat) * (Up n) t)) (line_union E sup Up ub (after_grows E sup Pr m P hP r x h)))) (exist (half r) (hb r))) ;
 End ;
 # See the head of the file.
-Schema family_of_measure_continuous : IsRightContinuous E P := (fn (r : Real) (x : Vec) (h : (Forall (s : Real) (l : r <_Reals s) -> (P s) x = x)) => right_value em E sup cc un ur Pr m co P hP r x h) ;
+Schema family_of_measure_continuous : IsRightContinuous E P := (fn (r : Real) (x : Vec) (h : (Forall (s : Real) (l : r <_Reals s) -> (P s) x = x)) => right_value E sup Pr m P hP r x h) ;
 let count n := (fnat Reals n) ;
 let Low := (fn (n : Nat) => half (count n)) ;
 let High := (fn (n : Nat) => (fn (t : Real) => Not ((half (-_R count n)) t))) ;
 let lb := (fn (n : Nat) => hb (count n)) ;
-let hi := (fn (n : Nat) => line_complement em E sup cc un ur (half (-_R count n)) (hb (-_R count n))) ;
-Schema low_grows : AreGrowingSets em E sup cc un ur Low := (fn (n : Nat) (t : Real) (k : (Low n) t) => half_line_part em E sup cc un ur (count n) (count (succ n)) (count_grows Reals n) t k) ;
-Schema high_grows : AreGrowingSets em E sup cc un ur High := (fn (n : Nat) (t : Real) (k : (High n) t) => (fn (j : (half (-_R count (succ n))) t) => k (half_line_part em E sup cc un ur (-_R count (succ n)) (-_R count n) (fle_neg Reals (count n) (count (succ n)) (count_grows Reals n)) t j))) ;
-Schema low_reaches (t : Real) : (Exists (n : Nat) * (Low n) t) := (exists_elim (n. l. exists_intro (n. (Low n) t) n (fst l)) (counts_exceed Reals em sup t)) ;
-Schema high_reaches (t : Real) : (Exists (n : Nat) * (High n) t) := (exists_elim (n. l. exists_intro (n. (High n) t) n (fn (j : (half (-_R count n)) t) => never_both Reals t (-_R count n) j (above_opposite Reals t (count n) l))) (counts_exceed Reals em sup (-_R t))) ;
+let hi := (fn (n : Nat) => line_complement E sup (half (-_R count n)) (hb (-_R count n))) ;
+Schema low_grows : AreGrowingSets E sup Low := (fn (n : Nat) (t : Real) (k : (Low n) t) => half_line_part E sup (count n) (count (succ n)) (count_grows Reals n) t k) ;
+Schema high_grows : AreGrowingSets E sup High := (fn (n : Nat) (t : Real) (k : (High n) t) => (fn (j : (half (-_R count (succ n))) t) => k (half_line_part E sup (-_R count (succ n)) (-_R count n) (fle_neg Reals (count n) (count (succ n)) (count_grows Reals n)) t j))) ;
+Schema low_reaches (t : Real) : (Exists (n : Nat) * (Low n) t) := (exists_elim (n. l. exists_intro (n. (Low n) t) n (fst l)) (counts_exceed Reals sup t)) ;
+Schema high_reaches (t : Real) : (Exists (n : Nat) * (High n) t) := (exists_elim (n. l. exists_intro (n. (High n) t) n (fn (j : (half (-_R count n)) t) => never_both Reals t (-_R count n) j (above_opposite Reals t (count n) l))) (counts_exceed Reals sup (-_R t))) ;
 Schema family_rest_smaller (a b : Real) (l : a <=_R b) (x : Vec) : sqnorm (vsub E x ((P b) x)) <=_R sqnorm (vsub E x ((P a) x)) :=
   proof
-    let f := (family_of_measure_projects em E sup cc un ur Pr m co P hP)
+    let f := (family_of_measure_projects E sup Pr m P hP)
     let z := (vsub E x ((P a) x))
     have e : vsub E z ((P b) z) = vsub E x ((P b) x) by eq_trans Vec (vsub E z ((P b) z)) (vsub E z (vsub E ((P b) x) ((P a) x))) (vsub E x ((P b) x)) (eq_map Vec Vec (v. vsub E z v) ((P b) z) (vsub E ((P b) x) ((P a) x))
-        (eq_trans Vec ((P b) z) (vsub E ((P b) x) ((P b) ((P a) x))) (vsub E ((P b) x) ((P a) x)) (symmetric_sub E (P b) ((fst f) b) x ((P a) x)) (eq_map Vec Vec (v. vsub E ((P b) x) v) ((P b) ((P a) x)) ((P a) x) (members_ordered em E sup cc un ur Pr m co P hP a b l x))))
+        (eq_trans Vec ((P b) z) (vsub E ((P b) x) ((P b) ((P a) x))) (vsub E ((P b) x) ((P a) x)) (symmetric_sub E (P b) ((fst f) b) x ((P a) x)) (eq_map Vec Vec (v. vsub E ((P b) x) v) ((P b) ((P a) x)) ((P a) x) (members_ordered E sup Pr m P hP a b l x))))
       (differences_from_one E x ((P a) x) ((P b) x))
     show sqnorm (vsub E x ((P b) x)) <=_R sqnorm z by transport Vec (v. sqnorm v <=_R sqnorm z) (vsub E z ((P b) z)) (vsub E x ((P b) x)) e (step_contracts E ((familyRest E P) b) (fst ((rest_projections E P f) b)) (snd ((rest_projections E P f) b)) z)
   qed ;
 Schema family_part_smaller (a b : Real) (l : a <=_R b) (x : Vec) : sqnorm ((P a) x) <=_R sqnorm ((P b) x) :=
   proof
-    let f := (family_of_measure_projects em E sup cc un ur Pr m co P hP)
+    let f := (family_of_measure_projects E sup Pr m P hP)
     show sqnorm ((P a) x) <=_R sqnorm ((P b) x) by transport Vec (v. sqnorm v <=_R sqnorm ((P b) x)) ((P a) ((P b) x)) ((P a) x) (family_absorbs E P f a b l x) (step_contracts E (P a) ((fst f) a) (fn (x : Vec) => family_twice E P f a x) ((P b) x))
   qed ;
 Schema family_reaches_one : FadesAtEach E (familyRest E P) :=
   (fn (x : Vec) (e : Real) (e0 : pos E e) =>
     proof
-      let u := (line_union em E sup cc un ur Low lb (low_grows em E sup cc un ur Pr m co P hP))
+      let u := (line_union E sup Low lb (low_grows E sup Pr m P hP))
       obtain (S : Op) where s by exist (fn (t : Real) => (Exists (n : Nat) * (Low n) t)) u
-      have w : S x = x by whole_has_everything em E sup cc un ur Pr m co (fn (t : Real) => (Exists (n : Nat) * (Low n) t)) u (fn (t : Real) => low_reaches em E sup cc un ur Pr m co P hP t) S s x
-      obtain (n : Nat) where hn by near_union em E sup cc un ur Pr m co Low lb (low_grows em E sup cc un ur Pr m co P hP) S s x e e0
+      have w : S x = x by whole_has_everything E sup Pr m (fn (t : Real) => (Exists (n : Nat) * (Low n) t)) u (fn (t : Real) => low_reaches E sup Pr m P hP t) S s x
+      obtain (n : Nat) where hn by near_union E sup Pr m Low lb (low_grows E sup Pr m P hP) S s x e e0
       obtain (Q : Op) where q by hn
       have p : (P (count n)) x = Q x by hP (count n) Q (fst q) x
       have a : sqnorm (vsub E x ((P (count n)) x)) <=_R e by fle_eq Reals (dsq E (Q x) (S x)) (dsq E x ((P (count n)) x)) e e
         (eq_trans Real (dsq E (Q x) (S x)) (dsq E ((P (count n)) x) x) (dsq E x ((P (count n)) x)) (eq_map2 Vec Vec Real (y. z. dsq E y z) (Q x) ((P (count n)) x) (S x) x (eq_sym Vec ((P (count n)) x) (Q x) p) w) (dsq_sym E ((P (count n)) x) x)) (refl e) (snd q)
       show (Exists (r : Real) * (Forall (s : Real) (l : r <=_R s) -> sqnorm (vsub E x ((P s) x)) <=_R e)) by exists_intro (r. (Forall (s : Real) (l : r <=_R s) -> sqnorm (vsub E x ((P s) x)) <=_R e)) (count n)
-        (fn (s : Real) (l : count n <=_R s) => fle_trans Reals (sqnorm (vsub E x ((P s) x))) (sqnorm (vsub E x ((P (count n)) x))) e (family_rest_smaller em E sup cc un ur Pr m co P hP (count n) s l x) a)
+        (fn (s : Real) (l : count n <=_R s) => fle_trans Reals (sqnorm (vsub E x ((P s) x))) (sqnorm (vsub E x ((P (count n)) x))) e (family_rest_smaller E sup Pr m P hP (count n) s l x) a)
     qed) ;
 Schema high_projection (n : Nat) (Q : Op) (q : (Pr (High n)) Q) (x : Vec) : Q x = vsub E x ((P (-_R count n)) x) :=
   (exists_elim (S. s. eq_trans Vec (Q x) (vsub E x (S x)) (vsub E x ((P (-_R count n)) x)) (same (High n) (High n) (hi n) (hi n) (fn (t : Real) (k : (High n) t) => k) (fn (t : Real) (k : (High n) t) => k) Q (fn (x : Vec) => vsub E x (S x)) q (outside (half (-_R count n)) (hb (-_R count n)) S s) x)
@@ -189,28 +193,28 @@ Schema high_projection (n : Nat) (Q : Op) (q : (Pr (High n)) Q) (x : Vec) : Q x 
 Schema family_reaches_nothing : FadesAtEach E (familyMirror E P) :=
   (fn (x : Vec) (e : Real) (e0 : pos E e) =>
     proof
-      let u := (line_union em E sup cc un ur High hi (high_grows em E sup cc un ur Pr m co P hP))
+      let u := (line_union E sup High hi (high_grows E sup Pr m P hP))
       obtain (S : Op) where s by exist (fn (t : Real) => (Exists (n : Nat) * (High n) t)) u
-      have w : S x = x by whole_has_everything em E sup cc un ur Pr m co (fn (t : Real) => (Exists (n : Nat) * (High n) t)) u (fn (t : Real) => high_reaches em E sup cc un ur Pr m co P hP t) S s x
-      obtain (n : Nat) where hn by near_union em E sup cc un ur Pr m co High hi (high_grows em E sup cc un ur Pr m co P hP) S s x e e0
+      have w : S x = x by whole_has_everything E sup Pr m (fn (t : Real) => (Exists (n : Nat) * (High n) t)) u (fn (t : Real) => high_reaches E sup Pr m P hP t) S s x
+      obtain (n : Nat) where hn by near_union E sup Pr m High hi (high_grows E sup Pr m P hP) S s x e e0
       obtain (Q : Op) where q by hn
       let y := ((P (-_R count n)) x)
-      have p : Q x = vsub E x y by high_projection em E sup cc un ur Pr m co P hP n Q (fst q) x
+      have p : Q x = vsub E x y by high_projection E sup Pr m P hP n Q (fst q) x
       have a : sqnorm y <=_R e by fle_eq Reals (dsq E (Q x) (S x)) (sqnorm y) e e
-        (eq_trans Real (dsq E (Q x) (S x)) (dsq E x (vsub E x y)) (sqnorm y) (eq_trans Real (dsq E (Q x) (S x)) (dsq E (vsub E x y) x) (dsq E x (vsub E x y)) (eq_map2 Vec Vec Real (y. z. dsq E y z) (Q x) (vsub E x y) (S x) x p w) (dsq_sym E (vsub E x y) x)) (eq_map Vec Real (z. sqnorm z) (vsub E x (vsub E x y)) y (rest_of_rest E x y))) (refl e) (snd q)
+        (eq_trans Real (dsq E (Q x) (S x)) (dsq E x (vsub E x y)) (sqnorm y) (eq_trans Real (dsq E (Q x) (S x)) (dsq E (vsub E x y) x) (dsq E x (vsub E x y)) (eq_map2 Vec Vec Real (y. z. dsq E y z) (Q x) (vsub E x y) (S x) x p w) (dsq_sym E (vsub E x y) x)) (eq_map Vec Real (z. sqnorm z) (vsub E x (vsub E x y)) y (vsub_vsub E x y))) (refl e) (snd q)
       show (Exists (r : Real) * (Forall (s : Real) (l : r <=_R s) -> sqnorm ((P (-_R s)) x) <=_R e)) by exists_intro (r. (Forall (s : Real) (l : r <=_R s) -> sqnorm ((P (-_R s)) x) <=_R e)) (count n)
-        (fn (s : Real) (l : count n <=_R s) => fle_trans Reals (sqnorm ((P (-_R s)) x)) (sqnorm y) e (family_part_smaller em E sup cc un ur Pr m co P hP (-_R s) (-_R count n) (fle_neg Reals (count n) s l) x) a)
+        (fn (s : Real) (l : count n <=_R s) => fle_trans Reals (sqnorm ((P (-_R s)) x)) (sqnorm y) e (family_part_smaller E sup Pr m P hP (-_R s) (-_R count n) (fle_neg Reals (count n) s l) x) a)
     qed) ;
 # See the head of the file.
-Schema family_of_measure_fades : FadesAway E P := (both (FadesAtEach E (familyRest E P)) (FadesAtEach E (familyMirror E P)) (family_reaches_one em E sup cc un ur Pr m co P hP) (family_reaches_nothing em E sup cc un ur Pr m co P hP)) ;
+Schema family_of_measure_fades : FadesAway E P := (both (FadesAtEach E (familyRest E P)) (FadesAtEach E (familyMirror E P)) (family_reaches_one E sup Pr m P hP) (family_reaches_nothing E sup Pr m P hP)) ;
 End ;
 let Place := (Sigma (r : Real) * Vec) ;
 # See the head of the file.
-Schema half_line_family_exists (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) : (Exists (P : (Pi (r : Real) -> Op)) * IsHalfLineFamily em E sup cc un ur Pr P) :=
-  (exists_elim (f. h. exists_intro (P. IsHalfLineFamily em E sup cc un ur Pr P) (fn (r : Real) (x : Vec) => f (pair (z. Vec) r x)) (fn (a : Real) (Q : Op) (q : (Pr (half a)) Q) (x : Vec) => exists_elim (S. s. eq_trans Vec (f (pair (z. Vec) a x)) (S x) (Q x) (eq_sym Vec (S x) (f (pair (z. Vec) a x)) (snd s)) (same (half a) (half a) (half_line_is_borel em E sup cc un ur a) (half_line_is_borel em E sup cc un ur a) (fn (t : Real) (k : (half a) t) => k) (fn (t : Real) (k : (half a) t) => k) S Q (fst s) q x)) (h (pair (z. Vec) a x))))
+Schema half_line_family_exists : (Exists (P : (Pi (r : Real) -> Op)) * IsHalfLineFamily E sup Pr P) :=
+  (exists_elim (f. h. exists_intro (P. IsHalfLineFamily E sup Pr P) (fn (r : Real) (x : Vec) => f (pair (z. Vec) r x)) (fn (a : Real) (Q : Op) (q : (Pr (half a)) Q) (x : Vec) => exists_elim (S. s. eq_trans Vec (f (pair (z. Vec) a x)) (S x) (Q x) (eq_sym Vec (S x) (f (pair (z. Vec) a x)) (snd s)) (same (half a) (half a) (half_line_is_borel E sup a) (half_line_is_borel E sup a) (fn (t : Real) (k : (half a) t) => k) (fn (t : Real) (k : (half a) t) => k) S Q (fst s) q x)) (h (pair (z. Vec) a x))))
     (uc (fn (t : Place) (y : Vec) => (Exists (S : Op) * Both ((Pr (half (fst t))) S) (S (snd t) = y))) (fn (t : Place) => exists_elim (S. s. exists_intro (y. Both (Exists (S : Op) * Both ((Pr (half (fst t))) S) (S (snd t) = y)) (Forall (z : Vec) (k : (Exists (S : Op) * Both ((Pr (half (fst t))) S) (S (snd t) = z))) -> z = y)) (S (snd t))
       (both (Exists (J : Op) * Both ((Pr (half (fst t))) J) (J (snd t) = S (snd t))) (Forall (z : Vec) (k : (Exists (J : Op) * Both ((Pr (half (fst t))) J) (J (snd t) = z))) -> z = S (snd t)) (exists_intro (J. Both ((Pr (half (fst t))) J) (J (snd t) = S (snd t))) S (both ((Pr (half (fst t))) S) (S (snd t) = S (snd t)) s (refl (S (snd t)))))
-        (fn (z : Vec) (k : (Exists (J : Op) * Both ((Pr (half (fst t))) J) (J (snd t) = z))) => exists_elim (J. j. eq_trans Vec z (J (snd t)) (S (snd t)) (eq_sym Vec (J (snd t)) z (snd j)) (same (half (fst t)) (half (fst t)) (half_line_is_borel em E sup cc un ur (fst t)) (half_line_is_borel em E sup cc un ur (fst t)) (fn (t' : Real) (k : (half (fst t)) t') => k) (fn (t' : Real) (k : (half (fst t)) t') => k) J S (fst j) s (snd t))) k)))
-      (exist (half (fst t)) (half_line_is_borel em E sup cc un ur (fst t)))))) ;
+        (fn (z : Vec) (k : (Exists (J : Op) * Both ((Pr (half (fst t))) J) (J (snd t) = z))) => exists_elim (J. j. eq_trans Vec z (J (snd t)) (S (snd t)) (eq_sym Vec (J (snd t)) z (snd j)) (same (half (fst t)) (half (fst t)) (half_line_is_borel E sup (fst t)) (half_line_is_borel E sup (fst t)) (fn (t' : Real) (k : (half (fst t)) t') => k) (fn (t' : Real) (k : (half (fst t)) t') => k) J S (fst j) s (snd t))) k)))
+      (exist (half (fst t)) (half_line_is_borel E sup (fst t)))))) where uc := (unique_choice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) ;
 End ;
 End ;

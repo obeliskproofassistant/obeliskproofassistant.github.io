@@ -8,6 +8,9 @@
 # - density_value: for a bounded continuous g its value on g is the integral of g f;
 # - density_variation: its total variation is at most the integral of |f|.
 use "measure_dual_pair.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) (E : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K))) ;
 open normed_signs K ;
@@ -29,9 +32,11 @@ Schema falling_from_zero (X : Large) (s : (Pi (n : Nat) -> NumFun K X)) (z : Fal
   (nat_rec (n. (s n) x <= (s zero) x) fle_refl (n. h. fle_trans (snd ((fst z) n x)) h) n) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (el (vecs E)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (el (vecs E)) (rel (ring K)))
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K)
   (J : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K))) (w : BumpIntegral K E J) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K (el (vecs E)))) ;
+let un := (unique_choice Nat (rel (ring K))) ;
+let uc := (unique_choice (el (vecs E)) (rel (ring K))) ;
 open normed_signs K ;
 let OnBumps := (Pi (f : NumFun K (Vec E)) -> Scalar) ;
 let Bump := (fn (f : NumFun K (Vec E)) => IsBump K E f) ;
@@ -40,82 +45,82 @@ Section (f : NumFun K (el (vecs E))) (A : (rel (ring K))) (a : IntegralIs K (el 
 Schema product_integrable (g : NumFun K (Vec E)) (c : IsBoundedContinuousMap K E g) : (Exists (R : Scalar) * Has (fn (x : Vec E) => g x * f x) R) :=
   proof
     obtain (B : Scalar) where b : (Forall (x : Vec E) -> |g x| <= B) by snd c
-    obtain (H : Scalar) where h : Has (fn (x : Vec E) => |f x|) H and hh : |A| <= H by integral_is_abs em complete w a
+    obtain (H : Scalar) where h : Has (fn (x : Vec E) => |f x|) H and hh : |A| <= H by integral_is_abs excluded_middle complete w a
     obtain (R : Scalar) where r : Has (fn (x : Vec E) => f x * g x) R
-      by times_bounded_integrable em complete w cc un uc (fn (p : NumFun K (Vec E)) (bp : IsBump K E p) (q : NumFun K (Vec E)) (bq : IsBump K E q) => bump_product_is_bump bp bq) E
-        (integrable_is_measurable em complete w (exists_intro A a)) h (continuous_measurable em complete b w cc un uc (fst c)) b
-    show (Exists (R : Scalar) * Has (fn (x : Vec E) => g x * f x) R) by exists_intro R (integral_is_same em complete w r (fn (x : Vec E) => (calc f x * g x = g x * f x by algebra)))
+      by times_bounded_integrable excluded_middle complete w cc un uc (fn (p : NumFun K (Vec E)) (bp : IsBump K E p) (q : NumFun K (Vec E)) (bq : IsBump K E q) => bump_product_is_bump bp bq) E
+        (integrable_is_measurable excluded_middle complete w (exists_intro A a)) h (continuous_measurable excluded_middle complete b w cc un uc (fst c)) b
+    show (Exists (R : Scalar) * Has (fn (x : Vec E) => g x * f x) R) by exists_intro R (integral_is_same excluded_middle complete w r (fn (x : Vec E) => (calc f x * g x = g x * f x by algebra)))
   qed ;
-Schema density_map_exists (uf : UniqueChoice (NumFun K (Vec E)) Scalar) : (Exists (M : OnBumps) * HasDensity K E J M f) :=
+Schema density_map_exists : (Exists (M : OnBumps) * HasDensity K E J M f) :=
   proof
     obtain (M : OnBumps) where h : (Forall (u : NumFun K (Vec E)) -> Both (Forall (b : IsBump K E u) -> Has (fn (x : Vec E) => u x * f x) (M u)) (Forall (n : Not (IsBump K E u)) -> M u = 0))
       by uf (fn (u : NumFun K (Vec E)) (z : Scalar) => Both (Forall (b : IsBump K E u) -> Has (fn (x : Vec E) => u x * f x) z) (Forall (n : Not (IsBump K E u)) -> z = 0))
         (fn (u : NumFun K (Vec E)) => or_elim
           (b. exists_elim (R. r. exists_intro R (both (both (fn (b' : IsBump K E u) => r) (fn (n : Not (IsBump K E u)) => false_elim (n b)))
-              (fn (z : Scalar) (k : Both (Forall (b : IsBump K E u) -> Has (fn (x : Vec E) => u x * f x) z) (Forall (n : Not (IsBump K E u)) -> z = 0)) => integral_determined em complete w ((fst k) b) r)))
-            (product_integrable em complete cc un uc w a (bump_is_test_function em complete cc un uc b)))
+              (fn (z : Scalar) (k : Both (Forall (b : IsBump K E u) -> Has (fn (x : Vec E) => u x * f x) z) (Forall (n : Not (IsBump K E u)) -> z = 0)) => integral_determined excluded_middle complete w ((fst k) b) r)))
+            (product_integrable complete w a (bump_is_test_function complete b)))
           (n. exists_intro 0 (both (both (fn (b : IsBump K E u) => false_elim (n b)) (fn (n' : Not (IsBump K E u)) => refl))
-              (fn (z : Scalar) (k : Both (Forall (b : IsBump K E u) -> Has (fn (x : Vec E) => u x * f x) z) (Forall (n : Not (IsBump K E u)) -> z = 0)) => (snd k) n))) (em (IsBump K E u)))
+              (fn (z : Scalar) (k : Both (Forall (b : IsBump K E u) -> Has (fn (x : Vec E) => u x * f x) z) (Forall (n : Not (IsBump K E u)) -> z = 0)) => (snd k) n))) (excluded_middle (IsBump K E u)))
     show (Exists (M : OnBumps) * HasDensity K E J M f) by exists_intro M (fn (u : NumFun K (Vec E)) (b : IsBump K E u) => (fst (h u)) b)
-  qed ;
+  qed where uf := (unique_choice (NumFun K (Vec E)) Scalar) ;
 Section (M : (Pi (f : NumFun K (el (vecs E))) -> rel (ring K))) (d : HasDensity K E J M f) ;
 Schema density_value (g : NumFun K (Vec E)) (c : IsBoundedContinuousMap K E g) (R : Scalar) (r : Has (fn (x : Vec E) => g x * f x) R) : IsMeasureValue K E g M R :=
-  (fn (s : (Pi (n : Nat) -> NumFun K (Vec E))) (t : IsTestSequence K E s g) => exists_elim (B. b. exists_elim (H. h. exists_elim (G. l. transport (z. TendsTo K (fn (n : Nat) => M (s n)) z) (integral_determined em complete w (fst l) r) (snd l))
-      (dominated_convergence em K complete (Vec E) Bump J w cc un uc (fn (n : Nat) (x : Vec E) => (s n) x * f x) (fn (n : Nat) => M (s n)) (fn (n : Nat) => d (s n) ((fst t) n)) (fn (x : Vec E) => False) (null_empty w)
-        (fn (x : Vec E) => B * |f x|) (B * H) (integral_is_multiple em complete w B (fst h)) (fn (x : Vec E) (o : Not False) (n : Nat) => (calc |(s n) x * f x| = |f x * (s n) x| by algebra <= B * |f x| by product_below_multiple E (b n x)))
-        (fn (x : Vec E) => g x * f x) (fn (x : Vec E) (o : Not False) => tends_product ((snd (snd t)) x) (tends_constant (f x))))) (integral_is_abs em complete w a)) (fst (snd t))) ;
-Schema density_is_determined (u : NumFun K (Vec E)) (b : IsBump K E u) (R : Scalar) (r : Has (fn (x : Vec E) => u x * f x) R) : M u = R := (integral_determined em complete w (d u b) r) ;
+  (fn (s : (Pi (n : Nat) -> NumFun K (Vec E))) (t : IsTestSequence K E s g) => exists_elim (B. b. exists_elim (H. h. exists_elim (G. l. transport (z. TendsTo K (fn (n : Nat) => M (s n)) z) (integral_determined excluded_middle complete w (fst l) r) (snd l))
+      (dominated_convergence excluded_middle K complete (Vec E) Bump J w cc un uc (fn (n : Nat) (x : Vec E) => (s n) x * f x) (fn (n : Nat) => M (s n)) (fn (n : Nat) => d (s n) ((fst t) n)) (fn (x : Vec E) => False) (null_empty w)
+        (fn (x : Vec E) => B * |f x|) (B * H) (integral_is_multiple excluded_middle complete w B (fst h)) (fn (x : Vec E) (o : Not False) (n : Nat) => (calc |(s n) x * f x| = |f x * (s n) x| by algebra <= B * |f x| by product_below_multiple E (b n x)))
+        (fn (x : Vec E) => g x * f x) (fn (x : Vec E) (o : Not False) => tends_product ((snd (snd t)) x) (tends_constant (f x))))) (integral_is_abs excluded_middle complete w a)) (fst (snd t))) ;
+Schema density_is_determined (u : NumFun K (Vec E)) (b : IsBump K E u) (R : Scalar) (r : Has (fn (x : Vec E) => u x * f x) R) : M u = R := (integral_determined excluded_middle complete w (d u b) r) ;
 Schema density_same : SimpleSame K (Vec E) Bump M :=
   (fn (u v : NumFun K (Vec E)) (b : Bump u) (e : (Forall (x : Vec E) -> u x = v x)) => both (bump_same b e)
-    (density_is_determined em complete cc un uc w a d b (integral_is_same em complete w (d v (bump_same b e)) (fn (x : Vec E) => eq_map (z. z * f x) (eq_sym (e x)))))) ;
+    (density_is_determined complete w a d b (integral_is_same excluded_middle complete w (d v (bump_same b e)) (fn (x : Vec E) => eq_map (z. z * f x) (eq_sym (e x)))))) ;
 Schema density_sum : SimpleSum K (Vec E) Bump M :=
   (fn (u v : NumFun K (Vec E)) (b : Bump u) (c : Bump v) => both (bump_sum b c)
-    (density_is_determined em complete cc un uc w a d (bump_sum b c)
-      (integral_is_same em complete w (integral_is_sum em complete w (d u b) (d v c)) (fn (x : Vec E) => (calc u x * f x + v x * f x = (u x + v x) * f x by algebra))))) ;
+    (density_is_determined complete w a d (bump_sum b c)
+      (integral_is_same excluded_middle complete w (integral_is_sum excluded_middle complete w (d u b) (d v c)) (fn (x : Vec E) => (calc u x * f x + v x * f x = (u x + v x) * f x by algebra))))) ;
 Schema density_multiple : SimpleMultiple K (Vec E) Bump M :=
   (fn (c : Scalar) (u : NumFun K (Vec E)) (b : Bump u) => both (bump_multiple b)
-    (density_is_determined em complete cc un uc w a d (bump_multiple b)
-      (integral_is_same em complete w (integral_is_multiple em complete w c (d u b)) (fn (x : Vec E) => (calc c * (u x * f x) = (c * u x) * f x by algebra))))) ;
+    (density_is_determined complete w a d (bump_multiple b)
+      (integral_is_same excluded_middle complete w (integral_is_multiple excluded_middle complete w c (d u b)) (fn (x : Vec E) => (calc c * (u x * f x) = (c * u x) * f x by algebra))))) ;
 Schema density_variation (H : Scalar) (h : Has (fn (x : Vec E) => |f x|) H) (u : NumFun K (Vec E)) (b : Bump u) (D : Scalar) (l : (Forall (x : Vec E) -> |u x| <= D)) : |M u| <= H * D :=
-  (exists_elim (G. g. fle_trans (snd g) (integral_is_monotone em complete w (fst g)
-      (transport (z. Has (fn (x : Vec E) => D * |f x|) z) (calc D * H = H * D by algebra) (integral_is_multiple em complete w D h))
-      (fn (x : Vec E) => (calc |u x * f x| = |f x * u x| by algebra <= D * |f x| by product_below_multiple E (l x))))) (integral_is_abs em complete w (d u b))) ;
+  (exists_elim (G. g. fle_trans (snd g) (integral_is_monotone excluded_middle complete w (fst g)
+      (transport (z. Has (fn (x : Vec E) => D * |f x|) z) (calc D * H = H * D by algebra) (integral_is_multiple excluded_middle complete w D h))
+      (fn (x : Vec E) => (calc |u x * f x| = |f x * u x| by algebra <= D * |f x| by product_below_multiple E (l x))))) (integral_is_abs excluded_middle complete w (d u b))) ;
 Section (f0 : (Forall (x : el (vecs E)) -> fle K (rzero (ring K)) (f x))) ;
 Schema density_positive : SimplePositive K (Vec E) Bump M :=
-  (fn (u : NumFun K (Vec E)) (b : Bump u) (u0 : (Forall (x : Vec E) -> 0 <= u x)) => integral_is_nonneg em complete w (d u b) (fn (x : Vec E) => fmul_nonneg (u0 x) (f0 x))) ;
+  (fn (u : NumFun K (Vec E)) (b : Bump u) (u0 : (Forall (x : Vec E) -> 0 <= u x)) => integral_is_nonneg excluded_middle complete w (d u b) (fn (x : Vec E) => fmul_nonneg (u0 x) (f0 x))) ;
 Schema density_falls : SimpleFalls K (Vec E) Bump M :=
   (fn (s : (Pi (n : Nat) -> NumFun K (Vec E))) (b : (Forall (n : Nat) -> Bump (s n))) (z : FallsToZero K (Vec E) s) (e : Scalar) (e0 : 0 < e) =>
     exists_elim (G. l. exists_elim (N. h. exists_intro (nadd N zero) (calc M (s (nadd N zero)) <= |M (s (nadd N zero))| by fle_abs = |M (s (nadd N zero)) - 0| by algebra <= e by h zero))
-        ((transport (z. TendsTo K (fn (n : Nat) => M (s n)) z) (integral_determined em complete w (fst l) (integral_is_same em K complete (Vec E) Bump J w (fn (x : Vec E) => 0) 0 (integral_of_zero_function em complete w) (fn (x : Vec E) => 0 * f x) (fn (x : Vec E) => (calc 0 = 0 * f x by algebra)))) (snd l)) e e0))
-      (dominated_convergence em K complete (Vec E) Bump J w cc un uc (fn (n : Nat) (x : Vec E) => (s n) x * f x) (fn (n : Nat) => M (s n)) (fn (n : Nat) => d (s n) (b n)) (fn (x : Vec E) => False) (null_empty w)
+        ((transport (z. TendsTo K (fn (n : Nat) => M (s n)) z) (integral_determined excluded_middle complete w (fst l) (integral_is_same excluded_middle K complete (Vec E) Bump J w (fn (x : Vec E) => 0) 0 (integral_of_zero_function excluded_middle complete w) (fn (x : Vec E) => 0 * f x) (fn (x : Vec E) => (calc 0 = 0 * f x by algebra)))) (snd l)) e e0))
+      (dominated_convergence excluded_middle K complete (Vec E) Bump J w cc un uc (fn (n : Nat) (x : Vec E) => (s n) x * f x) (fn (n : Nat) => M (s n)) (fn (n : Nat) => d (s n) (b n)) (fn (x : Vec E) => False) (null_empty w)
         (fn (x : Vec E) => (s zero) x * f x) (M (s zero)) (d (s zero) (b zero))
         (fn (x : Vec E) (o : Not False) (n : Nat) => (calc |(s n) x * f x| = (s n) x * f x by fabs_of_nonneg (fmul_nonneg (fst ((fst z) n x)) (f0 x)) = f x * (s n) x by algebra <= f x * (s zero) x by fmul_le (f0 x) (falling_from_zero z x n) = (s zero) x * f x by algebra))
         (fn (x : Vec E) => 0 * f x) (fn (x : Vec E) (o : Not False) => tends_product (falling_has_limit z x) (tends_constant (f x))))) ;
 Schema density_integral : BumpIntegral K E M :=
-  (both (both (both bump_zero (density_same em complete cc un uc w a d)) (both (density_sum em complete cc un uc w a d) (density_multiple em complete cc un uc w a d)))
-    (both (fn (u : NumFun K (Vec E)) (b : Bump u) => bump_abs b) (both (density_positive em complete cc un uc w a d f0) (density_falls em complete cc un uc w a d f0)))) ;
+  (both (both (both bump_zero (density_same complete w a d)) (both (density_sum complete w a d) (density_multiple complete w a d)))
+    (both (fn (u : NumFun K (Vec E)) (b : Bump u) => bump_abs b) (both (density_positive complete w a d f0) (density_falls complete w a d f0)))) ;
 Schema density_finite : IsFiniteMeasure K E M :=
-  (finite_from_cuts em complete cc (density_integral em complete cc un uc w a d f0)
-    (fn (n : Nat) => integral_is_monotone em complete w
-      (d (cutAt K E (fn (x : Vec E) => 1) n) (cut_is_bump em K complete E J w cc (fn (x : Vec E) => 1) 0 fle_refl (|1|) (constant_one_slope em complete) (fn (x : Vec E) => fle_refl) n)) a
+  (finite_from_cuts excluded_middle complete cc (density_integral complete w a d f0)
+    (fn (n : Nat) => integral_is_monotone excluded_middle complete w
+      (d (cutAt K E (fn (x : Vec E) => 1) n) (cut_is_bump excluded_middle K complete E J w cc (fn (x : Vec E) => 1) 0 fle_refl (|1|) (constant_one_slope excluded_middle complete) (fn (x : Vec E) => fle_refl) n)) a
       (fn (x : Vec E) => (calc 1 * plateau K E (psum K (fn (i : Nat) => 1) n) x * f x = f x * plateau K E (psum K (fn (i : Nat) => 1) n) x by algebra <= f x * 1 by fmul_le (f0 x) plateau_le_one = f x by algebra)))) ;
 End ;
 End ;
-Schema finite_density_exists (uf : UniqueChoice (NumFun K (Vec E)) Scalar) (f0 : (Forall (x : Vec E) -> 0 <= f x)) : (Exists (M : OnBumps) * Both (IsFiniteMeasure K E M) (HasDensity K E J M f)) :=
-  (exists_elim (M. d. exists_intro M (both (density_finite em complete cc un uc w a d f0) d)) (density_map_exists em complete cc un uc w a uf)) ;
+Schema finite_density_exists (f0 : (Forall (x : Vec E) -> 0 <= f x)) : (Exists (M : OnBumps) * Both (IsFiniteMeasure K E M) (HasDensity K E J M f)) :=
+  (exists_elim (M. d. exists_intro M (both (density_finite complete w a d f0) d)) (density_map_exists complete w a)) ;
 Schema difference_of_densities (M M1 M2 : OnBumps) (g : NumFun K (Vec E)) (d : HasDensity K E J M f) (d1 : HasDensity K E J M1 g) (d2 : HasDensity K E J M2 (fn (x : Vec E) => g x - f x)) (u : NumFun K (Vec E)) (b : IsBump K E u) : M u = M1 u - M2 u :=
-  (integral_determined em complete w (d u b)
-        (integral_is_same em complete w (integral_is_difference em complete w (d1 u b) (d2 u b))
+  (integral_determined excluded_middle complete w (d u b)
+        (integral_is_same excluded_middle complete w (integral_is_difference excluded_middle complete w (d1 u b) (d2 u b))
           (fn (x : Vec E) => (calc u x * g x - u x * (g x - f x) = u x * f x by algebra)))) ;
 End ;
-Section (uf : UniqueChoice (NumFun K (el (vecs E))) (rel (ring K))) ;
+Section ;
 Schema signed_from_larger (f g : NumFun K (Vec E)) (A P : Scalar) (a : Has f A) (p : Has g P) (g0 : (Forall (x : Vec E) -> 0 <= g x)) (l : (Forall (x : Vec E) -> f x <= g x)) (M : OnBumps) (d : HasDensity K E J M f) : IsSignedMeasure K E M :=
-  (exists_elim (M1. h. exists_elim (M2. k. exists_intro M1 (exists_intro M2 (both (both (fst h) (fst k)) (fn (u : NumFun K (Vec E)) (b : IsBump K E u) => difference_of_densities em complete cc un uc w a d (snd h) (snd k) b))))
-    (finite_density_exists em complete cc un uc w (integral_is_difference em complete w p a) uf (fn (x : Vec E) => fsub_nonneg (l x))))
-    (finite_density_exists em complete cc un uc w p uf g0)) ;
+  (exists_elim (M1. h. exists_elim (M2. k. exists_intro M1 (exists_intro M2 (both (both (fst h) (fst k)) (fn (u : NumFun K (Vec E)) (b : IsBump K E u) => difference_of_densities complete w a d (snd h) (snd k) b))))
+    (finite_density_exists complete w (integral_is_difference excluded_middle complete w p a) (fn (x : Vec E) => fsub_nonneg (l x))))
+    (finite_density_exists complete w p g0)) ;
 Schema signed_density (f : NumFun K (Vec E)) (A : Scalar) (a : Has f A) (M : OnBumps) (d : HasDensity K E J M f) : IsSignedMeasure K E M :=
-  (exists_elim (P. p. signed_from_larger em complete cc un uc w uf a (fst p) (fn (x : Vec E) => fabs_nonneg) (fn (x : Vec E) => fle_abs) d) (integral_is_abs em complete w a)) ;
+  (exists_elim (P. p. signed_from_larger complete w a (fst p) (fn (x : Vec E) => fabs_nonneg) (fn (x : Vec E) => fle_abs) d) (integral_is_abs excluded_middle complete w a)) ;
 Schema signed_density_exists (f : NumFun K (Vec E)) (A : Scalar) (a : Has f A) : (Exists (M : OnBumps) * Both (IsSignedMeasure K E M) (HasDensity K E J M f)) :=
-  (exists_elim (M. d. exists_intro M (both (signed_density em complete cc un uc w uf a d) d)) (density_map_exists em complete cc un uc w a uf)) ;
+  (exists_elim (M. d. exists_intro M (both (signed_density complete w a d) d)) (density_map_exists complete w a)) ;
 End ;
 End ;

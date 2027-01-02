@@ -5,9 +5,10 @@
 # [WHY] There is no space of operators as a structure: it would need equality of functions. So the theorem speaks of sequences T(n) of operators, and
 # "|T(m) - T(n)| <= e" is stated as |T(m) x - T(n) x| <= e |x| for all x. That is the same by operator_norm_least and operator_norm_bound (operator_norm.obt).
 # How this differs from the notes: the scalars are any ordered field K; complex_normed_space.obt has the complex ones.
-# Premises: F is complete (IsBanach), and UniqueChoice, for the function T whose value at x is the limit of the T(n) x.
+# Used: F is complete (IsBanach), and unique choice, for the function T whose value at x is the limit of the T(n) x.
 use "../analysis/normed_limits.obt";
 use "../common/classical.obt";
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) (E : (NormedSpace K)) (F : (NormedSpace K)) ;
 open normed_signs K ;
@@ -61,7 +62,7 @@ Schema values_cauchy (T : OperatorSequence K E F) (c : IsOperatorCauchy K E F T)
 # Counterexample: T(n) x = n x on R has no pointwise limit.
 abbrevFm IsPointwiseLimit (T : OperatorSequence K E F) (S : Fun K E F) :=
   (Forall (x : Vec E) -> HasLimit K F (valuesAt K E F T x) (S x)) ;
-Schema pointwise_limit (uc : UniqueChoice (Vec E) (Vec F)) (b : IsBanach K F) (T : OperatorSequence K E F)
+Schema pointwise_limit (b : IsBanach K F) (T : OperatorSequence K E F)
     (c : IsOperatorCauchy K E F T) : (Exists (S : Fun K E F) * IsPointwiseLimit K E F T S) :=
   ((uc (fn (x : Vec E) (y : Vec F) => HasLimit K F (valuesAt K E F T x) y))
     (fn (x : Vec E) =>
@@ -75,7 +76,7 @@ Schema pointwise_limit (uc : UniqueChoice (Vec E) (Vec F)) (b : IsBanach K F) (T
               h
               (fn (z : Vec F) (k : HasLimit K F (valuesAt K E F T x) z) =>
                 limit_is_unique K F (valuesAt K E F T x) z y k h))))
-        ((b (valuesAt K E F T x)) (values_cauchy K E F T c x))))) ;
+        ((b (valuesAt K E F T x)) (values_cauchy K E F T c x))))) where uc := (unique_choice (Vec E) (Vec F)) ;
 
 End ;
 
@@ -123,7 +124,7 @@ Schema operator_limit_near (T : OperatorSequence K E F) (S : Fun K E F) (h : IsP
     (N : Nat) (i : (Forall (k l : Nat) -> OperatorsNear K E F e (T (nadd N k)) (T (nadd N l)))) (k : Nat)
     : OperatorsNear K E F e (T (nadd N k)) S :=
   (fn (x : Vec E) =>
-    (fle_with_room K (|(T (nadd N k)) x -_F S x|_F) (e * |x|_E)
+    (fle_of_all_room K (|(T (nadd N k)) x -_F S x|_F) (e * |x|_E)
       (fn (d : Scalar) (p : 0 < d) =>
         (eventually_true
           (IsNear K F (e * |x|_E + d) ((T (nadd N k)) x) (S x))
@@ -176,7 +177,7 @@ Schema operator_bounded_near (R S : Fun K E F) (b : Bounded K E F R) (e : Scalar
 # Example: T(n) x = 2 x + x/(n + 1) and S x = 2 x on R.
 abbrevFm IsLimitOperator (T : OperatorSequence K E F) (S : Fun K E F) :=
   Both (IsLinear K E F S) (Both (Bounded K E F S) (HasOperatorLimit K E F T S)) ;
-Schema operators_complete (uc : UniqueChoice (Vec E) (Vec F)) (b : IsBanach K F) (T : OperatorSequence K E F)
+Schema operators_complete (b : IsBanach K F) (T : OperatorSequence K E F)
     (l : AllLinearOperators K E F T) (m : (Forall (n : Nat) -> Bounded K E F (T n))) (c : IsOperatorCauchy K E F T)
     : (Exists (S : Fun K E F) * IsLimitOperator K E F T S) :=
   (exists_elim
@@ -189,7 +190,7 @@ Schema operators_complete (uc : UniqueChoice (Vec E) (Vec F)) (b : IsBanach K F)
               (N. i. operator_bounded_near K E F (T (nadd N zero)) S (m (nadd N zero)) 1 (i zero))
               (((limit_in_operator_norm K E F T c S h) 1) (fzero_lt_one K)))
             (limit_in_operator_norm K E F T c S h)))))
-    (pointwise_limit K E F uc b T c)) ;
+    (pointwise_limit K E F b T c)) ;
 Schema limit_of_values (T : OperatorSequence K E F) (S : Fun K E F) (h : HasOperatorLimit K E F T S) (x : Vec E)
     : HasLimit K F (valuesAt K E F T x) (S x) :=
   (fn (e : Scalar) (p : 0 < e) =>

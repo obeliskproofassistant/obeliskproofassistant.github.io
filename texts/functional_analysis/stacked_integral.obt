@@ -16,6 +16,8 @@
 use "../integration/simple.obt";
 use "../integration/measurable_products.obt";
 use "../common/later_numbers.obt";
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : (NumFun K X)) -> prop)) (M : (Pi (n : Nat) -> (Pi (f : (NumFun K X)) -> (rel (ring K))))) ;
 open normed_signs K ;
@@ -59,7 +61,7 @@ Schema same_sums (f : LevelFun) (h : IsStackedSimple K X L M f) (N T : Nat) (v :
 Schema stacked_value_unique (f : LevelFun) (h : IsStackedSimple K X L M f) (J J' : Scalar) (a : IsStackedValue K X L M f J) (b : IsStackedValue K X L M f J') : J' = J :=
   (exists_elim (N. n. exists_elim (T. t. eq_trans Scalar J' (psum K (total f) T) J (snd t) (eq_trans Scalar (psum K (total f) T) (psum K (total f) N) J (same_sums K X L M w f h T N (fst t) (fst n)) (eq_sym Scalar J (psum K (total f) N) (snd n)))) b) a) ;
 # See the head of the file.
-Schema stacked_integral_exists (em : ExcludedMiddle) (uc : UniqueChoice LevelFun Scalar) : (Exists (I : (Pi (f : LevelFun) -> Scalar)) * IsStackedIntegral K X L M I) :=
+Schema stacked_integral_exists : (Exists (I : (Pi (f : LevelFun) -> Scalar)) * IsStackedIntegral K X L M I) :=
   proof
     let R := (fn (f : LevelFun) (J : Scalar) => Or (Both (IsStackedSimple K X L M f) (IsStackedValue K X L M f J)) (Both (Not (IsStackedSimple K X L M f)) (J = 0)))
     have q : (Forall (f : LevelFun) -> (Exists (J : Scalar) * Both ((R f) J) (Forall (z : Scalar) (k : (R f) z) -> z = J))) by (fn (f : LevelFun) =>
@@ -74,10 +76,10 @@ Schema stacked_integral_exists (em : ExcludedMiddle) (uc : UniqueChoice LevelFun
         (o. exists_intro (J. Both ((R f) J) (Forall (z : Scalar) (k : (R f) z) -> z = J)) 0
           (both ((R f) 0) (Forall (z : Scalar) (k : (R f) z) -> z = 0) (or_right (Both (IsStackedSimple K X L M f) (IsStackedValue K X L M f 0)) (Both (Not (IsStackedSimple K X L M f)) (0 = 0)) (both (Not (IsStackedSimple K X L M f)) (0 = 0) o (refl 0)))
             (fn (z : Scalar) (k : (R f) z) => or_elim (Both (IsStackedSimple K X L M f) (IsStackedValue K X L M f z)) (Both (Not (IsStackedSimple K X L M f)) (z = 0)) (z = 0) (a. false_elim (z = 0) (o (fst a))) (a. snd a) k)))
-        (em (IsStackedSimple K X L M f)))
+        (excluded_middle (IsStackedSimple K X L M f)))
     show (Exists (I : (Pi (f : LevelFun) -> Scalar)) * IsStackedIntegral K X L M I) by exists_elim (I. i. exists_intro (I. IsStackedIntegral K X L M I) I (fn (f : LevelFun) (h : IsStackedSimple K X L M f) =>
       or_elim (Both (IsStackedSimple K X L M f) (IsStackedValue K X L M f (I f))) (Both (Not (IsStackedSimple K X L M f)) (I f = 0)) (IsStackedValue K X L M f (I f)) (a. snd a) (a. false_elim (IsStackedValue K X L M f (I f)) ((fst a) h)) (i f))) ((uc R) q)
-  qed ;
+  qed where uc := (unique_choice LevelFun Scalar) ;
 Schema common_bound (f g : LevelFun) (hf : IsStackedSimple K X L M f) (hg : IsStackedSimple K X L M g) : (Exists (N : Nat) * Both (VanishesAfter K X L M f N) (VanishesAfter K X L M g N)) :=
   (exists_elim (N. n. exists_elim (T. t. exists_elim (S. s. exists_intro (N. Both (VanishesAfter K X L M f N) (VanishesAfter K X L M g N)) S (both (VanishesAfter K X L M f S) (VanishesAfter K X L M g S) (vanishes_later K X L M f N S n (fst s)) (vanishes_later K X L M g T S t (snd s))))
     (after_both_numbers N T)) (snd hg)) (snd hf)) ;

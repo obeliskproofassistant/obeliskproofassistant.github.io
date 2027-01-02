@@ -3,17 +3,19 @@
 #
 # How to read the names:
 #   MeanTests          the measurable functions g with |g| <= 1
-#   IsMeanPairing f F  F g is the integral of g f, for each such g
 #   IsMeanSpace E R    E is the space L^1, where R f x says "x is the vector of f"
 # Proved:
 # - mean_space_exists: there is such a space;
 # - mean_vectors_same: functions that are equal outside of a null set have the same vector.
 #
-# [WHY] The vectors are made from the functions g -> (the integral of g f) on MeanTests: this is a set of bounded functions, function_space.obt makes a normed space
-# of it, and the largest value is the integral of |f|, for g = the sign of f. So no new classes are formed. The theorems speak of any space with IsMeanSpace.
-use "function_space.obt" ;
+# [WHY] paired_space_exists of space_of_functions.obt makes the space from the functions g -> (the integral of g f) on MeanTests: the largest value is the
+# integral of |f|, for g = the sign of f. The theorems speak of any space with IsMeanSpace.
+use "space_of_functions.obt" ;
 use "../integration/sign_function.obt" ;
 use "../integration/almost_all.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) ;
 # See the head of the file.
@@ -24,102 +26,71 @@ End ;
 Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) ;
 open normed_signs K ;
 # See the head of the file.
-# Example: f = 0 and F g = 0 for each g. Counterexample: f = 0 and F g = 1.
-abbrevFm IsMeanPairing (f : NumFun K X) (F : (Pi (t : MeanTests K X L I) -> Scalar)) := (Forall (t : MeanTests K X L I) -> IntegralIs K X L I (fn (x : X) => (fst t) x * f x) (F t)) ;
-# F is given by some integrable function.
-# Example: F g = the integral of g over [0, 1]. Counterexample: F g = 1 for each g.
-abbrevFm IsMeanFunctional (F : (Pi (t : MeanTests K X L I) -> Scalar)) := (Exists (f : NumFun K X) * Both (IsIntegrable K X L I f) (IsMeanPairing K X L I f F)) ;
-# See the head of the file.
 # Example: X with one point and I f = f: E = K, and R f x says x = f. Counterexample: the same with |x| replaced by 2 |x|.
 abbrevFm IsMeanSpace (E : NormedSpace K) (R : (Pi (f : NumFun K X) (x : Vec E) -> prop)) :=
-  (Both (Both (Forall (f : NumFun K X) (i : IsIntegrable K X L I f) -> (Exists (x : Vec E) * R f x)) (Forall (x : Vec E) -> (Exists (f : NumFun K X) * R f x)))
-    (Both (Both (Forall (f g : NumFun K X) (x y : Vec E) (h : R f x) (k : R g y) -> R (fn (z : X) => f z + g z) (x +_E y)) (Forall (c : Scalar) (f : NumFun K X) (x : Vec E) (h : R f x) -> R (fn (z : X) => c * f z) (c \Scaling_E x)))
-      (Forall (f : NumFun K X) (x : Vec E) (h : R f x) -> Both (IsIntegrable K X L I f) (IntegralIs K X L I (fn (z : X) => |f z|) (|x|_E))))) ;
+  (IsSpaceOfFunctions K X (fn (f : NumFun K X) => IsIntegrable K X L I f) (fn (f : NumFun K X) (r : Scalar) => IntegralIs K X L I (fn (z : X) => |f z|) r) E R) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice X (rel (ring K))) (unit : IsMeasurable K X L I (fn (x : X) => rone (ring K))) (pr : SimpleProducts K X L) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (unit : IsMeasurable K X L I (fn (x : X) => rone (ring K))) (pr : SimpleProducts K X L) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K X)) ;
+let un := (unique_choice Nat (rel (ring K))) ;
+let uc := (unique_choice X (rel (ring K))) ;
 open normed_signs K ;
 let Tests := MeanTests K X L I ;
-Schema tests_of_sum (f g : NumFun K X) (F G : (Pi (t : Tests) -> Scalar)) (h : IsMeanPairing K X L I f F) (k : IsMeanPairing K X L I g G) : IsMeanPairing K X L I (fn (x : X) => f x + g x) (fn (t : Tests) => F t + G t) :=
-  (fn (t : Tests) => integral_is_same em complete w (integral_is_sum em complete w (h t) (k t)) (fn (x : X) => (calc (fst t) x * f x + (fst t) x * g x = (fst t) x * (f x + g x) by algebra))) ;
-Schema tests_of_multiple (c : Scalar) (f : NumFun K X) (F : (Pi (t : Tests) -> Scalar)) (h : IsMeanPairing K X L I f F) : IsMeanPairing K X L I (fn (x : X) => c * f x) (fn (t : Tests) => c * F t) :=
-  (fn (t : Tests) => integral_is_same em complete w (integral_is_multiple em complete w c (h t)) (fn (x : X) => (calc c * ((fst t) x * f x) = (fst t) x * (c * f x) by algebra))) ;
-Schema zero_mean_integral : IntegralIs K X L I (fn (x : X) => 0) 0 := (transport (z. IntegralIs K X L I (fn (x : X) => 0) z) (simple_zero_value w) (integral_is_simple em complete w (simple_zero w))) ;
-Schema pairing_of_zero : IsMeanPairing K X L I (fn (x : X) => 0) (fn (t : Tests) => 0) :=
-  (fn (t : Tests) => integral_is_same em complete w (zero_mean_integral em complete w cc un uc unit pr) (fn (x : X) => (calc 0 = (fst t) x * 0 by algebra))) ;
-Schema integrable_for_sum (f g : NumFun K X) (h : IsIntegrable K X L I f) (k : IsIntegrable K X L I g) : IsIntegrable K X L I (fn (x : X) => f x + g x) := (exists_elim (A. a. exists_elim (B. b. exists_intro (A + B) (integral_is_sum em complete w a b)) k) h) ;
-Schema integrable_multiple (c : Scalar) (f : NumFun K X) (h : IsIntegrable K X L I f) : IsIntegrable K X L I (fn (x : X) => c * f x) := (exists_elim (A. a. exists_intro (c * A) (integral_is_multiple em complete w a)) h) ;
-Schema pairing_bounded (f : NumFun K X) (i : IsIntegrable K X L I f) (F : (Pi (t : Tests) -> Scalar)) (h : IsMeanPairing K X L I f F) : (Exists (b : Scalar) * (Forall (t : Tests) -> |F t| <= b)) :=
-  (exists_elim (J. j. exists_elim (A. a. exists_intro A (fn (t : Tests) => test_below_mean em complete w cc un uc unit (snd (snd t)) a (h t))) (integral_has_abs em complete w j)) i) ;
-Schema functionals_are_set : IsFunctionSet K Tests (fn (F : (Pi (t : Tests) -> Scalar)) => IsMeanFunctional K X L I F) :=
-  (both (both (exists_intro (fn (x : X) => 0) (both (exists_intro 0 (zero_mean_integral em complete w cc un uc unit pr)) (pairing_of_zero em complete w cc un uc unit pr)))
-      (fn (F : (Pi (t : Tests) -> Scalar)) (l : IsMeanFunctional K X L I F) => exists_elim (f. h. pairing_bounded em complete w cc un uc unit pr (fst h) (snd h)) l))
-    (both (fn (F G : (Pi (t : Tests) -> Scalar)) (l : IsMeanFunctional K X L I F) (m : IsMeanFunctional K X L I G) => exists_elim (f. h. exists_elim (g. k. exists_intro (fn (x : X) => f x + g x) (both (integrable_for_sum em complete w cc un uc unit pr (fst h) (fst k)) (tests_of_sum em complete w cc un uc unit pr (snd h) (snd k)))) m) l)
-      (fn (c : Scalar) (F : (Pi (t : Tests) -> Scalar)) (l : IsMeanFunctional K X L I F) => exists_elim (f. h. exists_intro (fn (x : X) => c * f x) (both (integrable_multiple em complete w cc un uc unit pr (fst h)) (tests_of_multiple em complete w cc un uc unit pr (snd h)))) l))) ;
-Schema tests_pairing_exists (ut : UniqueChoice Tests Scalar) (f : NumFun K X) (i : IsIntegrable K X L I f) : (Exists (F : (Pi (t : Tests) -> Scalar)) * IsMeanPairing K X L I f F) :=
-  (ut (fn (t : Tests) (J : Scalar) => IntegralIs K X L I (fn (x : X) => (fst t) x * f x) J) (fn (t : Tests) => exists_elim (A. a. exists_elim (J. j. exists_intro J (both j (fn (H : Scalar) (h : IntegralIs K X L I (fn (x : X) => (fst t) x * f x) H) => integral_determined em complete w h j)))
-    (test_integrable em complete w cc un uc unit pr (fst (snd t)) (snd (snd t)) a)) i)) ;
+let Paired f F := (IsPairedWith K X L I (MeanTests K X L I) (fn (t : MeanTests K X L I) => fst t) f F) ;
+Schema integrable_for_sum (f g : NumFun K X) (h : IsIntegrable K X L I f) (k : IsIntegrable K X L I g) : IsIntegrable K X L I (fn (x : X) => f x + g x) := (exists_elim (A. a. exists_elim (B. b. exists_intro (A + B) (integral_is_sum excluded_middle complete w a b)) k) h) ;
+Schema integrable_multiple (c : Scalar) (f : NumFun K X) (h : IsIntegrable K X L I f) : IsIntegrable K X L I (fn (x : X) => c * f x) := (exists_elim (A. a. exists_intro (c * A) (integral_is_multiple excluded_middle complete w a)) h) ;
+Schema pairing_bounded (f : NumFun K X) (i : IsIntegrable K X L I f) (F : (Pi (t : Tests) -> Scalar)) (h : Paired f F) : (Exists (b : Scalar) * (Forall (t : Tests) -> |F t| <= b)) :=
+  (exists_elim (J. j. exists_elim (A. a. exists_intro A (fn (t : Tests) => test_below_mean excluded_middle complete w cc un uc unit (snd (snd t)) a (h t))) (integral_has_abs excluded_middle complete w j)) i) ;
+Schema integrable_linear : IsLinearClass K X (fn (f : NumFun K X) => IsIntegrable K X L I f) :=
+  (both (exists_intro 0 (integral_of_zero_function excluded_middle complete w)) (both (fn (f g : NumFun K X) (h : IsIntegrable K X L I f) (k : IsIntegrable K X L I g) => integrable_for_sum complete w unit pr h k)
+    (fn (c : Scalar) (f : NumFun K X) (h : IsIntegrable K X L I f) => integrable_multiple complete w unit pr h))) ;
+Schema mean_test_product (f : NumFun K X) (i : IsIntegrable K X L I f) (t : Tests) : IsIntegrable K X L I (fn (x : X) => (fst t) x * f x) := (exists_elim (A. a. test_integrable excluded_middle complete w cc un uc unit pr (fst (snd t)) (snd (snd t)) a) i) ;
 # the largest value of g -> (the integral of g f) is the integral of |f|
-Schema pairing_size (f : NumFun K X) (i : IsIntegrable K X L I f) (F : (Pi (t : Tests) -> Scalar)) (h : IsMeanPairing K X L I f F) (r : Scalar) (l : IsLeastSize K Tests F r) : IntegralIs K X L I (fn (x : X) => |f x|) r :=
+Schema pairing_size (f : NumFun K X) (i : IsIntegrable K X L I f) (F : (Pi (t : Tests) -> Scalar)) (h : Paired f F) (r : Scalar) (l : IsLeastSize K Tests F r) : IntegralIs K X L I (fn (x : X) => |f x|) r :=
   proof
     obtain (J : Scalar) where j : IntegralIs K X L I f J by i
-    obtain (A : Scalar) where a : IntegralIs K X L I (fn (x : X) => |f x|) A by (integral_has_abs em complete w j)
+    obtain (A : Scalar) where a : IntegralIs K X L I (fn (x : X) => |f x|) A by (integral_has_abs excluded_middle complete w j)
     let s := (fn (x : X) => signOf K (f x))
-    let t := (pair s (both (sign_of_measurable em complete w cc un uc unit (integrable_is_measurable em complete w i)) (fn (x : X) => sign_of_bounded em)))
-    have e : F t = A by (integral_determined em complete w (h t) (integral_is_same em complete w a (fn (x : X) => eq_sym (sign_attains em))))
-    have A0 : 0 <= A by (integral_is_nonneg em complete w a (fn (x : X) => fabs_nonneg))
-    have p : r <= A by ((snd (snd l)) A A0 (fn (t : Tests) => test_below_mean em complete w cc un uc unit (snd (snd t)) a (h t)))
+    let t := (pair s (both (sign_of_measurable excluded_middle complete w cc un uc unit (integrable_is_measurable excluded_middle complete w i)) (fn (x : X) => sign_of_bounded excluded_middle)))
+    have e : F t = A by (integral_determined excluded_middle complete w (h t) (integral_is_same excluded_middle complete w a (fn (x : X) => eq_sym (sign_attains excluded_middle))))
+    have A0 : 0 <= A by (integral_is_nonneg excluded_middle complete w a (fn (x : X) => fabs_nonneg))
+    have p : r <= A by ((snd (snd l)) A A0 (fn (t : Tests) => test_below_mean excluded_middle complete w cc un uc unit (snd (snd t)) a (h t)))
     have q : A <= r by (calc A = F t by eq_sym e <= |F t| by fle_abs <= r by (fst (snd l)) t)
     show IntegralIs K X L I (fn (x : X) => |f x|) r by (transport (z. IntegralIs K X L I (fn (x : X) => |f x|) z) (fle_antisym q p) a)
   qed ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K X)) (unit : IsMeasurable K X L I (fn (x : X) => rone (ring K))) (pr : SimpleProducts K X L) (all : (Forall (A : (LargeType 0)) -> UniqueChoice A (rel (ring K)))) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (unit : IsMeasurable K X L I (fn (x : X) => rone (ring K))) (pr : SimpleProducts K X L) ;
 open normed_signs K ;
 let Tests := MeanTests K X L I ;
-Section (E : NormedSpace K) (v : (Pi (x : el (vecs E)) (t : MeanTests K X L I) -> rel (ring K))) (s : IsFunctionSpaceOf K (MeanTests K X L I) (fn (F : (Pi (t : MeanTests K X L I) -> rel (ring K))) => IsMeanFunctional K X L I F) E v) ;
-# f is integrable, and the values of x are the integrals of g f.
-# Example: f = 0 and x = 0. Counterexample: f = 0 and x not 0.
-abbrevFm IsVectorOfFunction (f : NumFun K X) (x : Vec E) := (Both (IsIntegrable K X L I f) (IsMeanPairing K X L I f (v x))) ;
-Schema mean_vector_exists (f : NumFun K X) (i : IsIntegrable K X L I f) : (Exists (x : Vec E) * IsVectorOfFunction em K complete X L I w cc unit pr all E v s f x) :=
-  (exists_elim (F. h. exists_elim (x. e. exists_intro x (both i (fn (t : Tests) => transport (z. IntegralIs K X L I (fn (x : X) => (fst t) x * f x) z) (eq_sym (e t)) (h t)))) ((snd (snd (snd s))) F (exists_intro f (both i h)))) (tests_pairing_exists em complete w cc (all Nat) (all X) unit pr (all Tests) i)) ;
-Schema function_of_vector_exists (x : Vec E) : (Exists (f : NumFun K X) * IsVectorOfFunction em K complete X L I w cc unit pr all E v s f x) :=
-  (exists_elim (F. h. exists_elim (f. k. exists_intro f (both (fst k) (fn (t : Tests) => transport (z. IntegralIs K X L I (fn (x : X) => (fst t) x * f x) z) (eq_sym ((snd h) t)) ((snd k) t)))) (fst h)) ((fst (snd (snd s))) x)) ;
-Schema mean_space_laws : IsMeanSpace K X L I E (fn (f : NumFun K X) (x : Vec E) => IsVectorOfFunction em K complete X L I w cc unit pr all E v s f x) :=
-  (both (both (fn (f : NumFun K X) (i : IsIntegrable K X L I f) => mean_vector_exists i) (fn (x : Vec E) => function_of_vector_exists))
-    (both (both (fn (f g : NumFun K X) (x y : Vec E) (h : IsVectorOfFunction em K complete X L I w cc unit pr all E v s f x) (k : IsVectorOfFunction em K complete X L I w cc unit pr all E v s g y) =>
-          both (integrable_for_sum em complete w cc (all Nat) (all X) unit pr (fst h) (fst k)) (fn (t : Tests) => transport (z. IntegralIs K X L I (fn (x : X) => (fst t) x * (f x + g x)) z) (eq_sym ((fst (fst s)) x y t)) ((tests_of_sum em complete w cc (all Nat) (all X) unit pr (snd h) (snd k)) t)))
-        (fn (c : Scalar) (f : NumFun K X) (x : Vec E) (h : IsVectorOfFunction em K complete X L I w cc unit pr all E v s f x) =>
-          both (integrable_multiple em complete w cc (all Nat) (all X) unit pr (fst h)) (fn (t : Tests) => transport (z. IntegralIs K X L I (fn (x : X) => (fst t) x * (c * f x)) z) (eq_sym ((snd (fst s)) c x t)) ((tests_of_multiple em complete w cc (all Nat) (all X) unit pr c (snd h)) t))))
-      (fn (f : NumFun K X) (x : Vec E) (h : IsVectorOfFunction em K complete X L I w cc unit pr all E v s f x) => both (fst h) (pairing_size em complete w cc (all Nat) (all X) unit pr (fst h) (snd h) ((fst (snd s)) x))))) ;
-End ;
-Schema mean_functionals_space (T : prop) (h : EqualityPremises T) : (Exists (E : NormedSpace K) * (Exists (v : (Pi (x : Vec E) (t : Tests) -> Scalar)) * IsFunctionSpaceOf K Tests (fn (F : (Pi (t : Tests) -> Scalar)) => IsMeanFunctional K X L I F) E v)) :=
-  (function_space_exists em complete
-    (all (Sigma (p : FunctionClasses T h K Tests (fn (F : (Pi (t : Tests) -> Scalar)) => IsMeanFunctional K X L I F) (functionals_are_set em complete w cc (all Nat) (all X) unit pr)) * Tests)) (all (FunctionClasses T h K Tests (fn (F : (Pi (t : Tests) -> Scalar)) => IsMeanFunctional K X L I F) (functionals_are_set em complete w cc (all Nat) (all X) unit pr)))) ;
-Schema mean_space_from_functions (E : NormedSpace K) (v : (Pi (x : Vec E) (t : Tests) -> Scalar)) (s : IsFunctionSpaceOf K Tests (fn (F : (Pi (t : Tests) -> Scalar)) => IsMeanFunctional K X L I F) E v) : (Exists (E : NormedSpace K) * (Exists (R : (Pi (f : NumFun K X) (x : Vec E) -> prop)) * IsMeanSpace K X L I E R)) :=
-  (exists_intro E (exists_intro (fn (f : NumFun K X) (x : Vec E) => IsVectorOfFunction em K complete X L I w cc unit pr all E v s f x) mean_space_laws)) ;
-Schema mean_space_exists (T : prop) (h : EqualityPremises T) : (Exists (E : NormedSpace K) * (Exists (R : (Pi (f : NumFun K X) (x : Vec E) -> prop)) * IsMeanSpace K X L I E R)) :=
-  (exists_elim (E. e. exists_elim (v. s. mean_space_from_functions em complete w cc unit pr all s) e) (mean_functionals_space em complete w cc unit pr all h)) ;
+Schema mean_space_exists : (Exists (E : NormedSpace K) * (Exists (R : (Pi (f : NumFun K X) (x : Vec E) -> prop)) * IsMeanSpace K X L I E R)) :=
+  (paired_space_exists K complete X L I w Tests (fn (t : Tests) => fst t) (fn (f : NumFun K X) => IsIntegrable K X L I f) (integrable_linear complete w unit pr)
+    (fn (f : NumFun K X) (i : IsIntegrable K X L I f) (F : (Pi (t : Tests) -> Scalar)) (k : IsPairedWith K X L I Tests (fn (t : Tests) => fst t) f F) => pairing_bounded complete w unit pr i k)
+    (fn (f : NumFun K X) (i : IsIntegrable K X L I f) (t : Tests) => mean_test_product complete w unit pr i t)
+    (fn (f : NumFun K X) (r : Scalar) => IntegralIs K X L I (fn (x : X) => |f x|) r)
+    (fn (f : NumFun K X) (i : IsIntegrable K X L I f) (F : (Pi (t : Tests) -> Scalar)) (k : IsPairedWith K X L I Tests (fn (t : Tests) => fst t) f F) (r : Scalar) (l : IsLeastSize K Tests F r) => pairing_size complete w unit pr i k l)) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I) (E : NormedSpace K) (R : (Pi (f : NumFun K X) (x : el (vecs E)) -> prop)) (m : IsMeanSpace K X L I E R) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I) ;
 open normed_signs K ;
-Schema mean_space_difference (f g : NumFun K X) (x y : Vec E) (h : R f x) (k : R g y) : IntegralIs K X L I (fn (z : X) => |f z - g z|) (|x -_E y|_E) :=
-  proof
-    have p : R (fn (z : X) => f z + (-1) * g z) (x +_E ((-1) \Scaling_E y)) by ((fst (fst (snd m))) f (fn (z : X) => (-1) * g z) x ((-1) \Scaling_E y) h ((snd (fst (snd m))) (-1) g y k))
-    have q : x +_E ((-1) \Scaling_E y) =_E x -_E y by (eq_map (z. x +_E z) (scaled_minus_one y))
-    show IntegralIs K X L I (fn (z : X) => |f z - g z|) (|x -_E y|_E) by (transport (u. IntegralIs K X L I (fn (z : X) => |f z - g z|) (|u|_E)) q
-      (integral_is_same em complete w (snd ((snd (snd m)) (fn (z : X) => f z + (-1) * g z) (x +_E ((-1) \Scaling_E y)) p)) (fn (z : X) => eq_map (t. |t|) (calc f z + (-1) * g z = f z - g z by algebra))))
-  qed ;
+Schema mean_sizes : IsSizeOfValues K X (fn (f : NumFun K X) (r : Scalar) => IntegralIs K X L I (fn (z : X) => |f z|) r) :=
+  (both (fn (f g : NumFun K X) (r : Scalar) (h : IntegralIs K X L I (fn (z : X) => |f z|) r) (e : (Forall (z : X) -> f z = g z)) => integral_is_same excluded_middle complete w h (fn (z : X) => eq_map (t. |t|) (e z)))
+    (fn (r : Scalar) (r0 : 0 <= r) (h : IntegralIs K X L I (fn (z : X) => |0|) r) => integral_determined excluded_middle complete w h (integral_is_same excluded_middle complete w (integral_of_zero_function excluded_middle complete w) (fn (z : X) => eq_sym (fabs_zero K))))) ;
+End ;
+
+Section (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I) (E : NormedSpace K) (R : (Pi (f : NumFun K X) (x : el (vecs E)) -> prop)) (m : IsMeanSpace K X L I E R) ;
+open normed_signs K ;
+Schema mean_space_difference (f g : NumFun K X) (x y : Vec E) (h : R f x) (k : R g y) : IntegralIs K X L I (fn (z : X) => |f z - g z|) (|x -_E y|_E) := (size_of_vector_gap m (mean_sizes complete w) h k) ;
 Schema mean_vectors_same (f g : NumFun K X) (x y : Vec E) (h : R f x) (k : R g y) (n : HoldsAlmost K X L I (fn (z : X) => f z = g z)) : x =_E y :=
   proof
-    have o : IntegralIs K X L I (fn (z : X) => 0) (|x -_E y|_E) by (integral_is_same_outside em complete w n (mean_space_difference em complete w m h k) (fn (z : X) (t : Not (Not (f z = g z))) =>
-      eq_trans (eq_map (u. |u - g z|) (by_contradiction em (f z = g z) (n. t n))) (eq_trans (eq_map (u. |u|) (calc g z - g z = 0 by algebra)) (fabs_zero K))))
-    have z : |x -_E y|_E = 0 by (integral_determined em complete w o (transport (z. IntegralIs K X L I (fn (x : X) => 0) z) (simple_zero_value w) (integral_is_simple em complete w (simple_zero w))))
+    have o : IntegralIs K X L I (fn (z : X) => 0) (|x -_E y|_E) by (integral_is_same_outside excluded_middle complete w n (mean_space_difference complete w m h k) (fn (z : X) (t : Not (Not (f z = g z))) =>
+      eq_trans (eq_map (u. |u - g z|) (by_contradiction excluded_middle (f z = g z) (n. t n))) (eq_trans (eq_map (u. |u|) (calc g z - g z = 0 by algebra)) (fabs_zero K))))
+    have z : |x -_E y|_E = 0 by (integral_determined excluded_middle complete w o (transport (z. IntegralIs K X L I (fn (x : X) => 0) z) (simple_zero_value w) (integral_is_simple excluded_middle complete w (simple_zero w))))
     show x =_E y by (group_sub_zero (norm_definite z))
   qed ;
 Schema mean_vector_unique (f : NumFun K X) (x y : Vec E) (h : R f x) (k : R f y) : x =_E y :=
-  (mean_vectors_same em complete w m h k (null_subset (null_empty w) (fn (z : X) (n : Not (f z = f z)) => n refl))) ;
+  (mean_vectors_same complete w m h k (null_subset (null_empty w) (fn (z : X) (n : Not (f z = f z)) => n refl))) ;
 End ;

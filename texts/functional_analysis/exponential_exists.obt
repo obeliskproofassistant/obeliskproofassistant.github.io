@@ -7,14 +7,15 @@
 use "real_exponential.obt" ;
 use "line_exponential.obt" ;
 use "../integration/curve_is_line_integral.obt" ;
+use "../common/excluded_middle.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let G t := (lineDecay K d i (-t)) ;
 let E t := (lineDecay K d i t) ;
-Schema growth_right (t : Scalar) (t0 : 0 <= t) : G t = inv (d t) := (eq_trans (line_decay_left i (nonpos_of_minus i t0)) (eq_map (z. inv (d z)) (calc -(-t) = t by algebra))) ;
-Schema growth_left (t : Scalar) (t0 : t <= 0) : G t = d (-t) := (line_decay_right i (nonneg_of_minus i t0)) ;
+Schema growth_right (t : Scalar) (t0 : 0 <= t) : G t = inv (d t) := (eq_trans (line_decay_left i (fneg_nonpos t0)) (eq_map (z. inv (d z)) (calc -(-t) = t by algebra))) ;
+Schema growth_left (t : Scalar) (t0 : t <= 0) : G t = d (-t) := (line_decay_right i (fneg_nonneg t0)) ;
 Schema inverse_of_square (a : Scalar) (a0 : 0 < a) : inv (a * a) = inv a * inv a :=
   (calc inv (a * a) = inv (a * a) * (1 * 1) by algebra = inv (a * a) * ((a * inv a) * 1) by eq_sym (finv_right (fpos_ne_zero a0)) = inv (a * a) * ((a * inv a) * (a * inv a)) by eq_sym (finv_right (fpos_ne_zero a0))
     = (inv (a * a) * (a * a)) * (inv a * inv a) by algebra = 1 * (inv a * inv a) by finv_left (fpos_ne_zero (fmul_pos a0 a0)) = inv a * inv a by algebra) ;
@@ -26,34 +27,34 @@ Schema decay_times_square (N p q : Scalar) (N0 : 0 <= N) (p0 : -N <= p) (q0 : -N
     have l : -(N + N) <= p + q by fle_trans (fle_of_eq (calc -(N + N) = (-N) + (-N) by algebra)) (fle_add_both p0 q0)
     have p1 : 0 <= p + N by fle_trans (fle_of_eq (calc 0 = (-N) + N by algebra)) (fle_add_both p0 fle_refl)
     have q1 : 0 <= q + N by fle_trans (fle_of_eq (calc 0 = (-N) + N by algebra)) (fle_add_both q0 fle_refl)
-    have v : inv (d N * d N) = inv (d N) * inv (d N) by inverse_of_square em complete i D0
+    have v : inv (d N * d N) = inv (d N) * inv (d N) by inverse_of_square complete i D0
     have a : d (p + q + (N + N)) = d (p + N) * d (q + N) by eq_trans (eq_map (z. d z) (calc p + q + (N + N) = (p + N) + (q + N) by algebra)) ((snd (fst i)) (p + N) (q + N) p1 q1)
     show E (p + q) = E p * E q by (calc E (p + q) = inv (d (N + N)) * d (p + q + (N + N)) by line_decay_shifted i (fadd_nonneg N0 N0) l = inv (d N * d N) * d (p + q + (N + N)) by D2
       = (inv (d N) * inv (d N)) * d (p + q + (N + N)) by v = (inv (d N) * inv (d N)) * (d (p + N) * d (q + N)) by a = (inv (d N) * d (p + N)) * (inv (d N) * d (q + N)) by algebra
       = E p * (inv (d N) * d (q + N)) by eq_sym (line_decay_shifted i N0 p0) = E p * E q by eq_sym (line_decay_shifted i N0 q0))
   qed ;
 Schema growth_sum (s t : Scalar) : G (s + t) = G s * G t :=
-  (eq_trans (eq_map (z. E z) (calc -(s + t) = (-s) + (-t) by algebra)) (decay_times_square em complete i (fadd_nonneg (fabs_nonneg (-s)) (fabs_nonneg (-t)))
+  (eq_trans (eq_map (z. E z) (calc -(s + t) = (-s) + (-t) by algebra)) (decay_times_square complete i (fadd_nonneg (fabs_nonneg (-s)) (fabs_nonneg (-t)))
     (grid_room_left (-s) (-t)) (fle_trans (fle_of_eq (calc -(| -s| + | -t|) = -(| -t| + | -s|) by algebra)) (grid_room_left (-t) (-s))))) ;
 Schema exponential_at_least_one (t : Scalar) (t0 : 0 <= t) : 1 <= G t := (calc 1 = d t * inv (d t) by eq_sym (finv_right (fpos_ne_zero (fst ((fst (snd i)) t t0)))) <= 1 * inv (d t) by fmul_le_right (fst (finv_pos (fst ((fst (snd i)) t t0)))) (snd ((fst (snd i)) t t0))
-  = inv (d t) by algebra = G t by eq_sym (growth_right em complete i t0)) ;
-Schema exponential_in_steps (s t : Scalar) : G s * G (t - s) = G t := (eq_trans (eq_sym (growth_sum em complete i s (t - s))) (eq_map (z. E z) (calc -(s + (t - s)) = -t by algebra))) ;
+  = inv (d t) by algebra = G t by eq_sym (growth_right complete i t0)) ;
+Schema exponential_in_steps (s t : Scalar) : G s * G (t - s) = G t := (eq_trans (eq_sym (growth_sum complete i s (t - s))) (eq_map (z. E z) (calc -(s + (t - s)) = -t by algebra))) ;
 Schema growth_rises (s t : Scalar) (s0 : 0 <= s) (l : s <= t) : G s <= G t :=
-  (calc G s = G s * 1 by algebra <= G s * G (t - s) by fmul_le (fst (line_decay_positive i (-s))) (exponential_at_least_one em complete i (fsub_nonneg l)) = G t by exponential_in_steps em complete i s t) ;
+  (calc G s = G s * 1 by algebra <= G s * G (t - s) by fmul_le (fst (line_decay_positive i (-s))) (exponential_at_least_one complete i (fsub_nonneg l)) = G t by exponential_in_steps complete i s t) ;
 Schema exponential_above_line (t : Scalar) (t0 : 0 <= t) : 1 + t <= G t :=
   proof
-    have a : t * 1 - 0 * 1 <= G t - G 0 by growths_ordered em K complete (fn (s : Scalar) => 1) (fn (s : Scalar) => G s) (fn (s : Scalar) => s * 1) (fn (s : Scalar) => G s) (G t - 1) 0 t t0 (primitive_constant K Line 1 0 t) (line_growth_primitive i em 0 t) (fn (s : Scalar) (l : 0 <= s) (l' : s <= t) =>
-      both (fsub_nonneg (exponential_at_least_one em complete i l)) (fle_add_both (growth_rises em complete i l l') (fle_refl (-1))))
-    have z : G 0 = 1 by eq_trans (growth_right em complete i fle_refl) (eq_trans (eq_map (z. inv z) (fst (fst i))) (eq_trans (calc inv 1 = inv 1 * 1 by algebra) (finv_left (fpos_ne_zero (fzero_lt_one K)))))
+    have a : t * 1 - 0 * 1 <= G t - G 0 by growths_ordered excluded_middle K complete (fn (s : Scalar) => 1) (fn (s : Scalar) => G s) (fn (s : Scalar) => s * 1) (fn (s : Scalar) => G s) (G t - 1) 0 t t0 (primitive_constant K Line 1 0 t) (line_growth_primitive i 0 t) (fn (s : Scalar) (l : 0 <= s) (l' : s <= t) =>
+      both (fsub_nonneg (exponential_at_least_one complete i l)) (fle_add_both (growth_rises complete i l l') (fle_refl (-1))))
+    have z : G 0 = 1 by eq_trans (growth_right complete i fle_refl) (eq_trans (eq_map (z. inv z) (fst (fst i))) (eq_trans (calc inv 1 = inv 1 * 1 by algebra) (finv_left (fpos_ne_zero (fzero_lt_one K)))))
     show 1 + t <= G t by (calc 1 + t = 1 + (t * 1 - 0 * 1) by algebra <= 1 + (G t - G 0) by fle_add_both fle_refl a = 1 + (G t - 1) by z = G t by algebra)
   qed ;
 Schema exponential_above (t : Scalar) : 1 + t <= G t :=
-  (or_elim (l. exponential_above_line em complete i l) (l. (calc 1 + t = 1 - (-t) * 1 by algebra <= d (-t) by exponential_below_from_gap em complete i ((fst (snd (snd i))) (-t) (nonneg_of_minus i l)) = G t by eq_sym (growth_left em complete i l))) (fle_total 0 t)) ;
+  (or_elim (l. exponential_above_line complete i l) (l. (calc 1 + t = 1 - (-t) * 1 by algebra <= d (-t) by exponential_below_from_gap complete i ((fst (snd (snd i))) (-t) (fneg_nonneg l)) = G t by eq_sym (growth_left complete i l))) (fle_total 0 t)) ;
 Schema growth_is_exponential : IsRealExponential K (fn (t : Scalar) => G t) :=
-  (exponential_from_parts (fn (s t : Scalar) => growth_sum em complete i s t) (fn (t : Scalar) => line_decay_positive i (-t)) (fn (t : Scalar) => exponential_above em complete i t) em complete) ;
+  (exponential_from_parts (fn (s t : Scalar) => growth_sum complete i s t) (fn (t : Scalar) => line_decay_positive i (-t)) (fn (t : Scalar) => exponential_above complete i t) complete) ;
 End ;
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) ;
 open normed_signs K ;
-Schema real_exponential_exists (uc : UniqueChoice (Sigma (t : Scalar) * Scalar) Scalar) : (Exists (X : (Pi (t : Scalar) -> Scalar)) * IsRealExponential K X) :=
-  (exists_elim (d. i. exists_intro (fn (t : Scalar) => lineDecay K d i (-t)) (growth_is_exponential em complete i)) (decay_exists em complete uc (fst (fzero_lt_one K)))) ;
+Schema real_exponential_exists : (Exists (X : (Pi (t : Scalar) -> Scalar)) * IsRealExponential K X) :=
+  (exists_elim (d. i. exists_intro (fn (t : Scalar) => lineDecay K d i (-t)) (growth_is_exponential complete i)) (decay_exists complete (fst (fzero_lt_one K)))) ;
 End ;

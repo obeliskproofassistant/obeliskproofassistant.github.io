@@ -13,10 +13,13 @@
 # - calculus_on_spectrum: f = g on the spectrum of A gives Phi f = Phi g for the functional calculus Phi of A.
 #
 # [WHY] The set of the gaps is open, so it is a union of countably many small intervals. The intervals ]gridPoint n k - h(n), t] with IsPieceEnd n k t serve for this:
-# each is empty or has the projection 0, and each gap is in one of them if n is large. The number t is chosen, and not the interval, because the premises give choice for functions.
+# each is empty or has the projection 0, and each gap is in one of them if n is large. The number t is chosen, and not the interval, because choice is used here for functions.
 use "null_sets.obt";
 use "measure_operator.obt";
 use "constant_projections.obt";
+use "../common/number_steps.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -26,26 +29,26 @@ Schema multiple_reached (h y : Scalar) (y0 : 0 <= y) (N : Nat) (l : y < fnat K N
     (N. j. (fn (l : y < fnat K (succ N) * h) => or_elim (fnat K N * h <= y) (y < fnat K N * h) (Exists (k : Nat) * Both (fnat K k * h <= y) (y < fnat K (succ k) * h))
       (o. exists_intro (k. Both (fnat K k * h <= y) (y < fnat K (succ k) * h)) N (both (fnat K N * h <= y) (y < fnat K (succ N) * h) o l)) (o. j o) (fle_or_lt K (fnat K N * h) y))) N) l ;
 abbrevTerm gridPoint (n k : Nat) : Scalar := -(fnat K n) + fnat K k * halfPower K n ;
-Schema grid_point_near (em : ExcludedMiddle) (complete : SupremumLaw K) (n : Nat) (r : Scalar) (l : -(fnat K n) <= r) : (Exists (k : Nat) * Both (gridPoint K n k <= r) (r < gridPoint K n k + halfPower K n)) :=
+Schema grid_point_near (complete : SupremumLaw K) (n : Nat) (r : Scalar) (l : -(fnat K n) <= r) : (Exists (k : Nat) * Both (gridPoint K n k <= r) (r < gridPoint K n k + halfPower K n)) :=
   proof
     let N := (fnat K n)
     let h := (halfPower K n)
     let y := (r - (-N))
     have back : y + (-N) = r by (calc r - (-N) + (-N) = r by algebra)
     have y0 : 0 <= y by fsub_nonneg K (-N) r l
-    obtain (M : Nat) where hM by naturals_reach K em complete h (y + 1) (half_power_positive K n)
+    obtain (M : Nat) where hM by naturals_reach K complete h (y + 1) (half_power_positive K n)
     obtain (k : Nat) where q by multiple_reached K h y y0 (nadd M zero) (flt_le_trans K y (y + 1) (fnat K (nadd M zero) * h) (fabove K y 1 (fzero_lt_one K)) (hM zero))
     show (Exists (k : Nat) * Both (gridPoint K n k <= r) (r < gridPoint K n k + halfPower K n)) by exists_intro (k. Both (gridPoint K n k <= r) (r < gridPoint K n k + halfPower K n)) k
       (both (gridPoint K n k <= r) (r < gridPoint K n k + halfPower K n)
         (fle_eq K (-N + fnat K k * h) (-N + fnat K k * h) (-N + y) r (refl (-N + fnat K k * h)) (calc -N + (r - (-N)) = r by algebra) (fle_add_both K (-N) (-N) (fnat K k * h) y (fle_refl K (-N)) (fst q)))
         (transport Scalar (z. z < -N + fnat K k * h + h) (y + (-N)) r back (transport Scalar (z. y + (-N) < z) ((fnat K k + 1) * h + (-N)) (-N + fnat K k * h + h) (calc (fnat K k + 1) * h + (-N) = -N + fnat K k * h + h by algebra) (flt_add K y ((fnat K k + 1) * h) (-N) (snd q)))))
   qed ;
-Schema fine_grid_near (em : ExcludedMiddle) (complete : SupremumLaw K) (r d : Scalar) (d0 : 0 < d) : (Exists (n k : Nat) * Both (halfPower K n < d) (Both (gridPoint K n k <= r) (r < gridPoint K n k + halfPower K n))) :=
+Schema fine_grid_near (complete : SupremumLaw K) (r d : Scalar) (d0 : 0 < d) : (Exists (n k : Nat) * Both (halfPower K n < d) (Both (gridPoint K n k <= r) (r < gridPoint K n k + halfPower K n))) :=
   proof
-    obtain (M : Nat) where hM by eventually_both (n. halfPower K n < d) (n. -r <= fnat K n * 1) (half_powers_vanish K em complete d d0) (naturals_reach K em complete 1 (-r) (fzero_lt_one K))
+    obtain (M : Nat) where hM by eventually_both (n. halfPower K n < d) (n. -r <= fnat K n * 1) (half_powers_vanish K complete d d0) (naturals_reach K complete 1 (-r) (fzero_lt_one K))
     let n := (nadd M zero)
     have l : -(fnat K n) <= r by fle_eq K (-(fnat K n * 1)) (-(fnat K n)) (-(-r)) r (calc -(fnat K n * 1) = -(fnat K n) by algebra) (calc -(-r) = r by algebra) (fle_neg K (-r) (fnat K n * 1) (snd (hM zero)))
-    obtain (k : Nat) where q by grid_point_near K em complete n r l
+    obtain (k : Nat) where q by grid_point_near K complete n r l
     show (Exists (n k : Nat) * Both (halfPower K n < d) (Both (gridPoint K n k <= r) (r < gridPoint K n k + halfPower K n))) by exists_intro (n. (Exists (k : Nat) * Both (halfPower K n < d) (Both (gridPoint K n k <= r) (r < gridPoint K n k + halfPower K n)))) n
       (exists_intro (k. Both (halfPower K n < d) (Both (gridPoint K n k <= r) (r < gridPoint K n k + halfPower K n))) k (both (halfPower K n < d) (Both (gridPoint K n k <= r) (r < gridPoint K n k + halfPower K n)) (fst (hM zero)) q))
   qed ;
@@ -57,21 +60,20 @@ Schema piece_ends_inside : a + h + h <= r + e :=
   (fle_eq K (a + (h + h)) (a + h + h) (r + (half * e + half * e)) (r + e) (calc a + (h + h) = a + h + h by algebra) (eq_map Scalar Scalar (z. r + z) (half * e + half * e) e (fhalf_sum K e))
     (fle_add_both K a r (h + h) (half * e + half * e) l (fle_add_both K h (half * e) h (half * e) (fst d) (fst d)))) ;
 End ;
-Schema less_before (a h : Scalar) (h0 : 0 < h) : a - h < a := (transport Scalar (z. a - h < z) (a - h + h) a (calc a - h + h = a by algebra) (fabove K (a - h) h h0)) ;
-Schema less_by_rest (u r e : Scalar) (l : e <= r - u) : u <= r - e := (fle_eq K (u + e + (-e)) u (u + (r - u) + (-e)) (r - e) (calc u + e + (-e) = u by algebra) (calc u + (r - u) + (-e) = r - e by algebra) (fle_add_both K (u + e) (u + (r - u)) (-e) (-e) (fle_add_both K u u e (r - u) (fle_refl K u) l) (fle_refl K (-e)))) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E))) ;
+Section (E : InnerProductSpace) (sup : SupremumLaw (cf_reals (field_of E))) ;
+let cc := (countable_choice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 let RealFun := (Pi (r : Real) -> Real) ;
 let RealSet := (Pi (r : Real) -> prop) ;
-let Ind W f := (IsIndicator em E sup cc un ur W f) ;
+let Ind W f := (IsIndicator E sup W f) ;
 let Relates := (Pi (W : RealSet) (Q : Op) -> prop) ;
-let Borel W := (IsLineBorel em E sup cc un ur W) ;
-let half a := (halfLine em E sup cc un ur a) ;
-Section (Pr : Relates) (m : IsLineMeasure em E sup cc un ur Pr) (co : CountableChoice Op) (P : (Pi (r : Real) -> Op)) (hP : IsHalfLineFamily em E sup cc un ur Pr P) ;
-let f := (family_of_measure_projects em E sup cc un ur Pr m co P hP) ;
+let Borel W := (IsLineBorel E sup W) ;
+let half a := (halfLine E sup a) ;
+Section (Pr : Relates) (m : IsLineMeasure E sup Pr) (P : (Pi (r : Real) -> Op)) (hP : IsHalfLineFamily E sup Pr P) ;
+let f := (family_of_measure_projects E sup Pr m P hP) ;
 let h n := (halfPower Reals n) ;
 let low n k := (gridPoint Reals n k -_R h n) ;
 let up n k := (gridPoint Reals n k +_R h n) ;
@@ -80,23 +82,23 @@ let far n k := (gridPoint Reals n k +_R h n +_R h n) ;
 # Example: P(r) = 0 for r < 2 and P(r) = 1 for r >= 2, n = 0 and k = 4: here -0 + 4 - 1 = 3 and P(3) = P(6).
 # Counterexample: the same P with n = 0 and k = 1, as P(0) = 0 and P(3) = 1.
 abbrevFm IsFlatAround (n k : Nat) := (Forall (x : Vec) -> (P (far n k)) x = (P (low n k)) x) ;
-let Flat n k := (IsFlatAround em E sup cc un ur Pr m co P hP n k) ;
+let Flat n k := (IsFlatAround E sup Pr m P hP n k) ;
 # See the head of the file.
 # Example: for the P of IsFlatAround, t = 5 for n = 0 and k = 4.
 # Counterexample: for the same P, t = 2 for n = 0 and k = 1, as IsFlatAround 0 1 fails.
 abbrevFm IsPieceEnd (n k : Nat) (t : Real) := (Or (Both (Flat n k) (t =_R up n k)) (Both (Not (Flat n k)) (t =_R low n k))) ;
-Schema piece_end_exists (n k : Nat) : (Exists (t : Real) * IsPieceEnd em E sup cc un ur Pr m co P hP n k t) :=
-  (or_elim (Flat n k) (Not (Flat n k)) (Exists (t : Real) * IsPieceEnd em E sup cc un ur Pr m co P hP n k t)
-    (o. exists_intro (t. IsPieceEnd em E sup cc un ur Pr m co P hP n k t) (up n k) (or_left (Both (Flat n k) (up n k =_R up n k)) (Both (Not (Flat n k)) (up n k =_R low n k)) (both (Flat n k) (up n k =_R up n k) o (refl (up n k)))))
-    (o. exists_intro (t. IsPieceEnd em E sup cc un ur Pr m co P hP n k t) (low n k) (or_right (Both (Flat n k) (low n k =_R up n k)) (Both (Not (Flat n k)) (low n k =_R low n k)) (both (Not (Flat n k)) (low n k =_R low n k) o (refl (low n k)))))
-    (em (Flat n k))) ;
+Schema piece_end_exists (n k : Nat) : (Exists (t : Real) * IsPieceEnd E sup Pr m P hP n k t) :=
+  (or_elim (Flat n k) (Not (Flat n k)) (Exists (t : Real) * IsPieceEnd E sup Pr m P hP n k t)
+    (o. exists_intro (t. IsPieceEnd E sup Pr m P hP n k t) (up n k) (or_left (Both (Flat n k) (up n k =_R up n k)) (Both (Not (Flat n k)) (up n k =_R low n k)) (both (Flat n k) (up n k =_R up n k) o (refl (up n k)))))
+    (o. exists_intro (t. IsPieceEnd E sup Pr m P hP n k t) (low n k) (or_right (Both (Flat n k) (low n k =_R up n k)) (Both (Not (Flat n k)) (low n k =_R low n k)) (both (Not (Flat n k)) (low n k =_R low n k) o (refl (low n k)))))
+    (excluded_middle (Flat n k))) ;
 # the numbers t(n, k) as values at 0 of functions, for which there is choice
-Schema piece_ends_exist : (Exists (F : (Pi (n k : Nat) -> RealFun)) * (Forall (n k : Nat) -> IsPieceEnd em E sup cc un ur Pr m co P hP n k (((F n) k) 0_R))) :=
-  (cc (fn (n : Nat) (G : (Pi (k : Nat) -> RealFun)) => (Forall (k : Nat) -> IsPieceEnd em E sup cc un ur Pr m co P hP n k ((G k) 0_R)))
-    (fn (n : Nat) => function_choice Reals Real cc (fn (k : Nat) (g : RealFun) => IsPieceEnd em E sup cc un ur Pr m co P hP n k (g 0_R)) (fn (k : Nat) => exists_elim (t. o. exists_intro (g. IsPieceEnd em E sup cc un ur Pr m co P hP n k (g 0_R)) (fn (r : Real) => t) o) (piece_end_exists em E sup cc un ur Pr m co P hP n k)))) ;
-Section (n k : Nat) (t : Real) (o : IsPieceEnd em E sup cc un ur Pr m co P hP n k t) ;
+Schema piece_ends_exist : (Exists (F : (Pi (n k : Nat) -> RealFun)) * (Forall (n k : Nat) -> IsPieceEnd E sup Pr m P hP n k (((F n) k) 0_R))) :=
+  (cc (fn (n : Nat) (G : (Pi (k : Nat) -> RealFun)) => (Forall (k : Nat) -> IsPieceEnd E sup Pr m P hP n k ((G k) 0_R)))
+    (fn (n : Nat) => function_choice Reals Real cc (fn (k : Nat) (g : RealFun) => IsPieceEnd E sup Pr m P hP n k (g 0_R)) (fn (k : Nat) => exists_elim (t. o. exists_intro (g. IsPieceEnd E sup Pr m P hP n k (g 0_R)) (fn (r : Real) => t) o) (piece_end_exists E sup Pr m P hP n k)))) ;
+Section (n k : Nat) (t : Real) (o : IsPieceEnd E sup Pr m P hP n k t) ;
 let g0 := (half_power_positive Reals n) ;
-let lu := (fle_trans Reals (low n k) (gridPoint Reals n k) (up n k) (fst (less_before Reals (gridPoint Reals n k) (h n) g0)) (fle_add_nonneg Reals (gridPoint Reals n k) (h n) (fst g0))) ;
+let lu := (fle_trans Reals (low n k) (gridPoint Reals n k) (up n k) (fst (fbelow Reals (gridPoint Reals n k) (h n) g0)) (fle_add_nonneg Reals (gridPoint Reals n k) (h n) (fst g0))) ;
 let uf := (fle_add_nonneg Reals (up n k) (h n) (fst g0)) ;
 Schema piece_ordered : low n k <=_R t :=
   (or_elim (Both (Flat n k) (t =_R up n k)) (Both (Not (Flat n k)) (t =_R low n k)) (low n k <=_R t) (q. transport Real (z. low n k <=_R z) (up n k) t (eq_sym Real t (up n k) (snd q)) lu) (q. transport Real (z. low n k <=_R z) (low n k) t (eq_sym Real t (low n k) (snd q)) (fle_refl Reals (low n k))) o) ;
@@ -104,30 +106,30 @@ Schema piece_flat (x : Vec) : (P t) x = (P (low n k)) x :=
   (or_elim (Both (Flat n k) (t =_R up n k)) (Both (Not (Flat n k)) (t =_R low n k)) ((P t) x = (P (low n k)) x)
     (q. transport Real (z. (P z) x = (P (low n k)) x) (up n k) t (eq_sym Real t (up n k) (snd q)) (projections_constant_inside E P f (low n k) (far n k) (up n k) (fst q) lu uf x))
     (q. eq_map Real Vec (z. (P z) x) t (low n k) (snd q)) o) ;
-Schema piece_is_null : IsNullSet em E sup cc un ur Pr (lineInterval em E sup cc un ur (low n k) t) :=
-  (fn (Q : Op) (q : (Pr (lineInterval em E sup cc un ur (low n k) t)) Q) (x : Vec) => eq_trans Vec (Q x) (vsub E ((P t) x) ((P (low n k)) x)) 0 (projection_of_interval em E sup cc un ur Pr m co P hP (low n k) t (piece_ordered em E sup cc un ur Pr m co P hP n k t o) Q q x)
-    (eq_trans Vec (vsub E ((P t) x) ((P (low n k)) x)) (vsub E ((P t) x) ((P t) x)) 0 (eq_map Vec Vec (z. vsub E ((P t) x) z) ((P (low n k)) x) ((P t) x) (eq_sym Vec ((P t) x) ((P (low n k)) x) (piece_flat em E sup cc un ur Pr m co P hP n k t o x))) (nothing_left E ((P t) x)))) ;
+Schema piece_is_null : IsNullSet E sup Pr (lineInterval E sup (low n k) t) :=
+  (fn (Q : Op) (q : (Pr (lineInterval E sup (low n k) t)) Q) (x : Vec) => eq_trans Vec (Q x) (vsub E ((P t) x) ((P (low n k)) x)) 0 (projection_of_interval E sup Pr m P hP (low n k) t (piece_ordered E sup Pr m P hP n k t o) Q q x)
+    (eq_trans Vec (vsub E ((P t) x) ((P (low n k)) x)) (vsub E ((P t) x) ((P t) x)) 0 (eq_map Vec Vec (z. vsub E ((P t) x) z) ((P (low n k)) x) ((P t) x) (eq_sym Vec ((P t) x) ((P (low n k)) x) (piece_flat E sup Pr m P hP n k t o x))) (nothing_left E ((P t) x)))) ;
 Schema gap_of_flat (r : Real) (q : Flat n k) (l : low n k <_Reals r) (j : r <=_R up n k) (e : Real) (e0 : pos E e) (e1 : e <=_R h n) (e2 : e <=_R r -_R low n k) : HasGapAt E P r :=
   (exists_intro (e. Both (pos E e) (Forall (x : Vec) -> (P (r +_R e)) x = (P (r -_R e)) x)) e (both (pos E e) (Forall (x : Vec) -> (P (r +_R e)) x = (P (r -_R e)) x) e0 (fn (x : Vec) =>
     proof
-      have a1 : low n k <=_R r -_R e by less_by_rest Reals (low n k) r e e2
-      have a2 : r -_R e <=_R r by fst (less_before Reals r e e0)
+      have a1 : low n k <=_R r -_R e by fle_sub_of_le_sub Reals (low n k) r e e2
+      have a2 : r -_R e <=_R r by fst (fbelow Reals r e e0)
       have a3 : r <=_R r +_R e by fle_add_nonneg Reals r e (fst e0)
       have a4 : r +_R e <=_R far n k by fle_add_both Reals r (up n k) e (h n) j e1
       have b1 : (P (r +_R e)) x = (P (low n k)) x by projections_constant_inside E P f (low n k) (far n k) (r +_R e) q (fle_trans Reals (low n k) r (r +_R e) (fst l) a3) a4 x
       have b2 : (P (r -_R e)) x = (P (low n k)) x by projections_constant_inside E P f (low n k) (far n k) (r -_R e) q a1 (fle_trans Reals (r -_R e) r (far n k) a2 (fle_trans Reals r (r +_R e) (far n k) a3 a4)) x
       show (P (r +_R e)) x = (P (r -_R e)) x by eq_trans Vec ((P (r +_R e)) x) ((P (low n k)) x) ((P (r -_R e)) x) b1 (eq_sym Vec ((P (r -_R e)) x) ((P (low n k)) x) b2)
     qed))) ;
-Schema piece_has_gaps (r : Real) (j : (lineInterval em E sup cc un ur (low n k) t) r) : HasGapAt E P r :=
+Schema piece_has_gaps (r : Real) (j : (lineInterval E sup (low n k) t) r) : HasGapAt E P r :=
   (or_elim (r <=_R low n k) (low n k <_Reals r) (HasGapAt E P r) (l. false_elim (HasGapAt E P r) ((fst j) l))
     (l. or_elim (Both (Flat n k) (t =_R up n k)) (Both (Not (Flat n k)) (t =_R low n k)) (HasGapAt E P r)
       (q. or_elim (h n <=_R r -_R low n k) (r -_R low n k <=_R h n) (HasGapAt E P r)
-        (s. gap_of_flat em E sup cc un ur Pr m co P hP n k t o r (fst q) l (transport Real (z. r <=_R z) t (up n k) (snd q) (snd j)) (h n) g0 (fle_refl Reals (h n)) s)
-        (s. gap_of_flat em E sup cc un ur Pr m co P hP n k t o r (fst q) l (transport Real (z. r <=_R z) t (up n k) (snd q) (snd j)) (r -_R low n k) (fsub_pos Reals (low n k) r l) s (fle_refl Reals (r -_R low n k)))
+        (s. gap_of_flat E sup Pr m P hP n k t o r (fst q) l (transport Real (z. r <=_R z) t (up n k) (snd q) (snd j)) (h n) g0 (fle_refl Reals (h n)) s)
+        (s. gap_of_flat E sup Pr m P hP n k t o r (fst q) l (transport Real (z. r <=_R z) t (up n k) (snd q) (snd j)) (r -_R low n k) (fsub_pos Reals (low n k) r l) s (fle_refl Reals (r -_R low n k)))
         (fle_total Reals (h n) (r -_R low n k)))
       (q. false_elim (HasGapAt E P r) ((fst j) (transport Real (z. r <=_R z) t (low n k) (snd q) (snd j)))) o)
     (fle_or_lt Reals r (low n k))) ;
-Schema gap_in_this_piece (r e : Real) (g : (Forall (x : Vec) -> (P (r +_R e)) x = (P (r -_R e)) x)) (d : h n <_Reals fhalf Reals *_R e) (l : gridPoint Reals n k <=_R r) (j : r <_Reals up n k) : (lineInterval em E sup cc un ur (low n k) t) r :=
+Schema gap_in_this_piece (r e : Real) (g : (Forall (x : Vec) -> (P (r +_R e)) x = (P (r -_R e)) x)) (d : h n <_Reals fhalf Reals *_R e) (l : gridPoint Reals n k <=_R r) (j : r <_Reals up n k) : (lineInterval E sup (low n k) t) r :=
   proof
     let a := (gridPoint Reals n k)
     have s1 : r -_R e <=_R low n k by piece_starts_inside Reals a (h n) r e l j (fst g0) d
@@ -136,77 +138,75 @@ Schema gap_in_this_piece (r e : Real) (g : (Forall (x : Vec) -> (P (r +_R e)) x 
     have q : Flat n k by (fn (x : Vec) => eq_trans Vec ((P (far n k)) x) ((P (r -_R e)) x) ((P (low n k)) x) (projections_constant_inside E P f (r -_R e) (r +_R e) (far n k) g (fle_trans Reals (r -_R e) (low n k) (far n k) s1 c1) s2 x)
       (eq_sym Vec ((P (low n k)) x) ((P (r -_R e)) x) (projections_constant_inside E P f (r -_R e) (r +_R e) (low n k) g s1 (fle_trans Reals (low n k) (far n k) (r +_R e) c1 s2) x)))
     have w : t =_R up n k by or_elim (Both (Flat n k) (t =_R up n k)) (Both (Not (Flat n k)) (t =_R low n k)) (t =_R up n k) (q. snd q) (q'. false_elim (t =_R up n k) ((fst q') q)) o
-    have a1 : Not (r <=_R low n k) by (fn (v : r <=_R low n k) => never_both Reals r (low n k) v (flt_le_trans Reals (low n k) a r (less_before Reals a (h n) g0) l))
-    show (lineInterval em E sup cc un ur (low n k) t) r by both (Not (r <=_R low n k)) (r <=_R t) a1 (transport Real (z. r <=_R z) (up n k) t (eq_sym Real t (up n k) w) (fst j))
+    have a1 : Not (r <=_R low n k) by (fn (v : r <=_R low n k) => never_both Reals r (low n k) v (flt_le_trans Reals (low n k) a r (fbelow Reals a (h n) g0) l))
+    show (lineInterval E sup (low n k) t) r by both (Not (r <=_R low n k)) (r <=_R t) a1 (transport Real (z. r <=_R z) (up n k) t (eq_sym Real t (up n k) w) (fst j))
   qed ;
 End ;
-Schema gap_near_grid (r : Real) (g : HasGapAt E P r) : (Exists (n k : Nat) * (Forall (t : Real) (o : IsPieceEnd em E sup cc un ur Pr m co P hP n k t) -> (lineInterval em E sup cc un ur (low n k) t) r)) :=
+Schema gap_near_grid (r : Real) (g : HasGapAt E P r) : (Exists (n k : Nat) * (Forall (t : Real) (o : IsPieceEnd E sup Pr m P hP n k t) -> (lineInterval E sup (low n k) t) r)) :=
   proof
     obtain (e : Real) where he by g
-    obtain (n : Nat) where hn by fine_grid_near Reals em sup r (fhalf Reals *_R e) (fhalf_of_pos Reals e (fst he))
+    obtain (n : Nat) where hn by fine_grid_near Reals sup r (fhalf Reals *_R e) (fhalf_of_pos Reals e (fst he))
     obtain (k : Nat) where q by hn
-    show (Exists (n k : Nat) * (Forall (t : Real) (o : IsPieceEnd em E sup cc un ur Pr m co P hP n k t) -> (lineInterval em E sup cc un ur (low n k) t) r)) by exists_intro (n. (Exists (k : Nat) * (Forall (t : Real) (o : IsPieceEnd em E sup cc un ur Pr m co P hP n k t) -> (lineInterval em E sup cc un ur (low n k) t) r))) n
-      (exists_intro (k. (Forall (t : Real) (o : IsPieceEnd em E sup cc un ur Pr m co P hP n k t) -> (lineInterval em E sup cc un ur (low n k) t) r)) k (fn (t : Real) (o : IsPieceEnd em E sup cc un ur Pr m co P hP n k t) => gap_in_this_piece em E sup cc un ur Pr m co P hP n k t o r e (snd he) (fst q) (fst (snd q)) (snd (snd q))))
+    show (Exists (n k : Nat) * (Forall (t : Real) (o : IsPieceEnd E sup Pr m P hP n k t) -> (lineInterval E sup (low n k) t) r)) by exists_intro (n. (Exists (k : Nat) * (Forall (t : Real) (o : IsPieceEnd E sup Pr m P hP n k t) -> (lineInterval E sup (low n k) t) r))) n
+      (exists_intro (k. (Forall (t : Real) (o : IsPieceEnd E sup Pr m P hP n k t) -> (lineInterval E sup (low n k) t) r)) k (fn (t : Real) (o : IsPieceEnd E sup Pr m P hP n k t) => gap_in_this_piece E sup Pr m P hP n k t o r e (snd he) (fst q) (fst (snd q)) (snd (snd q))))
   qed ;
-Section (F : (Pi (n k : Nat) -> RealFun)) (o : (Forall (n k : Nat) -> IsPieceEnd em E sup cc un ur Pr m co P hP n k (((F n) k) 0_R))) ;
-let Row n := (fn (k : Nat) => lineInterval em E sup cc un ur (low n k) (((F n) k) 0_R)) ;
-let Rows := (fn (n : Nat) => unionOfSets em E sup cc un ur (Row n)) ;
-let rowBorel n := (fn (k : Nat) => interval_is_borel em E sup cc un ur (low n k) (((F n) k) 0_R)) ;
-let rowsBorel := (fn (n : Nat) => union_is_borel em E sup cc un ur (Row n) (rowBorel n)) ;
-Schema gap_set_borel : Borel (unionOfSets em E sup cc un ur Rows) := (union_is_borel em E sup cc un ur Rows rowsBorel) ;
-Schema gap_set_null : IsNullSet em E sup cc un ur Pr (unionOfSets em E sup cc un ur Rows) := (union_is_null em E sup cc un ur Pr m co Rows rowsBorel (fn (n : Nat) => union_is_null em E sup cc un ur Pr m co (Row n) (rowBorel n) (fn (k : Nat) => piece_is_null em E sup cc un ur Pr m co P hP n k (((F n) k) 0_R) ((o n) k)))) ;
-Schema gap_set_members (r : Real) : Both (Forall (a : (unionOfSets em E sup cc un ur Rows) r) -> HasGapAt E P r) (Forall (g : HasGapAt E P r) -> (unionOfSets em E sup cc un ur Rows) r) :=
-  (both (Forall (a : (unionOfSets em E sup cc un ur Rows) r) -> HasGapAt E P r) (Forall (g : HasGapAt E P r) -> (unionOfSets em E sup cc un ur Rows) r)
-    (fn (a : (unionOfSets em E sup cc un ur Rows) r) => exists_elim (n. b. exists_elim (k. d. piece_has_gaps em E sup cc un ur Pr m co P hP n k (((F n) k) 0_R) ((o n) k) r d) (union_contained em E sup cc un ur (Row n) r b)) (union_contained em E sup cc un ur Rows r a))
-    (fn (g : HasGapAt E P r) => exists_elim (n. b. exists_elim (k. d. union_contains em E sup cc un ur Rows n r (union_contains em E sup cc un ur (Row n) k r (d (((F n) k) 0_R) ((o n) k)))) b) (gap_near_grid em E sup cc un ur Pr m co P hP r g))) ;
+Section (F : (Pi (n k : Nat) -> RealFun)) (o : (Forall (n k : Nat) -> IsPieceEnd E sup Pr m P hP n k (((F n) k) 0_R))) ;
+let Row n := (fn (k : Nat) => lineInterval E sup (low n k) (((F n) k) 0_R)) ;
+let Rows := (fn (n : Nat) => unionOfSets E sup (Row n)) ;
+let rowBorel n := (fn (k : Nat) => interval_is_borel E sup (low n k) (((F n) k) 0_R)) ;
+let rowsBorel := (fn (n : Nat) => union_is_borel E sup (Row n) (rowBorel n)) ;
+Schema gap_set_borel : Borel (unionOfSets E sup Rows) := (union_is_borel E sup Rows rowsBorel) ;
+Schema gap_set_null : IsNullSet E sup Pr (unionOfSets E sup Rows) := (union_is_null E sup Pr m Rows rowsBorel (fn (n : Nat) => union_is_null E sup Pr m (Row n) (rowBorel n) (fn (k : Nat) => piece_is_null E sup Pr m P hP n k (((F n) k) 0_R) ((o n) k)))) ;
+Schema gap_set_members (r : Real) : Both (Forall (a : (unionOfSets E sup Rows) r) -> HasGapAt E P r) (Forall (g : HasGapAt E P r) -> (unionOfSets E sup Rows) r) :=
+  (both (Forall (a : (unionOfSets E sup Rows) r) -> HasGapAt E P r) (Forall (g : HasGapAt E P r) -> (unionOfSets E sup Rows) r)
+    (fn (a : (unionOfSets E sup Rows) r) => exists_elim (n. b. exists_elim (k. d. piece_has_gaps E sup Pr m P hP n k (((F n) k) 0_R) ((o n) k) r d) (union_contained E sup (Row n) r b)) (union_contained E sup Rows r a))
+    (fn (g : HasGapAt E P r) => exists_elim (n. b. exists_elim (k. d. union_contains E sup Rows n r (union_contains E sup (Row n) k r (d (((F n) k) 0_R) ((o n) k)))) b) (gap_near_grid E sup Pr m P hP r g))) ;
 End ;
-let IsGapSet N := (Both (Borel N) (Both (IsNullSet em E sup cc un ur Pr N) (Forall (r : Real) -> Both (Forall (a : N r) -> HasGapAt E P r) (Forall (g : HasGapAt E P r) -> N r)))) ;
+let IsGapSet N := (Both (Borel N) (Both (IsNullSet E sup Pr N) (Forall (r : Real) -> Both (Forall (a : N r) -> HasGapAt E P r) (Forall (g : HasGapAt E P r) -> N r)))) ;
 # See the head of the file.
 Schema gaps_are_null : (Exists (N : RealSet) * IsGapSet N) :=
   (exists_elim (F. o.
     proof
-      let N := (unionOfSets em E sup cc un ur (fn (n : Nat) => unionOfSets em E sup cc un ur (fn (k : Nat) => lineInterval em E sup cc un ur (low n k) (((F n) k) 0_R))))
-      show (Exists (N : RealSet) * IsGapSet N) by exists_intro (N. IsGapSet N) N (both (Borel N) (Both (IsNullSet em E sup cc un ur Pr N) (Forall (r : Real) -> Both (Forall (a : N r) -> HasGapAt E P r) (Forall (g : HasGapAt E P r) -> N r))) (gap_set_borel em E sup cc un ur Pr m co P hP F o)
-        (both (IsNullSet em E sup cc un ur Pr N) (Forall (r : Real) -> Both (Forall (a : N r) -> HasGapAt E P r) (Forall (g : HasGapAt E P r) -> N r)) (gap_set_null em E sup cc un ur Pr m co P hP F o) (fn (r : Real) => gap_set_members em E sup cc un ur Pr m co P hP F o r)))
-    qed) (piece_ends_exist em E sup cc un ur Pr m co P hP)) ;
+      let N := (unionOfSets E sup (fn (n : Nat) => unionOfSets E sup (fn (k : Nat) => lineInterval E sup (low n k) (((F n) k) 0_R))))
+      show (Exists (N : RealSet) * IsGapSet N) by exists_intro (N. IsGapSet N) N (both (Borel N) (Both (IsNullSet E sup Pr N) (Forall (r : Real) -> Both (Forall (a : N r) -> HasGapAt E P r) (Forall (g : HasGapAt E P r) -> N r))) (gap_set_borel E sup Pr m P hP F o)
+        (both (IsNullSet E sup Pr N) (Forall (r : Real) -> Both (Forall (a : N r) -> HasGapAt E P r) (Forall (g : HasGapAt E P r) -> N r)) (gap_set_null E sup Pr m P hP F o) (fn (r : Real) => gap_set_members E sup Pr m P hP F o r)))
+    qed) (piece_ends_exist E sup Pr m P hP)) ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i)
-  (uc : UniqueChoice (Sigma (r : (el (Rx E))) * (el (vectors E))) (el (vectors E))) (un : UniqueChoice Nat (el (Rx E))) (ur : UniqueChoice (el (Rx E)) (el (Rx E))) (cc : CountableChoice (Pi (n : Nat) -> (Pi (r : (el (Rx E))) -> (el (Rx E))))) 
-  (co : CountableChoice (Operator E)) (uf : UniqueChoice (Sigma (x : (el (vectors E))) * (Pi (r : (el (Rx E))) -> (el (Rx E)))) (el (Rx E))) (ug : UniqueChoice (Sigma (g : (Pi (r : (el (Rx E))) -> (el (Rx E)))) * (el (vectors E))) (el (vectors E))) ;
+Section (E : InnerProductSpace) (hs : HilbertSpace E) (i : (el (additive (cf_ring (field_of E))))) (u : IsImaginaryNumber E i) ;
 open inner_signs E ;
 let Op := (Operator E) ;
 let RealFun := (Pi (r : Real) -> Real) ;
 let RealSet := (Pi (r : Real) -> prop) ;
 let Relates := (Pi (W : RealSet) (Q : Op) -> prop) ;
-let Ind W f := (IsIndicator em E (fst hs) cc un ur W f) ;
-let Borel W := (IsLineBorel em E (fst hs) cc un ur W) ;
-let half a := (halfLine em E (fst hs) cc un ur a) ;
+let Ind W f := (IsIndicator E (fst hs) W f) ;
+let Borel W := (IsLineBorel E (fst hs) W) ;
+let half a := (halfLine E (fst hs) a) ;
 Section (A : Relation E) (sa : SelfAdjointGraph E A) (o : DenseDomain E A) ;
 let Outside N := (Forall (r : Real) -> Both (Forall (a : N r) -> InGraphResolvent E A (complex r)) (Forall (g : InGraphResolvent E A (complex r)) -> N r)) ;
 # See the head of the file.
-Schema spectrum_has_measure_one (Pr : Relates) (m : IsLineMeasure em E (fst hs) cc un ur Pr) (k : IsLineMeasureOf em E hs i u uc un ur cc co uf ug A Pr) : (Exists (N : RealSet) * Both (Borel N) (Both (IsNullSet em E (fst hs) cc un ur Pr N) (Outside N))) :=
+Schema spectrum_has_measure_one (Pr : Relates) (m : IsLineMeasure E (fst hs) Pr) (k : IsLineMeasureOf E hs i u A Pr) : (Exists (N : RealSet) * Both (Borel N) (Both (IsNullSet E (fst hs) Pr N) (Outside N))) :=
   (exists_elim (P. hP. exists_elim (N. n.
       proof
-        let q := (half_lines_are_spectral em E hs i u uc un ur cc co uf ug Pr m P hP A k)
+        let q := (half_lines_are_spectral E hs i u Pr m P hP A k)
         have w : Outside N by (fn (r : Real) =>
           proof
-            let c := (resolvent_iff_gap em E hs A sa P q r (unique_choice_for_vectors em E uc) o)
+            let c := (resolvent_iff_gap E hs A sa P q r o)
             show Both (Forall (a : N r) -> InGraphResolvent E A (complex r)) (Forall (g : InGraphResolvent E A (complex r)) -> N r) by both (Forall (a : N r) -> InGraphResolvent E A (complex r)) (Forall (g : InGraphResolvent E A (complex r)) -> N r)
               (fn (a : N r) => (fst c) ((fst ((snd (snd n)) r)) a)) (fn (g : InGraphResolvent E A (complex r)) => (snd ((snd (snd n)) r)) ((snd c) g))
           qed)
-        show (Exists (N : RealSet) * Both (Borel N) (Both (IsNullSet em E (fst hs) cc un ur Pr N) (Outside N))) by exists_intro (N. Both (Borel N) (Both (IsNullSet em E (fst hs) cc un ur Pr N) (Outside N))) N
-          (both (Borel N) (Both (IsNullSet em E (fst hs) cc un ur Pr N) (Outside N)) (fst n) (both (IsNullSet em E (fst hs) cc un ur Pr N) (Outside N) (fst (snd n)) w))
-      qed) (gaps_are_null em E (fst hs) cc un ur Pr m co P hP)) (half_line_family_exists em E (fst hs) cc un ur Pr m co uc)) ;
-Section (Phi : (Pi (h : RealFun) -> Op)) (c : IsCalculusOf E A Phi) (N : RealSet) (b : Borel N) (n : IsNullSet em E (fst hs) cc un ur (lineProjection em E (fst hs) cc un ur A sa Phi c) N) ;
+        show (Exists (N : RealSet) * Both (Borel N) (Both (IsNullSet E (fst hs) Pr N) (Outside N))) by exists_intro (N. Both (Borel N) (Both (IsNullSet E (fst hs) Pr N) (Outside N))) N
+          (both (Borel N) (Both (IsNullSet E (fst hs) Pr N) (Outside N)) (fst n) (both (IsNullSet E (fst hs) Pr N) (Outside N) (fst (snd n)) w))
+      qed) (gaps_are_null E (fst hs) Pr m P hP)) (half_line_family_exists E (fst hs) Pr m)) ;
+Section (Phi : (Pi (h : RealFun) -> Op)) (c : IsCalculusOf E A Phi) (N : RealSet) (b : Borel N) (n : IsNullSet E (fst hs) (lineProjection E (fst hs) A sa Phi c) N) ;
 let ops := (fst (fst c)) ;
-let Pr := (lineProjection em E (fst hs) cc un ur A sa Phi c) ;
+let Pr := (lineProjection E (fst hs) A sa Phi c) ;
 Section (f g : RealFun) (p q : Real) (hf : IsBoundedBorel E f p) (hg : IsBoundedBorel E g q) (e : (Forall (r : Real) (k : Not (N r)) -> f r =_R g r)) ;
 Section (h : RealFun) (j : Ind (fn (r : Real) => Not (N r)) h) (d : IsBorelFunction E h) ;
-let hh := (indicator_bounded_borel em E (fst hs) cc un ur (fn (r : Real) => Not (N r)) h j d) ;
+let hh := (indicator_bounded_borel E (fst hs) (fn (r : Real) => Not (N r)) h j d) ;
 Schema outside_indicator_is_one (x : Vec) : (Phi h) x = x :=
-  (outside_null_set em E (fst hs) cc un ur Pr (calculus_is_line_measure em E (fst hs) cc un ur A sa Phi c) co N b n (Phi h) (line_set_projection_intro em E (fst hs) cc un ur A sa Phi c (fn (r : Real) => Not (N r)) (Phi h) h j d (fn (x : Vec) => refl ((Phi h) x))) x) ;
+  (outside_null_set E (fst hs) Pr (calculus_is_line_measure E (fst hs) A sa Phi c) N b n (Phi h) (line_set_projection_intro E (fst hs) A sa Phi c (fn (r : Real) => Not (N r)) (Phi h) h j d (fn (x : Vec) => refl ((Phi h) x))) x) ;
 Schema equal_after_indicator (r : Real) : f r *_R h r =_R g r *_R h r :=
   (or_elim (N r) (Not (N r)) (f r *_R h r =_R g r *_R h r)
     (k. (proof
@@ -214,22 +214,22 @@ Schema equal_after_indicator (r : Real) : f r *_R h r =_R g r *_R h r :=
         show f r *_R h r =_R g r *_R h r by eq_trans Real (f r *_R h r) 0_R (g r *_R h r) (eq_trans Real (f r *_R h r) (f r *_R 0_R) 0_R (eq_map Real Real (y. f r *_R y) (h r) 0_R z) (ring_mul_zero (ring Reals) (f r)))
           (eq_sym Real (g r *_R h r) 0_R (eq_trans Real (g r *_R h r) (g r *_R 0_R) 0_R (eq_map Real Real (y. g r *_R y) (h r) 0_R z) (ring_mul_zero (ring Reals) (g r))))
       qed))
-    (k. eq_map Real Real (y. y *_R h r) (f r) (g r) (e r k)) (em (N r))) ;
+    (k. eq_map Real Real (y. y *_R h r) (f r) (g r) (e r k)) (excluded_middle (N r))) ;
 Schema equal_by_indicator (x : Vec) : (Phi f) x = (Phi g) x :=
   proof
-    have a : (Phi f) x = (Phi (fn (r : Real) => f r *_R h r)) x by eq_trans Vec ((Phi f) x) ((Phi f) ((Phi h) x)) ((Phi (fn (r : Real) => f r *_R h r)) x) (eq_map Vec Vec (y. (Phi f) y) x ((Phi h) x) (eq_sym Vec ((Phi h) x) x (outside_indicator_is_one em E hs i u uc un ur cc co uf ug A sa o Phi c N b n f g p q hf hg e h j d x))) (eq_sym Vec ((Phi (fn (r : Real) => f r *_R h r)) x) ((Phi f) ((Phi h) x)) ((fst (snd ops)) f h p 1_R hf hh x))
-    have a' : (Phi g) x = (Phi (fn (r : Real) => g r *_R h r)) x by eq_trans Vec ((Phi g) x) ((Phi g) ((Phi h) x)) ((Phi (fn (r : Real) => g r *_R h r)) x) (eq_map Vec Vec (y. (Phi g) y) x ((Phi h) x) (eq_sym Vec ((Phi h) x) x (outside_indicator_is_one em E hs i u uc un ur cc co uf ug A sa o Phi c N b n f g p q hf hg e h j d x))) (eq_sym Vec ((Phi (fn (r : Real) => g r *_R h r)) x) ((Phi g) ((Phi h) x)) ((fst (snd ops)) g h q 1_R hg hh x))
+    have a : (Phi f) x = (Phi (fn (r : Real) => f r *_R h r)) x by eq_trans Vec ((Phi f) x) ((Phi f) ((Phi h) x)) ((Phi (fn (r : Real) => f r *_R h r)) x) (eq_map Vec Vec (y. (Phi f) y) x ((Phi h) x) (eq_sym Vec ((Phi h) x) x (outside_indicator_is_one E hs i u A sa o Phi c N b n f g p q hf hg e h j d x))) (eq_sym Vec ((Phi (fn (r : Real) => f r *_R h r)) x) ((Phi f) ((Phi h) x)) ((fst (snd ops)) f h p 1_R hf hh x))
+    have a' : (Phi g) x = (Phi (fn (r : Real) => g r *_R h r)) x by eq_trans Vec ((Phi g) x) ((Phi g) ((Phi h) x)) ((Phi (fn (r : Real) => g r *_R h r)) x) (eq_map Vec Vec (y. (Phi g) y) x ((Phi h) x) (eq_sym Vec ((Phi h) x) x (outside_indicator_is_one E hs i u A sa o Phi c N b n f g p q hf hg e h j d x))) (eq_sym Vec ((Phi (fn (r : Real) => g r *_R h r)) x) ((Phi g) ((Phi h) x)) ((fst (snd ops)) g h q 1_R hg hh x))
     show (Phi f) x = (Phi g) x by eq_trans Vec ((Phi f) x) ((Phi (fn (r : Real) => f r *_R h r)) x) ((Phi g) x) a (eq_trans Vec ((Phi (fn (r : Real) => f r *_R h r)) x) ((Phi (fn (r : Real) => g r *_R h r)) x) ((Phi g) x)
-      (calculus_same em E (fst hs) A sa Phi c (fn (r : Real) => f r *_R h r) (fn (r : Real) => g r *_R h r) (p *_R 1_R) (bounded_borel_product E f h p 1_R hf hh) (fn (r : Real) => equal_after_indicator em E hs i u uc un ur cc co uf ug A sa o Phi c N b n f g p q hf hg e h j d r) x) (eq_sym Vec ((Phi g) x) ((Phi (fn (r : Real) => g r *_R h r)) x) a'))
+      (calculus_same E (fst hs) A sa Phi c (fn (r : Real) => f r *_R h r) (fn (r : Real) => g r *_R h r) (p *_R 1_R) (bounded_borel_product E f h p 1_R hf hh) (fn (r : Real) => equal_after_indicator E hs i u A sa o Phi c N b n f g p q hf hg e h j d r) x) (eq_sym Vec ((Phi g) x) ((Phi (fn (r : Real) => g r *_R h r)) x) a'))
   qed ;
 End ;
 Schema equal_outside_null_set (x : Vec) : (Phi f) x = (Phi g) x :=
-  (exists_elim (h. j. equal_by_indicator em E hs i u uc un ur cc co uf ug A sa o Phi c N b n f g p q hf hg e h (fst j) (snd j) x) (line_set_indicator_exists em E (fst hs) cc un ur A sa Phi c (fn (r : Real) => Not (N r)) (line_complement em E (fst hs) cc un ur N b))) ;
+  (exists_elim (h. j. equal_by_indicator E hs i u A sa o Phi c N b n f g p q hf hg e h (fst j) (snd j) x) (line_set_indicator_exists E (fst hs) A sa Phi c (fn (r : Real) => Not (N r)) (line_complement E (fst hs) N b))) ;
 End ;
 End ;
 # See the head of the file.
 Schema calculus_on_spectrum (Phi : (Pi (h : RealFun) -> Op)) (c : IsCalculusOf E A Phi) (f g : RealFun) (p q : Real) (hf : IsBoundedBorel E f p) (hg : IsBoundedBorel E g q) (e : (Forall (r : Real) (k : InGraphSpectrum E A (complex r)) -> f r =_R g r)) (x : Vec) : (Phi f) x = (Phi g) x :=
-  (exists_elim (N. n. equal_outside_null_set em E hs i u uc un ur cc co uf ug A sa o Phi c N (fst n) (fst (snd n)) f g p q hf hg (fn (r : Real) (k : Not (N r)) => e r (fn (l : InGraphResolvent E A (complex r)) => k ((snd ((snd (snd n)) r)) l))) x)
-    (spectrum_has_measure_one em E hs i u uc un ur cc co uf ug A sa o (lineProjection em E (fst hs) cc un ur A sa Phi c) (calculus_is_line_measure em E (fst hs) cc un ur A sa Phi c) (projections_belong em E hs i u uc un ur cc co uf ug A sa o Phi c))) ;
+  (exists_elim (N. n. equal_outside_null_set E hs i u A sa o Phi c N (fst n) (fst (snd n)) f g p q hf hg (fn (r : Real) (k : Not (N r)) => e r (fn (l : InGraphResolvent E A (complex r)) => k ((snd ((snd (snd n)) r)) l))) x)
+    (spectrum_has_measure_one E hs i u A sa o (lineProjection E (fst hs) A sa Phi c) (calculus_is_line_measure E (fst hs) A sa Phi c) (projections_belong E hs i u A sa o Phi c))) ;
 End ;
 End ;

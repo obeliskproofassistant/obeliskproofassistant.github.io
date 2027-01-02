@@ -11,6 +11,7 @@
 # For s that is not real, s - A has every value.
 use "essential_selfadjoint.obt";
 use "selfadjoint_inverse.obt";
+use "../common/excluded_middle.obt" ;
 
 Section (E : InnerProductSpace) (G : Relation E) (s : (rel (cf_ring (field_of E)))) ;
 open inner_signs E ;
@@ -24,24 +25,24 @@ abbrevFm InGraphPointSpectrum := (Exists (x : Vec) * Both (Not (x = 0)) (G x (s 
 abbrevFm InGraphResidualSpectrum := Both (Not (InGraphPointSpectrum E G s)) (Not (IsDense E (ValuesOf E (ShiftedGraph E G s)))) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) (uc : UniqueChoice (el (vectors E)) (el (vectors E)))
+Section (E : InnerProductSpace) (h : HilbertSpace E)
   (G : Relation E) (t : SelfAdjointGraph E G) (s : (rel (cf_ring (field_of E)))) ;
 open inner_signs E ;
 let Values := (ValuesOf E (ShiftedGraph E G s)) ;
 let Eigen := (InGraphPointSpectrum E G s) ;
 Schema real_values_dense (e : imaginarySquare E s =_R 0_R) (n : Not Eigen) : IsDense E Values :=
-  (dense_from_defect em E h G (selfadjoint_graph_linear E G t) s (fn (w : Vec) (a : (AdjointGraph E G) w (conj s \Scaling w)) =>
-    by_contradiction em (w = 0) (d. n (exists_intro (x. Both (Not (x = 0)) (G x (s \Scaling x))) w (both (Not (w = 0)) (G w (s \Scaling w)) d
+  (dense_from_defect E h G (selfadjoint_graph_linear E G t) s (fn (w : Vec) (a : (AdjointGraph E G) w (conj s \Scaling w)) =>
+    by_contradiction excluded_middle (w = 0) (d. n (exists_intro (x. Both (Not (x = 0)) (G x (s \Scaling x))) w (both (Not (w = 0)) (G w (s \Scaling w)) d
       (transport Vec (z. G w z) (conj s \Scaling w) (s \Scaling w) (real_scalar_acts E s e w) ((snd t) w (conj s \Scaling w) a))))))) ;
 Schema other_values_dense (n : imaginarySquare E s ≠_R 0_R) : IsDense E Values :=
   (exists_elim (d. i. exists_elim (S. j. (fn (v : Vec) => (closure_contains E Values) v (exists_intro (x. (ShiftedGraph E G s) x v) (S v) ((fst (fst j)) v)))) i)
-    (selfadjoint_resolvent_not_real em E h G t uc s n)) ;
+    (selfadjoint_resolvent_not_real E h G t s n)) ;
 # See the head of the file.
 Schema eigenvector_or_dense : Or Eigen (IsDense E Values) :=
   (or_elim Eigen (Not Eigen) (Or Eigen (IsDense E Values)) (a. or_left Eigen (IsDense E Values) a)
     (n. or_right Eigen (IsDense E Values) (or_elim (imaginarySquare E s =_R 0_R) (imaginarySquare E s ≠_R 0_R) (IsDense E Values)
-      (e. real_values_dense em E h uc G t s e n) (e. other_values_dense em E h uc G t s e) (em (imaginarySquare E s =_R 0_R)))) (em Eigen)) ;
+      (e. real_values_dense E h G t s e n) (e. other_values_dense E h G t s e) (excluded_middle (imaginarySquare E s =_R 0_R)))) (excluded_middle Eigen)) ;
 # See the head of the file.
 Schema no_residual_spectrum : Not (InGraphResidualSpectrum E G s) :=
-  (fn (r : InGraphResidualSpectrum E G s) => or_elim Eigen (IsDense E Values) False (a. (fst r) a) (a. (snd r) a) (eigenvector_or_dense em E h uc G t s)) ;
+  (fn (r : InGraphResidualSpectrum E G s) => or_elim Eigen (IsDense E Values) False (a. (fst r) a) (a. (snd r) a) (eigenvector_or_dense E h G t s)) ;
 End ;

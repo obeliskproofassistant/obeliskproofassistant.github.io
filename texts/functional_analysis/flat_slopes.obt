@@ -14,35 +14,38 @@
 use "flat_differences.obt" ;
 use "../analysis/scaled_signs.obt" ;
 use "../integration/derivative_integral.obt" ;
+use "../common/number_steps.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (Y : NormedSpace K) (D : (Pi (r : (rel (ring K))) -> (el (vecs Y)))) (add : (Forall (r s : (rel (ring K))) -> (Id (el (vecs Y)) (D (radd (ring K) r s)) (gadd (vecs Y) (D r) (D s))))) (unitZero : (Id (el (vecs Y)) (D (rone (ring K))) (gzero (vecs Y)))) (m : (rel (ring K))) (m0 : (fle K (rzero (ring K)) m)) (b : (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) (r1 : (fle K r (rone (ring K)))) -> (fle K (norm Y (D r)) m))) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (Y : NormedSpace K) (D : (Pi (r : (rel (ring K))) -> (el (vecs Y)))) (add : (Forall (r s : (rel (ring K))) -> (Id (el (vecs Y)) (D (radd (ring K) r s)) (gadd (vecs Y) (D r) (D s))))) (unitZero : (Id (el (vecs Y)) (D (rone (ring K))) (gzero (vecs Y)))) (m : (rel (ring K))) (m0 : (fle K (rzero (ring K)) m)) (b : (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) (r1 : (fle K r (rone (ring K)))) -> (fle K (norm Y (D r)) m))) ;
 open normed_signs K ;
 Schema double_halved_size (x : Vec Y) (c : Scalar) (h : |x +_Y x|_Y <= c) : |x|_Y <= half * c :=
   (fle_trans (fle_of_eq (eq_map (z. |z|_Y) (eq_sym (eq_trans (scaled_add half x x) (eq_trans (eq_sym (add_scaled half half x)) (eq_trans (eq_map (z. z \Scaling_Y x) (fhalf_and_half K)) (one_scaled x)))))))
     (multiple_below (fst (fhalf_pos K)) h)) ;
 Schema additive_line_halved (r c : Scalar) (r0 : 0 <= r) (r1 : r <= 1) (h : (Forall (s : Scalar) (s0 : 0 <= s) (s1 : s <= 1) -> |D s|_Y <= c)) : |D r|_Y <= half * c :=
-  (double_halved_size em complete add unitZero m0 b (or_elim
+  (double_halved_size complete add unitZero m0 b (or_elim
     (l. (transport (z. |z|_Y <= c) (add r r) (h (r + r) (fadd_nonneg r0 r0) l)))
     (l. (transport (z. |z|_Y <= c) (eq_trans (eq_trans (calc D (r + r - 1) =_Y D (r + r - 1) +_Y 0_Y by algebra) (eq_trans (eq_map (z. D (r + r - 1) +_Y z) (eq_sym unitZero)) (eq_sym (add (r + r - 1) 1)))) (eq_trans (eq_map (z. D z) (calc r + r - 1 + 1 = r + r by algebra)) (add r r)))
       (h (r + r - 1) (fsub_nonneg l) (fle_of_sub (transport (z. 0 <= z) (calc (1 - r) + (1 - r) = 1 - (r + r - 1) by algebra) (fadd_nonneg (fsub_nonneg r1) (fsub_nonneg r1)))))))
     (fle_total (r + r) 1))) ;
 Schema additive_line_small (n : Nat) : (Forall (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) -> |D r|_Y <= powered K half m n) :=
   (nat_rec (n. (Forall (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) -> |D r|_Y <= powered K half m n)) b
-    (n. h. (fn (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) => (additive_line_halved em complete add unitZero m0 b r0 r1 h))) n) ;
+    (n. h. (fn (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) => (additive_line_halved complete add unitZero m0 b r0 r1 h))) n) ;
 Schema additive_line_unit (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) : D r =_Y 0_Y :=
-  (near_equal (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (n. l. (fle_trans (fle_of_eq (eq_map (z. |z|_Y) (calc D r -_Y 0_Y =_Y D r by algebra))) (fle_trans ((additive_line_small em complete add unitZero m0 b n) r r0 r1) l)))
-    (powered_small em complete (half_factor K) m0 e0)))) ;
+  (near_equal (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (n. l. (fle_trans (fle_of_eq (eq_map (z. |z|_Y) (calc D r -_Y 0_Y =_Y D r by algebra))) (fle_trans ((additive_line_small complete add unitZero m0 b n) r r0 r1) l)))
+    (powered_small excluded_middle complete (half_factor K) m0 e0)))) ;
 Schema additive_line_doubled (r : Scalar) (h : D (half * r) =_Y 0_Y) : D r =_Y 0_Y :=
   (eq_trans (eq_map (z. D z) (eq_sym (fhalf_sum r))) (eq_trans (add (half * r) (half * r)) (eq_trans (group_add_eq h h) (calc 0_Y +_Y 0_Y =_Y 0_Y by algebra)))) ;
 Schema additive_line_halvings (r : Scalar) (n : Nat) : (Pi (h : D (halvings K n * r) =_Y 0_Y) -> D r =_Y 0_Y) :=
   (nat_rec (n. (Pi (h : D (halvings K n * r) =_Y 0_Y) -> D r =_Y 0_Y)) (fn (h : D (1 * r) =_Y 0_Y) => (eq_trans (eq_map (z. D z) (calc r = 1 * r by algebra)) h))
-    (n. g. (fn (h : D (half * halvings K n * r) =_Y 0_Y) => (g (additive_line_doubled em complete add unitZero m0 b (eq_trans (eq_map (z. D z) (calc half * (halvings K n * r) = half * halvings K n * r by algebra)) h))))) n) ;
+    (n. g. (fn (h : D (half * halvings K n * r) =_Y 0_Y) => (g (additive_line_doubled complete add unitZero m0 b (eq_trans (eq_map (z. D z) (calc half * (halvings K n * r) = half * halvings K n * r by algebra)) h))))) n) ;
 Schema additive_line_positive (r : Scalar) (r0 : 0 <= r) : D r =_Y 0_Y :=
-  (exists_elim (n. l. ((additive_line_halvings em complete add unitZero m0 b r (nadd n zero)) (additive_line_unit em complete add unitZero m0 b (fmul_nonneg (fst (halving_positive K (nadd n zero))) r0) (l zero)))) (halvings_tend_to_zero em complete r0 (fzero_lt_one K))) ;
+  (exists_elim (n. l. ((additive_line_halvings complete add unitZero m0 b r (nadd n zero)) (additive_line_unit complete add unitZero m0 b (fmul_nonneg (fst (halving_positive K (nadd n zero))) r0) (l zero)))) (halvings_tend_to_zero excluded_middle complete r0 (fzero_lt_one K))) ;
 Schema additive_line_zero (r : Scalar) : D r =_Y 0_Y :=
-  (or_elim (l. (additive_line_positive em complete add unitZero m0 b l))
-    (l. (eq_trans (calc D r =_Y D r +_Y 0_Y by algebra) (eq_trans (eq_map (z. D r +_Y z) (eq_sym (additive_line_positive em complete add unitZero m0 b (fneg_nonneg l))))
-      (eq_trans (eq_sym (add r (-r))) (eq_trans (eq_map (z. D z) (calc r + (-r) = 0 by algebra)) (additive_line_unit em complete add unitZero m0 b (fle_refl 0) (fst (fzero_lt_one K))))))))
+  (or_elim (l. (additive_line_positive complete add unitZero m0 b l))
+    (l. (eq_trans (calc D r =_Y D r +_Y 0_Y by algebra) (eq_trans (eq_map (z. D r +_Y z) (eq_sym (additive_line_positive complete add unitZero m0 b (fneg_nonneg l))))
+      (eq_trans (eq_sym (add r (-r))) (eq_trans (eq_map (z. D z) (calc r + (-r) = 0 by algebra)) (additive_line_unit complete add unitZero m0 b (fle_refl 0) (fst (fzero_lt_one K))))))))
     (fle_total 0 r)) ;
 End ;
 
@@ -64,13 +67,12 @@ Schema halving_quotient_below (e c : Scalar) (e0 : 0 < e) (x : Vec Y) (l : |x|_Y
   (fle_trans (multiple_below (fst (finv_pos e0)) l) (fle_of_eq (eq_trans (calc inv e * (e * c) = inv e * e * c by algebra) (eq_trans (eq_map (z. z * c) (finv_left (fpos_ne_zero e0))) (calc 1 * c = c by algebra))))) ;
 Schema quotient_regrouped (s : Scalar) (a b c d : Vec Y) : (s \Scaling_Y (a -_Y d) -_Y s \Scaling_Y (b -_Y d)) -_Y s \Scaling_Y (c -_Y d) =_Y s \Scaling_Y ((a -_Y b) -_Y (c -_Y d)) :=
   (eq_trans (eq_map (z. z -_Y s \Scaling_Y (c -_Y d)) (eq_sym (scaled_of_gap s (a -_Y d) (b -_Y d)))) (eq_trans (eq_sym scaled_of_gap) (eq_map (z. s \Scaling_Y (z -_Y (c -_Y d))) (calc (a -_Y d) -_Y (b -_Y d) =_Y a -_Y b by algebra)))) ;
-Schema half_of_it_below (e : Scalar) (e0 : 0 <= e) : half * e <= e := (fle_trans (fle_add_nonneg (half * e) (fmul_nonneg (fst (fhalf_pos K)) e0)) (fle_of_eq (fhalf_sum e))) ;
-Schema small_half_below_one (e : Scalar) (e0 : 0 < e) (e1 : e <= 1) : half * e <= 1 := (fle_trans (half_of_it_below Y (fst e0)) e1) ;
+Schema small_half_below_one (e : Scalar) (e0 : 0 < e) (e1 : e <= 1) : half * e <= 1 := (fle_trans (fhalf_le_self (fst e0)) e1) ;
 Schema halved_twice_below (e c : Scalar) (e0 : 0 <= e) (c0 : 0 <= c) : half * e * (half * e * c) <= e * (e * c) :=
-  (fle_trans (fmul_le (fmul_nonneg (fst (fhalf_pos K)) e0) (fmul_le_right c0 (half_of_it_below Y e0))) (fmul_le_right (fmul_nonneg e0 c0) (half_of_it_below Y e0))) ;
-Schema zero_of_halvings (em : ExcludedMiddle) (complete : SupremumLaw K) (u : NormSequence K Y) (a : Vec Y) (c : Scalar) (c0 : 0 <= c) (l : HasLimit K Y u a) (b : (Forall (k : Nat) -> |u k|_Y <= halvings K k * c)) : a =_Y 0_Y :=
+  (fle_trans (fmul_le (fmul_nonneg (fst (fhalf_pos K)) e0) (fmul_le_right c0 (fhalf_le_self e0))) (fmul_le_right (fmul_nonneg e0 c0) (fhalf_le_self e0))) ;
+Schema zero_of_halvings (complete : SupremumLaw K) (u : NormSequence K Y) (a : Vec Y) (c : Scalar) (c0 : 0 <= c) (l : HasLimit K Y u a) (b : (Forall (k : Nat) -> |u k|_Y <= halvings K k * c)) : a =_Y 0_Y :=
   (limit_is_unique l (fn (e : Scalar) (e0 : 0 < e) => (eventually_map
-    (n. m. (fle_trans (fle_of_eq (eq_map (z. |z|_Y) (calc u n -_Y 0_Y =_Y u n by algebra))) (fle_trans (b n) m))) (halvings_tend_to_zero em complete c0 e0)))) ;
+    (n. m. (fle_trans (fle_of_eq (eq_map (z. |z|_Y) (calc u n -_Y 0_Y =_Y u n by algebra))) (fle_trans (b n) m))) (halvings_tend_to_zero excluded_middle complete c0 e0)))) ;
 End ;
 
 Section (K : OrderedField) (E Y : NormedSpace K) ;
@@ -114,7 +116,7 @@ Schema slope_halved (v w : Vec E) (lv : |v|_E <= R) (lw : |w|_E <= R) (e : Scala
       (fle_trans (fle_of_eq (shrunk_product C0 f w w (fst (fhalf_of_pos e0)))) (halved_twice_below Y (fst e0) (fmul_nonneg C0 (fmul_nonneg (norm_nonneg w) (norm_nonneg w)))))))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E Y : NormedSpace K) (q : (Pi (v : (el (vecs E))) -> (el (vecs Y)))) (R C : (rel (ring K))) (C0 : (fle K (rzero (ring K)) C)) (f : HasFlatDifferences K E Y R (succ (succ 0)) C q) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (E Y : NormedSpace K) (q : (Pi (v : (el (vecs E))) -> (el (vecs Y)))) (R C : (rel (ring K))) (C0 : (fle K (rzero (ring K)) C)) (f : HasFlatDifferences K E Y R (succ (succ 0)) C q) ;
 open normed_signs K ;
 let slope v w e := (slopeQuotient K E Y q v w e) ;
 let sizes w w' := (C * (|w|_E * |w'|_E)) ;
@@ -122,29 +124,28 @@ Schema step_sizes_nonneg (w w' : Vec E) : 0 <= sizes w w' := (fmul_nonneg C0 (fm
 Schema dyadic_steps_near (v w : Vec E) (lv : |v|_E <= R) (lw : |w|_E <= R) (k : Nat) : IsNear K Y (powered K half (sizes w w) k) (slope v w (halvings K k)) (slope v w (halvings K (succ k))) :=
   (fle_trans (slope_halved C0 f lv lw halving_positive halving_below_one) (fle_of_eq (eq_sym (powered_times half (sizes w w) k)))) ;
 Schema slopes_cauchy (v w : Vec E) (lv : |v|_E <= R) (lw : |w|_E <= R) : IsNormCauchy K Y (fn (k : Nat) => slope v w (halvings K k)) :=
-  (halving_cauchy em complete (step_sizes_nonneg em complete C0 f w w) (fn (k : Nat) => (dyadic_steps_near em complete C0 f lv lw k))) ;
+  (halving_cauchy complete (step_sizes_nonneg complete C0 f w w) (fn (k : Nat) => (dyadic_steps_near complete C0 f lv lw k))) ;
 Schema inverse_one : inv 1 = 1 := (eq_trans (calc inv 1 = inv 1 * 1 by algebra) (finv_left (fpos_ne_zero fzero_lt_one))) ;
 Schema slope_at_one (v w : Vec E) : slope v w (halvings K zero) =_Y q (v +_E w) -_Y q v :=
-  (eq_trans (eq_map (z. z \Scaling_Y (q (v +_E 1 \Scaling_E w) -_Y q v)) (inverse_one em complete C0 f)) (eq_trans (one_scaled (q (v +_E 1 \Scaling_E w) -_Y q v)) (eq_map (z. q (v +_E z) -_Y q v) (one_scaled w)))) ;
+  (eq_trans (eq_map (z. z \Scaling_Y (q (v +_E 1 \Scaling_E w) -_Y q v)) (inverse_one complete C0 f)) (eq_trans (one_scaled (q (v +_E 1 \Scaling_E w) -_Y q v)) (eq_map (z. q (v +_E z) -_Y q v) (one_scaled w)))) ;
 Section (v : (el (vecs E))) (lv : (fle K (norm E v) R)) ;
 Schema limit_remainder (w : Vec E) (lw : |w|_E <= R) (a : Vec Y) (l : HasLimit K Y (fn (k : Nat) => slope v w (halvings K k)) a) : |(q (v +_E w) -_Y q v) -_Y a|_Y <= sizes w w + sizes w w :=
-  (transport (z. |z -_Y a|_Y <= sizes w w + sizes w w) (slope_at_one em complete C0 f v w)
+  (transport (z. |z -_Y a|_Y <= sizes w w + sizes w w) (slope_at_one complete C0 f v w)
     (near_flip (limit_stays_near K Y (fn (k : Nat) => slope v w (halvings K k)) a (slope v w (halvings K zero)) (sizes w w + sizes w w) l
       (fn (k : Nat) => (transport (z. IsNear K Y (sizes w w + sizes w w) (slope v w (halvings K z)) (slope v w (halvings K zero))) (nadd_zero_left k)
-        (halving_near K Y (sizes w w) (step_sizes_nonneg em complete C0 f w w) (fn (k : Nat) => slope v w (halvings K k)) (fn (k : Nat) => (dyadic_steps_near em complete C0 f lv lw k)) zero k)))))) ;
+        (halving_near K Y (sizes w w) (step_sizes_nonneg complete C0 f w w) (fn (k : Nat) => slope v w (halvings K k)) (fn (k : Nat) => (dyadic_steps_near complete C0 f lv lw k)) zero k)))))) ;
 Schema dyadic_limit_below (w : Vec E) (lw : |w|_E <= R) (a : Vec Y) (l : HasLimit K Y (fn (k : Nat) => slope v w (halvings K k)) a) : |a|_Y <= C * |w|_E :=
   (limit_size l (fn (k : Nat) => (quotient_size_below C0 f lv lw halving_positive halving_below_one))) ;
 Schema limit_additive (w w' : Vec E) (lw : |w|_E <= R) (lw' : |w'|_E <= R) (a b c : Vec Y) (l : HasLimit K Y (fn (k : Nat) => slope v w (halvings K k)) a) (l' : HasLimit K Y (fn (k : Nat) => slope v w' (halvings K k)) b)
     (m : HasLimit K Y (fn (k : Nat) => slope v (w +_E w') (halvings K k)) c) : c =_Y a +_Y b :=
   (eq_trans (calc c =_Y ((c -_Y b) -_Y a) +_Y (a +_Y b) by algebra) (eq_trans (eq_map (z. z +_Y (a +_Y b))
-    (zero_of_halvings em complete (step_sizes_nonneg em complete C0 f w w') (limit_of_gap (limit_of_gap m l') l) (fn (k : Nat) => (slope_sum_gap C0 f lv lw lw' halving_positive halving_below_one))))
+    (zero_of_halvings complete (step_sizes_nonneg complete C0 f w w') (limit_of_gap (limit_of_gap m l') l) (fn (k : Nat) => (slope_sum_gap C0 f lv lw lw' halving_positive halving_below_one))))
     (calc 0_Y +_Y (a +_Y b) =_Y a +_Y b by algebra))) ;
 End ;
 End ;
 
 Section (K : OrderedField) (E Y : NormedSpace K) ;
 open normed_signs K ;
-Schema below_second_summand (a b : Scalar) (a0 : 0 <= a) : b <= a + b := (fle_trans (fle_add_nonneg b a0) (fle_of_eq (calc b + a = a + b by algebra))) ;
 Schema shrunk_vector (w : Vec E) (e : Scalar) (e0 : 0 <= e) (e1 : e <= 1) : |e \Scaling_E w|_E <= |w|_E :=
   (fle_trans (fle_of_eq (eq_trans (norm_scaled e w) (eq_map (z. z * |w|_E) (fabs_of_nonneg e0)))) (fle_trans (fmul_le_right (norm_nonneg w) e1) (fle_of_eq (calc 1 * |w|_E = |w|_E by algebra)))) ;
 Schema gap_of_two (a b : Vec E) (s t : Scalar) (l : |a|_E <= s) (m : |b|_E <= t) : |a -_E b|_E <= s + t :=
@@ -156,34 +157,34 @@ Schema slopes_flat (q : (Pi (v : Vec E) -> Vec Y)) (R C : Scalar) (R0 : 0 <= R) 
       ((flat_quotient Y R0 (fle_refl (R + R)) (first_linear E E) (second_linear E E) (fn (z : PairOf K E E) => (fle_refl (|fst z|_E + |snd z|_E))) (fst e0) e1 n) C C0 q f))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E Y : NormedSpace K) (q : (Pi (v : (el (vecs E))) -> (el (vecs Y)))) (ds : IsDifferenceSmooth K E Y q) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (E Y : NormedSpace K) (q : (Pi (v : (el (vecs E))) -> (el (vecs Y)))) (ds : IsDifferenceSmooth K E Y q) ;
 open normed_signs K ;
 let Pairs2 := (normedProduct K E E) ;
 let Dir := (PairOf K E E) ;
 Schema slopes_converge (B : IsBanach K Y) (v w : Vec E) : (Exists (a : Vec Y) * HasLimit K Y (fn (k : Nat) => slopeQuotient K E Y q v w (halvings K k)) a) :=
-  (exists_elim (C. s. (B (fn (k : Nat) => slopeQuotient K E Y q v w (halvings K k)) (slopes_cauchy em complete (fst s) (snd s) (fle_add_nonneg (|v|_E) (norm_nonneg w)) (below_second_summand E Y (norm_nonneg v)))))
+  (exists_elim (C. s. (B (fn (k : Nat) => slopeQuotient K E Y q v w (halvings K k)) (slopes_cauchy complete (fst s) (snd s) (fle_add_nonneg (|v|_E) (norm_nonneg w)) (fle_add_before (norm_nonneg v)))))
     (((ds (|v|_E + |w|_E)) (fadd_nonneg (norm_nonneg v) (norm_nonneg w))) (succ (succ zero)))) ;
-Schema dyadic_slopes_exist (B : IsBanach K Y) (uc : UniqueChoice Dir (Vec Y)) : (Exists (L : (Pi (z : Dir) -> Vec Y)) * HasDyadicSlopes K E Y q L) :=
+Schema dyadic_slopes_exist (B : IsBanach K Y) : (Exists (L : (Pi (z : Dir) -> Vec Y)) * HasDyadicSlopes K E Y q L) :=
   ((uc (fn (z : Dir) (a : Vec Y) => HasLimit K Y (fn (k : Nat) => slopeQuotient K E Y q (fst z) (snd z) (halvings K k)) a))
     (fn (z : Dir) => (exists_elim (a. l. (exists_intro a
       (both l (fn (b : Vec Y) (m : HasLimit K Y (fn (k : Nat) => slopeQuotient K E Y q (fst z) (snd z) (halvings K k)) b) => (limit_is_unique m l)))))
-      (slopes_converge em complete ds B (fst z) (snd z))))) ;
+      (slopes_converge complete ds B (fst z) (snd z))))) where uc := (unique_choice Dir (Vec Y)) ;
 Section (L : (Pi (z : (PairOf K E E)) -> (el (vecs Y)))) (hL : HasDyadicSlopes K E Y q L) ;
 Schema dyadic_slope_at (v w : Vec E) : HasLimit K Y (fn (k : Nat) => slopeQuotient K E Y q v w (halvings K k)) (L (pair (x. Vec E) v w)) := (hL (pair v w)) ;
 Schema quadratic_remainder (R : Scalar) (R0 : 0 <= R) : (Exists (C : Scalar) * Both (0 <= C) (Forall (v w : Vec E) (lv : |v|_E <= R) (lw : |w|_E <= R) -> |(q (v +_E w) -_Y q v) -_Y L (pair (x. Vec E) v w)|_Y <= C * (|w|_E * |w|_E) + C * (|w|_E * |w|_E))) :=
   (exists_elim (C. s. (exists_intro C
-    (both (fst s) (fn (v w : Vec E) (lv : |v|_E <= R) (lw : |w|_E <= R) => (limit_remainder em complete (fst s) (snd s) lv lw (dyadic_slope_at em complete ds hL v w)))))) (((ds R) R0) (succ (succ zero)))) ;
+    (both (fst s) (fn (v w : Vec E) (lv : |v|_E <= R) (lw : |w|_E <= R) => (limit_remainder complete (fst s) (snd s) lv lw (dyadic_slope_at complete ds hL v w)))))) (((ds R) R0) (succ (succ zero)))) ;
 Schema dyadic_slope_bounded (R : Scalar) (R0 : 0 <= R) : (Exists (C : Scalar) * Both (0 <= C) (Forall (v w : Vec E) (lv : |v|_E <= R) (lw : |w|_E <= R) -> |L (pair (x. Vec E) v w)|_Y <= C * |w|_E)) :=
   (exists_elim (C. s. (exists_intro C
-    (both (fst s) (fn (v w : Vec E) (lv : |v|_E <= R) (lw : |w|_E <= R) => (dyadic_limit_below em complete (fst s) (snd s) lv lw (dyadic_slope_at em complete ds hL v w)))))) (((ds R) R0) (succ (succ zero)))) ;
+    (both (fst s) (fn (v w : Vec E) (lv : |v|_E <= R) (lw : |w|_E <= R) => (dyadic_limit_below complete (fst s) (snd s) lv lw (dyadic_slope_at complete ds hL v w)))))) (((ds R) R0) (succ (succ zero)))) ;
 Schema dyadic_slope_sum (v w w' : Vec E) : L (pair (x. Vec E) v (w +_E w')) =_Y L (pair (x. Vec E) v w) +_Y L (pair (x. Vec E) v w') :=
-  (exists_elim (C. s. (limit_additive em complete (fst s) (snd s) (fle_add_nonneg (|v|_E) (fadd_nonneg (norm_nonneg w) (norm_nonneg w')))
-      (fle_trans (fle_add_nonneg (|w|_E) (norm_nonneg w')) (below_second_summand E Y (norm_nonneg v))) (fle_trans (below_second_summand E Y (|w'|_E) (norm_nonneg w)) (below_second_summand E Y (norm_nonneg v)))
-      (dyadic_slope_at em complete ds hL v w) (dyadic_slope_at em complete ds hL v w') (dyadic_slope_at em complete ds hL v (w +_E w'))))
+  (exists_elim (C. s. (limit_additive complete (fst s) (snd s) (fle_add_nonneg (|v|_E) (fadd_nonneg (norm_nonneg w) (norm_nonneg w')))
+      (fle_trans (fle_add_nonneg (|w|_E) (norm_nonneg w')) (fle_add_before (norm_nonneg v))) (fle_trans (fle_add_before (|w'|_E) (norm_nonneg w)) (fle_add_before (norm_nonneg v)))
+      (dyadic_slope_at complete ds hL v w) (dyadic_slope_at complete ds hL v w') (dyadic_slope_at complete ds hL v (w +_E w'))))
     (((ds (|v|_E + (|w|_E + |w'|_E))) (fadd_nonneg (norm_nonneg v) (fadd_nonneg (norm_nonneg w) (norm_nonneg w')))) (succ (succ zero)))) ;
 let gapOfMultiple v w r := (L (pair (x. Vec E) v (r \Scaling_E w)) -_Y r \Scaling_Y L (pair (x. Vec E) v w)) ;
 Schema gap_additive (v w : Vec E) (r s : Scalar) : gapOfMultiple v w (r + s) =_Y gapOfMultiple v w r +_Y gapOfMultiple v w s :=
-  (eq_trans (eq_trans (eq_map (z. L (pair v z) -_Y (r + s) \Scaling_Y L (pair v w)) (add_scaled r s w)) (eq_trans (eq_map (z. z -_Y (r + s) \Scaling_Y L (pair v w)) (dyadic_slope_sum em complete ds hL v (r \Scaling_E w) (s \Scaling_E w)))
+  (eq_trans (eq_trans (eq_map (z. L (pair v z) -_Y (r + s) \Scaling_Y L (pair v w)) (add_scaled r s w)) (eq_trans (eq_map (z. z -_Y (r + s) \Scaling_Y L (pair v w)) (dyadic_slope_sum complete ds hL v (r \Scaling_E w) (s \Scaling_E w)))
       (eq_map (z. (L (pair v (r \Scaling_E w)) +_Y L (pair v (s \Scaling_E w))) -_Y z) (add_scaled r s (L (pair v w))))))
     (eq_sym gaps_summed)) ;
 Schema gap_at_one (v w : Vec E) : gapOfMultiple v w 1 =_Y 0_Y :=
@@ -191,14 +192,14 @@ Schema gap_at_one (v w : Vec E) : gapOfMultiple v w 1 =_Y 0_Y :=
 Schema multiple_gap_bounded (v w : Vec E) : (Exists (m : Scalar) * Both (0 <= m) (Forall (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) -> |gapOfMultiple v w r|_Y <= m)) :=
   (exists_elim (C. s. (exists_intro (C * |w|_E + C * |w|_E)
       (both (fadd_nonneg (fmul_nonneg (fst s) (norm_nonneg w)) (fmul_nonneg (fst s) (norm_nonneg w)))
-        (fn (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) => (gap_of_two Y (fle_trans (((snd s) v (r \Scaling_E w)) (fle_add_nonneg (|v|_E) (norm_nonneg w)) (fle_trans (shrunk_vector Y w r0 r1) (below_second_summand E Y (norm_nonneg v)))) (fmul_le (fst s) (shrunk_vector Y w r0 r1)))
-          (fle_trans (shrunk_vector E (L (pair v w)) r0 r1) (((snd s) v w) (fle_add_nonneg (|v|_E) (norm_nonneg w)) (below_second_summand E Y (norm_nonneg v)))))))))
-    (dyadic_slope_bounded em complete ds hL (fadd_nonneg (norm_nonneg v) (norm_nonneg w)))) ;
+        (fn (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) => (gap_of_two Y (fle_trans (((snd s) v (r \Scaling_E w)) (fle_add_nonneg (|v|_E) (norm_nonneg w)) (fle_trans (shrunk_vector Y w r0 r1) (fle_add_before (norm_nonneg v)))) (fmul_le (fst s) (shrunk_vector Y w r0 r1)))
+          (fle_trans (shrunk_vector E (L (pair v w)) r0 r1) (((snd s) v w) (fle_add_nonneg (|v|_E) (norm_nonneg w)) (fle_add_before (norm_nonneg v)))))))))
+    (dyadic_slope_bounded complete ds hL (fadd_nonneg (norm_nonneg v) (norm_nonneg w)))) ;
 Schema dyadic_slope_multiple (v w : Vec E) (r : Scalar) : L (pair (x. Vec E) v (r \Scaling_E w)) =_Y r \Scaling_Y L (pair (x. Vec E) v w) :=
   (exists_elim (m. s. (eq_trans (calc L (pair v (r \Scaling_E w)) =_Y (L (pair v (r \Scaling_E w)) -_Y r \Scaling_Y L (pair v w)) +_Y r \Scaling_Y L (pair v w) by algebra)
-      (eq_trans (eq_map (z. z +_Y r \Scaling_Y L (pair v w)) (additive_line_zero em K complete Y (fn (r : Scalar) => gapOfMultiple v w r) (fn (r s : Scalar) => (gap_additive em complete ds hL v w r s)) (gap_at_one em complete ds hL v w) m (fst s) (snd s) r))
+      (eq_trans (eq_map (z. z +_Y r \Scaling_Y L (pair v w)) (additive_line_zero K complete Y (fn (r : Scalar) => gapOfMultiple v w r) (fn (r s : Scalar) => (gap_additive complete ds hL v w r s)) (gap_at_one complete ds hL v w) m (fst s) (snd s) r))
         (calc 0_Y +_Y r \Scaling_Y L (pair v w) =_Y r \Scaling_Y L (pair v w) by algebra))))
-    (multiple_gap_bounded em complete ds hL v w)) ;
+    (multiple_gap_bounded complete ds hL v w)) ;
 Schema dyadic_slope_smooth : IsDifferenceSmooth K Pairs2 Y L :=
   (fn (R : Scalar) (R0 : 0 <= R) (n : Nat) => (exists_elim (C. s. (exists_intro (C * (R + fnat K n))
       (both (fmul_nonneg (fst s) (fadd_nonneg R0 fnat_nonneg))

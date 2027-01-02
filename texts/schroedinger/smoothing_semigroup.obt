@@ -18,11 +18,11 @@ use "../functional_analysis/decay_unique.obt";
 use "product_formula.obt";
 use "../common/choice_axioms.obt" ;
 use "../common/excluded_middle.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
 Schema convex_step_numbers (N X Y Z : Scalar) : N * (X - Y) + X = (N + 1) * (Y - Z) + Y + (N + 1) * (X - Y - (Y - Z)) := (calc N * (X - Y) + X = (N + 1) * (Y - Z) + Y + (N + 1) * (X - Y - (Y - Z)) by algebra) ;
-Schema two_ones (a : Scalar) : 1 * 1 * a = a := (calc 1 * 1 * a = a by algebra) ;
 Schema one_halved_positive (n : Nat) : 0 < powered K half 1 n := (nat_rec (n. 0 < powered K half 1 n) (fzero_lt_one K) (n. i. fhalf_of_pos K (powered K half 1 n) i) n) ;
 Schema one_factor_first (a b : Scalar) : 1 * a + b = a + b := (calc 1 * a + b = a + b by algebra) ;
 Schema times_regrouped (m h a : Scalar) : m * (h * a) = (m * h) * a := (calc m * (h * a) = (m * h) * a by algebra) ;
@@ -103,14 +103,14 @@ Schema value_is_square (r : Real) (r0 : 0_R <=_R r) (x : Vec) : formValue E (T (
   (eq_trans Real (formValue E (T (r +_R r)) x) (formValue E (fn (x : Vec) => (T r) ((T r) x)) x) (sqnorm ((T r) x)) (eq_map Vec Real (v. fhalf Reals *_R Cross E x v) ((T (r +_R r)) x) ((T r) ((T r) x)) ((snd (fst (snd (fst s)))) r r r0 r0 x)) (square_value E (T r) ((snd s) r r0) x)) ;
 Schema squares_fall (r h : Real) (r0 : 0_R <=_R r) (h0 : 0_R <=_R h) (x : Vec) : sqnorm ((T (r +_R h)) x) <=_R sqnorm ((T r) x) :=
   (transport Vec (v. sqnorm v <=_R sqnorm ((T r) x)) ((T h) ((T r) x)) ((T (r +_R h)) x) (semigroup_sum_other E n nq G T s r h r0 h0 x)
-    (transport Real (z. sqnorm ((T h) ((T r) x)) <=_R z) (1_R *_R 1_R *_R sqnorm ((T r) x)) (sqnorm ((T r) x)) (two_ones Reals (sqnorm ((T r) x))) ((squares_of_norm_bound E n nq (T h) 1_R ((fst (snd (snd (fst s)))) h h0)) ((T r) x)))) ;
+    (transport Real (z. sqnorm ((T h) ((T r) x)) <=_R z) (1_R *_R 1_R *_R sqnorm ((T r) x)) (sqnorm ((T r) x)) (ring_one_one_mul Reals (sqnorm ((T r) x))) ((squares_of_norm_bound E n nq (T h) 1_R ((fst (snd (snd (fst s)))) h h0)) ((T r) x)))) ;
 # with r = 2 (r/2) and h = 2 (h/2)
 Schema value_falls (r h : Real) (r0 : 0_R <=_R r) (h0 : 0_R <=_R h) (x : Vec) : formValue E (T (r +_R h)) x <=_R formValue E (T r) x :=
   proof
     let p := (fhalf Reals *_R r)
     let q := (fhalf Reals *_R h)
-    have p0 : 0_R <=_R p by half_time Reals N r r0
-    have q0 : 0_R <=_R q by half_time Reals N h h0
+    have p0 : 0_R <=_R p by fhalf_nonneg Reals r r0
+    have q0 : 0_R <=_R q by fhalf_nonneg Reals h h0
     have ep : p +_R p =_R r by fhalf_sum Reals r
     have eq : (p +_R q) +_R (p +_R q) =_R r +_R h by halves_doubled_sum Reals r h
     have a : formValue E (T (r +_R h)) x =_R sqnorm ((T (p +_R q)) x) by eq_trans Real (formValue E (T (r +_R h)) x) (formValue E (T ((p +_R q) +_R (p +_R q))) x) (sqnorm ((T (p +_R q)) x)) (eq_map Real Real (z. formValue E (T z) x) (r +_R h) ((p +_R q) +_R (p +_R q)) (eq_sym Real ((p +_R q) +_R (p +_R q)) (r +_R h) eq)) (value_is_square E n nq G T s (p +_R q) (fadd_nonneg Reals p q p0 q0) x)
@@ -183,7 +183,7 @@ Schema smoothing_with_error (e : Scalar) (k : Nat) (nr : IsNear K E (stepOf K s 
 Schema smoothing_near (e : Scalar) (e0 : 0 < e) : s * |(T s) y|_E <= s * e + |x|_E :=
   (exists_elim (d. o. (exists_elim (k. q. (smoothing_with_error K E T l g c st complete x y sl s s0 e (nadd k zero) ((snd o) (stepOf K s (nadd k zero)) (step_nonneg K s s0 (nadd k zero)) (q zero s (fle_refl K s))))) (steps_get_small K complete s d (fst o)))) (sl e e0)) ;
 Schema smoothing_in_slopes : s * |(T s) y|_E <= |x|_E :=
-  (fle_with_room K (s * |(T s) y|_E) (|x|_E) (fn (d : Scalar) (d0 : 0 < d) =>
+  (fle_of_all_room K (s * |(T s) y|_E) (|x|_E) (fn (d : Scalar) (d0 : 0 < d) =>
     (exists_elim (e. i. (fle_trans K (s * |(T s) y|_E) (s * e + |x|_E) (|x|_E + d) (smoothing_near K E T l g c st complete x y sl s s0 e (fst i)) (fle_eq K (s * e + |x|_E) (s * e + |x|_E) (d + |x|_E) (|x|_E + d) (refl (s * e + |x|_E)) (gcomm Group d (|x|_E)) (fle_add K (s * e) d (|x|_E) (snd i)))))
       (short_enough K s s0 d d0)))) ;
 End ;
@@ -221,7 +221,7 @@ Schema limit_estimate_near (z : Vec E) (e : Scalar) (n : Nat) (a : IsNear K E e 
         (fle_add_both K (s * e) (s * e) (s * |L (v n)|_E) (e + |x|_E) (fle_refl K (s * e)) (fle_trans K (s * |L (v n)|_E) (|u n|_E) (e + |x|_E) (es (u n) (v n) (g n)) (near_norm K E e (u n) x a))))
       (fle_of_eq K (s * e + (e + |x|_E)) (|x|_E + (s + 1) * e) (calc s * e + (e + |x|_E) = |x|_E + (s + 1) * e by algebra)))) ;
 Schema image_limit_estimate (z : Vec E) (k : HasLimit K E (fn (n : Nat) => L (v n)) z) : s * |z|_E <= |x|_E :=
-  (fle_with_room K (s * |z|_E) (|x|_E) (fn (d : Scalar) (d0 : 0 < d) =>
+  (fle_of_all_room K (s * |z|_E) (|x|_E) (fn (d : Scalar) (d0 : 0 < d) =>
     (exists_elim (e. i. (exists_elim (N. a. (fle_trans K (s * |z|_E) (|x|_E + (s + 1) * e) (|x|_E + d)
           (limit_estimate_near K complete E B (x. y. G x y) co cl de L l b1 s s0 ke es x u v h g z e (nadd N zero) (fst (a zero)) (snd (a zero)))
           (fle_add_both K (|x|_E) (|x|_E) ((s + 1) * e) d (fle_refl K (|x|_E)) (snd i))))
@@ -234,7 +234,7 @@ End ;
 Schema near_domain_sequence (x : Vec E) : (Exists (u : NormSequence K E) * Both (HasLimit K E u x) (Forall (n : Nat) -> (domainOf K E (x. y. G x y)) (u n))) :=
   (exists_elim (u. a. (exists_intro (u. Both (HasLimit K E u x) (Forall (n : Nat) -> (domainOf K E (x. y. G x y)) (u n))) u
       (both (HasLimit K E u x) (Forall (n : Nat) -> (domainOf K E (x. y. G x y)) (u n))
-        (fn (e : Scalar) (e0 : 0 < e) => (eventually_map (n. powered K half 1 n <= e) (n. IsNear K E e (u n) x) (n. i. (near_less K E (powered K half 1 n) e i (u n) x (snd (a n)))) (halves_vanish excluded_middle K E complete 1 (fst (fzero_lt_one K)) e e0)))
+        (fn (e : Scalar) (e0 : 0 < e) => (eventually_map (n. powered K half 1 n <= e) (n. IsNear K E e (u n) x) (n. i. (near_less K E (powered K half 1 n) e i (u n) x (snd (a n)))) (halves_vanish K E complete 1 (fst (fzero_lt_one K)) e e0)))
         (fn (n : Nat) => fst (a n)))))
     (cv (fn (n : Nat) (w : Vec E) => Both ((domainOf K E (x. y. G x y)) w) (IsNear K E (powered K half 1 n) w x))
       (fn (n : Nat) => de x (powered K half 1 n) (one_halved_positive K n)))) ;
@@ -264,7 +264,7 @@ Schema smoothing_on_domain (r : Real) (r0 : 0_R <=_R r) (x y : Vec) (a : G x y) 
   (smoothing_in_slopes Reals N T (fst (fst s)) (fst (snd (fst s))) (fst (snd (snd (fst s)))) (falls_in_steps E hs n nq G T s) (fst hs) x y (domain_slope E hs n nq G T s x y a) r r0) ;
 # T(r) x is in the domain of A for r > 0, and r |A T(r) x| <= |x|
 Schema smoothing_everywhere (r : Real) (r0 : pos E r) (x : Vec) : (Exists (z : Vec) * Both (G ((T r) x) z) (r *_R n z <=_R n x)) :=
-  (everywhere_in_graph Reals (fst hs) N (hilbert_is_banach E n nq hs) (x. y. G x y) (generated_combinations excluded_middle Reals N (fst hs) (hilbert_is_banach E n nq hs) cc uc (x. y. G x y) T (fst s))
-    (generated_closed excluded_middle Reals N (fst hs) (hilbert_is_banach E n nq hs) cc uc (x. y. G x y) T (fst s)) (generated_domain_dense excluded_middle Reals N (fst hs) (hilbert_is_banach E n nq hs) cc uc (x. y. G x y) T (fst s))
+  (everywhere_in_graph Reals (fst hs) N (hilbert_is_banach E n nq hs) (x. y. G x y) (generated_combinations Reals N (fst hs) (hilbert_is_banach E n nq hs) (x. y. G x y) T (fst s))
+    (generated_closed Reals N (fst hs) (hilbert_is_banach E n nq hs) (x. y. G x y) T (fst s)) (generated_domain_dense Reals N (fst hs) (hilbert_is_banach E n nq hs) (x. y. G x y) T (fst s))
     (T r) ((fst (fst s)) r) ((fst (snd (snd (fst s)))) r (fst r0)) r r0 (fn (x y : Vec) (g : G x y) => generated_keeps_graph Reals N (x. y. G x y) T (fst s) r (fst r0) x y g) (fn (x y : Vec) (g : G x y) => smoothing_on_domain E hs n nq G T s r (fst r0) x y g) x) ;
 End ;

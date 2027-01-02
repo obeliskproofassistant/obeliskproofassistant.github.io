@@ -13,13 +13,15 @@
 # - minus_second_onto: x + h A x = w has a solution x for some h > 0 and each w.
 #
 # [WHY] The functions are continued by 0, so that they are functions on the whole line and the laws of supremum_space.obt hold as they stand.
-# Premises: excluded middle, the supremum law, countable choice and unique choice.
+# Used: excluded middle, the supremum law, countable choice and unique choice.
 use "supremum_space.obt" ;
 use "continuous_curve.obt" ;
 use "lumer_phillips.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 # ---- a primitive is continuous ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (a b : rel (ring K)) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (a b : rel (ring K)) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let RealMap := (Pi (t : Scalar) -> Scalar) ;
@@ -41,13 +43,13 @@ Schema bounded_growth_continuous (F : RealMap) (C : Scalar) (C0 : 0 <= C)
   qed ;
 Schema primitive_growth (u F : RealMap) (h : IsCurvePrimitive K Line u F a b) (C : Scalar)
   (m : (Forall (r : Scalar) (ar : a <= r) (rb : r <= b) -> |u r| <= C)) (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) : |F q - F p| <= (q - p) * C :=
-  (flat_bound em K Line complete u F C p q pq (primitive_within K Line u F a b p q ap qb h)
+  (flat_bound K Line complete u F C p q pq (primitive_within K Line u F a b p q ap qb h)
     (fn (r : Scalar) (pr : p <= r) (rq : r <= q) => m r (fle_trans K a p r ap pr) (fle_trans K r q b rq qb))) ;
 Schema primitive_is_continuous (ab : a <= b) (u F : RealMap) (c : CurveContinuous K Line u a b) (h : IsCurvePrimitive K Line u F a b)
   : CurveContinuous K Line F a b :=
-  (exists_elim (C. m. bounded_growth_continuous em K complete a b F C (fle_trans K 0 (|u a|) C (fabs_nonneg K (u a)) (m a (fle_refl K a) ab))
-    (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) => primitive_growth em K complete a b u F h C m p q ap pq qb))
-    (continuous_curve_bounded em K Line complete u a b ab c)) ;
+  (exists_elim (C. m. bounded_growth_continuous K complete a b F C (fle_trans K 0 (|u a|) C (fabs_nonneg K (u a)) (m a (fle_refl K a) ab))
+    (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) => primitive_growth K complete a b u F h C m p q ap pq qb))
+    (continuous_curve_bounded K Line complete u a b ab c)) ;
 # the same function on [a, b] has the same slope there
 Schema primitive_same_on (u w F : RealMap) (e : (Forall (r : Scalar) (ar : a <= r) (rb : r <= b) -> u r = w r)) (h : IsCurvePrimitive K Line u F a b)
   : IsCurvePrimitive K Line w F a b :=
@@ -66,7 +68,7 @@ Schema second_slope_same_on (f g f1 f2 g2 : RealMap) (e : (Forall (r : Scalar) (
   (both (IsCurvePrimitive K Line f1 g a b) (IsCurvePrimitive K Line g2 f1 a b)
     (primitive_same_growth K Line f1 f g a b (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) => eq_map2 Scalar Scalar Scalar (x. y. x - y) (f q)
       (g q) (f p) (g p) (e q (fle_trans K a p q ap pq) qb) (e p ap (fle_trans K p q b pq qb))) (fst h))
-    (primitive_same_on em K complete a b f2 g2 f1 e2 (snd h))) ;
+    (primitive_same_on K complete a b f2 g2 f1 e2 (snd h))) ;
 End ;
 
 # ---- the space and the operator ----
@@ -98,7 +100,7 @@ abbrevFm IsEndpointSpace := (Both (IsSupremumSpace K E Scalar v) (Both (Forall (
 abbrevFm IsMinusSecond (x y : Vec E) := (Exists (f1 : (Pi (t : Scalar) -> Scalar)) * IsSecondSlope K (v x) f1 (fn (t : Scalar) => -(v y t)) 0 1) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K))
+Section (K : OrderedField) (complete : SupremumLaw K) (E : (NormedSpace K))
   (v : (Pi (x : el (vecs E)) -> (Pi (t : rel (ring K)) -> rel (ring K)))) (s : IsEndpointSpace K E v) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
@@ -112,7 +114,7 @@ Schema inner_point (x : Vec E) (t : Scalar) (n : Not (v x t = 0)) : Both (0 < t)
 Schema norm_from_values (x : Vec E) (M : Scalar) (M0 : 0 <= M) (h : (Forall (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) -> |v x t| <= M)) : |x|_E <= M :=
   (exists_elim (t. e. transport Scalar (z. z <= M) (|v x t|) (|x|_E) e (or_elim (v x t = 0) (Not (v x t = 0)) (|v x t| <= M)
       (z. calc |v x t| = |0| by eq_map Scalar Scalar (z. |z|) (v x t) 0 z at |v x t| = 0 by fabs_zero K <= M by M0)
-      (n. h t (fst (fst (inner_point em K complete E v s x t n))) (fst (snd (inner_point em K complete E v s x t n)))) (em (v x t = 0))))
+      (n. h t (fst (fst (inner_point K complete E v s x t n))) (fst (snd (inner_point K complete E v s x t n)))) (excluded_middle (v x t = 0))))
         ((snd (snd (fst s))) x)) ;
 Schema values_equal (x y : Vec E) (h : (Forall (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) -> v x t = v y t)) (t : Scalar) : v x t = v y t :=
   (or_elim (Both (0 <= t) (t <= 1)) (Not (Both (0 <= t) (t <= 1))) (v x t = v y t) (i. h t (fst i) (snd i))
@@ -121,32 +123,32 @@ Schema values_equal (x y : Vec E) (h : (Forall (t : Scalar) (t0 : 0 <= t) (t1 : 
       (or_elim (t <= 0) (0 < t) (Or (t <= 0) (1 <= t)) (l. or_left (t <= 0) (1 <= t) l)
         (l. or_elim (1 <= t) (t < 1) (Or (t <= 0) (1 <= t)) (m. or_right (t <= 0) (1 <= t) m)
         (m. false_elim (Or (t <= 0) (1 <= t)) (n (both (0 <= t) (t <= 1) (fst l) (fst m)))) (fle_or_lt K 1 t)) (fle_or_lt K t 0)))
-    (em (Both (0 <= t) (t <= 1)))) ;
+    (excluded_middle (Both (0 <= t) (t <= 1)))) ;
 Schema minus_second_maximum : HasMaximumPrinciple K E Scalar v (x. y. G x y) :=
   (fn (x y : Vec E) (g : G x y) (t : Scalar) (t0 : 0 < v x t) (top : (Forall (r : Scalar) -> v x r <= v x t)) => exists_elim
     (f1. k. (fn (i : Both (0 < t) (t < 1)) =>
-      calc 0 <= -(-(v y t)) by fneg_nonneg K (-(v y t)) (second_slope_at_maximum em K complete (v x) f1 (fn (r : Scalar) => -(v y r)) 0 1 k t (fst i) (snd i)
+      calc 0 <= -(-(v y t)) by fneg_nonneg K (-(v y t)) (second_slope_at_maximum K complete (v x) f1 (fn (r : Scalar) => -(v y r)) 0 1 k t (fst i) (snd i)
         (fn (r : Scalar) (r0 : 0 <= r) (r1 : r <= 1) => top r)) = v y t by algebra)
-    (inner_point em K complete E v s x t (fn (z : v x t = 0) => (snd t0) (eq_sym Scalar (v x t) 0 z)))) g) ;
+    (inner_point K complete E v s x t (fn (z : v x t = 0) => (snd t0) (eq_sym Scalar (v x t) 0 z)))) g) ;
 Schema minus_second_linear : KeepsCombinations K E (x. y. G x y) :=
   (both (Forall (x x' y y' : Vec E) (g : G x y) (g' : G x' y') -> G (x +_E x') (y +_E y')) (Forall (c : Scalar) (x y : Vec E) (g : G x y) -> G (c x) (c y))
     (fn (x x' y y' : Vec E) (g : G x y) (g' : G x' y') => exists_elim (f. i. exists_elim
       (k. j. exists_intro (f1. IsSecondSlope K (v (x +_E x')) f1 (fn (t : Scalar) => -(v (y +_E y') t)) 0 1) (fn (t : Scalar) => f t + k t)
-        (second_slope_same em K 0 1 (fn (t : Scalar) => v x t + v x' t) (v (x +_E x')) (fn (t : Scalar) => f t + k t)
+        (second_slope_same K 0 1 (fn (t : Scalar) => v x t + v x' t) (v (x +_E x')) (fn (t : Scalar) => f t + k t)
           (fn (t : Scalar) => -(v y t) + (-(v y' t))) (fn (t : Scalar) => -(v (y +_E y') t))
           (fn (t : Scalar) => eq_sym Scalar (v (x +_E x') t) (v x t + v x' t) ((fst (fst (fst s))) x x' t))
             (fn (t : Scalar) => calc -(v y t) + (-(v y' t)) = -(v y t + v y' t) by algebra = -(v (y +_E y') t) by sym
             (fst (fst (fst s))) y y' t at v y t + v y' t)
-          (second_slope_sum em K 0 1 (v x) f (fn (t : Scalar) => -(v y t)) (v x') k (fn (t : Scalar) => -(v y' t)) i j))) g') g)
+          (second_slope_sum K 0 1 (v x) f (fn (t : Scalar) => -(v y t)) (v x') k (fn (t : Scalar) => -(v y' t)) i j))) g') g)
     (fn (c : Scalar) (x y : Vec E) (g : G x y) => exists_elim (f. i. exists_intro (f1. IsSecondSlope K (v (c x)) f1 (fn (t : Scalar) => -(v (c y) t)) 0 1)
       (fn (t : Scalar) => f t * c)
-        (second_slope_same em K 0 1 (fn (t : Scalar) => v x t * c) (v (c x)) (fn (t : Scalar) => f t * c) (fn (t : Scalar) => (-(v y t)) * c)
+        (second_slope_same K 0 1 (fn (t : Scalar) => v x t * c) (v (c x)) (fn (t : Scalar) => f t * c) (fn (t : Scalar) => (-(v y t)) * c)
           (fn (t : Scalar) => -(v (c y) t))
           (fn (t : Scalar) => calc v x t * c = c * v x t by algebra = v (c x) t by sym (snd (fst (fst s))) c x t)
             (fn (t : Scalar) => calc (-(v y t)) * c = -(c * v y t) by algebra = -(v (c y) t) by sym (snd (fst (fst s))) c y t at c * v y t)
-          (second_slope_multiple em K 0 1 c (v x) f (fn (t : Scalar) => -(v y t)) i))) g)) ;
-Schema minus_second_accretive : GrowsByAllSteps em K E (x. y. G x y) (minus_second_linear em K complete E v s) :=
-  (maximum_principle_accretive em K E Scalar v (fst s) (x. y. G x y) (minus_second_linear em K complete E v s) (minus_second_maximum em K complete E v s)) ;
+          (second_slope_multiple K 0 1 c (v x) f (fn (t : Scalar) => -(v y t)) i))) g)) ;
+Schema minus_second_accretive : GrowsByAllSteps K E (x. y. G x y) (minus_second_linear K complete E v s) :=
+  (maximum_principle_accretive K E Scalar v (fst s) (x. y. G x y) (minus_second_linear K complete E v s) (minus_second_maximum K complete E v s)) ;
 
 # ---- |x| <= 2 |x''| ----
 Schema half_line_bound (w c t M : Scalar) (t0 : 0 <= t) (t1 : t <= 1) (M0 : 0 <= M) (h : |w - t * c| <= t * M) (k : |c| <= M) : |w| <= M + M :=
@@ -158,56 +160,56 @@ Section (f f1 f2 : (Pi (t : rel (ring K)) -> rel (ring K))) (h : IsSecondSlope K
   (M0 : fle K (rzero (ring K)) M)
     (m : (Forall (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) -> |f2 t| <= M)) ;
 Schema first_slope_moves (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) : |f1 t - f1 0| <= M :=
-  (calc |f1 t - f1 0| <= (t - 0) * M by primitive_growth em K complete 0 1 f2 f1 (snd h) M m 0 t
+  (calc |f1 t - f1 0| <= (t - 0) * M by primitive_growth K complete 0 1 f2 f1 (snd h) M m 0 t
     (fle_refl K 0) t0 t1 = t * M by algebra <= 1 * M by fmul_le_right K t 1 M M0 t1 = M by algebra) ;
 Schema tilted_primitive : IsCurvePrimitive K Line (fn (t : Scalar) => f1 t - f1 0) (fn (t : Scalar) => f t - t * f1 0) 0 1 :=
-  (curve_primitive_difference em K Line f1 (fn (t : Scalar) => f1 0) f (fn (t : Scalar) => t * f1 0) 0 1 (fst h) (primitive_constant K Line (f1 0) 0 1)) ;
+  (curve_primitive_difference K Line f1 (fn (t : Scalar) => f1 0) f (fn (t : Scalar) => t * f1 0) 0 1 (fst h) (primitive_constant K Line (f1 0) 0 1)) ;
 Schema tilted_small (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) : |f t - t * f1 0| <= t * M :=
   (calc |f t - t * f1 0| = |f t - t * f1 0 - (0 - 0 * f1 0)| by eq_map Scalar Scalar (z. |z|) (f t - t * f1 0) (f t - t * f1 0 - (0 - 0 * f1 0))
     (calc f t - t * f1 0 = f t - t * f1 0 - (0 - 0 * f1 0) by algebra) at |f t - t * f1 0|
     = |f t - t * f1 0 - (f 0 - 0 * f1 0)| by eq_map Scalar Scalar (z. |f t - t * f1 0 - (z - 0 * f1 0)|) 0 (f 0) (eq_sym Scalar (f 0) 0 l) at |f t - t * f1 0 -
       (0 - 0 * f1 0)|
-    <= (t - 0) * M by primitive_growth em K complete 0 1 (fn (t : Scalar) => f1 t - f1 0) (fn (t : Scalar) => f t - t * f1 0)
-      (tilted_primitive em K complete E v s f f1 f2 h l r M M0 m) M (fn (r' : Scalar) (r0 : 0 <= r')
-      (r1 : r' <= 1) => first_slope_moves em K complete E v s f f1 f2 h l r M M0 m r' r0 r1) 0 t (fle_refl K 0) t0 t1 = t * M by algebra) ;
+    <= (t - 0) * M by primitive_growth K complete 0 1 (fn (t : Scalar) => f1 t - f1 0) (fn (t : Scalar) => f t - t * f1 0)
+      (tilted_primitive K complete E v s f f1 f2 h l r M M0 m) M (fn (r' : Scalar) (r0 : 0 <= r')
+      (r1 : r' <= 1) => first_slope_moves K complete E v s f f1 f2 h l r M M0 m r' r0 r1) 0 t (fle_refl K 0) t0 t1 = t * M by algebra) ;
 Schema start_slope_small : |f1 0| <= M :=
   (calc |f1 0| = | -(f1 0)| by sym fabs_neg K (f1 0) at |f1 0| = |0 - 1 * f1 0| by eq_map Scalar Scalar (z. |z|) (-(f1 0)) (0 - 1 * f1 0)
     (calc -(f1 0) = 0 - 1 * f1 0 by algebra) at | -(f1 0)|
     = |f 1 - 1 * f1 0| by eq_map Scalar Scalar (z. |z - 1 * f1 0|) 0 (f 1)
-      (eq_sym Scalar (f 1) 0 r) at |0 - 1 * f1 0| <= 1 * M by tilted_small em K complete E v s f f1 f2 h l r M M0 m 1 (fst (fzero_lt_one K))
+      (eq_sym Scalar (f 1) 0 r) at |0 - 1 * f1 0| <= 1 * M by tilted_small K complete E v s f f1 f2 h l r M M0 m 1 (fst (fzero_lt_one K))
       (fle_refl K 1) = M by algebra) ;
 Schema both_ends_bound (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) : |f t| <= M + M :=
-  (half_line_bound em K complete E v s (f t) (f1 0) t M t0 t1 M0 (tilted_small em K complete E v s f f1 f2 h l r M M0 m t t0 t1)
-  (start_slope_small em K complete E v s f f1 f2 h l r M M0 m)) ;
+  (half_line_bound K complete E v s (f t) (f1 0) t M t0 t1 M0 (tilted_small K complete E v s f f1 f2 h l r M M0 m t t0 t1)
+  (start_slope_small K complete E v s f f1 f2 h l r M M0 m)) ;
 End ;
 Schema zero_at_zero (x : Vec E) : v x 0 = 0 := ((snd ((fst (snd s)) x)) 0 (or_left (0 <= 0) (1 <= 0) (fle_refl K 0))) ;
 Schema zero_at_one (x : Vec E) : v x 1 = 0 := ((snd ((fst (snd s)) x)) 1 (or_right (1 <= 0) (1 <= 1) (fle_refl K 1))) ;
 Schema twice_second_slope_bound (x y : Vec E) (g : G x y) : |x|_E <= |y|_E + |y|_E :=
-  (exists_elim (f1. h. norm_from_values em K complete E v s x (|y|_E + |y|_E) (fadd_nonneg K (|y|_E) (|y|_E) (norm_nonneg K E y) (norm_nonneg K E y))
-    (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => both_ends_bound em K complete E v s (v x) f1 (fn (t : Scalar) => -(v y t)) h
-      (zero_at_zero em K complete E v s x) (zero_at_one em K complete E v s x) (|y|_E) (norm_nonneg K E y)
+  (exists_elim (f1. h. norm_from_values K complete E v s x (|y|_E + |y|_E) (fadd_nonneg K (|y|_E) (|y|_E) (norm_nonneg K E y) (norm_nonneg K E y))
+    (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => both_ends_bound K complete E v s (v x) f1 (fn (t : Scalar) => -(v y t)) h
+      (zero_at_zero K complete E v s x) (zero_at_one K complete E v s x) (|y|_E) (norm_nonneg K E y)
       (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => calc | -(v y t)| = |v y t| by fabs_neg K (v y t) at | -(v y t)| <= |y|_E by
         (fst (snd (fst s))) y t) t t0 t1)) g) ;
 Schema difference_in_graph (x x' y y' : Vec E) (g : G x y) (g' : G x' y') : G (x -_E x') (y -_E y') :=
-  ((fst (minus_second_linear em K complete E v s)) x (-_E x') y (-_E y') g
+  ((fst (minus_second_linear K complete E v s)) x (-_E x') y (-_E y') g
     (transport (Vec E) (z. G (-_E x') z) ((-1) y') (-_E y') (scaled_minus_one K E y')
-      (transport (Vec E) (z. G z ((-1) y')) ((-1) x') (-_E x') (scaled_minus_one K E x') ((snd (minus_second_linear em K complete E v s)) (-1) x' y' g')))) ;
+      (transport (Vec E) (z. G z ((-1) y')) ((-1) x') (-_E x') (scaled_minus_one K E x') ((snd (minus_second_linear K complete E v s)) (-1) x' y' g')))) ;
 Schema boundary_solutions_near (x x' y y' : Vec E) (g : G x y) (g' : G x' y') : |x -_E x'|_E <= |y -_E y'|_E + |y -_E y'|_E :=
-  (twice_second_slope_bound em K complete E v s (x -_E x') (y -_E y') (difference_in_graph em K complete E v s x x' y y' g g')) ;
+  (twice_second_slope_bound K complete E v s (x -_E x') (y -_E y') (difference_in_graph K complete E v s x x' y y' g g')) ;
 Schema opposite_continuous (y : Vec E) : CurveContinuous K Line (fn (t : Scalar) => -(v y t)) 0 1 :=
-  (continuous_same_on em K complete 0 1 (v ((-1) y)) (fn (t : Scalar) => -(v y t))
+  (continuous_same_on K complete 0 1 (v ((-1) y)) (fn (t : Scalar) => -(v y t))
     (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => calc v ((-1) y) t = (-1) * v y t by (snd (fst (fst s))) (-1) y t = -(v y t) by algebra)
     (fst ((fst (snd s)) ((-1) y)))) ;
 Schema boundary_solution_unique (x x' y : Vec E) (g : G x y) (g' : G x' y) : x =_E x' :=
   (group_sub_zero (vecs E) x x' (norm_definite K E (x -_E x') (fle_antisym K (|x -_E x'|_E) 0
-    (calc |x -_E x'|_E <= |y -_E y|_E + |y -_E y|_E by boundary_solutions_near em K complete E v s x x' y y g g' = 0 + 0 by
+    (calc |x -_E x'|_E <= |y -_E y|_E + |y -_E y|_E by boundary_solutions_near K complete E v s x x' y y g g' = 0 + 0 by
       (eq_map Scalar Scalar (z. z + z) (|y -_E y|_E) 0 (eq_trans Scalar (|y -_E y|_E) (|0_E|_E) 0 (norm_eq K E (y -_E y) 0_E (calc y -_E y =_E 0_E by algebra))
       (norm_zero K E))) = 0 by algebra) (norm_nonneg K E (x -_E x'))))) ;
 End ;
 
 # ---- u'' = w with u(0) = u(1) = 0 ----
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
-  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (w : (Pi (t : rel (ring K)) -> rel (ring K)))
+Section (K : OrderedField) (complete : SupremumLaw K)
+  (w : (Pi (t : rel (ring K)) -> rel (ring K)))
   (wc : CurveContinuous K (fieldNormed K) w (rzero (ring K)) (rone (ring K))) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
@@ -218,12 +220,12 @@ Schema tilted_twice (P Q : RealMap) (p : IsCurvePrimitive K Line w P 0 1) (q : I
   (fn (t : Scalar) => Q t - t * Q 1) (fn (t : Scalar) => P t - Q 1) w 0 1 :=
   (both (IsCurvePrimitive K Line (fn (t : Scalar) => P t - Q 1) (fn (t : Scalar) => Q t - t * Q 1) 0 1)
     (IsCurvePrimitive K Line w (fn (t : Scalar) => P t - Q 1) 0 1)
-    (curve_primitive_difference em K Line P (fn (t : Scalar) => Q 1) Q (fn (t : Scalar) => t * Q 1) 0 1 q (primitive_constant K Line (Q 1) 0 1))
+    (curve_primitive_difference K Line P (fn (t : Scalar) => Q 1) Q (fn (t : Scalar) => t * Q 1) 0 1 q (primitive_constant K Line (Q 1) 0 1))
     (primitive_same_growth K Line w P (fn (t : Scalar) => P t - Q 1) 0 1
       (fn (r t : Scalar) (r0 : 0 <= r) (rt : r <= t) (t1 : t <= 1) => calc P t - P r = P t - Q 1 - (P r - Q 1) by algebra) p)) ;
 Schema second_slope_continuous (u u1 : RealMap) (h : IsSecondSlope K u u1 w 0 1) : CurveContinuous K Line u 0 1 :=
-  (primitive_is_continuous em K complete 0 1 (unit_interval_right em K complete cc us w wc) u1 u
-    (primitive_is_continuous em K complete 0 1 (unit_interval_right em K complete cc us w wc) w u1 wc (snd h)) (fst h)) ;
+  (primitive_is_continuous K complete 0 1 (unit_interval_right K complete w wc) u1 u
+    (primitive_is_continuous K complete 0 1 (unit_interval_right K complete w wc) w u1 wc (snd h)) (fst h)) ;
 Schema zero_first (q : Scalar) (Q : RealMap) (q0 : Q 0 = 0) : Q 0 - 0 * q = 0 := (calc Q 0 - 0 * q = 0 - 0 * q by q0 = 0 by algebra) ;
 Schema zero_last (q : Scalar) : q - 1 * q = 0 := (calc q - 1 * q = 0 by algebra) ;
 Schema twice_result (u u1 : RealMap) (h : IsSecondSlope K u u1 w 0 1) (c : CurveContinuous K Line u 0 1) (l : u 0 = 0) (r : u 1 = 0) :
@@ -234,23 +236,23 @@ Schema twice_result (u u1 : RealMap) (h : IsSecondSlope K u u1 w 0 1) (c : Curve
 Schema twice_primitive_exists : (Exists (u : RealMap) * (Exists (u1 : RealMap) * Both (IsSecondSlope K u u1 w 0 1)
   (Both (CurveContinuous K Line u 0 1) (Both (u 0 = 0) (u 1 = 0))))) :=
   proof
-    obtain (P : RealMap) where p : IsCurvePrimitive K Line w P 0 1 and p0 : P 0 = 0 by normal_primitive_exists em K Line complete
-      (field_banach K complete) cc us w 1 (unit_interval_right em K complete cc us w wc) wc
-    have pc : CurveContinuous K Line P 0 1 by primitive_is_continuous em K complete 0 1 (unit_interval_right em K complete cc us w wc) w P wc p
-    obtain (Q : RealMap) where q : IsCurvePrimitive K Line P Q 0 1 and q0 : Q 0 = 0 by normal_primitive_exists em K Line complete
-      (field_banach K complete) cc us P 1 (unit_interval_right em K complete cc us w wc) pc
-    have h : IsSecondSlope K (fn (t : Scalar) => Q t - t * Q 1) (fn (t : Scalar) => P t - Q 1) w 0 1 by tilted_twice em K complete cc us w wc P Q p q
-    have c : CurveContinuous K Line (fn (t : Scalar) => Q t - t * Q 1) 0 1 by second_slope_continuous em K complete cc us w wc
+    obtain (P : RealMap) where p : IsCurvePrimitive K Line w P 0 1 and p0 : P 0 = 0 by normal_primitive_exists K Line complete
+      (field_banach K complete) w 1 (unit_interval_right K complete w wc) wc
+    have pc : CurveContinuous K Line P 0 1 by primitive_is_continuous K complete 0 1 (unit_interval_right K complete w wc) w P wc p
+    obtain (Q : RealMap) where q : IsCurvePrimitive K Line P Q 0 1 and q0 : Q 0 = 0 by normal_primitive_exists K Line complete
+      (field_banach K complete) P 1 (unit_interval_right K complete w wc) pc
+    have h : IsSecondSlope K (fn (t : Scalar) => Q t - t * Q 1) (fn (t : Scalar) => P t - Q 1) w 0 1 by tilted_twice K complete w wc P Q p q
+    have c : CurveContinuous K Line (fn (t : Scalar) => Q t - t * Q 1) 0 1 by second_slope_continuous K complete w wc
       (fn (t : Scalar) => Q t - t * Q 1) (fn (t : Scalar) => P t - Q 1) h
     show (Exists (u : RealMap) * (Exists (u1 : RealMap) * Both (IsSecondSlope K u u1 w 0 1)
-      (Both (CurveContinuous K Line u 0 1) (Both (u 0 = 0) (u 1 = 0))))) with (fn (t : Scalar) => Q t - t * Q 1) by twice_result em K complete cc us w wc
-      (fn (t : Scalar) => Q t - t * Q 1) (fn (t : Scalar) => P t - Q 1) h c (zero_first em K complete cc us w wc (Q 1) Q q0)
-      (zero_last em K complete cc us w wc (Q 1))
+      (Both (CurveContinuous K Line u 0 1) (Both (u 0 = 0) (u 1 = 0))))) with (fn (t : Scalar) => Q t - t * Q 1) by twice_result K complete w wc
+      (fn (t : Scalar) => Q t - t * Q 1) (fn (t : Scalar) => P t - Q 1) h c (zero_first K complete w wc (Q 1) Q q0)
+      (zero_last K complete w wc (Q 1))
   qed ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (cc : CountableChoice (Path K (fieldNormed K)))
-  (us : UniqueChoice (rel (ring K)) (el (vecs (fieldNormed K)))) (E : (NormedSpace K)) (v : (Pi (x : el (vecs E)) -> (Pi (t : rel (ring K)) -> rel (ring K))))
+Section (K : OrderedField) (complete : SupremumLaw K)
+  (E : (NormedSpace K)) (v : (Pi (x : el (vecs E)) -> (Pi (t : rel (ring K)) -> rel (ring K))))
   (s : IsEndpointSpace K E v) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
@@ -259,12 +261,12 @@ Schema boundary_solution_exists (y : Vec E) : (Exists (x : Vec E) * G x y) :=
   proof
     obtain (u : (Pi (t : Scalar) -> Scalar)) where h : (Exists (P : (Pi (t : Scalar) -> Scalar)) * Both (IsSecondSlope K u P (fn (t : Scalar) => -(v y t)) 0 1)
       (Both (CurveContinuous K Line u 0 1) (Both (u 0 = 0) (u 1 = 0))))
-      by twice_primitive_exists em K complete cc us (fn (t : Scalar) => -(v y t)) (opposite_continuous em K complete E v s y)
+      by twice_primitive_exists K complete (fn (t : Scalar) => -(v y t)) (opposite_continuous K complete E v s y)
     obtain (P : (Pi (t : Scalar) -> Scalar)) where i : IsSecondSlope K u P (fn (t : Scalar) => -(v y t)) 0 1 and c : CurveContinuous K Line u 0 1 and u0
       : u 0 = 0 and u1 : u 1 = 0 by h
     obtain (x : Vec E) where e : (Forall (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) -> v x t = u t) by (snd (snd s)) u c u0 u1
     show (Exists (x : Vec E) * G x y) with x by exists_intro (f1. IsSecondSlope K (v x) f1 (fn (t : Scalar) => -(v y t)) 0 1) P
-      (second_slope_same_on em K complete 0 1 u (v x) P (fn (t : Scalar) => -(v y t)) (fn (t : Scalar) => -(v y t))
+      (second_slope_same_on K complete 0 1 u (v x) P (fn (t : Scalar) => -(v y t)) (fn (t : Scalar) => -(v y t))
         (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => eq_sym Scalar (v x t) (u t) (e t t0 t1))
         (fn (t : Scalar) (t0 : 0 <= t) (t1 : t <= 1) => refl (-(v y t))) i)
   qed ;
@@ -272,13 +274,13 @@ Schema boundary_value_problem (y : Vec E) : (Exists (x : Vec E) * Both (IsMinusS
   :=
   (exists_elim (x. g. exists_intro (x. Both (IsMinusSecond K E v x y) (Forall (z : Vec E) (g : IsMinusSecond K E v z y) -> z =_E x)) x
     (both (IsMinusSecond K E v x y) (Forall (z : Vec E) (g : IsMinusSecond K E v z y) -> z =_E x) g
-    (fn (z : Vec E) (g' : IsMinusSecond K E v z y) => boundary_solution_unique em K complete E v s z x y g' g)))
-    (boundary_solution_exists em K complete cc us E v s y)) ;
+    (fn (z : Vec E) (g' : IsMinusSecond K E v z y) => boundary_solution_unique K complete E v s z x y g' g)))
+    (boundary_solution_exists K complete E v s y)) ;
 
 # ---- x + h A x = w ----
 Schema quarter_above_zero : 0 < half * half := (fmul_pos K half half (fhalf_pos K) (fhalf_pos K)) ;
 Schema quarter_of_twice (d M : Scalar) (h : d <= M + M) : half * half * d <= half * M :=
-  (calc half * half * d <= half * half * (M + M) by fmul_le K d (M + M) (half * half) (fst (quarter_above_zero em K complete cc us E v s)) h = half *
+  (calc half * half * d <= half * half * (M + M) by fmul_le K d (M + M) (half * half) (fst (quarter_above_zero K complete E v s)) h = half *
   (half * M + half * M) by algebra = half * M by fhalf_sum K M at half * M + half * M) ;
 Schema boundary_step_contracts (w : Vec E) (S : Fun K E E) (i : (Forall (y : Vec E) -> G (S y) y)) : Contracts K E
   (fn (y : Vec E) => (half * half) \Scaling_E (w -_E S y)) half :=
@@ -288,25 +290,25 @@ Schema boundary_step_contracts (w : Vec E) (S : Fun K E E) (i : (Forall (y : Vec
         (calc (half * half) \Scaling_E (w -_E S y) -_E (half * half) \Scaling_E (w -_E S y') =_E (half * half) \Scaling_E
           (w -_E S y -_E (w -_E S y')) by sym scaled_sub K E (half * half) (w -_E S y) (w -_E S y') =_E (half * half) \Scaling_E
           (S y' -_E S y) by algebra) at |(half * half) \Scaling_E (w -_E S y) -_E (half * half) \Scaling_E (w -_E S y')|_E
-      <= half * half * |S y' -_E S y|_E by multiple_below K E (half * half) (fst (quarter_above_zero em K complete cc us E v s)) (S y' -_E S y)
+      <= half * half * |S y' -_E S y|_E by multiple_below K E (half * half) (fst (quarter_above_zero K complete E v s)) (S y' -_E S y)
         (|S y' -_E S y|_E) (fle_refl K (|S y' -_E S y|_E))
       = half * half * |S y -_E S y'|_E by distance_swapped K E (S y') (S y) at |S y' -_E S y|_E
-      <= half * |y -_E y'|_E by quarter_of_twice em K complete cc us E v s (|S y -_E S y'|_E) (|y -_E y'|_E)
-        (boundary_solutions_near em K complete E v s (S y) (S y') y y' (i y) (i y')))) ;
+      <= half * |y -_E y'|_E by quarter_of_twice K complete E v s (|S y -_E S y'|_E) (|y -_E y'|_E)
+        (boundary_solutions_near K complete E v s (S y) (S y') y y' (i y) (i y')))) ;
 Schema fixed_solves (w : Vec E) (S : Fun K E E) (i : (Forall (y : Vec E) -> G (S y) y)) (y : Vec E) (f : y =_E (half * half) \Scaling_E (w -_E S y)) :
   (Exists (x : Vec E) * (Exists (y : Vec E) * Both (G x y) (x +_E (inv (half * half)) \Scaling_E y =_E w))) :=
   (exists_intro (x. (Exists (y : Vec E) * Both (G x y) (x +_E (inv (half * half)) \Scaling_E y =_E w))) (S y)
     (exists_intro (z. Both (G (S y) z) (S y +_E (inv (half * half)) \Scaling_E z =_E w)) y
     (both (G (S y) y) (S y +_E (inv (half * half)) \Scaling_E y =_E w) (i y)
-    (step_solved K E (half * half) (fpos_ne_zero K (half * half) (quarter_above_zero em K complete cc us E v s)) (S y) y w f)))) ;
+    (step_solved K E (half * half) (fpos_ne_zero K (half * half) (quarter_above_zero K complete E v s)) (S y) y w f)))) ;
 Schema onto_from_choice (B : IsBanach K E) (w : Vec E) (S : Fun K E E) (i : (Forall (y : Vec E) -> G (S y) y)) :
   (Exists (x : Vec E) * (Exists (y : Vec E) * Both (G x y) (x +_E (inv (half * half)) \Scaling_E y =_E w))) :=
-  (exists_elim (y. f. fixed_solves em K complete cc us E v s w S i y f)
-    (contraction_fixed_point em K complete E B half (half_factor K) (fn (y : Vec E) => (half * half) \Scaling_E (w -_E S y))
-    (boundary_step_contracts em K complete cc us E v s w S i))) ;
-Schema solver_exists (uv : UniqueChoice (Vec E) (Vec E)) : (Exists (S : Fun K E E) * (Forall (y : Vec E) -> IsMinusSecond K E v (S y) y)) :=
-  ((uv (fn (y x : Vec E) => IsMinusSecond K E v x y)) (fn (y : Vec E) => boundary_value_problem em K complete cc us E v s y)) ;
-Schema minus_second_onto (B : IsBanach K E) (uv : UniqueChoice (Vec E) (Vec E)) : SolvesStep em K E (x. y. G x y) (minus_second_linear em K complete E v s)
+  (exists_elim (y. f. fixed_solves K complete E v s w S i y f)
+    (contraction_fixed_point excluded_middle K complete E B half (half_factor K) (fn (y : Vec E) => (half * half) \Scaling_E (w -_E S y))
+    (boundary_step_contracts K complete E v s w S i))) ;
+Schema solver_exists : (Exists (S : Fun K E E) * (Forall (y : Vec E) -> IsMinusSecond K E v (S y) y)) :=
+  ((uv (fn (y x : Vec E) => IsMinusSecond K E v x y)) (fn (y : Vec E) => boundary_value_problem K complete E v s y)) where uv := (unique_choice (Vec E) (Vec E)) ;
+Schema minus_second_onto (B : IsBanach K E) : SolvesStep K E (x. y. G x y) (minus_second_linear K complete E v s)
   (inv (half * half)) :=
-  (fn (w : Vec E) => exists_elim (S. i. onto_from_choice em K complete cc us E v s B w S i) (solver_exists em K complete cc us E v s uv)) ;
+  (fn (w : Vec E) => exists_elim (S. i. onto_from_choice K complete E v s B w S i) (solver_exists K complete E v s)) ;
 End ;

@@ -1,0 +1,445 @@
+# The span of finitely many vectors, for orthonormal_basis.obt: Bär, Differential Geometry, Remark 3.3.2.
+#
+#   InSpan K E m f x            x is a combination of f(0), ..., f(m-1)
+#   FewerVectors K E r f        r vectors have the same span as f(0), ..., f(r); true if these are dependent (can_drop)
+#   restOf K E g v x            x minus its part along v; it is orthogonal to v if g(v, v)^2 = 1
+use "map_pair.obt";
+use "scaled_signs.obt";
+use "trace.obt";
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the span of finitely many vectors ----
+
+# The linear combination c(0) f(0) + ... + c(m-1) f(m-1) of m vectors.
+# Example: f(0) = (1, 0), f(1) = (1, 1), c(0) = 2 and c(1) = 3 in R^2: (5, 3).
+abbrevTerm combination (E : NormedSpace K) (m : Nat) (f : (Pi (i : Nat) -> Vec E)) (c : (Pi (i : Nat) -> Scalar))
+    : Vec E := sumOver (vecs E) m (fn (i : Nat) => c i \Scaling_E f i) ;
+
+# x is a linear combination of the vectors f(0), ..., f(m-1).
+# Example: (5, 3) for (1, 0) and (1, 1) in R^2.
+# Counterexample: (0, 1) for (1, 0) alone.
+abbrevFm InSpan (E : NormedSpace K) (m : Nat) (f : (Pi (i : Nat) -> Vec E)) (x : Vec E) :=
+  (Exists (c : (Pi (i : Nat) -> Scalar)) * x =_E combination K E m f c) ;
+
+End ;
+
+Schema zero_not_next (n : Nat) (e : (Id Nat 0 (succ n))) : False := ((succ_not_zero n) (eq_sym e)) ;
+Schema none_below (i : Nat) (l : (IndexBelow i 0)) : False :=
+  (exists_elim
+     (k. e.
+        ((nat_rec (i. (Forall (e : (Id Nat 0 (beyond i k))) -> False))
+            (fn (e : (Id Nat 0 (beyond 0 k))) => (zero_not_next e))
+            (i. r. (fn (e : (Id Nat 0 (beyond (succ i) k))) => (zero_not_next e))) i) e)) l) ;
+Schema below_before (i : Nat) (n : Nat) (l : (IndexBelow (succ i) (succ n))) : (IndexBelow i n) :=
+  (exists_elim (k. e. (exists_intro k (eq_map (u. (before u)) e))) l) ;
+
+# The sequence that begins with a and goes on with h: a, h(0), h(1), ...
+# Example: a = 7 and h the numbers 0, 1, 2, ...: 7, 0, 1, 2, ...
+abbrevTerm firstThen (A : type) (a : A) (h : (Pi (i : Nat) -> A)) : (Pi (i : Nat) -> A) := (fn (i : Nat) => (nat_rec (j. A) a (j. r. (h j)) i)) ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+Schema combination_zero (E : NormedSpace K) (m : Nat) (f : (Pi (i : Nat) -> Vec E))
+    : combination K E m f (fn (i : Nat) => 0) =_E 0_E :=
+  ((nat_rec
+     (m. (Forall (f : (Pi (i : Nat) -> Vec E)) -> combination K E m f (fn (i : Nat) => 0) =_E 0_E))
+     (fn (f : (Pi (i : Nat) -> Vec E)) => refl)
+     (m. r. (fn (f : (Pi (i : Nat) -> Vec E)) =>
+         (calc combination K E (succ m) f (fn (i : Nat) => 0)
+           =_E 0_E +_E 0_E
+               by (eq_map2 (x. y. x +_E y)
+                 (r (fn (i : Nat) => f (succ i)))
+                 (zero_scaled (f zero)))
+           =_E 0_E          by gzero_left)))
+     m)
+    f) ;
+Schema span_zero (E : NormedSpace K) (m : Nat) (f : (Pi (i : Nat) -> Vec E)) : InSpan K E m f 0_E :=
+  (exists_intro (fn (i : Nat) => 0)
+    (eq_sym combination_zero)) ;
+Schema span_step (E : NormedSpace K) (m : Nat) (f : (Pi (i : Nat) -> Vec E)) (x : Vec E) (t : Scalar)
+    (h : InSpan K E m (fn (i : Nat) => f (succ i)) x) : InSpan K E (succ m) f (x +_E t \Scaling_E f zero) :=
+  (exists_elim
+    (c. e. (exists_intro
+        (firstThen Scalar t c)
+        (eq_map (z. z +_E t \Scaling_E f zero)
+          e)))
+    h) ;
+Schema span_split (E : NormedSpace K) (m : Nat) (f : (Pi (i : Nat) -> Vec E)) (x : Vec E)
+    (h : InSpan K E (succ m) f x)
+    : (Exists (y : Vec E) (t : Scalar) * Both (InSpan K E m (fn (i : Nat) => f (succ i)) y) (x =_E y +_E t \Scaling_E f zero)) :=
+  (exists_elim
+    (c. e. (exists_intro
+        (combination K E m (fn (i : Nat) => f (succ i)) (fn (i : Nat) => c (succ i)))
+        (exists_intro
+          (c zero)
+          (both
+            (exists_intro
+              (fn (i : Nat) => c (succ i))
+              refl)
+            e))))
+    h) ;
+Schema span_eq (E : NormedSpace K) (m : Nat) (f : (Pi (i : Nat) -> Vec E)) (x y : Vec E) (h : InSpan K E m f x)
+    (e : x =_E y) : InSpan K E m f y := transport (z. InSpan K E m f z) e h ;
+
+# The sum of two vectors of the span of f(0), ..., f(m-1) lies in this span, for each f. This is the statement for one m, for the induction.
+# Example: m = 1: 2 f(0) + 3 f(0) = 5 f(0).
+abbrevFm SpanAdds (E : NormedSpace K) (m : Nat) :=
+  (Forall (f : (Pi (i : Nat) -> Vec E)) (x y : Vec E) (h : InSpan K E m f x) (h' : InSpan K E m f y) ->
+    InSpan K E m f (x +_E y)) ;
+Schema add_steps (E : NormedSpace K) (a b : Vec E) (s t : Scalar) (w : Vec E)
+    : a +_E b +_E (s + t) \Scaling_E w =_E a +_E s \Scaling_E w +_E (b +_E t \Scaling_E w) :=
+  calc a +_E b +_E (s + t) \Scaling_E w
+    =_E a +_E b +_E (s \Scaling_E w +_E t \Scaling_E w)  by add_scaled
+    =_E a +_E s \Scaling_E w +_E (b +_E t \Scaling_E w)
+        by group_medial ;
+Schema span_adds (E : NormedSpace K) (m : Nat) : SpanAdds K E m :=
+  (nat_rec (m. SpanAdds K E m)
+    (fn (f : (Pi (i : Nat) -> Vec E)) (x y : Vec E) (h : InSpan K E zero f x) (h' : InSpan K E zero f y) =>
+      (exists_elim
+        (c. e. (exists_elim
+            (c'. e'. (span_eq span_zero
+                (eq_sym
+                  (calc x +_E y
+                    =_E combination K E zero f c +_E combination K E zero f c'
+                        by (eq_map2 (x. y. x +_E y)
+                          e
+                          e')
+                    =_E 0_E                                                     by gzero_left))))
+            h'))
+        h))
+    (m. r. (fn (f : (Pi (i : Nat) -> Vec E)) (x y : Vec E) (h : InSpan K E (succ m) f x) (h' : InSpan K E (succ m) f y) =>
+        (exists_elim
+          (a. p. (exists_elim
+              (s. q. (exists_elim
+                  (b. p'. (exists_elim
+                      (t. q'. (span_eq
+                          (span_step
+                            (((((r (fn (i : Nat) => f (succ i))) a) b) (fst q)) (fst q')))
+                          (calc a +_E b +_E (s + t) \Scaling_E f zero
+                            =_E a +_E s \Scaling_E f zero +_E (b +_E t \Scaling_E f zero)
+                                by add_steps
+                            =_E x +_E y
+                                by (eq_map2 (x. y. x +_E y)
+                                  (eq_sym (snd q))
+                                  (eq_sym (snd q'))))))
+                      p'))
+                  (span_split h')))
+              p))
+          (span_split h))))
+    m) ;
+Schema span_scales (E : NormedSpace K) (c : Scalar) (m : Nat)
+    : (Forall (f : (Pi (i : Nat) -> Vec E)) (x : Vec E) (h : InSpan K E m f x) -> InSpan K E m f (c \Scaling_E x)) :=
+  (nat_rec
+    (m. (Forall (f : (Pi (i : Nat) -> Vec E)) (x : Vec E) (h : InSpan K E m f x) ->
+        InSpan K E m f (c \Scaling_E x)))
+    (fn (f : (Pi (i : Nat) -> Vec E)) (x : Vec E) (h : InSpan K E zero f x) =>
+      (exists_elim
+        (c'. e. (span_eq span_zero
+            (eq_sym
+              (calc c \Scaling_E x
+                =_E c \Scaling_E combination K E zero f c'  by e
+                =_E 0_E                                     by scaled_zero))))
+        h))
+    (m. r. (fn (f : (Pi (i : Nat) -> Vec E)) (x : Vec E) (h : InSpan K E (succ m) f x) =>
+        (exists_elim
+          (a. p. (exists_elim
+              (s. q. (span_eq
+                  (span_step
+                    (((r (fn (i : Nat) => f (succ i))) a) (fst q)))
+                  (calc c \Scaling_E a +_E c * s \Scaling_E f zero
+                    =_E c \Scaling_E a +_E c \Scaling_E (s \Scaling_E f zero)  by mul_scaled
+                    =_E c \Scaling_E (a +_E s \Scaling_E f zero)
+                        by sym scaled_add
+                    =_E c \Scaling_E x                                         by sym snd q)))
+              p))
+          (span_split h))))
+    m) ;
+Schema span_first (E : NormedSpace K) (m : Nat) (f : (Pi (i : Nat) -> Vec E)) : InSpan K E (succ m) f (f zero) :=
+  (span_eq
+    (span_step span_zero)
+    (calc 0_E +_E 1 \Scaling_E f zero
+      =_E 1 \Scaling_E f zero  by gzero_left
+      =_E f zero               by one_scaled)) ;
+Schema span_later (E : NormedSpace K) (m : Nat) (f : (Pi (i : Nat) -> Vec E)) (x : Vec E)
+    (h : InSpan K E m (fn (i : Nat) => f (succ i)) x) : InSpan K E (succ m) f x :=
+  (span_eq (span_step h)
+    (calc x +_E 0 \Scaling_E f zero
+      =_E x +_E 0_E  by zero_scaled
+      =_E x          by group_zero_right)) ;
+
+# The vectors f(0), ..., f(m-1) lie in the set U.
+# Example: f(i) = (i, 0) in R^2 and U the first axis.
+# Counterexample: The same U with f(1) = (0, 1) and m = 2.
+abbrevFm AllIn (E : NormedSpace K) (m : Nat) (f : (Pi (i : Nat) -> Vec E)) (U : Sets (Vec E)) :=
+  (Forall (i : Nat) (l : IndexBelow i m) -> U (f i)) ;
+Schema span_member (E : NormedSpace K) (m : Nat)
+    : (Forall (f : (Pi (i : Nat) -> Vec E)) -> AllIn K E m f (fn (x : Vec E) => InSpan K E m f x)) :=
+  (nat_rec
+    (m. (Forall (f : (Pi (i : Nat) -> Vec E)) -> AllIn K E m f (fn (x : Vec E) => InSpan K E m f x)))
+    (fn (f : (Pi (i : Nat) -> Vec E)) (i : Nat) (l : IndexBelow i zero) =>
+      false_elim (none_below l))
+    (m. r. (fn (f : (Pi (i : Nat) -> Vec E)) (i : Nat) =>
+        (nat_rec
+          (i. (Forall (l : IndexBelow i (succ m)) -> InSpan K E (succ m) f (f i)))
+          (fn (l : IndexBelow zero (succ m)) => span_first)
+          (i. q. (fn (l : IndexBelow (succ i) (succ m)) =>
+              span_later (((r (fn (i : Nat) => f (succ i))) i) (below_before l))))
+          i)))
+    m) ;
+
+# U is a linear subspace: it contains 0, and with x and y it contains x + y and all multiples c x.
+# Example: A line through 0 in R^2.
+# Counterexample: The two axes of R^2 together: (1, 0) + (0, 1) is not in them.
+abbrevFm ClosedUnderSums (E : NormedSpace K) (U : Sets (Vec E)) :=
+  (Both (U 0_E)
+    (Both
+      (Forall (x y : Vec E) (h : U x) (h' : U y) -> U (x +_E y))
+      (Forall (c : Scalar) (x : Vec E) (h : U x) -> U (c \Scaling_E x)))) ;
+Schema span_closed (E : NormedSpace K) (m : Nat) (f : (Pi (i : Nat) -> Vec E))
+    : ClosedUnderSums K E (fn (x : Vec E) => InSpan K E m f x) :=
+  proof show (Both ((fn (x : Vec E) => InSpan K E m f x) 0_E) (Both
+      (Forall (x y : Vec E) (h : (fn (x : Vec E) => InSpan K E m f x) x) (h' : (fn (x : Vec E) => InSpan K E m f x) y) ->
+        (fn (x : Vec E) => InSpan K E m f x) (x +_E y))
+      (Forall (c : Scalar) (x : Vec E) (h : (fn (x : Vec E) => InSpan K E m f x) x) ->
+        (fn (x : Vec E) => InSpan K E m f x) (c \Scaling_E x))))
+ by span_zero
+ and ((span_adds E m) f)
+ and (fn (c : Scalar) => (span_scales E c m) f) qed ;
+# a subspace that contains f(0), ..., f(m-1) contains their span
+Schema span_inside (E : NormedSpace K) (U : Sets (Vec E)) (u : ClosedUnderSums K E U) (m : Nat)
+    : (Forall (f : (Pi (i : Nat) -> Vec E)) (a : AllIn K E m f U) (x : Vec E) (h : InSpan K E m f x) -> U x) :=
+  (nat_rec
+    (m. (Forall (f : (Pi (i : Nat) -> Vec E)) (a : AllIn K E m f U) (x : Vec E) (h : InSpan K E m f x) -> U x))
+    (fn (f : (Pi (i : Nat) -> Vec E)) (a : AllIn K E zero f U) (x : Vec E) (h : InSpan K E zero f x) =>
+      (exists_elim
+        (c. e. (transport (z. U z)
+            (eq_sym e)
+            (fst u)))
+        h))
+    (m. r. (fn (f : (Pi (i : Nat) -> Vec E)) (a : AllIn K E (succ m) f U) (x : Vec E) (h : InSpan K E (succ m) f x) =>
+        (exists_elim
+          (y. p. (exists_elim
+              (t. q. (transport (z. U z)
+                  (eq_sym (snd q))
+                  (((((fst (snd u)) y) (t \Scaling_E f zero))
+                     ((((r (fn (i : Nat) => f (succ i)))
+                         (fn (i : Nat) (l : IndexBelow i m) => (a (succ i)) (below_next l)))
+                        y)
+                       (fst q)))
+                    ((((snd (snd u)) t) (f zero)) ((a zero) below_first)))))
+              p))
+          (span_split h))))
+    m) ;
+
+# ---- one of r + 1 dependent vectors can be dropped ----
+
+# The numbers c(0), ..., c(m-1) are 0.
+# Example: c = 0, 0, 5 with m = 2.
+# Counterexample: The same c with m = 3.
+abbrevFm AllZero (m : Nat) (c : (Pi (i : Nat) -> Scalar)) :=
+  (Forall (i : Nat) (l : IndexBelow i m) -> c i = 0) ;
+
+# There are r vectors with the same span as the r + 1 vectors f(0), ..., f(r).
+# Example: (1, 0), (0, 1), (1, 1) in R^2 with r = 2: the first two are enough.
+# Counterexample: (1, 0), (0, 1) in R^2 with r = 1.
+abbrevFm FewerVectors (E : NormedSpace K) (r : Nat) (f : (Pi (i : Nat) -> Vec E)) :=
+  (Exists (h : (Pi (i : Nat) -> Vec E)) *
+    (Both
+      (Forall (x : Vec E) (p : InSpan K E (succ r) f x) -> InSpan K E r h x)
+      (AllIn K E r h (fn (x : Vec E) => InSpan K E (succ r) f x)))) ;
+Schema first_from_rest (E : NormedSpace K) (r : Nat) (f : (Pi (i : Nat) -> Vec E)) (c : (Pi (i : Nat) -> Scalar))
+    (e : combination K E (succ r) f c =_E 0_E) (n : c zero ≠ 0)
+    : InSpan K E r (fn (i : Nat) => f (succ i)) (f zero) :=
+  (span_eq
+    ((((span_scales E (-inv (c zero)) r) (fn (i : Nat) => f (succ i)))
+       (combination K E r (fn (i : Nat) => f (succ i)) (fn (i : Nat) => c (succ i))))
+      (exists_intro
+        (fn (i : Nat) => c (succ i))
+        refl))
+    (calc (-inv (c zero)) \Scaling_E combination K E r (fn (i : Nat) => f (succ i)) (fn (i : Nat) => c (succ i))
+      =_E (-inv (c zero)) \Scaling_E ((-c zero) \Scaling_E f zero)
+          by (calc combination K E r (fn (i : Nat) => f (succ i)) (fn (i : Nat) => c (succ i))
+            =_E combination K E r (fn (i : Nat) => f (succ i)) (fn (i : Nat) => c (succ i)) +_E c zero \Scaling_E f
+              zero +_E (-_E (c zero \Scaling_E f zero)) by algebra
+            =_E 0_E +_E (-_E (c zero \Scaling_E f zero))                      by e
+            =_E -_E (c zero \Scaling_E f zero)
+                by gzero_left
+            =_E (-c zero) \Scaling_E f zero
+                by sym neg_scaled)
+      =_E (-inv (c zero)) * (-c zero) \Scaling_E f zero
+          by sym mul_scaled
+      =_E 1 \Scaling_E f zero
+          by (calc (-inv (c zero)) * (-c zero)
+            = c zero * inv (c zero)  by algebra
+            = 1                      by finv_right n) in Scalar
+      =_E f zero                                                    by one_scaled)) ;
+Schema drop_first (E : NormedSpace K) (r : Nat) (f : (Pi (i : Nat) -> Vec E))
+    (h : InSpan K E r (fn (i : Nat) => f (succ i)) (f zero)) : FewerVectors K E r f :=
+  (exists_intro
+    (fn (i : Nat) => f (succ i))
+    (both
+      (fn (x : Vec E) (p : InSpan K E (succ r) f x) =>
+        (exists_elim
+          (y. a. (exists_elim
+              (t. q. (span_eq
+                  ((((((span_adds E r) (fn (i : Nat) => f (succ i))) y) (t \Scaling_E f zero)) (fst q))
+                    ((((span_scales E t r) (fn (i : Nat) => f (succ i))) (f zero)) h))
+                  (eq_sym (snd q))))
+              a))
+          (span_split p)))
+      (fn (i : Nat) (l : IndexBelow i r) => (((span_member E (succ r)) f) (succ i)) (below_next l)))) ;
+
+# If r + 1 vectors have a combination that is 0 and whose numbers are not all 0, then r vectors have the same span. This is the statement for one r, for
+# the induction.
+# Example: r = 1: from 2 f(0) - f(1) = 0 it follows that f(0) alone has the same span as f(0) and f(1).
+abbrevFm CanDrop (E : NormedSpace K) (r : Nat) :=
+  (Forall (f : (Pi (i : Nat) -> Vec E)) (c : (Pi (i : Nat) -> Scalar)) (e : combination K E (succ r) f c =_E 0_E) (n : Not (AllZero K (succ r) c)) ->
+    FewerVectors K E r f) ;
+Schema all_zero_from (r : Nat) (c : (Pi (i : Nat) -> Scalar)) (z : c zero = 0)
+    (t : AllZero K r (fn (i : Nat) => c (succ i))) : AllZero K (succ r) c :=
+  (fn (i : Nat) =>
+    (nat_rec
+      (i. (Forall (l : IndexBelow i (succ r)) -> c i = 0))
+      (fn (l : IndexBelow zero (succ r)) => z)
+      (i. q. (fn (l : IndexBelow (succ i) (succ r)) => (t i) (below_before l)))
+      i)) ;
+Schema tail_relation (E : NormedSpace K) (r : Nat) (f : (Pi (i : Nat) -> Vec E)) (c : (Pi (i : Nat) -> Scalar))
+    (e : combination K E (succ r) f c =_E 0_E) (z : c zero = 0)
+    : combination K E r (fn (i : Nat) => f (succ i)) (fn (i : Nat) => c (succ i)) =_E 0_E :=
+  calc combination K E r (fn (i : Nat) => f (succ i)) (fn (i : Nat) => c (succ i))
+    =_E combination K E r (fn (i : Nat) => f (succ i)) (fn (i : Nat) => c (succ i)) +_E 0_E
+        by sym group_zero_right
+    =_E combination K E r (fn (i : Nat) => f (succ i)) (fn (i : Nat) => c (succ i)) +_E c zero \Scaling_E f zero
+        by sym (calc c zero \Scaling_E f zero
+          =_E 0 \Scaling_E f zero  by z in Scalar
+          =_E 0_E                  by zero_scaled)
+    =_E 0_E                                                           by e ;
+Schema keep_first (E : NormedSpace K) (r : Nat) (f : (Pi (i : Nat) -> Vec E))
+    (h : FewerVectors K E r (fn (i : Nat) => f (succ i))) : FewerVectors K E (succ r) f :=
+  (exists_elim
+    (g. q. (exists_intro
+        (firstThen (Vec E) (f zero) g)
+        (both
+          (fn (x : Vec E) (p : InSpan K E (succ (succ r)) f x) =>
+            (exists_elim
+              (y. a. (exists_elim
+                  (t. b. (span_eq
+                      (span_step (((fst q) y) (fst b)))
+                      (eq_sym (snd b))))
+                  a))
+              (span_split p)))
+          (fn (i : Nat) =>
+            (nat_rec
+              (i. (Forall (l : IndexBelow i (succ r)) ->
+                  InSpan K E (succ (succ r)) f ((firstThen (Vec E) (f zero) g) i)))
+              (fn (l : IndexBelow zero (succ r)) => span_first)
+              (i. u. (fn (l : IndexBelow (succ i) (succ r)) =>
+                  span_later (((snd q) i) (below_before l))))
+              i)))))
+    h) ;
+
+End ;
+
+Section (em : ExcludedMiddle) (K : OrderedField) ;
+open normed_signs K ;
+
+Schema can_drop (E : NormedSpace K) (r : Nat) : CanDrop K E r :=
+  (nat_rec (r. CanDrop K E r)
+    (fn (f : (Pi (i : Nat) -> Vec E)) (c : (Pi (i : Nat) -> Scalar)) (e : combination K E (succ zero) f c =_E 0_E)
+       (n : Not (AllZero K (succ zero) c)) =>
+      (drop_first
+        (first_from_rest e
+          (fn (z : c zero = 0) =>
+            (n
+              (all_zero_from z
+                (fn (i : Nat) (l : IndexBelow i zero) => false_elim (none_below l))))))))
+    (r. u.
+       (fn (f : (Pi (i : Nat) -> Vec E)) (c : (Pi (i : Nat) -> Scalar))
+          (e : combination K E (succ (succ r)) f c =_E 0_E) (n : Not (AllZero K (succ (succ r)) c)) =>
+        (or_elim
+          (z. (keep_first
+              ((((u (fn (i : Nat) => f (succ i))) (fn (i : Nat) => c (succ i)))
+                 (tail_relation e z))
+                (fn (t : AllZero K (succ r) (fn (i : Nat) => c (succ i))) =>
+                  n (all_zero_from z t)))))
+          (z. drop_first (first_from_rest e z))
+          (em (c zero = 0)))))
+    r) ;
+
+End ;
+
+Section (K : OrderedField) ;
+open normed_signs K ;
+
+# ---- the part of a vector orthogonal to v ----
+
+# The number g(v, v) g(x, v): the coordinate of x along v, if g(v, v) is 1 or -1.
+# Example: R^2 with the scalar product, v = (1, 0) and x = (3, 4): 3.
+# Counterexample: For v = (2, 0), with g(v, v) = 4, it is 24 and not the coordinate 3/2.
+abbrevTerm partAlong (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (v x : Vec E) : Scalar :=
+  (g v) v * (g x) v ;
+
+# The vector x minus its part along v. It is orthogonal to v if g(v, v) is 1 or -1.
+# Example: R^2 with the scalar product, v = (1, 0) and x = (3, 4): (0, 4).
+abbrevTerm restOf (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (v : Vec E) : Fun K E E :=
+  (fn (x : Vec E) => x -_E partAlong K E g v x \Scaling_E v) ;
+Schema rest_linear (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (s : SymmetricBilinear K E g) (v : Vec E)
+    : IsLinear K E E (restOf K E g v) :=
+  (both
+    (fn (x y : Vec E) =>
+      (calc (restOf K E g v) (x +_E y)
+        =_E x +_E y -_E (partAlong K E g v x \Scaling_E v +_E partAlong K E g v y \Scaling_E v)
+            by (eq_map (z. x +_E y -_E z)
+              (calc partAlong K E g v (x +_E y) \Scaling_E v
+                =_E gadd (vecs (fieldNormed K)) ((fn (x : Vec E) => (g v) v * (fn (x : Vec E) => (g x) v) x) x)
+                  ((fn (x : Vec E) => (g v) v * (fn (x : Vec E) => (g x) v) x) y) \Scaling_E v
+                    by ((fst (scaled_form_linear ((g v) v) ((fst s) v))) x) y in Scalar
+                =_E partAlong K E g v x \Scaling_E v +_E partAlong K E g v y \Scaling_E v
+                    by add_scaled (partAlong K E g v x) (partAlong K E g v y) v))
+        =_E (restOf K E g v) x +_E (restOf K E g v) y
+            by group_sum_sub))
+    (fn (c : Scalar) (x : Vec E) =>
+      (calc (restOf K E g v) (c \Scaling_E x)
+        =_E c \Scaling_E x -_E c \Scaling_E (partAlong K E g v x \Scaling_E v)
+            by (eq_map (z. c \Scaling_E x -_E z)
+              (calc partAlong K E g v (c \Scaling_E x) \Scaling_E v
+                =_E scaled (fieldNormed K) c ((fn (x : Vec E) => (g v) v * (fn (x : Vec E) => (g x) v) x) x) \Scaling_E v
+                    by ((snd (scaled_form_linear ((g v) v) ((fst s) v))) c) x in Scalar
+                =_E c \Scaling_E (partAlong K E g v x \Scaling_E v)
+                    by mul_scaled))
+        =_E c \Scaling_E (restOf K E g v) x
+            by sym scaled_sub))) ;
+Schema rest_orthogonal (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (s : SymmetricBilinear K E g)
+    (v : Vec E) (q : (g v) v * (g v) v = 1) (x : Vec E) : (g ((restOf K E g v) x)) v = 0 :=
+  calc (g ((restOf K E g v) x)) v
+    = nsub K (fieldNormed K) ((fn (x : Vec E) => (g x) v) x) ((fn (x : Vec E) => (g x) v) (partAlong K E g v x \Scaling_E v))
+        by (linear_sub ((fst s) v) x
+          (partAlong K E g v x \Scaling_E v))
+    = (g x) v - scaled (fieldNormed K) (partAlong K E g v x) ((fn (u : Vec E) => (g u) v) v)
+        by (eq_map (z. (g x) v - z)
+          (((snd ((fst s) v)) (partAlong K E g v x)) v))
+    = (g x) v - (g x) v * ((g v) v * (g v) v)
+        by (calc (g x) v + (-((g v) v * (g x) v * (g v) v)) = (g x) v + (-((g x) v * ((g v) v * (g v) v))) by algebra)
+        at (g x) v - scaled (fieldNormed K) (partAlong K E g v x) ((fn (u : Vec E) => (g u) v) v)
+    = (g x) v - (g x) v * 1                                           by q in el Group
+    = 0  by algebra ;
+Schema rest_of_itself (E : NormedSpace K) (g : (Pi (u w : Vec E) -> Scalar)) (v : Vec E) (q : (g v) v * (g v) v = 1)
+    : (restOf K E g v) v =_E 0_E :=
+  calc (restOf K E g v) v
+    =_E v -_E 1 \Scaling_E v  by eq_map (z. v -_E z \Scaling_E v) q
+    =_E v -_E v               by one_scaled
+    =_E 0_E                   by group_neg_right ;
+Schema rest_in_span (E : NormedSpace K) (m : Nat) (f : (Pi (i : Nat) -> Vec E)) (L : Fun K E E)
+    (l : IsLinear K E E L) (x : Vec E) (h : InSpan K E m f x) : InSpan K E m (fn (i : Nat) => L (f i)) (L x) :=
+  (exists_elim
+    (c. e. (exists_intro
+        c
+        (calc L x
+          =_E L (combination K E m f c)                      by e
+          =_E combination K E m (fn (i : Nat) => L (f i)) c  by ((map_of_sum l m) c) f)))
+    h) ;
+
+End ;

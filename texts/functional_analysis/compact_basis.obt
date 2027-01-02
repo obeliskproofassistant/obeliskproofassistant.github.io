@@ -8,9 +8,11 @@
 # Proved:
 # - hilbert_schmidt: each compact symmetric T has l, v and B with IsSpectralSystem T l v (compact_sum.obt) and IsEigenBasis T l v B.
 #
-# [WHY] The countable part v is chosen by dependent choice in compact_sum.obt. The kernel of T may need an uncountable basis, so the lemma of Zorn is a premise here.
+# [WHY] The countable part v is chosen by dependent choice in compact_sum.obt. The kernel of T may need an uncountable basis, so the lemma of Zorn is used here.
 use "hilbert_basis.obt";
 use "splitting_sequence.obt";
+use "vector_steps.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
@@ -26,7 +28,7 @@ Schema unit_when_nonzero (n : Nat) (d : l n ≠_R 0_R) : sqnorm (v n) =_R 1_R :=
   (or_elim (Both (sqnorm (v n) =_R 1_R) (l n ≠_R 0_R)) (Both (v n = 0) (l n =_R 0_R)) (sqnorm (v n) =_R 1_R) (a. fst a) (a. false_elim (sqnorm (v n) =_R 1_R) (d (snd a))) ((fst (snd g)) n)) ;
 Schema different_orthogonal (m n : Nat) (d : Not (v m = v n)) : inner (v m) (v n) =_C 0_C :=
   (or_elim (IsAfter (succ n) m) (IsAfter (succ m) n) (inner (v m) (v n) =_C 0_C)
-    (b. exists_elim (k. e. product_turned E (v n) (v m) (eq_trans Complex (inner (v n) (v m)) (inner (v n) (v (nadd (succ n) k))) 0_C (eq_map Nat Complex (z. inner (v n) (v z)) m (nadd (succ n) k) e) ((snd (snd g)) n k))) b)
+    (b. exists_elim (k. e. ip_zero_turned E (v n) (v m) (eq_trans Complex (inner (v n) (v m)) (inner (v n) (v (nadd (succ n) k))) 0_C (eq_map Nat Complex (z. inner (v n) (v z)) m (nadd (succ n) k) e) ((snd (snd g)) n k))) b)
     (b. exists_elim (k. e. eq_trans Complex (inner (v m) (v n)) (inner (v m) (v (nadd (succ m) k))) 0_C (eq_map Nat Complex (z. inner (v m) (v z)) n (nadd (succ m) k) e) ((snd (snd g)) m k)) b)
     (one_is_later m n (fn (e : Id Nat m n) => d (eq_map Nat Vec (z. v z) m n e)))) ;
 Schema eigen_set_orthonormal : IsOrthonormalSet E (eigenSet E l v) :=
@@ -35,7 +37,7 @@ Schema eigen_set_orthonormal : IsOrthonormalSet E (eigenSet E l v) :=
     (fn (x y : Vec) (a : (eigenSet E l v) x) (b : (eigenSet E l v) y) (d : Not (x = y)) => exists_elim (m. h. exists_elim (n. k.
       eq_trans Complex (inner x y) (inner (v m) (v n)) 0_C (eq_map2 Vec Vec Complex (z. w. inner z w) x (v m) y (v n) (fst h) (fst k))
         (different_orthogonal E T l v g m n (fn (e : v m = v n) => d (eq_trans Vec x (v m) y (fst h) (eq_trans Vec (v m) (v n) y e (eq_sym Vec y (v n) (fst k))))))) b) a)) ;
-Section (em : ExcludedMiddle) (t : SymmetricOperator E T) (s : IsSpectralSum E T l v) (B : (Subset (vectors E))) (o : IsOrthonormalSet E B) (i : LiesIn E (eigenSet E l v) B) ;
+Section (t : SymmetricOperator E T) (s : IsSpectralSum E T l v) (B : (Subset (vectors E))) (o : IsOrthonormalSet E B) (i : LiesIn E (eigenSet E l v) B) ;
 Schema other_basis_orthogonal (b : Vec) (a : B b) (d : Not ((eigenSet E l v) b)) (n : Nat) : inner (v n) b =_C 0_C :=
   (or_elim (Both (sqnorm (v n) =_R 1_R) (l n ≠_R 0_R)) (Both (v n = 0) (l n =_R 0_R)) (inner (v n) b =_C 0_C)
     (c. (snd o) (v n) b (i (v n) (exists_intro (m. Both (v n = v m) (l m ≠_R 0_R)) n (both (v n = v n) (l n ≠_R 0_R) (refl (v n)) (snd c)))) a
@@ -44,7 +46,7 @@ Schema other_basis_orthogonal (b : Vec) (a : B b) (d : Not ((eigenSet E l v) b))
     ((fst (snd g)) n)) ;
 Schema other_basis_in_kernel (b : Vec) (a : B b) : Or ((eigenSet E l v) b) (T b = 0) :=
   (or_elim ((eigenSet E l v) b) (Not ((eigenSet E l v) b)) (Or ((eigenSet E l v) b) (T b = 0)) (c. or_left ((eigenSet E l v) b) (T b = 0) c)
-    (c. or_right ((eigenSet E l v) b) (T b = 0) (kernel_from_orthogonal E T t l v g s b (fn (n : Nat) => other_basis_orthogonal E T l v g em t s B o i b a c n))) (em ((eigenSet E l v) b))) ;
+    (c. or_right ((eigenSet E l v) b) (T b = 0) (kernel_from_orthogonal E T t l v g s b (fn (n : Nat) => other_basis_orthogonal E T l v g t s B o i b a c n))) (excluded_middle ((eigenSet E l v) b))) ;
 End ;
 End ;
 Schema whole_subspace : SubspaceOf E (fn (x : Vec) => Id Vec x x) :=
@@ -52,19 +54,19 @@ Schema whole_subspace : SubspaceOf E (fn (x : Vec) => Id Vec x x) :=
     (pair (d. (Forall (c : Complex) (x : Vec) (p : Id Vec x x) -> Id Vec (c \Scaling x) (c \Scaling x))) (fn (x y : Vec) (p : Id Vec x x) (q : Id Vec y y) => refl (vsub E x y)) (fn (c : Complex) (x : Vec) (p : Id Vec x x) => refl (c \Scaling x)))) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (zorn : ZornLaw (Subset (vectors E))) (dc : DependentChoice (StepState E)) ;
+Section (E : InnerProductSpace) ;
 open inner_signs E ;
 let All := (fn (x : Vec) => Id Vec x x) ;
 # Theorem 1.4
 Schema hilbert_schmidt (sup : SupremumLaw Reals) (T : Operator E) (t : SymmetricOperator E T) (k : IsCompactOperator E T)
     : (Exists (l : (Pi (n : Nat) -> Real)) (v : Sequence E) (B : (Subset (vectors E))) * Both (IsSpectralSystem E T l v) (IsEigenBasis E T l v B)) :=
   proof
-    obtain l where hl by compact_spectral_theorem em E sup dc T t k
+    obtain l where hl by compact_spectral_theorem E sup T t k
     obtain v where s by hl
     let A := (eigenSet E l v)
-    obtain B where b by basis_extends em E zorn sup A All (whole_subspace E) (eigen_set_orthonormal E T l v (fst s)) (fn (x : Vec) (a : A x) => refl x)
+    obtain B where b by basis_extends E sup A All (whole_subspace E) (eigen_set_orthonormal E T l v (fst s)) (fn (x : Vec) (a : A x) => refl x)
     have hb : IsEigenBasis E T l v B by both (IsBasisIn E All B) (Both (LiesIn E A B) (Forall (b : Vec) (a : B b) -> Or (A b) (T b = 0))) (fst b)
-      (both (LiesIn E A B) (Forall (b : Vec) (a : B b) -> Or (A b) (T b = 0)) (snd b) (fn (x : Vec) (a : B x) => other_basis_in_kernel E T l v (fst s) em t (fst (snd s)) B (fst (fst b)) (snd b) x a))
+      (both (LiesIn E A B) (Forall (b : Vec) (a : B b) -> Or (A b) (T b = 0)) (snd b) (fn (x : Vec) (a : B x) => other_basis_in_kernel E T l v (fst s) t (fst (snd s)) B (fst (fst b)) (snd b) x a))
     show (Exists (l : (Pi (n : Nat) -> Real)) (v : Sequence E) (B : (Subset (vectors E))) * Both (IsSpectralSystem E T l v) (IsEigenBasis E T l v B)) by
       exists_intro (l. (Exists (v : Sequence E) (B : (Subset (vectors E))) * Both (IsSpectralSystem E T l v) (IsEigenBasis E T l v B))) l
         (exists_intro (v. (Exists (B : (Subset (vectors E))) * Both (IsSpectralSystem E T l v) (IsEigenBasis E T l v B))) v

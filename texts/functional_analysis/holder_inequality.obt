@@ -5,6 +5,7 @@
 #
 # How to read the names (pw x a = x^a: real_powers.obt; the integral is any integral I on the functions of a type Y, as in ../integration/integral_laws.obt):
 #   lowestBound n x y     the smallest of the numbers meanBound a b x y t for the first n + 1 numbers t of a dense sequence
+#   HasConjugatePowers a b P Q    pw is the power function, 1/P + 1/Q = 1, a = 1/P and b = 1/Q
 # Proved:
 # - weighted_product_integrable: f^a g^b is integrable;
 # - holder_inequality: the inequality above;
@@ -14,6 +15,10 @@
 # of f and g, and the infimum of these numbers is A^a B^b. The function f^a g^b is the limit of the functions lowestBound n f g, so it is integrable by dominated convergence.
 use "real_powers.obt" ;
 use "../integration/dominated_convergence.obt" ;
+use "../common/number_steps.obt" ;
+use "../common/countable_choice_axiom.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -24,64 +29,88 @@ Schema lesser_first (r s : Scalar) : lesser K r s <= r := (calc r + s - max r s 
 Schema lesser_second (r s : Scalar) : lesser K r s <= s := (calc r + s - max r s <= r + s - r by fle_add_both fle_refl (fle_neg fle_max_left) = s by algebra) ;
 Schema lesser_greatest (c r s : Scalar) (h : c <= r) (k : c <= s) : c <= lesser K r s :=
   (or_elim (l. fle_trans h (fle_of_eq (eq_trans (calc r = r + s - s by algebra) (eq_map (z. r + s - z) (eq_sym (fmax_right l)))))) (l. fle_trans k (fle_of_eq (eq_trans (calc s = r + s - r by algebra) (eq_map (z. r + s - z) (eq_sym (fmax_left l)))))) (fle_total r s)) ;
-Schema below_with_room (a b : Scalar) (h : (Forall (e : Scalar) (e0 : 0 < e) -> a <= b + e)) : a <= b :=
-  (or_elim (l. l) (l. false_elim (flt_not_le (fhalf_of_pos (fsub_pos l)) (calc half * (a - b) = (half * (a - b) + half * (a - b)) - half * (a - b) by algebra = (a - b) - half * (a - b) by fhalf_sum
-    <= ((b + half * (a - b)) - b) - half * (a - b) by fle_add_both (fle_add_both (h (half * (a - b)) (fhalf_of_pos (fsub_pos l))) fle_refl) fle_refl = 0 by algebra))) (fle_or_lt a b)) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (X : (Pi (t : rel (ring K)) -> rel (ring K))) (ex : IsRealExponential K X)
+Section (K : OrderedField) (complete : SupremumLaw K) (X : (Pi (t : rel (ring K)) -> rel (ring K))) (ex : IsRealExponential K X)
   (pw : (Pi (x a : rel (ring K)) -> rel (ring K))) (p : IsPowerFunction K X pw) (a b : rel (ring K)) (a0 : flt K (rzero (ring K)) a) (b0 : flt K (rzero (ring K)) b) (e1 : Id (rel (ring K)) (radd (ring K) a b) (rone (ring K))) ;
 open normed_signs K ;
 # See the head of the file.
 # Example: a = b = 1/2 and n = 0: (x + y)/2, as the first number of the sequence is 0.
 abbrevTerm lowestBound (n : Nat) (x y : Scalar) : Scalar := nat_rec (n. Scalar) (meanBound K X a b x y (listedNumber K zero)) (n. r. lesser K r (meanBound K X a b x y (listedNumber K (succ n)))) n ;
-let low n x y := (lowestBound em K complete X ex pw p a b a0 b0 e1 n x y) ;
+let low n x y := (lowestBound K complete X ex pw p a b a0 b0 e1 n x y) ;
 Schema lowest_falls (n : Nat) (x y : Scalar) : low (succ n) x y <= low n x y := lesser_first ;
 Schema lowest_below (n : Nat) (x y : Scalar) : low n x y <= meanBound K X a b x y (listedNumber K n) :=
   (nat_rec (n. low n x y <= meanBound K X a b x y (listedNumber K n)) fle_refl (n. h. lesser_second) n) ;
 Schema lowest_falls_on (n k : Nat) (x y : Scalar) : low (nadd n k) x y <= low n x y :=
-  (nat_rec (k. low (nadd n k) x y <= low n x y) fle_refl (k. h. fle_trans (lowest_falls em complete ex p a0 b0 e1 (nadd n k) x y) h) k) ;
+  (nat_rec (k. low (nadd n k) x y <= low n x y) fle_refl (k. h. fle_trans (lowest_falls complete ex p a0 b0 e1 (nadd n k) x y) h) k) ;
 Schema lowest_above (n : Nat) (x y : Scalar) (x0 : 0 <= x) (y0 : 0 <= y) : pw x a * pw y b <= low n x y :=
-  (nat_rec (n. pw x a * pw y b <= low n x y) (mean_bound_above em ex p a0 b0 e1 (listedNumber K zero) x0 y0) (n. h. lesser_greatest h (mean_bound_above em ex p a0 b0 e1 (listedNumber K (succ n)) x0 y0)) n) ;
+  (nat_rec (n. pw x a * pw y b <= low n x y) (mean_bound_above ex p a0 b0 e1 (listedNumber K zero) x0 y0) (n. h. lesser_greatest h (mean_bound_above ex p a0 b0 e1 (listedNumber K (succ n)) x0 y0)) n) ;
 Schema lowest_tends (x y : Scalar) (x0 : 0 <= x) (y0 : 0 <= y) : TendsTo K (fn (n : Nat) => low n x y) (pw x a * pw y b) :=
   (fn (e : Scalar) (e0 : 0 < e) => exists_elim (n. h. exists_intro n (fn (k : Nat) => fabs_le
-      (calc low (nadd n k) x y - pw x a * pw y b <= (pw x a * pw y b + e) - pw x a * pw y b by fle_add_both (fle_trans (lowest_falls_on em complete ex p a0 b0 e1 n k x y) (fle_trans (lowest_below em complete ex p a0 b0 e1 n x y) h)) fle_refl = e by algebra)
-      (calc -(low (nadd n k) x y - pw x a * pw y b) = pw x a * pw y b - low (nadd n k) x y by algebra <= pw x a * pw y b - pw x a * pw y b by fle_add_both fle_refl (fle_neg (lowest_above em complete ex p a0 b0 e1 (nadd n k) x0 y0)) = 0 by algebra <= e by fst e0)))
-    (mean_bound_near em ex p a0 b0 e1 complete x0 y0 e0)) ;
-Schema weighted_product_nonneg (x y : Scalar) (x0 : 0 <= x) (y0 : 0 <= y) : 0 <= pw x a * pw y b := (fmul_nonneg (real_power_nonneg em ex p x0 a0) (real_power_nonneg em ex p y0 b0)) ;
+      (calc low (nadd n k) x y - pw x a * pw y b <= (pw x a * pw y b + e) - pw x a * pw y b by fle_add_both (fle_trans (lowest_falls_on complete ex p a0 b0 e1 n k x y) (fle_trans (lowest_below complete ex p a0 b0 e1 n x y) h)) fle_refl = e by algebra)
+      (calc -(low (nadd n k) x y - pw x a * pw y b) = pw x a * pw y b - low (nadd n k) x y by algebra <= pw x a * pw y b - pw x a * pw y b by fle_add_both fle_refl (fle_neg (lowest_above complete ex p a0 b0 e1 (nadd n k) x0 y0)) = 0 by algebra <= e by fst e0)))
+    (mean_bound_near ex p a0 b0 e1 complete x0 y0 e0)) ;
+Schema weighted_product_nonneg (x y : Scalar) (x0 : 0 <= x) (y0 : 0 <= y) : 0 <= pw x a * pw y b := (fmul_nonneg (real_power_nonneg ex p x0 a0) (real_power_nonneg ex p y0 b0)) ;
 Section (Y : Large) (L : (Pi (f : NumFun K Y) -> prop)) (I : (Pi (f : NumFun K Y) -> Scalar)) (w : IsSimpleIntegral K Y L I) (f g : NumFun K Y) (f0 : (Forall (x : Y) -> 0 <= f x)) (g0 : (Forall (x : Y) -> 0 <= g x)) (A B : Scalar) (jf : IntegralIs K Y L I f A) (jg : IntegralIs K Y L I g B) ;
 let Has h R := (IntegralIs K Y L I h R) ;
 Schema bound_has_integral (t : Scalar) : Has (fn (x : Y) => meanBound K X a b (f x) (g x) t) (meanBound K X a b A B t) :=
-  (integral_is_sum em complete w (integral_is_multiple em complete w (a * X (b * t)) jf) (integral_is_multiple em complete w (b * X (-(a * t))) jg)) ;
-Schema first_bound_integrable : IsIntegrable K Y L I (fn (x : Y) => meanBound K X a b (f x) (g x) (listedNumber K zero)) := (exists_intro (meanBound K X a b A B (listedNumber K zero)) (bound_has_integral em complete ex p a0 b0 e1 w f0 g0 jf jg (listedNumber K zero))) ;
+  (integral_is_sum excluded_middle complete w (integral_is_multiple excluded_middle complete w (a * X (b * t)) jf) (integral_is_multiple excluded_middle complete w (b * X (-(a * t))) jg)) ;
+Schema first_bound_integrable : IsIntegrable K Y L I (fn (x : Y) => meanBound K X a b (f x) (g x) (listedNumber K zero)) := (exists_intro (meanBound K X a b A B (listedNumber K zero)) (bound_has_integral complete ex p a0 b0 e1 w f0 g0 jf jg (listedNumber K zero))) ;
 Schema lowest_integrable (n : Nat) : IsIntegrable K Y L I (fn (x : Y) => low n (f x) (g x)) :=
-  (nat_rec (n. IsIntegrable K Y L I (fn (x : Y) => low n (f x) (g x))) (first_bound_integrable em complete ex p a0 b0 e1 w f0 g0 jf jg)
-    (n. h. exists_elim (J. j. exists_elim (M. k. exists_intro M k) (integral_is_min em complete w j (bound_has_integral em complete ex p a0 b0 e1 w f0 g0 jf jg (listedNumber K (succ n))))) h) n) ;
-Schema lowest_integrals (un : UniqueChoice Nat Scalar) : (Exists (J : (Pi (n : Nat) -> Scalar)) * (Forall (n : Nat) -> Has (fn (x : Y) => low n (f x) (g x)) (J n))) :=
-  (un (fn (n : Nat) (R : Scalar) => Has (fn (x : Y) => low n (f x) (g x)) R) (fn (n : Nat) => exists_elim (R. j. exists_intro R (both j (fn (S : Scalar) (k : Has (fn (x : Y) => low n (f x) (g x)) S) => integral_determined em complete w k j))) (lowest_integrable em complete ex p a0 b0 e1 w f0 g0 jf jg n))) ;
-Schema weighted_product_integrable (cc : CountableChoice (Pi (n : Nat) -> NumFun K Y)) (un : UniqueChoice Nat Scalar) (uc : UniqueChoice Y Scalar) : IsIntegrable K Y L I (fn (x : Y) => pw (f x) a * pw (g x) b) :=
-  (exists_elim (J. j. exists_elim (G. h. exists_intro G (fst h)) (dominated_convergence em K complete Y L I w cc un uc (fn (n : Nat) (x : Y) => low n (f x) (g x)) J j (fn (x : Y) => False) (null_empty w)
-      (fn (x : Y) => meanBound K X a b (f x) (g x) (listedNumber K zero)) (meanBound K X a b A B (listedNumber K zero)) (bound_has_integral em complete ex p a0 b0 e1 w f0 g0 jf jg (listedNumber K zero))
-      (fn (x : Y) (o : Not False) (n : Nat) => fle_trans (fle_of_eq (fabs_of_nonneg (fle_trans (weighted_product_nonneg em complete ex p a0 b0 e1 (f0 x) (g0 x)) (lowest_above em complete ex p a0 b0 e1 n (f0 x) (g0 x)))))
-        (fle_trans (fle_of_eq (eq_map (z. low z (f x) (g x)) (nadd_zero_left n))) (lowest_falls_on em complete ex p a0 b0 e1 zero n (f x) (g x))))
-      (fn (x : Y) => pw (f x) a * pw (g x) b) (fn (x : Y) (o : Not False) => lowest_tends em complete ex p a0 b0 e1 (f0 x) (g0 x))))
-    (lowest_integrals em complete ex p a0 b0 e1 w f0 g0 jf jg un)) ;
+  (nat_rec (n. IsIntegrable K Y L I (fn (x : Y) => low n (f x) (g x))) (first_bound_integrable complete ex p a0 b0 e1 w f0 g0 jf jg)
+    (n. h. exists_elim (J. j. exists_elim (M. k. exists_intro M k) (integral_is_min excluded_middle complete w j (bound_has_integral complete ex p a0 b0 e1 w f0 g0 jf jg (listedNumber K (succ n))))) h) n) ;
+Schema lowest_integrals : (Exists (J : (Pi (n : Nat) -> Scalar)) * (Forall (n : Nat) -> Has (fn (x : Y) => low n (f x) (g x)) (J n))) :=
+  (un (fn (n : Nat) (R : Scalar) => Has (fn (x : Y) => low n (f x) (g x)) R) (fn (n : Nat) => exists_elim (R. j. exists_intro R (both j (fn (S : Scalar) (k : Has (fn (x : Y) => low n (f x) (g x)) S) => integral_determined excluded_middle complete w k j))) (lowest_integrable complete ex p a0 b0 e1 w f0 g0 jf jg n))) where un := (unique_choice Nat Scalar) ;
+Schema weighted_product_integrable : IsIntegrable K Y L I (fn (x : Y) => pw (f x) a * pw (g x) b) :=
+  (exists_elim (J. j. exists_elim (G. h. exists_intro G (fst h)) (dominated_convergence excluded_middle K complete Y L I w cc un uc (fn (n : Nat) (x : Y) => low n (f x) (g x)) J j (fn (x : Y) => False) (null_empty w)
+      (fn (x : Y) => meanBound K X a b (f x) (g x) (listedNumber K zero)) (meanBound K X a b A B (listedNumber K zero)) (bound_has_integral complete ex p a0 b0 e1 w f0 g0 jf jg (listedNumber K zero))
+      (fn (x : Y) (o : Not False) (n : Nat) => fle_trans (fle_of_eq (fabs_of_nonneg (fle_trans (weighted_product_nonneg complete ex p a0 b0 e1 (f0 x) (g0 x)) (lowest_above complete ex p a0 b0 e1 n (f0 x) (g0 x)))))
+        (fle_trans (fle_of_eq (eq_map (z. low z (f x) (g x)) (nadd_zero_left n))) (lowest_falls_on complete ex p a0 b0 e1 zero n (f x) (g x))))
+      (fn (x : Y) => pw (f x) a * pw (g x) b) (fn (x : Y) (o : Not False) => lowest_tends complete ex p a0 b0 e1 (f0 x) (g0 x))))
+    (lowest_integrals complete ex p a0 b0 e1 w f0 g0 jf jg)) where cc := (countable_choice (Pi (n : Nat) -> NumFun K Y)) and un := (unique_choice Nat Scalar) and uc := (unique_choice Y Scalar) ;
 Schema holder_inequality (H : Scalar) (jh : Has (fn (x : Y) => pw (f x) a * pw (g x) b) H) : H <= pw A a * pw B b :=
-  (below_with_room (fn (e : Scalar) (e0 : 0 < e) => exists_elim (n. h. fle_trans (integral_is_monotone em complete w jh (bound_has_integral em complete ex p a0 b0 e1 w f0 g0 jf jg (listedNumber K n)) (fn (x : Y) => mean_bound_above em ex p a0 b0 e1 (listedNumber K n) (f0 x) (g0 x))) h)
-    (mean_bound_near em ex p a0 b0 e1 complete (integral_is_nonneg em complete w jf f0) (integral_is_nonneg em complete w jg g0) e0))) ;
+  (fle_of_all_room (fn (e : Scalar) (e0 : 0 < e) => exists_elim (n. h. fle_trans (integral_is_monotone excluded_middle complete w jh (bound_has_integral complete ex p a0 b0 e1 w f0 g0 jf jg (listedNumber K n)) (fn (x : Y) => mean_bound_above ex p a0 b0 e1 (listedNumber K n) (f0 x) (g0 x))) h)
+    (mean_bound_near ex p a0 b0 e1 complete (integral_is_nonneg excluded_middle complete w jf f0) (integral_is_nonneg excluded_middle complete w jg g0) e0))) ;
 End ;
-Section (P Q : Scalar) (P0 : 0 < P) (Q0 : 0 < Q) (pa : P * a = 1) (qb : Q * b = 1) ;
-Schema power_undone (x : Scalar) (x0 : 0 <= x) : pw (pw x P) a = x := (eq_trans (power_of_power em ex p x0 P0 a0) (eq_trans (eq_map (z. pw x z) pa) (power_one em ex p x0))) ;
-Schema second_power_undone (x : Scalar) (x0 : 0 <= x) : pw (pw x Q) b = x := (eq_trans (power_of_power em ex p x0 Q0 b0) (eq_trans (eq_map (z. pw x z) qb) (power_one em ex p x0))) ;
+End ;
+
+Section (K : OrderedField) (X : (Pi (t : rel (ring K)) -> rel (ring K))) (pw : (Pi (x a : rel (ring K)) -> rel (ring K))) ;
+open normed_signs K ;
+# pw x a is the power x^a, and P and Q are conjugate exponents: 1/P + 1/Q = 1, with a = 1/P and b = 1/Q, all positive.
+# Example: a = b = 1/2 and P = Q = 2. Counterexample: P = 1, as then b = 0.
+# [WHY] One premise in place of nine: all theorems on L^P have these.
+abbrevFm HasConjugatePowers (a b P Q : Scalar) := (Both (Both (IsRealExponential K X) (IsPowerFunction K X pw)) (Both (Both (Both (0 < a) (0 < b)) (a + b = 1)) (Both (Both (0 < P) (0 < Q)) (Both (P * a = 1) (Q * b = 1))))) ;
+Schema conjugates_exchanged (a b P Q : Scalar) (h : HasConjugatePowers K X pw a b P Q) : HasConjugatePowers K X pw b a Q P :=
+  (both (fst h) (both (both (both (snd (fst (fst (snd h)))) (fst (fst (fst (snd h))))) (eq_trans (calc b + a = a + b by algebra) (snd (fst (snd h)))))
+    (both (both (snd (fst (snd (snd h)))) (fst (fst (snd (snd h))))) (both (snd (snd (snd (snd h)))) (fst (snd (snd (snd h)))))))) ;
+End ;
+
+# The parts of a proof pq of HasConjugatePowers K X pw a b P Q.
+Notation conjugate_powers (pq : (HasConjugatePowers K X pw a b P Q)) ;
+let ex := (fst (fst pq)) ;
+let p := (snd (fst pq)) ;
+let a0 := (fst (fst (fst (snd pq)))) ;
+let b0 := (snd (fst (fst (snd pq)))) ;
+let e1 := (snd (fst (snd pq))) ;
+let P0 := (fst (fst (snd (snd pq)))) ;
+let Q0 := (snd (fst (snd (snd pq)))) ;
+let pa := (fst (snd (snd (snd pq)))) ;
+let qb := (snd (snd (snd (snd pq)))) ;
+End ;
+
+Section (K : OrderedField) (complete : SupremumLaw K) (X : (Pi (t : rel (ring K)) -> rel (ring K))) (pw : (Pi (x a : rel (ring K)) -> rel (ring K))) (a b P Q : rel (ring K)) (pq : HasConjugatePowers K X pw a b P Q) ;
+open normed_signs K ;
+open conjugate_powers pq ;
+Schema power_undone (x : Scalar) (x0 : 0 <= x) : pw (pw x P) a = x := (eq_trans (power_of_power ex p x0 P0 a0) (eq_trans (eq_map (z. pw x z) pa) (power_one ex p x0))) ;
+Schema second_power_undone (x : Scalar) (x0 : 0 <= x) : pw (pw x Q) b = x := (eq_trans (power_of_power ex p x0 Q0 b0) (eq_trans (eq_map (z. pw x z) qb) (power_one ex p x0))) ;
 Section (Y : Large) (L : (Pi (f : NumFun K Y) -> prop)) (I : (Pi (f : NumFun K Y) -> Scalar)) (w : IsSimpleIntegral K Y L I) (u v : NumFun K Y) (u0 : (Forall (x : Y) -> 0 <= u x)) (v0 : (Forall (x : Y) -> 0 <= v x)) (A B : Scalar)
   (ju : IntegralIs K Y L I (fn (x : Y) => pw (u x) P) A) (jv : IntegralIs K Y L I (fn (x : Y) => pw (v x) Q) B) ;
 # The usual form, with P = 1/a and Q = 1/b.
-Schema product_of_powers_integrable (cc : CountableChoice (Pi (n : Nat) -> NumFun K Y)) (un : UniqueChoice Nat Scalar) (uc : UniqueChoice Y Scalar) : IsIntegrable K Y L I (fn (x : Y) => u x * v x) :=
-  (exists_elim (H. h. exists_intro H (integral_is_same em complete w h (fn (x : Y) => eq_map2 (y. z. y * z) (power_undone em complete ex p a0 b0 e1 P0 Q0 pa qb (u0 x)) (second_power_undone em complete ex p a0 b0 e1 P0 Q0 pa qb (v0 x)))))
-    (weighted_product_integrable em complete ex p a0 b0 e1 w (fn (x : Y) => real_power_nonneg em ex p (u0 x) P0) (fn (x : Y) => real_power_nonneg em ex p (v0 x) Q0) ju jv cc un uc)) ;
+Schema product_of_powers_integrable : IsIntegrable K Y L I (fn (x : Y) => u x * v x) :=
+  (exists_elim (H. h. exists_intro H (integral_is_same excluded_middle complete w h (fn (x : Y) => eq_map2 (y. z. y * z) (power_undone complete pq (u0 x)) (second_power_undone complete pq (v0 x)))))
+    (weighted_product_integrable complete ex p a0 b0 e1 w (fn (x : Y) => real_power_nonneg ex p (u0 x) P0) (fn (x : Y) => real_power_nonneg ex p (v0 x) Q0) ju jv)) ;
 Schema holder_usual (H : Scalar) (h : IntegralIs K Y L I (fn (x : Y) => u x * v x) H) : H <= pw A a * pw B b :=
-  (holder_inequality em complete ex p a0 b0 e1 w (fn (x : Y) => real_power_nonneg em ex p (u0 x) P0) (fn (x : Y) => real_power_nonneg em ex p (v0 x) Q0) ju jv
-    (integral_is_same em complete w h (fn (x : Y) => eq_sym (eq_map2 (y. z. y * z) (power_undone em complete ex p a0 b0 e1 P0 Q0 pa qb (u0 x)) (second_power_undone em complete ex p a0 b0 e1 P0 Q0 pa qb (v0 x)))))) ;
-End ;
+  (holder_inequality complete ex p a0 b0 e1 w (fn (x : Y) => real_power_nonneg ex p (u0 x) P0) (fn (x : Y) => real_power_nonneg ex p (v0 x) Q0) ju jv
+    (integral_is_same excluded_middle complete w h (fn (x : Y) => eq_sym (eq_map2 (y. z. y * z) (power_undone complete pq (u0 x)) (second_power_undone complete pq (v0 x)))))) ;
 End ;
 End ;

@@ -1,0 +1,115 @@
+# texts/functional_analysis/space_of_functions.obt
+# Normed spaces whose vectors are given by functions, such as L^1, L^2 and L^p: what their constructions and their first laws have in common.
+#
+# How to read the names, for a property In of functions on X and a relation Size between functions and numbers:
+#   IsSpaceOfFunctions E R   each function with In has a vector in E, each vector has a function, sums and multiples of functions give those of the vectors,
+#                            and |v| is a size of f. R f v says "v is the vector of f"
+#   IsPairedWith test f F    F t is the integral of (test t) f, for each t in T
+# Proved:
+# - paired_space_exists: if the largest |integral of (test t) f| is a size of f, for each function with In, then there is such a space;
+# - vector_of_difference, vectors_of_same: differences, and functions with the same values, if only 0 is a size of the function 0;
+# - vector_of_zero, same_function_vector: the function 0 has the vector 0, and a function with the values of f has the vector of f.
+#
+# [WHY] The vectors are made from the functions t -> (the integral of (test t) f): this is a set of bounded functions, and function_space.obt makes a normed
+# space of it. So no new classes are formed, and L^1, L^2 and L^p differ only in their tests and in the proof that the largest value is the size of f.
+use "function_space.obt" ;
+use "../integration/square_integrable.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../common/unique_choice_axiom.obt" ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (In : (Pi (f : NumFun K X) -> prop)) ;
+open normed_signs K ;
+# The functions with In are closed under sums and multiples, and the function 0 is one of them.
+# Example: the functions with an integral. Counterexample: the functions f with |f| <= 1.
+abbrevFm IsLinearClass := (Both (In (fn (z : X) => 0)) (Both (Forall (f g : NumFun K X) (h : In f) (k : In g) -> In (fn (z : X) => f z + g z)) (Forall (c : Scalar) (f : NumFun K X) (h : In f) -> In (fn (z : X) => c * f z)))) ;
+End ;
+Section (K : OrderedField) (X : (LargeType 0)) (Size : (Pi (f : NumFun K X) (r : rel (ring K)) -> prop)) ;
+open normed_signs K ;
+# Functions with the same values have the same sizes, and only 0 is a size of the function 0.
+# Example: r is a size of f if r is the integral of |f|. Counterexample: r is a size of f if |f| <= r.
+abbrevFm IsSizeOfValues := (Both (Forall (f g : NumFun K X) (r : Scalar) (h : Size f r) (e : (Forall (z : X) -> f z = g z)) -> Size g r) (Forall (r : Scalar) (r0 : 0 <= r) (h : Size (fn (z : X) => 0) r) -> r = 0)) ;
+End ;
+Section (K : OrderedField) (X : (LargeType 0)) (In : (Pi (f : NumFun K X) -> prop)) (Size : (Pi (f : NumFun K X) (r : rel (ring K)) -> prop)) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: X with one point, In each function, Size f r for r = |f|, E = K, and R f v for v = f. Counterexample: the same with Size f r for r = 2 |f|.
+abbrevFm IsSpaceOfFunctions (E : NormedSpace K) (R : (Pi (f : NumFun K X) (v : Vec E) -> prop)) :=
+  (Both (Both (Forall (f : NumFun K X) (i : In f) -> (Exists (v : Vec E) * R f v)) (Forall (v : Vec E) -> (Exists (f : NumFun K X) * R f v)))
+    (Both (Both (Forall (f g : NumFun K X) (u v : Vec E) (h : R f u) (k : R g v) -> R (fn (z : X) => f z + g z) (u +_E v)) (Forall (c : Scalar) (f : NumFun K X) (v : Vec E) (h : R f v) -> R (fn (z : X) => c * f z) (c \Scaling_E v)))
+      (Forall (f : NumFun K X) (v : Vec E) (h : R f v) -> Both (In f) (Size f (|v|_E))))) ;
+End ;
+
+Section (K : OrderedField) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (T : (LargeType 0)) (test : (Pi (t : T) -> NumFun K X)) ;
+open normed_signs K ;
+# See the head of the file.
+# Example: f = 0 and F t = 0 for each t. Counterexample: f = 0 and F t = 1.
+abbrevFm IsPairedWith (f : NumFun K X) (F : (Pi (t : T) -> Scalar)) := (Forall (t : T) -> IntegralIs K X L I (fn (x : X) => test t x * f x) (F t)) ;
+# F is given by some function with In.
+# Example: F t = 0 for each t, from the function 0. Counterexample: F t = 1 for each t, if test t = 0 for some t.
+abbrevFm IsPairingFunctional (In : (Pi (f : NumFun K X) -> prop)) (F : (Pi (t : T) -> Scalar)) := (Exists (f : NumFun K X) * Both (In f) (IsPairedWith K X L I T test f F)) ;
+End ;
+
+# ---- the construction ----
+Section (K : OrderedField) (complete : SupremumLaw K) (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
+  (T : (LargeType 0)) (test : (Pi (t : T) -> NumFun K X)) (In : (Pi (f : NumFun K X) -> prop)) (li : IsLinearClass K X In) ;
+open normed_signs K ;
+let Is f J := (IntegralIs K X L I f J) ;
+let Paired f F := (IsPairedWith K X L I T test f F) ;
+let Given F := (IsPairingFunctional K X L I T test In F) ;
+Schema paired_sum (f g : NumFun K X) (F G : (Pi (t : T) -> Scalar)) (h : Paired f F) (k : Paired g G) : Paired (fn (x : X) => f x + g x) (fn (t : T) => F t + G t) :=
+  (fn (t : T) => integral_is_same excluded_middle complete w (integral_is_sum excluded_middle complete w (h t) (k t)) (fn (x : X) => (calc test t x * f x + test t x * g x = test t x * (f x + g x) by algebra))) ;
+Schema paired_multiple (c : Scalar) (f : NumFun K X) (F : (Pi (t : T) -> Scalar)) (h : Paired f F) : Paired (fn (x : X) => c * f x) (fn (t : T) => c * F t) :=
+  (fn (t : T) => integral_is_same excluded_middle complete w (integral_is_multiple excluded_middle complete w c (h t)) (fn (x : X) => (calc c * (test t x * f x) = test t x * (c * f x) by algebra))) ;
+Schema paired_zero : Paired (fn (x : X) => 0) (fn (t : T) => 0) :=
+  (fn (t : T) => integral_is_same excluded_middle complete w (integral_of_zero_function excluded_middle complete w) (fn (x : X) => (calc 0 = test t x * 0 by algebra))) ;
+Section (bound : (Forall (f : NumFun K X) (i : In f) (F : (Pi (t : T) -> rel (ring K))) (h : IsPairedWith K X L I T test f F) -> (Exists (b : rel (ring K)) * (Forall (t : T) -> fle K (fabs K (F t)) b)))) ;
+Schema pairings_are_set : IsFunctionSet K T (fn (F : (Pi (t : T) -> Scalar)) => Given F) :=
+  (both (both (exists_intro (fn (x : X) => 0) (both (fst li) (paired_zero complete w test li)))
+      (fn (F : (Pi (t : T) -> Scalar)) (l : Given F) => exists_elim (f. h. bound f (fst h) F (snd h)) l))
+    (both (fn (F G : (Pi (t : T) -> Scalar)) (l : Given F) (m : Given G) => exists_elim (f. h. exists_elim (g. k. exists_intro (fn (x : X) => f x + g x) (both ((fst (snd li)) f g (fst h) (fst k)) (paired_sum complete w li (snd h) (snd k)))) m) l)
+      (fn (c : Scalar) (F : (Pi (t : T) -> Scalar)) (l : Given F) => exists_elim (f. h. exists_intro (fn (x : X) => c * f x) (both ((snd (snd li)) c f (fst h)) (paired_multiple complete w li (snd h)))) l))) ;
+Section (products : (Forall (f : NumFun K X) (i : In f) (t : T) -> IsIntegrable K X L I (fn (x : X) => rmul (ring K) (test t x) (f x))))
+  (Size : (Pi (f : NumFun K X) (r : rel (ring K)) -> prop)) (size : (Forall (f : NumFun K X) (i : In f) (F : (Pi (t : T) -> rel (ring K))) (h : IsPairedWith K X L I T test f F) (r : rel (ring K)) (l : IsLeastSize K T F r) -> Size f r)) ;
+let all := (fn (A : Large) => unique_choice A (rel (ring K))) ;
+Schema paired_values_exist (f : NumFun K X) (i : In f) : (Exists (F : (Pi (t : T) -> Scalar)) * Paired f F) :=
+  (all T (fn (t : T) (J : Scalar) => Is (fn (x : X) => test t x * f x) J) (fn (t : T) => exists_elim (J. j. exists_intro J (both j (fn (H : Scalar) (h : Is (fn (x : X) => test t x * f x) H) => integral_determined excluded_middle complete w h j)))
+    (products f i t))) ;
+Section (E : NormedSpace K) (v : (Pi (x : el (vecs E)) (t : T) -> rel (ring K))) (s : IsFunctionSpaceOf K T (fn (F : (Pi (t : T) -> rel (ring K))) => IsPairingFunctional K X L I T test In F) E v) ;
+let Vector f u := (Both (In f) (Paired f (v u))) ;
+Schema paired_vector_exists (f : NumFun K X) (i : In f) : (Exists (u : Vec E) * Vector f u) :=
+  (exists_elim (F. h. exists_elim (u. e. exists_intro u (both i (fn (t : T) => transport (z. Is (fn (x : X) => test t x * f x) z) (eq_sym (e t)) (h t)))) ((snd (snd (snd s))) F (exists_intro f (both i h)))) (paired_values_exist complete w li bound products size i)) ;
+Schema paired_function_exists (u : Vec E) : (Exists (f : NumFun K X) * Vector f u) :=
+  (exists_elim (F. h. exists_elim (f. k. exists_intro f (both (fst k) (fn (t : T) => transport (z. Is (fn (x : X) => test t x * f x) z) (eq_sym ((snd h) t)) ((snd k) t)))) (fst h)) ((fst (snd (snd s))) u)) ;
+Schema paired_vector_sum (f g : NumFun K X) (u z : Vec E) (h : Vector f u) (k : Vector g z) : Vector (fn (x : X) => f x + g x) (u +_E z) :=
+  (both ((fst (snd li)) f g (fst h) (fst k)) (fn (t : T) => transport (c. Is (fn (x : X) => test t x * (f x + g x)) c) (eq_sym ((fst (fst s)) u z t)) ((paired_sum complete w li (snd h) (snd k)) t))) ;
+Schema paired_vector_multiple (c : Scalar) (f : NumFun K X) (u : Vec E) (h : Vector f u) : Vector (fn (x : X) => c * f x) (c \Scaling_E u) :=
+  (both ((snd (snd li)) c f (fst h)) (fn (t : T) => transport (z. Is (fn (x : X) => test t x * (c * f x)) z) (eq_sym ((snd (fst s)) c u t)) ((paired_multiple complete w li c (snd h)) t))) ;
+Schema paired_space_laws : IsSpaceOfFunctions K X In Size E (fn (f : NumFun K X) (u : Vec E) => Vector f u) :=
+  (both (both (fn (f : NumFun K X) (i : In f) => paired_vector_exists complete w li bound products size s i) (fn (u : Vec E) => paired_function_exists complete w li bound products size s u))
+    (both (both (fn (f g : NumFun K X) (u z : Vec E) (h : Vector f u) (k : Vector g z) => paired_vector_sum complete w li bound products size s h k) (fn (c : Scalar) (f : NumFun K X) (u : Vec E) (h : Vector f u) => paired_vector_multiple complete w li bound products size s h))
+      (fn (f : NumFun K X) (u : Vec E) (h : Vector f u) => both (fst h) (size f (fst h) (v u) (snd h) (|u|_E) ((fst (snd s)) u))))) ;
+End ;
+Schema pairing_functionals_space : (Exists (E : NormedSpace K) * (Exists (v : (Pi (x : Vec E) (t : T) -> Scalar)) * IsFunctionSpaceOf K T (fn (F : (Pi (t : T) -> Scalar)) => Given F) E v)) :=
+  (function_space_exists complete (pairings_are_set complete w li bound)) ;
+Schema paired_space_exists : (Exists (E : NormedSpace K) * (Exists (R : (Pi (f : NumFun K X) (u : Vec E) -> prop)) * IsSpaceOfFunctions K X In Size E R)) :=
+  (exists_elim (E. e. exists_elim (v. s. exists_intro E (exists_intro (fn (f : NumFun K X) (u : Vec E) => Both (In f) (Paired f (v u))) (paired_space_laws complete w li bound products size s))) e) (pairing_functionals_space complete w li bound products size)) ;
+End ;
+End ;
+End ;
+
+# ---- the first laws ----
+Section (K : OrderedField) (X : (LargeType 0)) (In : (Pi (f : NumFun K X) -> prop)) (Size : (Pi (f : NumFun K X) (r : rel (ring K)) -> prop)) (E : NormedSpace K) (R : (Pi (f : NumFun K X) (v : el (vecs E)) -> prop)) (m : IsSpaceOfFunctions K X In Size E R) ;
+open normed_signs K ;
+Schema vector_of_difference (f g : NumFun K X) (u v : Vec E) (h : R f u) (k : R g v) : R (fn (z : X) => f z + (-1) * g z) (u -_E v) :=
+  (transport (z. R (fn (z : X) => f z + (-1) * g z) z) (eq_map (z. u +_E z) (scaled_minus_one v)) ((fst (fst (snd m))) f (fn (z : X) => (-1) * g z) u ((-1) \Scaling_E v) h ((snd (fst (snd m))) (-1) g v k))) ;
+Section (d : IsSizeOfValues K X Size) ;
+Schema size_of_vector_gap (f g : NumFun K X) (u v : Vec E) (h : R f u) (k : R g v) : Size (fn (z : X) => f z - g z) (|u -_E v|_E) :=
+  ((fst d) (fn (z : X) => f z + (-1) * g z) (fn (z : X) => f z - g z) (|u -_E v|_E) (snd ((snd (snd m)) (fn (z : X) => f z + (-1) * g z) (u -_E v) (vector_of_difference m h k))) (fn (z : X) => (calc f z + (-1) * g z = f z - g z by algebra))) ;
+Schema vectors_of_same (f g : NumFun K X) (u v : Vec E) (h : R f u) (k : R g v) (e : (Forall (z : X) -> f z = g z)) : u =_E v :=
+  (group_sub_zero (norm_definite ((snd d) (|u -_E v|_E) norm_nonneg ((fst d) (fn (z : X) => f z - g z) (fn (z : X) => 0) (|u -_E v|_E) (size_of_vector_gap m d h k) (fn (z : X) => eq_trans (eq_map (t. t - g z) (e z)) (calc g z - g z = 0 by algebra)))))) ;
+Schema same_function_vector (f g : NumFun K X) (u : Vec E) (h : R f u) (i : In g) (e : (Forall (z : X) -> f z = g z)) : R g u :=
+  (exists_elim (v. k. transport (t. R g t) (eq_sym (vectors_of_same m d h k e)) k) ((fst (fst m)) g i)) ;
+Schema vector_of_zero (i : In (fn (z : X) => 0)) : R (fn (z : X) => 0) 0_E :=
+  (exists_elim (u. h. same_function_vector m d (transport (t. R (fn (z : X) => 0 * 0) t) (zero_scaled u) ((snd (fst (snd m))) 0 (fn (z : X) => 0) u h)) i (fn (z : X) => (calc 0 * 0 = 0 by algebra))) ((fst (fst m)) (fn (z : X) => 0) i)) ;
+End ;
+End ;

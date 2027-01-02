@@ -17,11 +17,11 @@ use "l2_complete.obt" ;
 use "../analysis/zero_by_estimates.obt" ;
 use "../analysis/mean_value.obt" ;
 use "../functional_analysis/hilbert_space.obt" ;
+use "../common/number_steps.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
 let four := (1 + 1 + (1 + 1)) ;
-Schema below_without (x y : Scalar) (h : 0 <= y) : x - y <= x := (calc x - y <= (x - y) + y by fle_add_nonneg h = x by algebra) ;
 Schema four_units_nonneg : 0 <= four := (fadd_nonneg (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K))) (fadd_nonneg (fst (fzero_lt_one K)) (fst (fzero_lt_one K)))) ;
 Schema cancel_positive_right (x y : Scalar) (x0 : 0 < x) (h : x * x <= y * x) : x <= y :=
   proof
@@ -30,12 +30,12 @@ Schema cancel_positive_right (x y : Scalar) (x0 : 0 < x) (h : x * x <= y * x) : 
   qed ;
 Schema square_from_gaps (D d f e : Scalar) (e0 : 0 <= e) (h : D = d - f) (p : d * d <= e * D) (q : f * f <= e * D) : D <= four * e :=
   (or_elim (l. l) (l. false_elim (flt_not_le l (cancel_positive_right (fle_lt_trans (fmul_nonneg four_units_nonneg e0) l)
-    (calc D * D = (d - f) * (d - f) by eq_map (z. z * z) h = (d * d + d * d) + (f * f + f * f) - (d + f) * (d + f) by algebra <= (d * d + d * d) + (f * f + f * f) by below_without fsquare_nonneg
+    (calc D * D = (d - f) * (d - f) by eq_map (z. z * z) h = (d * d + d * d) + (f * f + f * f) - (d + f) * (d + f) by algebra <= (d * d + d * d) + (f * f + f * f) by fsub_le_self fsquare_nonneg
       <= (e * D + e * D) + (e * D + e * D) by fle_add_both (fle_add_both p p) (fle_add_both q q) = four * e * D by algebra)))) (fle_or_lt D (four * e))) ;
 Schema energy_low (g N q : Scalar) (N0 : 0 <= N) (q0 : 0 <= q) (h : g * g <= N * q) : -N <= q - (g + g) :=
   proof
     have p : (g + g) * (g + g) <= (q + N) * (q + N) by (calc (g + g) * (g + g) = (g * g) * (1 + 1 + (1 + 1)) by algebra <= (N * q) * (1 + 1 + (1 + 1)) by fmul_le_right four_units_nonneg h = (q + N) * (q + N) - (q - N) * (q - N) by algebra
-      <= (q + N) * (q + N) by below_without fsquare_nonneg)
+      <= (q + N) * (q + N) by fsub_le_self fsquare_nonneg)
     have r : g + g <= q + N by (fle_trans fle_abs (fabs_le_of_square (fadd_nonneg q0 N0) p))
     show -N <= q - (g + g) by (calc -N = (g + g) + (-(g + g) - N) by algebra <= (q + N) + (-(g + g) - N) by fle_add_both r fle_refl = q - (g + g) by algebra)
   qed ;
@@ -54,10 +54,8 @@ Schema energy_numbers (S H p q r g k t : Scalar) (h : S = p + (t + t) * q + t * 
   (transport (z. z - (H + H) = (p - (g + g)) + ((t + t) * (q - k) + t * t * r)) (eq_sym h) (transport (z. (p + (t + t) * q + t * t * r) - (z + z) = (p - (g + g)) + ((t + t) * (q - k) + t * t * r)) (eq_sym j)
     (calc (p + (t + t) * q + t * t * r) - ((g + t * k) + (g + t * k)) = (p - (g + g)) + ((t + t) * (q - k) + t * t * r) by algebra))) ;
 Schema step_not_lower (a c d e : Scalar) (h : a <= c + e) (k : c = a + d) : -e <= d := (calc -e = a - (a + e) by algebra <= (c + e) - (a + e) by fle_add_both h fle_refl = c - a by algebra = (a + d) - a by k = d by algebra) ;
-Schema below_negative (N x : Scalar) (h : -N <= x) : -x <= N := (calc -x <= -(-N) by fle_neg h = N by algebra) ;
 Schema least_by_supremum (x y t s e : Scalar) (h : t = -x) (k : s - e < t) (l : -y <= s) : x <= y + e :=
   (calc x = -(-x) by algebra = -t by eq_sym h <= -(s - e) by fle_neg (fst k) = -s + e by algebra <= y + e by fle_add_both (calc -s <= -(-y) by fle_neg l = y by algebra) fle_refl) ;
-Schema pos_sum (q s : Scalar) (q0 : 0 <= q) (s0 : 0 < s) : 0 < q + s := (fpos_of_nonneg (fadd_nonneg q0 (fst s0)) (fn (e : q + s = 0) => flt_not_le s0 (calc s <= s + q by fle_add_nonneg q0 = q + s by algebra = 0 by e))) ;
 abbrevTerm fourthPart (e : Scalar) : Scalar := (half * (half * e)) ;
 Schema fourth_part_pos (e : Scalar) (e0 : 0 < e) : 0 < fourthPart K e := (fhalf_of_pos (fhalf_of_pos e0)) ;
 Schema four_fourth_parts (e : Scalar) : four * fourthPart K e = e := (calc four * (half * (half * e)) = (half * (half * e) + half * (half * e)) + (half * (half * e) + half * (half * e)) by algebra = half * e + half * e by fle_antisym (fle_add_both (fle_of_eq (fhalf_sum (half * e))) (fle_of_eq (fhalf_sum (half * e)))) (fle_add_both (fle_of_eq (eq_sym (fhalf_sum (half * e)))) (fle_of_eq (eq_sym (fhalf_sum (half * e))))) = e by fhalf_sum e) ;
@@ -122,14 +120,14 @@ Schema near_least_exists (e : Scalar) (e0 : 0 < e) : (Exists (u : NumFun K X) * 
   (exists_elim (s. h. exists_elim (t. k. exists_elim (u. j. exists_intro u (both (fst j) (fn (v : NumFun K X) (Lv : L v) =>
         least_by_supremum (snd j) (snd k) ((fst h) (-(functionalEnergy K X L I G v)) (exists_intro v (both Lv refl)))))) (fst k)) (near_supremum em h e0))
     (complete (fn (t : Scalar) => (Exists (u : NumFun K X) * Both (L u) (t = -(functionalEnergy K X L I G u)))) (exists_intro (-(functionalEnergy K X L I G (fn (x : X) => 0))) (exists_intro (fn (x : X) => 0) (both (simple_zero w) refl)))
-      (exists_intro N (fn (t : Scalar) (m : (Exists (u : NumFun K X) * Both (L u) (t = -(functionalEnergy K X L I G u)))) => exists_elim (u. j. transport (z. z <= N) (eq_sym (snd j)) (below_negative (functional_energy_bounded em complete w pr N0 l b (fst j)))) m)))) ;
+      (exists_intro N (fn (t : Scalar) (m : (Exists (u : NumFun K X) * Both (L u) (t = -(functionalEnergy K X L I G u)))) => exists_elim (u. j. transport (z. z <= N) (eq_sym (snd j)) (fneg_le_swap (functional_energy_bounded em complete w pr N0 l b (fst j)))) m)))) ;
 Schema gap_near_least (e : Scalar) (e0 : 0 <= e) (u : NumFun K X) (n : IsNearLeast K X L I G e u) (v : NumFun K X) (k : L v) : (I (fn (x : X) => u x * v x) - G v) * (I (fn (x : X) => u x * v x) - G v) <= e * I (fn (x : X) => v x * v x) :=
   proof
     let q := I (fn (x : X) => v x * v x)
     let d := I (fn (x : X) => u x * v x) - G v
     have q0 : 0 <= q by (simple_square_total_nonneg em complete w pr N0 l b k)
     have m : (Forall (t : Scalar) -> -e <= (t + t) * d + t * t * q) by (fn (t : Scalar) => step_not_lower ((snd n) (fn (x : X) => u x + t * v x) (simple_step em complete w pr (fst n) k)) (energy_of_step em complete w pr N0 l b (fst n) k))
-    show d * d <= e * q by (below_by_small e0 (fn (s : Scalar) (s0 : 0 < s) => fle_trans (gap_at_step (pos_sum q0 s0) (m (-(d * inv (q + s)))) (fst s0)) (fle_of_eq (calc e * (q + s) = e * q + s * e by algebra))))
+    show d * d <= e * q by (below_by_small e0 (fn (s : Scalar) (s0 : 0 < s) => fle_trans (gap_at_step (fadd_pos_right q0 s0) (m (-(d * inv (q + s)))) (fst s0)) (fle_of_eq (calc e * (q + s) = e * q + s * e by algebra))))
   qed ;
 Schema near_least_near (e : Scalar) (e0 : 0 <= e) (u v : NumFun K X) (h : IsNearLeast K X L I G e u) (k : IsNearLeast K X L I G e v) : I (fn (x : X) => (u x - v x) * (u x - v x)) <= (1 + 1 + (1 + 1)) * e :=
   proof
@@ -147,7 +145,7 @@ Schema least_sequence_exists : (Exists (F : (Pi (n : Nat) -> NumFun K X)) * (For
 Schema near_least_larger (e d : Scalar) (h : e <= d) (u : NumFun K X) (n : IsNearLeast K X L I G e u) : IsNearLeast K X L I G d u := (both (fst n) (fn (v : NumFun K X) (k : L v) => fle_trans ((snd n) v k) (fle_add_both fle_refl h))) ;
 Section (F : (Pi (n : Nat) -> NumFun K X)) (h : (Forall (n : Nat) -> IsNearLeast K X L I G (freciprocal K n) (F n))) ;
 Schema later_near_least (e : Scalar) (e0 : 0 < e) : (Exists (M : Nat) * (Forall (k : Nat) -> IsNearLeast K X L I G e (F (nadd M k)))) :=
-  (exists_elim (M. j. exists_intro M (fn (k : Nat) => near_least_larger em complete w pr N0 l b cc cn un uc cf (j k) (h (nadd M k)))) (freciprocals_vanish em K complete e e0)) ;
+  (exists_elim (M. j. exists_intro M (fn (k : Nat) => near_least_larger em complete w pr N0 l b cc cn un uc cf (j k) (h (nadd M k)))) (freciprocals_vanish K complete e e0)) ;
 Schema least_sequence_cauchy : SquareCauchy K X L I F :=
   (fn (e : Scalar) (e0 : 0 < e) => exists_elim (M. j. exists_intro M (fn (i k : Nat) =>
     exists_intro (I (fn (x : X) => (F (nadd M i) x - F (nadd M k) x) * (F (nadd M i) x - F (nadd M k) x)))
