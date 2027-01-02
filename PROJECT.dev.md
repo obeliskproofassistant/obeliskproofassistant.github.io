@@ -12,6 +12,7 @@ it only when the user names it or approves.
 | Regenerate the pages of the systems and `generated/` | in `set_theory_prover`: `bash tools/regen_site_detached.sh`; what it runs, and how to regenerate one system: `set_theory_prover/PROJECT.dev.md`, "Commands" |
 | Render the pages of `docs/` (explanations, bootstrap) to HTML | `python3 tools/render_prover_docs.py` (install `tools/requirements-docs.txt`; selected current contracts) |
 | Render the pages of the projects beside Obelisk (`hyperdoctrine/`, `theory-chain/`) from their own repositories | `python3 tools/render_project_pages.py`; never edit these two folders by hand |
+| Renew the checker of the page `try/` (`checker.wasm`, `library.bin.gz`, `checker_host.js`, `checker.json`; never edit these four by hand) | in `set_theory_prover`: `python3 tools/browser_checker.py --site ../obeliskproofassistant.github.io`; how it works: `program/browser/README.md` there. The other files of `try/` are made by hand. |
 | Check local links | `python3 tools/check_html_links.py` |
 | Run the site tests | `python3 -B -m unittest discover -s tests`. Install `tools/requirements-docs.txt` for the renderer tests. The formula-display test uses Playwright, Chromium and system fonts. |
 | List interface texts without a German translation | `python3 tools/interface_translations.py` (needs Playwright) |
