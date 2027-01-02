@@ -9,6 +9,7 @@
 # x = i and y = -i. The kernel needs a cone in which Re <x, y> >= 0.
 use "l2_order_values.obt";
 use "kernel_limit.obt";
+use "../integration/the_complex_numbers.obt" ;
 
 Section (K : OrderedField) (E : NormedSpace K) (D0 : (Pi (x : (el (vecs E))) -> prop)) (L : Fun K E E) ;
 open normed_signs K ;
@@ -78,9 +79,11 @@ Schema scalar_multiple_bounded (c : Complex) : BoundedBy Reals (normedFrom E n n
 End ;
 
 # ---- the classes of the functions >= 0 ----
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
-  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
-  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
+Section ;
+open the_complex_numbers ;
+Section (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) 
+  (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
   (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q)) ;
 open l2_signs Z X L I rpart ipart ;
 open normed_signs (cf_reals Z) ;
@@ -97,11 +100,11 @@ let Pos := (fn (x : (el G)) => (IsPositiveVector Z X L I rpart ipart G m B Q R q
 let Nonneg := (fn (x : (el G)) => (IsNonnegClass Z X L I rpart ipart G R x)) ;
 let turn := (join 0 1) ;
 let Turned := (fn (x : (el G)) => (Both (Pos x) (Both (Pos ((m (join 0 1)) x)) (Pos (gneg G ((m (join 0 1)) x)))))) ;
-Section (cc : (CountableChoice (Pi (n : Nat) -> (NumFun K X)))) (un : (UniqueChoice Nat Scalar)) (uc : (UniqueChoice X Scalar)) (pr : (SimpleProducts K X L)) ;
+Section (pr : (SimpleProducts K X L)) ;
 Schema nonneg_is_turned (x : (el G)) (h : (Nonneg x)) : (Turned x) :=
   (exists_elim (f. c. (both (Pos x) (Both (Pos ((m turn) x)) (Pos (gneg G ((m turn) x))))
-    (positive_vector_from_values em Z complete X L I w rpart ipart join p l G m B Q R s q f (fst c) x (fst (snd c)) (fn (y : X) => (fst ((snd (snd c)) y))))
-    (real_function_turned em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr f (fst c) x (fst (snd c)) (fn (y : X) => (snd ((snd (snd c)) y)))))) h) ;
+    (positive_vector_from_values X L I w l G m B Q R s q f (fst c) x (fst (snd c)) (fn (y : X) => (fst ((snd (snd c)) y))))
+    (real_function_turned X L I w l G m B Q R s q pr f (fst c) x (fst (snd c)) (fn (y : X) => (snd ((snd (snd c)) y)))))) h) ;
 let part f := (fn (y : X) => (complex (max 0 (rpart (f y))))) ;
 Schema part_is_nonneg (f : Fun) : (IsNonnegValued Z X rpart ipart (part f)) :=
   (fn (y : X) => (both (0 <= (rpart ((part f) y))) ((ipart ((part f) y)) = 0)
@@ -112,10 +115,11 @@ Schema part_where_nonneg (f : Fun) (y : X) (h : 0 <= (rpart (f y))) (k : (ipart 
     (eq_trans Scalar (ipart (f y)) 0 (ipart ((part f) y)) k (eq_sym Scalar (ipart ((part f) y)) 0 (real_imag_part Z rpart ipart join p (max 0 (rpart (f y))))))) ;
 Schema part_same (f : Fun) (a : (InL2 f)) (x : (el G)) (u : (R f x)) (h : (Turned x)) : ((Same f) (part f)) :=
   (null_subset K X L I (fn (y : X) => (Or (Not (0 <= (rpart (f y)))) (Not ((ipart (f y)) = 0))))
-    (null_or K X L I w (fn (y : X) => (Not (0 <= (rpart (f y))))) (values_from_positive em Z complete X L I w rpart ipart join p l G m B Q R s q f a x u cc un uc pr (fst h)) (fn (y : X) => (Not ((ipart (f y)) = 0))) (real_values_from_turned em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr f a x u (fst (snd h)) (snd (snd h))))
-    (fn (y : X) => (Not ((f y) =_Z ((part f) y)))) (fn (y : X) (n : (Not ((f y) =_Z ((part f) y)))) => (not_both em (0 <= (rpart (f y))) ((ipart (f y)) = 0) (fn (h : 0 <= (rpart (f y))) (k : (ipart (f y)) = 0) => (n (part_where_nonneg em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr f y h k)))))) ;
+    (null_or K X L I w (fn (y : X) => (Not (0 <= (rpart (f y))))) (values_from_positive X L I w l G m B Q R s q f a x u pr (fst h)) (fn (y : X) => (Not ((ipart (f y)) = 0))) (real_values_from_turned X L I w l G m B Q R s q pr f a x u (fst (snd h)) (snd (snd h))))
+    (fn (y : X) => (Not ((f y) =_Z ((part f) y)))) (fn (y : X) (n : (Not ((f y) =_Z ((part f) y)))) => (not_both (0 <= (rpart (f y))) ((ipart (f y)) = 0) (fn (h : 0 <= (rpart (f y))) (k : (ipart (f y)) = 0) => (n (part_where_nonneg X L I w l G m B Q R s q pr f y h k)))))) ;
 Schema turned_is_nonneg (x : (el G)) (h : (Turned x)) : (Nonneg x) :=
-  (exists_elim (f. c. (nonneg_class_same em Z complete X L I w rpart ipart join p l G m B Q R s f (part f) (fst c) (part_same em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr f (fst c) x (snd c) h) x (snd c) (part_is_nonneg em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr f))) ((fst (fst s)) x)) ;
-Schema turned_pairs (x y : (el G)) (h : (Turned x)) (k : (Turned y)) : 0 <= (rpart (B x y)) := ((fst h) y (turned_is_nonneg em Z complete X L I w rpart ipart join p l G m B Q R s q cc un uc pr y k)) ;
+  (exists_elim (f. c. (nonneg_class_same X L I w l G m B Q R s f (part f) (fst c) (part_same X L I w l G m B Q R s q pr f (fst c) x (snd c) h) x (snd c) (part_is_nonneg X L I w l G m B Q R s q pr f))) ((fst (fst s)) x)) ;
+Schema turned_pairs (x y : (el G)) (h : (Turned x)) (k : (Turned y)) : 0 <= (rpart (B x y)) := ((fst h) y (turned_is_nonneg X L I w l G m B Q R s q pr y k)) ;
+End ;
 End ;
 End ;

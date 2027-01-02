@@ -12,6 +12,7 @@
 # which is given by such values, stays in it. For L^2 see l2_order.obt.
 use "heat_orthogonal.obt";
 use "potential_order.obt";
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (N : (Pi (k : (el (vecs E))) -> prop)) ;
 open normed_signs K ;
@@ -39,31 +40,29 @@ Schema dual_cone_kept (L L' : Fun K E E) (h : (Forall (x k : Vec E) -> g (L x) k
   (fn (k : Vec E) (a : N k) => (transport Scalar (z. 0 <= z) (g x (L' k)) (g (L x) k) (eq_sym Scalar (g (L x) k) (g x (L' k)) (h x k)) (p (L' k) (o k a)))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y))
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y))
     (X : (LargeType 0)) (L : (Pi (f : NumFun K X) -> prop)) (I : (Pi (f : NumFun K X) -> (rel (ring K)))) (w : IsSimpleIntegral K X L I)
     (q : NumFun K X) (W : (Pi (x : X) -> Fun K E E)) ;
 open normed_signs K ;
 Schema average_nonneg (q0 : (Forall (x : X) -> 0 <= q x)) (P : Fun K E E) (a : IsAverageOf K E (x. y. g x y) X L I q W P) (v k : Vec E) (z : (Forall (x : X) -> 0 <= g ((W x) v) k)) : 0 <= g (P v) k :=
-  (integral_is_monotone em K complete X L I w (fn (x : X) => 0) 0 (integral_of_zero_function em K complete X L I w) (fn (x : X) => q x * g ((W x) v) k) (g (P v) k) (a v k) (fn (x : X) => (fmul_nonneg K (q x) (g ((W x) v) k) (q0 x) (z x)))) ;
+  (integral_is_monotone excluded_middle K complete X L I w (fn (x : X) => 0) 0 (integral_of_zero_function excluded_middle K complete X L I w) (fn (x : X) => q x * g ((W x) v) k) (g (P v) k) (a v k) (fn (x : X) => (fmul_nonneg K (q x) (g ((W x) v) k) (q0 x) (z x)))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d)
-    (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (rel (ring K)) (rel (ring K)))))
-    (cl : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (ux : UniqueChoice (rel (ring K)) (rel (ring K))) (uq : UniqueChoice (XYPairs (rel (ring K)) (rel (ring K))) (rel (ring K)))
-    (up : UniqueChoice (rel (ring K)) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
+Section (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d)
+    (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
     (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (U : TimeFamily K E) (gr : IsIsometricGroup K E U) (T : TimeFamily K E) (h : IsHeatFamily K E (x. y. g x y) d I U T) ;
 open normed_signs K ;
 let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
 Schema heat_nonneg (f k : Vec E) (z : (Forall (y : Scalar) -> 0 <= g ((U y) f) k)) (t : Scalar) : 0 <= g ((T t) f) k :=
   (or_elim (0 < t) (Not (0 < t)) (0 <= g ((T t) f) k)
-    (t0. (heat_with_total em K complete d i I v cc cl un ux uq up E (x. y. g x y) ig U gr T h t t0 (0 <= g ((T t) f) k) (fn (A : Scalar) (j : IntegralIs K Scalar Bump I (bell K d (inv t)) A) =>
-      (average_nonneg em K complete E (x. y. g x y) ig Scalar Bump I (line_integral_laws em K complete I v) (fn (y : Scalar) => inv A * (bell K d (inv t)) y) U
-        (fn (y : Scalar) => (weight_nonneg em K complete d i I v cc cl un ux uq up E (x. y. g x y) ig U gr (inv t) A (finv_pos K t t0) j y)) (T t) (((fst h) t t0) A j) f k z))))
+    (t0. (heat_with_total K complete d i I v E (x. y. g x y) ig U gr T h t t0 (0 <= g ((T t) f) k) (fn (A : Scalar) (j : IntegralIs K Scalar Bump I (bell K d (inv t)) A) =>
+      (average_nonneg K complete E (x. y. g x y) ig Scalar Bump I (line_integral_laws excluded_middle K complete I v) (fn (y : Scalar) => inv A * (bell K d (inv t)) y) U
+        (fn (y : Scalar) => (weight_nonneg K complete d i I v E (x. y. g x y) ig U gr (inv t) A (finv_pos K t t0) j y)) (T t) (((fst h) t t0) A j) f k z))))
     (n. (transport (Vec E) (r. 0 <= g r k) ((U 0) f) ((T t) f) (eq_trans (Vec E) ((U 0) f) f ((T t) f) ((fst (snd gr)) f) (eq_sym (Vec E) ((T t) f) f ((snd h) t n f))) (z 0)))
-    (em (0 < t))) ;
+    (excluded_middle (0 < t))) ;
 # U(y) maps N into N for all y: then T(t) maps the vectors x with <x, k> >= 0 for all k in N into themselves.
 Schema heat_keeps_cone (N : (Pi (k : Vec E) -> prop)) (o : (Forall (y : Scalar) (k : Vec E) (a : N k) -> N ((U y) k))) (t : Scalar) : KeepsCone K E (fn (x : Vec E) => DualCone K E (x. y. g x y) ig N x) (T t) :=
-  (fn (f : Vec E) (p : DualCone K E (x. y. g x y) ig N f) (k : Vec E) (a : N k) => (heat_nonneg em K complete d i I v cc cl un ux uq up E (x. y. g x y) ig U gr T h f k
+  (fn (f : Vec E) (p : DualCone K E (x. y. g x y) ig N f) (k : Vec E) (a : N k) => (heat_nonneg K complete d i I v E (x. y. g x y) ig U gr T h f k
     (fn (y : Scalar) => (transport Scalar (z. 0 <= z) (g f ((U (-y)) k)) (g ((U y) f) k) (eq_sym Scalar (g ((U y) f) k) (g f ((U (-y)) k)) (moved_adjoint K E (x. y. g x y) ig U gr y f k)) (p ((U (-y)) k) (o (-y) k a)))) t)) ;
 End ;
 

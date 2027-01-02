@@ -7,8 +7,9 @@
 #   growth_in_root      the step for numbers: |f(q) - f(p)| <= (q^2 - p^2) C/p for a <= p <= q <= b gives |f(b) - f(a)| <= 2 C (b - a)
 #   root_time_growth    the statement
 use "difference_of_rows.obt" ;
+use "../common/excluded_middle.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (complete : SupremumLaw K) ;
 open normed_signs K ;
 Section (f : (Pi (s : (rel (ring K))) -> (rel (ring K)))) (a b C : (rel (ring K))) (a0 : 0 < a) (ab : a <= b) (C0 : 0 <= C) (h : (Forall (p q : (rel (ring K))) (ap : a <= p) (pq : p <= q) (qb : q <= b) -> |f q - f p| <= (q * q - p * p) * (C * inv p))) ;
 Schema root_rate_split (p q : Scalar) (p0 : 0 < p) : (q * q - p * p) * (C * inv p) = (q - p) * (C + C + (q - p) * (C * inv p)) :=
@@ -16,22 +17,22 @@ Schema root_rate_split (p q : Scalar) (p0 : 0 < p) : (q * q - p * p) * (C * inv 
 Schema near_points_close (p q r n : Scalar) (u : |p - r| < n) (v : |q - r| < n) : q - p <= n + n :=
   (fle_trans (fle_of_eq (calc q - p = (q - r) + (-(p - r)) by algebra)) (fle_add_both (fle_trans (fle_abs (q - r)) (fst v)) (fle_trans (fneg_le_abs (p - r)) (fst u)))) ;
 Schema root_step_near (p q r n e : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (u : |p - r| < n) (v : |q - r| < n) (l : (n + n) * (C * inv a) <= e) : |f q - f p| <= (q - p) * (C + C + e) :=
-  (fle_trans (h p q ap pq qb) (fle_trans (fle_of_eq (root_rate_split em complete a0 ab C0 h q (flt_le_trans a0 ap)))
-    (fmul_le (fsub_nonneg pq) (fle_add_both (fle_refl (C + C)) (fle_trans (fmul_le_both (fsub_nonneg pq) (near_points_close em complete a0 ab C0 h u v) (fmul_nonneg C0 (fst (finv_pos (flt_le_trans a0 ap)))) (fmul_le C0 (inverse_falls a0 ap))) l))))) ;
+  (fle_trans (h p q ap pq qb) (fle_trans (fle_of_eq (root_rate_split complete a0 ab C0 h q (flt_le_trans a0 ap)))
+    (fmul_le (fsub_nonneg pq) (fle_add_both (fle_refl (C + C)) (fle_trans (fmul_le_both (fsub_nonneg pq) (near_points_close complete a0 ab C0 h u v) (fmul_nonneg C0 (fst (finv_pos (flt_le_trans a0 ap)))) (fmul_le C0 (inverse_falls a0 ap))) l))))) ;
 Schema root_growth_local (e : Scalar) (e0 : 0 < e) : GrowsLocally K (fieldNormed K) f (s. (C + C + e) * s) a b :=
   (fn (r : Scalar) (ar : a <= r) (rb : r <= b) => (exists_elim (n. hn. (exists_intro n (both (fst hn) (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) (u : |p - r| < n) (v : |q - r| < n) =>
-      (fle_trans (root_step_near em complete a0 ab C0 h ap pq qb u v (fle_trans (fle_of_eq (calc (n + n) * (C * inv a) = n * (C * inv a + C * inv a) by algebra)) (snd (snd hn)))) (fle_of_eq (calc (q - p) * (C + C + e) = (C + C + e) * q - (C + C + e) * p by algebra)))))))
+      (fle_trans (root_step_near complete a0 ab C0 h ap pq qb u v (fle_trans (fle_of_eq (calc (n + n) * (C * inv a) = n * (C * inv a + C * inv a) by algebra)) (snd (snd hn)))) (fle_of_eq (calc (q - p) * (C + C + e) = (C + C + e) * q - (C + C + e) * p by algebra)))))))
     (small_factor K (C * inv a + C * inv a) e (fadd_nonneg (fmul_nonneg C0 (fst (finv_pos a0))) (fmul_nonneg C0 (fst (finv_pos a0)))) e0))) ;
 Schema growth_in_root : |f b - f a| <= (C + C) * (b - a) :=
-  (fle_with_room (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (n. hn. (fle_trans (curve_growth em complete ab (root_growth_local em complete a0 ab C0 h (fst hn)))
+  (fle_with_room (fn (e : Scalar) (e0 : 0 < e) => (exists_elim (n. hn. (fle_trans (curve_growth excluded_middle complete ab (root_growth_local complete a0 ab C0 h (fst hn)))
     (fle_trans (fle_of_eq (calc (C + C + n) * b - (C + C + n) * a = (C + C) * (b - a) + n * (b - a) by algebra)) (fle_add_both (fle_refl ((C + C) * (b - a))) (snd (snd hn)))))) (small_factor K (b - a) e (fsub_nonneg ab) e0)))) ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (S S' : TimeFamily K E) (W : Fun K E E) (lS : FamilyLinear K E S) (lS' : FamilyLinear K E S')
+Section (K : OrderedField) (complete : SupremumLaw K) (E : NormedSpace K) (g(x : (el (vecs E)))(y : (el (vecs E))) : (rel (ring K))) (ig : InnerProductOfNorm K E (x. y. g x y)) (S S' : TimeFamily K E) (W : Fun K E E) (lS : FamilyLinear K E S) (lS' : FamilyLinear K E S')
   (gS : IsSemigroup K E S) (gS' : IsSemigroup K E S') (cS : StronglyContinuous K E S) (cS' : StronglyContinuous K E S') (M : (rel (ring K))) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : (IsDecay K M d)) (M0 : (fle K (rzero (ring K)) M))
   (bS : (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) -> BoundedBy K E E (S r) (finv K (d r)))) (bS' : (Forall (r : (rel (ring K))) (r0 : (fle K (rzero (ring K)) r)) -> BoundedBy K E E (S' r) (finv K (d r))))
-  (sy' : (Forall (h : (rel (ring K))) (h0 : (fle K (rzero (ring K)) h)) (x y : (el (vecs E))) -> (Id (rel (ring K)) (g ((S' h) x) y) (g x ((S' h) y))))) (c t : (rel (ring K))) (c0 : (fle K (rzero (ring K)) c)) (t0 : (flt K (rzero (ring K)) t)) (near : (AreNear em K complete E (x. y. g x y) ig S S' W lS lS' c t)) (slope : (HasDifferenceSlope em K complete E (x. y. g x y) ig S S' W lS lS'))
+  (sy' : (Forall (h : (rel (ring K))) (h0 : (fle K (rzero (ring K)) h)) (x y : (el (vecs E))) -> (Id (rel (ring K)) (g ((S' h) x) y) (g x ((S' h) y))))) (c t : (rel (ring K))) (c0 : (fle K (rzero (ring K)) c)) (t0 : (flt K (rzero (ring K)) t)) (near : (AreNear K complete E (x. y. g x y) ig S S' W lS lS' c t)) (slope : (HasDifferenceSlope K complete E (x. y. g x y) ig S S' W lS lS'))
   (u v : Path K E) (ou : (IsOrbit K E S u)) (ov : (IsOrbit K E S' v)) ;
 open normed_signs K ;
 Section (D : (Pi (x : (el (vecs E))) -> prop)) (kv : (Forall (s : (rel (ring K))) (s0 : 0 < s) -> D (v s))) (sW : (Forall (x y : (el (vecs E))) -> g (W x) y = g x (W y))) (bW : IsBetweenMultiples K E (x. y. g x y) ig D W M) (n : Path K E) (B G s1 a : (rel (ring K))) (B0 : 0 <= B) (G0 : 0 <= G) (s10 : 0 <= s1) (a0 : 0 < a) (later : s1 < a * a)
@@ -54,6 +55,6 @@ Schema root_pair_step (p q : Scalar) (ap : a <= p) (pq : p <= q) (qt : q * q - s
   (fle_trans (growth_between gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ou ov (root_time_positive gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ou ov kv sW bW B0 G0 s10 a0 later ord small ap) (fle_add (fsquare_le (fst (flt_le_trans a0 ap)) pq)) qt (fn (s : Scalar) (ps : p * p - s1 <= s) (sq : s <= q * q - s1) => (slope_in_root_interval gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ou ov kv sW bW B0 G0 s10 a0 later ord small ap pq qt ps sq)))
     (fle_of_eq (calc (q * q - s1 - (p * p - s1)) * ((B * (M * G)) * inv p) = (q * q - p * p) * ((B * (M * G)) * inv p) by algebra))) ;
 Schema root_time_growth (b : Scalar) (ab : a <= b) (bt : b * b - s1 < t) : |root_pair b - root_pair a| <= (B * (M * G) + B * (M * G)) * (b - a) :=
-  (growth_in_root em K complete (fn (r : Scalar) => root_pair r) a b (B * (M * G)) a0 ab (fmul_nonneg B0 (fmul_nonneg M0 G0)) (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) => (root_pair_step gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ou ov kv sW bW B0 G0 s10 a0 later ord small ap pq (fle_lt_trans (fle_add (fsquare_le (fst (flt_le_trans a0 (fle_trans ap pq))) qb)) bt)))) ;
+  (growth_in_root K complete (fn (r : Scalar) => root_pair r) a b (B * (M * G)) a0 ab (fmul_nonneg B0 (fmul_nonneg M0 G0)) (fn (p q : Scalar) (ap : a <= p) (pq : p <= q) (qb : q <= b) => (root_pair_step gS gS' cS cS' i M0 bS bS' sy' c0 t0 near slope ou ov kv sW bW B0 G0 s10 a0 later ord small ap pq (fle_lt_trans (fle_add (fsquare_le (fst (flt_le_trans a0 (fle_trans ap pq))) qb)) bt)))) ;
 End ;
 End ;

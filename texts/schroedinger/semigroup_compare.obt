@@ -16,8 +16,10 @@
 use "schroedinger_semigroup.obt";
 use "../functional_analysis/semi_inner_operator.obt";
 use "../functional_analysis/adjoint_operator.obt";
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (E : NormedSpace K) (complete : SupremumLaw K) ;
 open normed_signs K ;
 
 # |w| <= t k for the integral w of u over [0, t], if |u| <= k
@@ -26,7 +28,7 @@ Schema integral_flat_bound (u : Path K E) (t k : Scalar) (t0 : 0 <= t) (w : Vec 
   (exists_elim
     (F. i. (fle_eq K (|F t -_E F 0|_E) (|w|_E) ((t - 0) * k) (t * k)
         (norm_eq K E (F t -_E F 0) w (eq_sym (Vec E) w (F t -_E F 0) (snd i))) (calc (t - 0) * k = t * k by algebra)
-        (flat_bound em K E complete u F k 0 t t0 (fst i) m)))
+        (flat_bound excluded_middle K E complete u F k 0 t t0 (fst i) m)))
     h) ;
 
 # two semigroups of contractions, of A and of A + V: |P(t) x - T(t) x| <= t c |x|, if |V x| <= c |x|
@@ -34,21 +36,21 @@ Section (G(x : Vec E)(y : Vec E) : prop) (J : Fun K E E) (u : IsUnitResolvent K 
     (P : TimeFamily K E) (gP : IsGeneratedBy K E (x. y. G x y) P)
     (V : Fun K E E) (lV : IsLinear K E E V) (M : Scalar) (M0 : 0 <= M) (v : BoundedBy K E E V M)
     (T : TimeFamily K E) (gT : IsGeneratedBy K E (x. y. (sumGraph K E (x. y. G x y) V) x y) T) (b : Scalar) (b0 : 0 < b)
-    (ban : IsBanach K E) (cc : CountableChoice (Path K E)) (uv : UniqueChoice Scalar (Vec E)) ;
+    (ban : IsBanach K E) ;
 let one := (fst (fzero_lt_one K)) ;
 let c := (fst (snd (snd gP))) ;
 let cT := (fst (snd (snd gT))) ;
 let slopes := (fst (snd (snd (snd (snd gT))))) ;
 
 Schema contraction_duhamel (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) : IsCurveIntegral K E (duhamelCurve K E P V T t x) 0 t ((P t) x -_E (T t) x) :=
-  (duhamel em K E complete P (fst gP) (fst (snd gP)) (fst (snd (snd (snd gP)))) c V lV M M0 v T (fst gT) (fst (snd gT)) (fst (snd (snd (snd gT)))) b 1 b0 one
+  (duhamel K E complete P (fst gP) (fst (snd gP)) (fst (snd (snd (snd gP)))) c V lV M M0 v T (fst gT) (fst (snd gT)) (fst (snd (snd (snd gT)))) b 1 b0 one
     (fn (s : Scalar) (s0 : 0 <= s) (sb : s <= b) => cT s s0) E J (restOf K E J)
     (unit_resolvent_linear K E (x. y. G x y) J u) (rest_linear K E (x. y. G x y) J u) (graph_norm_from_resolvent K E (x. y. G x y) J u)
     (resolvent_generates K E (x. y. G x y) J u P (fst (snd (snd (snd (snd gP))))))
     (resolvent_generates_sum K E (x. y. G x y) J u V T slopes) (keptValue K E J V T)
     (resolvent_keeps_domain K E (x. y. G x y) J u V T (fst gT) (fst (snd gT)) (fn (s : Scalar) => 1)
       (fn (s : Scalar) (s0 : 0 <= s) => both (0 <= 1) (BoundedBy K E E (T s) 1) one (cT s s0)) slopes (snd (snd (snd (snd (snd gT))))))
-    ban cc uv (resolvent_image_dense K E (x. y. G x y) J u dense) t t0 tb x) ;
+    ban (resolvent_image_dense K E (x. y. G x y) J u dense) t t0 tb x) ;
 
 Schema duhamel_curve_bound (t s : Scalar) (s0 : 0 <= s) (st : s <= t) (x : Vec E) : |(P (t - s)) (V ((T s) x))|_E <= M * |x|_E :=
   calc |(P (t - s)) (V ((T s) x))|_E
@@ -59,9 +61,9 @@ Schema duhamel_curve_bound (t s : Scalar) (s0 : 0 <= s) (st : s <= t) (x : Vec E
     = M * |x|_E              by algebra ;
 
 Schema contractions_near (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E) : |(P t) x -_E (T t) x|_E <= t * (M * |x|_E) :=
-  (integral_flat_bound em K E complete (duhamelCurve K E P V T t x) t (M * |x|_E) t0 ((P t) x -_E (T t) x)
-    (contraction_duhamel em K E complete (x. y. G x y) J u dense P gP V lV M M0 v T gT b b0 ban cc uv t t0 tb x)
-    (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) => duhamel_curve_bound em K E complete (x. y. G x y) J u dense P gP V lV M M0 v T gT b b0 ban cc uv t s s0 st x)) ;
+  (integral_flat_bound K E complete (duhamelCurve K E P V T t x) t (M * |x|_E) t0 ((P t) x -_E (T t) x)
+    (contraction_duhamel K E complete (x. y. G x y) J u dense P gP V lV M M0 v T gT b b0 ban t t0 tb x)
+    (fn (s : Scalar) (s0 : 0 <= s) (st : s <= t) => duhamel_curve_bound K E complete (x. y. G x y) J u dense P gP V lV M M0 v T gT b b0 ban t s s0 st x)) ;
 End ;
 End ;
 
@@ -205,7 +207,7 @@ Schema other_potential_generated (G(x : Vec E)(y : Vec E) : prop) (V V' : Fun K 
 End ;
 
 # |T(t) x - T'(t) x| <= t c e^(Mt) |x| for the semigroups T of A + V and T' of A + V', if |V' x - V x| <= c |x|; J is the resolvent of A + V + M
-Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (complete : SupremumLaw K) ;
+Section (K : OrderedField) (E : NormedSpace K) (complete : SupremumLaw K) ;
 open normed_signs K ;
 Section (G(x : Vec E)(y : Vec E) : prop) (V V' : Fun K E E) (lV : IsLinear K E E V) (lV' : IsLinear K E E V') (M : Scalar) (m : 0 <= M)
     (d : (Pi (t : Scalar) -> Scalar)) (i : IsDecay K M d)
@@ -213,16 +215,16 @@ Section (G(x : Vec E)(y : Vec E) : prop) (V V' : Fun K E E) (lV : IsLinear K E E
     (J : Fun K E E) (u : IsUnitResolvent K E (x. y. (raisedGraph K E (x. y. (sumGraph K E (x. y. G x y) V) x y) M) x y) J)
     (dense : MeetsEachBall K E (domainOf K E (x. y. (raisedGraph K E (x. y. (sumGraph K E (x. y. G x y) V) x y) M) x y)))
     (c : Scalar) (c0 : 0 <= c) (w : BoundedBy K E E (fn (x : Vec E) => V' x -_E V x) c)
-    (ban : IsBanach K E) (cc : CountableChoice (Path K E)) (uv : UniqueChoice Scalar (Vec E)) ;
+    (ban : IsBanach K E) ;
 Schema shifted_semigroups_near (b : Scalar) (b0 : 0 < b) (t : Scalar) (t0 : 0 <= t) (tb : t <= b) (x : Vec E)
     : |d t \Scaling_E (T t) x -_E d t \Scaling_E (T' t) x|_E <= t * (c * |x|_E) :=
-  (contractions_near em K E complete (x. y. (raisedGraph K E (x. y. (sumGraph K E (x. y. G x y) V) x y) M) x y) J u dense (timesNumbers K E d T)
+  (contractions_near K E complete (x. y. (raisedGraph K E (x. y. (sumGraph K E (x. y. G x y) V) x y) M) x y) J u dense (timesNumbers K E d T)
     (raised_from_growing K E M m d i (x. y. (sumGraph K E (x. y. G x y) V) x y) T g)
     (fn (y : Vec E) => V' y -_E V y) (difference_of_linear K E V V' lV lV') c c0 w (timesNumbers K E d T')
-    (other_potential_generated K E (x. y. G x y) V V' M m d i T' g') b b0 ban cc uv t t0 tb x) ;
+    (other_potential_generated K E (x. y. G x y) V V' M m d i T' g') b b0 ban t t0 tb x) ;
 Schema growing_semigroups_near (t : Scalar) (t0 : 0 <= t) (x : Vec E) : |(T t) x -_E (T' t) x|_E <= inv (d t) * (t * (c * |x|_E)) :=
   (difference_divided K E (d t) (t * (c * |x|_E)) (fst ((fst (snd i)) t t0)) ((T t) x) ((T' t) x)
-    (shifted_semigroups_near em K E complete (x. y. G x y) V V' lV lV' M m d i T T' g g' J u dense c c0 w ban cc uv (t + 1)
+    (shifted_semigroups_near K E complete (x. y. G x y) V V' lV lV' M m d i T T' g g' J u dense c c0 w ban (t + 1)
       (flt_le_trans K 0 1 (t + 1) (fzero_lt_one K) (fle_eq K 1 1 (1 + t) (t + 1) (refl 1) (calc 1 + t = t + 1 by algebra) (fle_add_nonneg K 1 t t0)))
       t t0 (fle_add_nonneg K t 1 (fst (fzero_lt_one K))) x)) ;
 End ;
@@ -230,11 +232,11 @@ End ;
 
 # ---- on a Hilbert space ----
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) ;
+Section (E : InnerProductSpace) (h : HilbertSpace E) ;
 open inner_signs E ;
 Section (n : Map (vectors E) R) (nq : NormOf E n) ;
 let N := (normedFrom E n nq) ;
-Section (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec) (G : Relation E) (s : SelfAdjointGraph E G) (dense : DenseDomain E G) (p : PositiveGraph E G)
+Section (G : Relation E) (s : SelfAdjointGraph E G) (dense : DenseDomain E G) (p : PositiveGraph E G)
     (V : Operator E) (sV : SymmetricOperator E V) (M : Real) (M0 : 0_R <=_R M) (v : BoundedBy Reals N N V M) (d : (Pi (t : Real) -> Real)) (i : IsDecay Reals M d)
     (V' : Operator E) (sV' : SymmetricOperator E V') (T T' : (Pi (t : Real) -> Operator E))
     (gT : IsSymmetricGrowing E n nq (SumWith E G V) d T) (gT' : IsSymmetricGrowing E n nq (SumWith E G V') d T') ;
@@ -242,15 +244,15 @@ Section (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec) (G : Relation E) (s : S
 let Raised := (RaisedBy E (SumWith E G V) M) ;
 let sR := (raised_selfadjoint E (SumWith E G V) (sum_selfadjoint E G s V sV) M) ;
 let dR := (raised_dense E (SumWith E G V) M (sum_dense E G dense V)) ;
-let pR := (raised_positive E (SumWith E G V) M (sum_bounded_below E G p V sV M (potential_form_above em E h n nq uc G s dense p V sV M M0 v d i))) ;
+let pR := (raised_positive E (SumWith E G V) M (sum_bounded_below E G p V sV M (potential_form_above E h n nq G s dense p V sV M M0 v d i))) ;
 
-Section (c : Real) (c0 : 0_R <=_R c) (w : (Forall (x : Vec) -> n (vsub E (V' x) (V x)) <=_R c *_R n x)) (cc : CountableChoice (Path Reals N)) (uv : UniqueChoice Real Vec) ;
+Section (c : Real) (c0 : 0_R <=_R c) (w : (Forall (x : Vec) -> n (vsub E (V' x) (V x)) <=_R c *_R n x)) ;
 # |e^(-t(A + V)) x - e^(-t(A + V')) x| <= t c e^(Mt) |x|
 Schema schroedinger_lipschitz (t : Real) (t0 : 0_R <=_R t) (x : Vec) : n (vsub E ((T t) x) ((T' t) x)) <=_R finv Reals (d t) *_R (t *_R (c *_R n x)) :=
   (exists_elim
-    (J. u. (growing_semigroups_near em Reals N (fst h) (x. y. G x y) V V' (symmetric_linear E n nq V sV) (symmetric_linear E n nq V' sV') M M0 d i T T' (fst gT) (fst gT')
-        J u (dense_domain_in_norm E n nq Raised dR) c c0 w (hilbert_is_banach E n nq h) cc uv t t0 x))
-    (unit_resolvent_exists em E h n nq uc Raised sR dR pR V sV M M0 v d i)) ;
+    (J. u. (growing_semigroups_near Reals N (fst h) (x. y. G x y) V V' (symmetric_linear E n nq V sV) (symmetric_linear E n nq V' sV') M M0 d i T T' (fst gT) (fst gT')
+        J u (dense_domain_in_norm E n nq Raised dR) c c0 w (hilbert_is_banach E n nq h) t t0 x))
+    (unit_resolvent_exists E h n nq Raised sR dR pR V sV M M0 v d i)) ;
 End ;
 End ;
 End ;
@@ -298,16 +300,17 @@ Schema operator_linear_in_norm (n : Map (vectors E) R) (nq : NormOf E n) (L : Op
     (fn (x y : Vec) => (fst l) x y) (fn (c : Real) (x : Vec) => (snd l) (complex c) x)) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) ;
+Section (E : InnerProductSpace) (h : HilbertSpace E) ;
 open inner_signs E ;
 Section (n : Map (vectors E) R) (nq : NormOf E n) ;
 let N := (normedFrom E n nq) ;
-Section (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec) (G : Relation E) (s : SelfAdjointGraph E G) (dense : DenseDomain E G) (p : PositiveGraph E G)
+Section (G : Relation E) (s : SelfAdjointGraph E G) (dense : DenseDomain E G) (p : PositiveGraph E G)
     (V : Operator E) (sV : SymmetricOperator E V) (M : Real) (M0 : 0_R <=_R M) (v : BoundedBy Reals N N V M) (d : (Pi (t : Real) -> Real)) (i : IsDecay Reals M d)
     (V' : Operator E) (T T' : (Pi (t : Real) -> Operator E))
     (gT : IsSymmetricGrowing E n nq (SumWith E G V) d T) (gT' : IsSymmetricGrowing E n nq (SumWith E G V') d T')
     (U W : Operator E) (l : IsUnitaryOperator E U) (a : IsAdjoint E U W) (k : (Forall (x z : Vec) (g : G x z) -> G (U x) (U z)))
     (m : (Forall (x : Vec) -> V' (U x) = U (V x))) ;
+let uc := (unique_choice (Sigma (t : Real) * Vec) Vec) ;
 let lU := (operator_linear_in_norm E n nq U (adjoint_linear E W U (unitary_adjoint_back E U W l a))) ;
 let lW := (operator_linear_in_norm E n nq W (adjoint_linear E U W a)) ;
 let bU := (fn (x : Vec) => (norm_from_squares E n nq (U x) x (fle_of_eq Reals (sqnorm (U x)) (sqnorm x) (unitary_square E U W l a x)))) ;
@@ -322,17 +325,17 @@ Schema moved_value (x y : Vec) : vsub E (U y) (V' (U x)) = U (vsub E y (V x)) :=
     = U (vsub E y (V x))      by sym linear_sub Reals N N U lU y (V x) ;
 Schema moved_sum_to (x y : Vec) (g : (SumWith E G V') (U x) (U y)) : (SumWith E G V) x y :=
   (commuting_graph_back E U W l a G s k x (vsub E y (V x))
-    (relation_same_value E G (U x) (vsub E (U y) (V' (U x))) (U (vsub E y (V x))) (moved_value em E h n nq uc G s dense p V sV M M0 v d i V' T T' gT gT' U W l a k m x y) g)) ;
+    (relation_same_value E G (U x) (vsub E (U y) (V' (U x))) (U (vsub E y (V x))) (moved_value E h n nq G s dense p V sV M M0 v d i V' T T' gT gT' U W l a k m x y) g)) ;
 Schema moved_sum_from (x y : Vec) (g : (SumWith E G V) x y) : (SumWith E G V') (U x) (U y) :=
   (relation_same_value E G (U x) (U (vsub E y (V x))) (vsub E (U y) (V' (U x)))
-    (eq_sym Vec (vsub E (U y) (V' (U x))) (U (vsub E y (V x))) (moved_value em E h n nq uc G s dense p V sV M M0 v d i V' T T' gT gT' U W l a k m x y))
+    (eq_sym Vec (vsub E (U y) (V' (U x))) (U (vsub E y (V x))) (moved_value E h n nq G s dense p V sV M M0 v d i V' T T' gT gT' U W l a k m x y))
     (k x (vsub E y (V x)) g)) ;
 
 # W T'(t) U is the semigroup of A + V
 Schema moved_back_growing : IsGrowingSemigroup Reals N (x. y. (SumWith E G V) x y) d (fn (t : Real) (x : Vec) => W ((T' t) (U x))) :=
   (growing_same Reals N (x. y. (SumWith E G V') (U x) (U y)) (x. y. (SumWith E G V) x y)
-    (fn (x y : Vec) (g : (SumWith E G V') (U x) (U y)) => moved_sum_to em E h n nq uc G s dense p V sV M M0 v d i V' T T' gT gT' U W l a k m x y g)
-    (fn (x y : Vec) (g : (SumWith E G V) x y) => moved_sum_from em E h n nq uc G s dense p V sV M M0 v d i V' T T' gT gT' U W l a k m x y g)
+    (fn (x y : Vec) (g : (SumWith E G V') (U x) (U y)) => moved_sum_to E h n nq G s dense p V sV M M0 v d i V' T T' gT gT' U W l a k m x y g)
+    (fn (x y : Vec) (g : (SumWith E G V) x y) => moved_sum_from E h n nq G s dense p V sV M M0 v d i V' T T' gT gT' U W l a k m x y g)
     d (fn (t : Real) (x : Vec) => W ((T' t) (U x)))
     (moved_growing Reals N U W lU lW bU bW back forth (x. y. (SumWith E G V') x y) d (fn (t : Real) (t0 : 0_R <=_R t) => fst (growth_positive Reals M d i t t0)) T' (fst gT'))) ;
 
@@ -341,9 +344,9 @@ Schema schroedinger_covariant (t : Real) (t0 : 0_R <=_R t) (x : Vec) : (T' t) (U
   calc (T' t) (U x)
     = U (W ((T' t) (U x)))  by sym unitary_forth E U W l a ((T' t) (U x))
     = U ((T t) x)
-        by (bounded_below_unique em E h uc n nq (SumWith E G V) (sum_selfadjoint E G s V sV) (sum_dense E G dense V) M M0
-          (sum_bounded_below E G p V sV M (potential_form_above em E h n nq uc G s dense p V sV M M0 v d i)) d i (fn (t : Real) (x : Vec) => W ((T' t) (U x))) T
-          (moved_back_growing em E h n nq uc G s dense p V sV M M0 v d i V' T T' gT gT' U W l a k m) (fst gT) t t0 x) in Vec ;
+        by (bounded_below_unique excluded_middle E h uc n nq (SumWith E G V) (sum_selfadjoint E G s V sV) (sum_dense E G dense V) M M0
+          (sum_bounded_below E G p V sV M (potential_form_above E h n nq G s dense p V sV M M0 v d i)) d i (fn (t : Real) (x : Vec) => W ((T' t) (U x))) T
+          (moved_back_growing E h n nq G s dense p V sV M M0 v d i V' T T' gT gT' U W l a k m) (fst gT) t t0 x) in Vec ;
 End ;
 End ;
 End ;

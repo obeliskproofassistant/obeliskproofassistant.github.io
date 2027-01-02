@@ -12,6 +12,8 @@ use "gauss_separated.obt" ;
 use "../integration/smooth_dense.obt" ;
 use "../integration/power_translation.obt" ;
 use "../functional_analysis/power_full_support.obt" ;
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -73,7 +75,7 @@ Schema shape_from_parts (G : Scalar) (chi : NumFun K (Vec E)) (b : IsBump K E ch
   (exists_intro G (exists_intro chi (both (both b o) (both z (both p r))))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (E : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (w : BumpIntegral K E I) (moves : TranslationInvariant K E I) (full : HasFullSupport K E I) ;
+Section (K : OrderedField) (E : NormedSpace K) (I : (Pi (f : NumFun K (el (vecs E))) -> (rel (ring K)))) (w : BumpIntegral K E I) (moves : TranslationInvariant K E I) (full : HasFullSupport K E I) ;
 open normed_signs K ;
 let chi := (fn (x : Vec E) => plateau K E 0 x) ;
 let g := (fn (x : Vec E) => plateau K E (1 + 1) x) ;
@@ -84,35 +86,36 @@ let Sq := (fn (x : Vec E) => chi x * chi x) ;
 let G2 := (fn (x : Vec E) => g x * g x) ;
 let moved z := (fn (x : Vec E) => chi (x +_E z) * chi (x +_E z)) ;
 Schema tent_is_bump : IsBump K E chi := (plateau_is_bump fle_refl) ;
-Schema tent_square_bump : IsBump K E Sq := (bump_product_is_bump (tent_is_bump em w moves full) (tent_is_bump em w moves full)) ;
+Schema tent_square_bump : IsBump K E Sq := (bump_product_is_bump (tent_is_bump w moves full) (tent_is_bump w moves full)) ;
 Schema wide_square_bump : IsBump K E G2 := ((fn (a : IsBump K E g) => (bump_product_is_bump a a)) (plateau_is_bump (fst (ftwo_pos K)))) ;
-Schema tent_square_moved (z : Vec E) : Both (IsBump K E (moved z)) (I (moved z) = N) := ((moves z) Sq (tent_square_bump em w moves full)) ;
-Schema tent_total_positive : 0 < N := (full Sq (tent_square_bump em w moves full) (fn (x : Vec E) => fsquare_nonneg) 0_E (fmul_pos tent_at_zero tent_at_zero)) ;
+Schema tent_square_moved (z : Vec E) : Both (IsBump K E (moved z)) (I (moved z) = N) := ((moves z) Sq (tent_square_bump w moves full)) ;
+Schema tent_total_positive : 0 < N := (full Sq (tent_square_bump w moves full) (fn (x : Vec E) => fsquare_nonneg) 0_E (fmul_pos tent_at_zero tent_at_zero)) ;
 Schema tent_majorant (z : Vec E) : Both (IsBump K E (fn (x : Vec E) => (G2 x + (moved z) x) + Sq x)) (I (fn (x : Vec E) => (G2 x + (moved z) x) + Sq x) = (S + N) + N) :=
-  (three_simple K (Vec E) Bump I w G2 (moved z) Sq (wide_square_bump em w moves full) (fst (tent_square_moved em w moves full z)) (tent_square_bump em w moves full) N (snd (tent_square_moved em w moves full z))) ;
+  (three_simple K (Vec E) Bump I w G2 (moved z) Sq (wide_square_bump w moves full) (fst (tent_square_moved w moves full z)) (tent_square_bump w moves full) N (snd (tent_square_moved w moves full z))) ;
 Schema tent_gap_bump (z : Vec E) : IsBump K E (fn (x : Vec E) => (chi (x +_E z) - chi x) * (chi (x +_E z) - chi x)) :=
-  ((fn (a : IsBump K E (fn (x : Vec E) => chi (x +_E z) - chi x)) => (bump_product_is_bump a a)) (bump_difference (bump_translated (tent_is_bump em w moves full) z) (tent_is_bump em w moves full))) ;
+  ((fn (a : IsBump K E (fn (x : Vec E) => chi (x +_E z) - chi x)) => (bump_product_is_bump a a)) (bump_difference (bump_translated (tent_is_bump w moves full) z) (tent_is_bump w moves full))) ;
 Schema tent_gap_total (z : Vec E) : I (fn (x : Vec E) => (chi (x +_E z) - chi x) * (chi (x +_E z) - chi x)) <= (|z|_E * |z|_E) * ((S + N) + N) :=
   ((fn (a : Both (IsBump K E (fn (x : Vec E) => (|z|_E * |z|_E) * ((G2 x + (moved z) x) + Sq x))) (I (fn (x : Vec E) => (|z|_E * |z|_E) * ((G2 x + (moved z) x) + Sq x)) = (|z|_E * |z|_E) * I (fn (x : Vec E) => (G2 x + (moved z) x) + Sq x))) =>
-    (fle_trans (simple_below w (tent_gap_bump em w moves full) (fst a) (fn (x : Vec E) => tent_gap_square))
-      (fle_of_eq (eq_trans (snd a) (eq_map (t. (|z|_E * |z|_E) * t) (snd (tent_majorant em w moves full z)))))))
-    (simple_multiple K (Vec E) Bump I w (|z|_E * |z|_E) (fn (x : Vec E) => (G2 x + (moved z) x) + Sq x) (fst (tent_majorant em w moves full z)))) ;
+    (fle_trans (simple_below w (tent_gap_bump w moves full) (fst a) (fn (x : Vec E) => tent_gap_square))
+      (fle_of_eq (eq_trans (snd a) (eq_map (t. (|z|_E * |z|_E) * t) (snd (tent_majorant w moves full z)))))))
+    (simple_multiple K (Vec E) Bump I w (|z|_E * |z|_E) (fn (x : Vec E) => (G2 x + (moved z) x) + Sq x) (fst (tent_majorant w moves full z)))) ;
 Schema tent_bounded (x : Vec E) : |chi x| <= 1 := (fle_trans (fle_of_eq (fabs_of_nonneg plateau_nonneg)) (plateau_le_one 0 x)) ;
-Schema three_totals_nonneg : 0 <= (S + N) + N := (fadd_nonneg (fadd_nonneg (simple_nonneg w (wide_square_bump em w moves full) (fn (x : Vec E) => fsquare_nonneg)) (fst (tent_total_positive em w moves full))) (fst (tent_total_positive em w moves full))) ;
+Schema three_totals_nonneg : 0 <= (S + N) + N := (fadd_nonneg (fadd_nonneg (simple_nonneg w (wide_square_bump w moves full) (fn (x : Vec E) => fsquare_nonneg)) (fst (tent_total_positive w moves full))) (fst (tent_total_positive w moves full))) ;
 Section (s : NumFun K (el (vecs E))) ;
 Schema tent_gone (k : (Forall (x : Vec E) -> s x <= |x|_E * |x|_E)) (x : Vec E) (o : 1 <= 1 * s x) : chi x = 0 :=
   (tent_vanishes (fle_of_square_le norm_nonneg (fle_trans (fle_of_eq (calc 1 * 1 = 1 by algebra)) (fle_trans o (fle_trans (fle_of_eq rone_left) (k x)))))) ;
 let G3 c := ((c * ((S + N) + N)) * inv N) ;
 Schema tent_rate (c : Scalar) (z : Vec E) (l : |z|_E * |z|_E <= c * s z) : I (fn (x : Vec E) => (chi (x +_E z) - chi x) * (chi (x +_E z) - chi x)) <= ((G3 c * 1) * N) * s z :=
-  (shape_number (tent_total_positive em w moves full) (tent_gap_total em w moves full) l (three_totals_nonneg em w moves full)) ;
+  (shape_number (tent_total_positive w moves full) (tent_gap_total w moves full) l (three_totals_nonneg w moves full)) ;
 Schema tent_is_cut_shape (c : Scalar) (l : (Forall (x : Vec E) -> |x|_E * |x|_E <= c * s x)) (k : (Forall (x : Vec E) -> s x <= |x|_E * |x|_E)) : (Exists (G : Scalar) (chi : NumFun K (Vec E)) * IsCutShape K E I s 1 G chi) :=
-  (shape_from_parts (tent_is_bump em w moves full) (fn (x : Vec E) => tent_bounded em w moves full) (fn (x : Vec E) (o : 1 <= 1 * s x) => tent_gone em w moves full k o) (tent_total_positive em w moves full) (fn (z : Vec E) => tent_rate em w moves full (l z))) ;
+  (shape_from_parts (tent_is_bump w moves full) (fn (x : Vec E) => tent_bounded w moves full) (fn (x : Vec E) (o : 1 <= 1 * s x) => tent_gone w moves full k o) (tent_total_positive w moves full) (fn (z : Vec E) => tent_rate w moves full (l z))) ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (n : Nat) (cc : CountableChoice (Pi (k : Nat) -> NumFun K (el (vecs (normedPower K n))))) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (n : Nat) ;
+let cc := (countable_choice (Pi (k : Nat) -> NumFun K (el (vecs (normedPower K n))))) ;
 open normed_signs K ;
 Schema cut_shape_exists : (Exists (G : Scalar) (chi : NumFun K (Vec (normedPower K n))) * IsCutShape K (normedPower K n) (powerIntegral K I n) (squaredLength K n) 1 G chi) :=
-  (exists_elim (c. o. (tent_is_cut_shape em (power_integral (line_integral_laws em complete v)) (power_translated em complete v) (power_full_support em complete v cc) (snd o) (fn (x : Vec (normedPower K n)) => (length_below_norm K n) x)))
+  (exists_elim (c. o. (tent_is_cut_shape (power_integral (line_integral_laws excluded_middle complete v)) (power_translated excluded_middle complete v) (power_full_support excluded_middle complete v cc) (snd o) (fn (x : Vec (normedPower K n)) => (length_below_norm K n) x)))
     (norm_within_length K n)) ;
 End ;

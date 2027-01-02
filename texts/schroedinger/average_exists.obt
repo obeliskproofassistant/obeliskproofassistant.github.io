@@ -14,6 +14,8 @@ use "../integration/complex_integral.obt";
 use "../integration/measurable_products.obt";
 use "../functional_analysis/riesz_theorem.obt";
 use "../functional_analysis/hilbert_space.obt";
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -41,26 +43,29 @@ Schema only_one (A : type) (S : (Pi (a : A) -> prop)) (ex : (Exists (a : A) * (S
   (exists_elim (a. h. (exists_intro (a. (Both (S a) (Forall (b : A) -> (Forall (k : (S b)) -> (Id A b a))))) a (both (S a) (Forall (b : A) -> (Forall (k : (S b)) -> (Id A b a))) h (fn (b : A) => (fn (k : (S b)) => ((((one b) a) k) h)))))) ex) ;
 
 # ---- the integral of q F ----
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
+Section (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I))
   (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) X)) (un : UniqueChoice Nat (rel (ring (cf_reals Z)))) (uc : UniqueChoice X (rel (ring (cf_reals Z)))) (pr : SimpleProducts (cf_reals Z) X L)
+  (pr : SimpleProducts (cf_reals Z) X L)
   (q : NumFun (cf_reals Z) X) (q0 : (Forall (x : X) -> fle (cf_reals Z) (rzero (ring (cf_reals Z))) (q x))) (tot : IntegralIs (cf_reals Z) X L I q (rone (ring (cf_reals Z)))) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun (cf_reals Z) X)) ;
+let un := (unique_choice Nat (rel (ring (cf_reals Z)))) ;
+let uc := (unique_choice X (rel (ring (cf_reals Z)))) ;
 open normed_signs (cf_reals Z) ;
 open complex_signs Z ;
 let K := (cf_reals Z) ;
 Schema weight_integrable : IsIntegrable K X L I q := (exists_intro (J. IntegralIs K X L I q J) 1 tot) ;
 Schema weighted_part (a : NumFun K X) (ma : IsMeasurable K X L I a) (c : Scalar) (h : (Forall (x : X) -> |a x| <= c)) : IsIntegrable K X L I (fn (x : X) => q x * a x) :=
-  (measurable_is_integrable em K complete X L I w (fn (x : X) => False) (null_empty K X L I w) (fn (x : X) => q x * a x)
-    (measurable_product em K complete X L I w cc un uc pr q (integrable_is_measurable em K complete X L I w q (weight_integrable em Z complete X L I w rpart ipart join p cc un uc pr q q0 tot)) a ma)
-    (fn (x : X) => c * q x) (exists_intro (J. IntegralIs K X L I (fn (x : X) => c * q x) J) (c * 1) (integral_is_multiple em K complete X L I w c q 1 tot))
+  (measurable_is_integrable excluded_middle K complete X L I w (fn (x : X) => False) (null_empty K X L I w) (fn (x : X) => q x * a x)
+    (measurable_product excluded_middle K complete X L I w cc un uc pr q (integrable_is_measurable excluded_middle K complete X L I w q (weight_integrable Z complete X L I w rpart ipart join p pr q q0 tot)) a ma)
+    (fn (x : X) => c * q x) (exists_intro (J. IntegralIs K X L I (fn (x : X) => c * q x) J) (c * 1) (integral_is_multiple excluded_middle K complete X L I w c q 1 tot))
     (fn (x : X) (t : Not False) => (weighted_part_below K (q x) (a x) c (q0 x) (h x)))) ;
 Schema weighted_exists (F : ComplexFun Z X) (mr : IsMeasurable K X L I (fn (x : X) => rpart (F x))) (mi : IsMeasurable K X L I (fn (x : X) => ipart (F x))) (c : Scalar) (hr : (Forall (x : X) -> |rpart (F x)| <= c)) (hi : (Forall (x : X) -> |ipart (F x)| <= c))
     : (Exists (v : Complex) * ComplexIntegralIs Z X L I rpart ipart (fn (x : X) => complex (q x) *_Z F x) v) :=
-  (complex_integral_exists em Z complete X L I w rpart ipart join p (fn (x : X) => complex (q x) *_Z F x)
-    (exists_elim (J. j. (exists_intro (J. IntegralIs K X L I (fn (x : X) => rpart (complex (q x) *_Z F x)) J) J (integral_is_same em K complete X L I w (fn (x : X) => q x * rpart (F x)) J j (fn (x : X) => rpart (complex (q x) *_Z F x)) (fn (x : X) => (eq_sym Scalar (rpart (complex (q x) *_Z F x)) (q x * rpart (F x)) (real_times_real_part Z rpart ipart join p (q x) (F x)))))))
-      (weighted_part em Z complete X L I w rpart ipart join p cc un uc pr q q0 tot (fn (x : X) => rpart (F x)) mr c hr))
-    (exists_elim (J. j. (exists_intro (J. IntegralIs K X L I (fn (x : X) => ipart (complex (q x) *_Z F x)) J) J (integral_is_same em K complete X L I w (fn (x : X) => q x * ipart (F x)) J j (fn (x : X) => ipart (complex (q x) *_Z F x)) (fn (x : X) => (eq_sym Scalar (ipart (complex (q x) *_Z F x)) (q x * ipart (F x)) (real_times_imag_part Z rpart ipart join p (q x) (F x)))))))
-      (weighted_part em Z complete X L I w rpart ipart join p cc un uc pr q q0 tot (fn (x : X) => ipart (F x)) mi c hi))) ;
+  (complex_integral_exists excluded_middle Z complete X L I w rpart ipart join p (fn (x : X) => complex (q x) *_Z F x)
+    (exists_elim (J. j. (exists_intro (J. IntegralIs K X L I (fn (x : X) => rpart (complex (q x) *_Z F x)) J) J (integral_is_same excluded_middle K complete X L I w (fn (x : X) => q x * rpart (F x)) J j (fn (x : X) => rpart (complex (q x) *_Z F x)) (fn (x : X) => (eq_sym Scalar (rpart (complex (q x) *_Z F x)) (q x * rpart (F x)) (real_times_real_part Z rpart ipart join p (q x) (F x)))))))
+      (weighted_part Z complete X L I w rpart ipart join p pr q q0 tot (fn (x : X) => rpart (F x)) mr c hr))
+    (exists_elim (J. j. (exists_intro (J. IntegralIs K X L I (fn (x : X) => ipart (complex (q x) *_Z F x)) J) J (integral_is_same excluded_middle K complete X L I w (fn (x : X) => q x * ipart (F x)) J j (fn (x : X) => ipart (complex (q x) *_Z F x)) (fn (x : X) => (eq_sym Scalar (ipart (complex (q x) *_Z F x)) (q x * ipart (F x)) (real_times_imag_part Z rpart ipart join p (q x) (F x)))))))
+      (weighted_part Z complete X L I w rpart ipart join p pr q q0 tot (fn (x : X) => ipart (F x)) mi c hi))) ;
 End ;
 
 # ---- on a Hilbert space ----
@@ -81,9 +86,9 @@ abbrevFm IsMeanVector (f z : Vec) := (Forall (k : Vec) -> IsMeanValue E rpart ip
 abbrevFm IsComplexAverage (P : Operator E) := (Forall (f : Vec) -> IsMeanVector E rpart ipart X L I q W f (P f)) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (hE : HilbertSpace E) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals (field_of E)) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals (field_of E)) X)) -> (rel (ring (cf_reals (field_of E)))))) (w : (IsSimpleIntegral (cf_reals (field_of E)) X L I))
+Section (E : InnerProductSpace) (hE : HilbertSpace E) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals (field_of E)) X)) -> prop)) (I : (Pi (f : (NumFun (cf_reals (field_of E)) X)) -> (rel (ring (cf_reals (field_of E)))))) (w : (IsSimpleIntegral (cf_reals (field_of E)) X L I))
   (rpart ipart : (Pi (z : (rel (cf_ring (field_of E)))) -> (rel (ring (cf_reals (field_of E)))))) (join : (Pi (s t : (rel (ring (cf_reals (field_of E))))) -> (rel (cf_ring (field_of E))))) (p : (HasRealParts (field_of E) rpart ipart join))
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals (field_of E)) X)) (un : UniqueChoice Nat (rel (ring (cf_reals (field_of E))))) (uc : UniqueChoice X (rel (ring (cf_reals (field_of E))))) (pr : SimpleProducts (cf_reals (field_of E)) X L)
+  (pr : SimpleProducts (cf_reals (field_of E)) X L)
   (q : NumFun (cf_reals (field_of E)) X) (q0 : (Forall (x : X) -> fle (cf_reals (field_of E)) (rzero (ring (cf_reals (field_of E)))) (q x))) (tot : IntegralIs (cf_reals (field_of E)) X L I q (rone (ring (cf_reals (field_of E)))))
   (n : (Map (vectors E) (Rx E))) (nq : NormOf E n) (W : (Pi (x : X) -> Operator E)) (bW : (Forall (x : X) (f : Vector E) -> le E (n ((W x) f)) (n f)))
   (mr : (Forall (f k : Vector E) -> IsMeasurable (cf_reals (field_of E)) X L I (fn (x : X) => rpart (ip E ((W x) f) k)))) (mi : (Forall (f k : Vector E) -> IsMeasurable (cf_reals (field_of E)) X L I (fn (x : X) => ipart (ip E ((W x) f) k)))) ;
@@ -100,35 +105,35 @@ Schema imag_square_below (z : Complex) : ipart z *_R ipart z <=_R sqabs z :=
       (fle_add Reals 0_R (rpart z *_R rpart z) (ipart z *_R ipart z) (fsquare_nonneg Reals (rpart z))))) ;
 Schema matrix_imag_below (x : X) (f k : Vec) : fabs Reals (ipart (inner ((W x) f) k)) <=_R n f *_R n k :=
   (fle_trans Reals (fabs Reals (ipart (inner ((W x) f) k))) (n ((W x) f) *_R n k) (n f *_R n k)
-    (fabs_le_of_square Reals (ipart (inner ((W x) f) k)) (n ((W x) f) *_R n k) (sizes_nonneg em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi ((W x) f) k)
-      (fle_trans Reals (ipart (inner ((W x) f) k) *_R ipart (inner ((W x) f) k)) (sqabs (inner ((W x) f) k)) (n ((W x) f) *_R n k *_R (n ((W x) f) *_R n k)) (imag_square_below em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi (inner ((W x) f) k)) (cauchy_schwarz_norms E n nq ((W x) f) k)))
+    (fabs_le_of_square Reals (ipart (inner ((W x) f) k)) (n ((W x) f) *_R n k) (sizes_nonneg E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi ((W x) f) k)
+      (fle_trans Reals (ipart (inner ((W x) f) k) *_R ipart (inner ((W x) f) k)) (sqabs (inner ((W x) f) k)) (n ((W x) f) *_R n k *_R (n ((W x) f) *_R n k)) (imag_square_below E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi (inner ((W x) f) k)) (cauchy_schwarz_norms E n nq ((W x) f) k)))
     (fmul_le_both Reals (n ((W x) f)) (n f) (n k) (n k) (snd (nq ((W x) f))) (bW x f) (snd (nq k)) (fle_refl Reals (n k)))) ;
 let Value := (fn (f k : Vec) (v : Complex) => IsMeanValue E rpart ipart X L I q W f k v) ;
 Schema value_exists (f k : Vec) : (Exists (v : Complex) * IsMeanValue E rpart ipart X L I q W f k v) :=
-  (weighted_exists em (field_of E) (fst hE) X L I w rpart ipart join p cc un uc pr q q0 tot (fn (x : X) => inner ((W x) f) k) (mr f k) (mi f k) (n f *_R n k) (fn (x : X) => (matrix_real_below em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi x f k)) (fn (x : X) => (matrix_imag_below em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi x f k))) ;
+  (weighted_exists (field_of E) (fst hE) X L I w rpart ipart join p pr q q0 tot (fn (x : X) => inner ((W x) f) k) (mr f k) (mi f k) (n f *_R n k) (fn (x : X) => (matrix_real_below E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi x f k)) (fn (x : X) => (matrix_imag_below E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi x f k))) ;
 Schema value_single (f k : Vec) (a b : Complex) (ha : Value f k a) (hb : Value f k b) : a =_C b :=
-  (complex_integral_determined em (field_of E) (fst hE) X L I w rpart ipart join p (fn (x : X) => complex (q x) *_C inner ((W x) f) k) a ha b hb) ;
+  (complex_integral_determined excluded_middle (field_of E) (fst hE) X L I w rpart ipart join p (fn (x : X) => complex (q x) *_C inner ((W x) f) k) a ha b hb) ;
 Schema value_sum (f k l : Vec) (a b : Complex) (ha : Value f k a) (hb : Value f l b) : Value f (k + l) (a +_C b) :=
-  (complex_integral_same em (field_of E) (fst hE) X L I w rpart ipart join p (fn (x : X) => complex (q x) *_C inner ((W x) f) k +_C complex (q x) *_C inner ((W x) f) l) (a +_C b)
-    (complex_integral_sum em (field_of E) (fst hE) X L I w rpart ipart join p (fn (x : X) => complex (q x) *_C inner ((W x) f) k) a ha (fn (x : X) => complex (q x) *_C inner ((W x) f) l) b hb)
+  (complex_integral_same excluded_middle (field_of E) (fst hE) X L I w rpart ipart join p (fn (x : X) => complex (q x) *_C inner ((W x) f) k +_C complex (q x) *_C inner ((W x) f) l) (a +_C b)
+    (complex_integral_sum excluded_middle (field_of E) (fst hE) X L I w rpart ipart join p (fn (x : X) => complex (q x) *_C inner ((W x) f) k) a ha (fn (x : X) => complex (q x) *_C inner ((W x) f) l) b hb)
     (fn (x : X) => complex (q x) *_C inner ((W x) f) (k + l))
     (fn (x : X) => (eq_trans Complex (complex (q x) *_C inner ((W x) f) k +_C complex (q x) *_C inner ((W x) f) l) (complex (q x) *_C (inner ((W x) f) k +_C inner ((W x) f) l)) (complex (q x) *_C inner ((W x) f) (k + l))
       (factor_taken_out (cf_ring (field_of E)) (complex (q x)) (inner ((W x) f) k) (inner ((W x) f) l))
       (eq_map Complex Complex (z. complex (q x) *_C z) (inner ((W x) f) k +_C inner ((W x) f) l) (inner ((W x) f) (k + l)) (eq_sym Complex (inner ((W x) f) (k + l)) (inner ((W x) f) k +_C inner ((W x) f) l) (ip_add_right E ((W x) f) k l)))))) ;
 Schema value_multiple (f k : Vec) (c a : Complex) (ha : Value f k a) : Value f (c k) (c *_C a) :=
-  (complex_integral_same em (field_of E) (fst hE) X L I w rpart ipart join p (fn (x : X) => c *_C (complex (q x) *_C inner ((W x) f) k)) (c *_C a)
-    (complex_integral_multiple em (field_of E) (fst hE) X L I w rpart ipart join p c (fn (x : X) => complex (q x) *_C inner ((W x) f) k) a ha)
+  (complex_integral_same excluded_middle (field_of E) (fst hE) X L I w rpart ipart join p (fn (x : X) => c *_C (complex (q x) *_C inner ((W x) f) k)) (c *_C a)
+    (complex_integral_multiple excluded_middle (field_of E) (fst hE) X L I w rpart ipart join p c (fn (x : X) => complex (q x) *_C inner ((W x) f) k) a ha)
     (fn (x : X) => complex (q x) *_C inner ((W x) f) (c k))
     (fn (x : X) => (eq_trans Complex (c *_C (complex (q x) *_C inner ((W x) f) k)) (complex (q x) *_C (c *_C inner ((W x) f) k)) (complex (q x) *_C inner ((W x) f) (c k))
       (factor_past (cf_ring (field_of E)) c (complex (q x)) (inner ((W x) f) k))
       (eq_map Complex Complex (z. complex (q x) *_C z) (c *_C inner ((W x) f) k) (inner ((W x) f) (c k)) (eq_sym Complex (inner ((W x) f) (c k)) (c *_C inner ((W x) f) k) (ip_scale_right E c ((W x) f) k)))))) ;
 Schema value_real_below (f k : Vec) (a : Complex) (ha : Value f k a) : rpart a <=_R n f *_R n k :=
-  (integral_is_monotone em Reals (fst hE) X L I w (fn (x : X) => rpart (complex (q x) *_C inner ((W x) f) k)) (rpart a) (fst ha) (fn (x : X) => (n f *_R n k) *_R q x) (n f *_R n k)
-    (transport Real (z. IntegralIs Reals X L I (fn (x : X) => (n f *_R n k) *_R q x) z) ((n f *_R n k) *_R 1_R) (n f *_R n k) (ring_one_right (ring Reals) (n f *_R n k)) (integral_is_multiple em Reals (fst hE) X L I w (n f *_R n k) q 1_R tot))
+  (integral_is_monotone excluded_middle Reals (fst hE) X L I w (fn (x : X) => rpart (complex (q x) *_C inner ((W x) f) k)) (rpart a) (fst ha) (fn (x : X) => (n f *_R n k) *_R q x) (n f *_R n k)
+    (transport Real (z. IntegralIs Reals X L I (fn (x : X) => (n f *_R n k) *_R q x) z) ((n f *_R n k) *_R 1_R) (n f *_R n k) (ring_one_right (ring Reals) (n f *_R n k)) (integral_is_multiple excluded_middle Reals (fst hE) X L I w (n f *_R n k) q 1_R tot))
     (fn (x : X) => (fle_eq Reals (q x *_R rpart (inner ((W x) f) k)) (rpart (complex (q x) *_C inner ((W x) f) k)) ((n f *_R n k) *_R q x) ((n f *_R n k) *_R q x)
       (eq_sym Real (rpart (complex (q x) *_C inner ((W x) f) k)) (q x *_R rpart (inner ((W x) f) k)) (real_times_real_part (field_of E) rpart ipart join p (q x) (inner ((W x) f) k))) (refl ((n f *_R n k) *_R q x))
       (fle_trans Reals (q x *_R rpart (inner ((W x) f) k)) (fabs Reals (q x *_R rpart (inner ((W x) f) k))) ((n f *_R n k) *_R q x) (fle_abs Reals (q x *_R rpart (inner ((W x) f) k)))
-        (weighted_part_below Reals (q x) (rpart (inner ((W x) f) k)) (n f *_R n k) (q0 x) (matrix_real_below em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi x f k)))))) ;
+        (weighted_part_below Reals (q x) (rpart (inner ((W x) f) k)) (n f *_R n k) (q0 x) (matrix_real_below E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi x f k)))))) ;
 Schema modulus_of_conj (c : Complex) : sqabs (conj c) =_R sqabs c :=
   (creal_injective E (sqabs (conj c)) (sqabs c)
     (eq_trans Complex (complex (sqabs (conj c))) (conj (conj c) *_C conj c) (complex (sqabs c)) (modulus_product E (conj c))
@@ -137,36 +142,36 @@ Schema modulus_of_conj (c : Complex) : sqabs (conj c) =_R sqabs c :=
 # |a|^2 = the real part of conj(a) a, the value on conj(a) k, is at most |f| |conj(a) k|
 Schema value_square_below (f k : Vec) (a : Complex) (ha : Value f k a) : sqabs a <=_R n f *_R n (conj a \Scaling k) :=
   (transport Real (z. z <=_R n f *_R n (conj a \Scaling k)) (rpart (conj a *_C a)) (sqabs a) (square_real_part (field_of E) rpart ipart join p a)
-    (value_real_below em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi f (conj a \Scaling k) (conj a *_C a) (value_multiple em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi f k (conj a) a ha))) ;
+    (value_real_below E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f (conj a \Scaling k) (conj a *_C a) (value_multiple E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f k (conj a) a ha))) ;
 Schema mean_value_bounded (f k : Vec) (a : Complex) (ha : Value f k a) : sqabs a <=_R sqnorm f *_R sqnorm k :=
   (transport Real (z. sqabs a <=_R z *_R sqnorm k) (n f *_R n f) (sqnorm f) (fst (nq f))
     (transport Real (z. sqabs a <=_R (n f *_R n f) *_R z) (n k *_R n k) (sqnorm k) (fst (nq k))
-      (cancelled_by_square Reals (sqabs a) (n f) (n (conj a \Scaling k)) (n k) (modulus_nonneg E a) (snd (nq f)) (snd (nq (conj a \Scaling k))) (value_square_below em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi f k a ha)
-        (eq_trans Real (n (conj a \Scaling k) *_R n (conj a \Scaling k)) (sqabs (conj a) *_R (n k *_R n k)) (sqabs a *_R (n k *_R n k)) (inner_scaled_square E n nq (conj a) k) (eq_map Real Real (z. z *_R (n k *_R n k)) (sqabs (conj a)) (sqabs a) (modulus_of_conj em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi a)))))) ;
+      (cancelled_by_square Reals (sqabs a) (n f) (n (conj a \Scaling k)) (n k) (modulus_nonneg E a) (snd (nq f)) (snd (nq (conj a \Scaling k))) (value_square_below E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f k a ha)
+        (eq_trans Real (n (conj a \Scaling k) *_R n (conj a \Scaling k)) (sqabs (conj a) *_R (n k *_R n k)) (sqabs a *_R (n k *_R n k)) (inner_scaled_square E n nq (conj a) k) (eq_map Real Real (z. z *_R (n k *_R n k)) (sqabs (conj a)) (sqabs a) (modulus_of_conj E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi a)))))) ;
 Schema value_functional (f : Vec) (phi : Map (vectors E) C) (h : (Forall (k : Vec) -> Value f k (phi k))) : IsFunctional E phi :=
   (pair (a. (Forall (c : Complex) (y : Vec) -> phi (c y) =_C c *_C phi y))
-    (fn (k l : Vec) => (value_single em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi f (k + l) (phi (k + l)) (phi k +_C phi l) (h (k + l)) (value_sum em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi f k l (phi k) (phi l) (h k) (h l))))
-    (fn (c : Complex) (k : Vec) => (value_single em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi f (c k) (phi (c k)) (c *_C phi k) (h (c k)) (value_multiple em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi f k c (phi k) (h k))))) ;
+    (fn (k l : Vec) => (value_single E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f (k + l) (phi (k + l)) (phi k +_C phi l) (h (k + l)) (value_sum E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f k l (phi k) (phi l) (h k) (h l))))
+    (fn (c : Complex) (k : Vec) => (value_single E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f (c k) (phi (c k)) (c *_C phi k) (h (c k)) (value_multiple E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f k c (phi k) (h k))))) ;
 let IsMean := (fn (f z : Vec) => IsMeanVector E rpart ipart X L I q W f z) ;
 Schema mean_single (f z z' : Vec) (h : IsMean f z) (h' : IsMean f z') : z' = z :=
-  (form_separates Reals H (x. y. rpart (inner x y)) form z' z (fn (k : Vec) => (eq_map Complex Real (z. rpart z) (inner z' k) (inner z k) (value_single em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi f k (inner z' k) (inner z k) (h' k) (h k))))) ;
+  (form_separates Reals H (x. y. rpart (inner x y)) form z' z (fn (k : Vec) => (eq_map Complex Real (z. rpart z) (inner z' k) (inner z k) (value_single E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f k (inner z' k) (inner z k) (h' k) (h k))))) ;
 Schema value_only (f k : Vec) : (Exists (a : Complex) * Both (Value f k a) (Forall (b : Complex) (hb : Value f k b) -> b =_C a)) :=
-  (only_one Complex (fn (a : Complex) => Value f k a) (value_exists em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi f k) (fn (a b : Complex) (ha : Value f k a) (hb : Value f k b) => (value_single em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi f k a b ha hb))) ;
+  (only_one Complex (fn (a : Complex) => Value f k a) (value_exists E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f k) (fn (a b : Complex) (ha : Value f k a) (hb : Value f k b) => (value_single E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f k a b ha hb))) ;
 Schema mean_represents (f : Vec) (phi : Map (vectors E) C) (h : (Forall (k : Vec) -> Value f k (phi k))) (z : Vec) (r : RepresentedBy E phi z) : IsMean f z :=
   (fn (k : Vec) => (transport Complex (a. Value f k a) (phi k) (inner z k) (r k) (h k))) ;
 Schema functional_bounded (f : Vec) (phi : Map (vectors E) C) (h : (Forall (k : Vec) -> Value f k (phi k))) : FunctionalBoundedBy E phi (sqnorm f) :=
-  (both (0_R <=_R sqnorm f) (Forall (k : Vec) -> sqabs (phi k) <=_R sqnorm f *_R sqnorm k) (square_nonneg E f) (fn (k : Vec) => (mean_value_bounded em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi f k (phi k) (h k)))) ;
+  (both (0_R <=_R sqnorm f) (Forall (k : Vec) -> sqabs (phi k) <=_R sqnorm f *_R sqnorm k) (square_nonneg E f) (fn (k : Vec) => (mean_value_bounded E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f k (phi k) (h k)))) ;
 Schema mean_from_functional (f : Vec) (phi : Map (vectors E) C) (h : (Forall (k : Vec) -> Value f k (phi k))) : (Exists (z : Vec) * IsMean f z) :=
-  (exists_elim (z. r. (exists_intro (z. IsMean f z) z (mean_represents em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi f phi h z (fst r))))
-    (riesz_theorem em E hE phi (value_functional em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi f phi h) (sqnorm f) (functional_bounded em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi f phi h))) ;
-Schema mean_exists (uv : UniqueChoice Vec Complex) (f : Vec) : (Exists (z : Vec) * IsMean f z) :=
-  (exists_elim (phi. h. (mean_from_functional em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi f phi h)) ((uv (fn (k : Vec) (a : Complex) => Value f k a)) (fn (k : Vec) => (value_only em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi f k)))) ;
-Schema mean_only (uv : UniqueChoice Vec Complex) (f : Vec) : (Exists (z : Vec) * Both (IsMean f z) (Forall (y : Vec) (k : IsMean f y) -> y = z)) :=
-  (only_one Vec (fn (z : Vec) => IsMean f z) (mean_exists em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi uv f) (fn (y z : Vec) (h : IsMean f y) (k : IsMean f z) => (mean_single em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi f z y k h))) ;
-Schema average_exists (uv : UniqueChoice Vec Complex) (uw : UniqueChoice Vec Vec) : (Exists (P : Operator E) * IsComplexAverage E rpart ipart X L I q W P) :=
-  ((uw (fn (f z : Vec) => IsMean f z)) (fn (f : Vec) => (mean_only em E hE X L I w rpart ipart join p cc un uc pr q q0 tot n nq W bW mr mi uv f))) ;
+  (exists_elim (z. r. (exists_intro (z. IsMean f z) z (mean_represents E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f phi h z (fst r))))
+    (riesz_theorem excluded_middle E hE phi (value_functional E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f phi h) (sqnorm f) (functional_bounded E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f phi h))) ;
+Schema mean_exists (f : Vec) : (Exists (z : Vec) * IsMean f z) :=
+  (exists_elim (phi. h. (mean_from_functional E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f phi h)) ((uv (fn (k : Vec) (a : Complex) => Value f k a)) (fn (k : Vec) => (value_only E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f k)))) where uv := (unique_choice Vec Complex) ;
+Schema mean_only (f : Vec) : (Exists (z : Vec) * Both (IsMean f z) (Forall (y : Vec) (k : IsMean f y) -> y = z)) :=
+  (only_one Vec (fn (z : Vec) => IsMean f z) (mean_exists E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f) (fn (y z : Vec) (h : IsMean f y) (k : IsMean f z) => (mean_single E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f z y k h))) ;
+Schema average_exists : (Exists (P : Operator E) * IsComplexAverage E rpart ipart X L I q W P) :=
+  ((uw (fn (f z : Vec) => IsMean f z)) (fn (f : Vec) => (mean_only E hE X L I w rpart ipart join p pr q q0 tot n nq W bW mr mi f))) where uw := (unique_choice Vec Vec) ;
 # the real parts give the average of averaged_family.obt
 Schema average_real_part (P : Operator E) (a : IsComplexAverage E rpart ipart X L I q W P) : IsAverageOf Reals H (x. y. rpart (inner x y)) X L I q W P :=
-  (fn (f k : Vec) => (integral_is_same em Reals (fst hE) X L I w (fn (x : X) => rpart (complex (q x) *_C inner ((W x) f) k)) (rpart (inner (P f) k)) (fst (a f k)) (fn (x : X) => q x *_R rpart (inner ((W x) f) k))
+  (fn (f k : Vec) => (integral_is_same excluded_middle Reals (fst hE) X L I w (fn (x : X) => rpart (complex (q x) *_C inner ((W x) f) k)) (rpart (inner (P f) k)) (fst (a f k)) (fn (x : X) => q x *_R rpart (inner ((W x) f) k))
     (fn (x : X) => (real_times_real_part (field_of E) rpart ipart join p (q x) (inner ((W x) f) k))))) ;
 End ;

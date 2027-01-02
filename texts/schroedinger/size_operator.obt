@@ -10,6 +10,9 @@ use "perturbed_kernel.obt";
 use "potential_order.obt";
 use "../functional_analysis/real_estimates.obt";
 use "../integration/bump_laws.obt";
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../integration/the_complex_numbers.obt" ;
 
 Section (K : OrderedField) (E : NormedSpace K) ;
 open normed_signs K ;
@@ -41,14 +44,19 @@ Schema cone_gap_of_symmetric (x : Vec) (h : NumberCone E rpart n nq N c x) : Num
   (number_cone_gap E rpart ipart join p n nq N c U W (symmetric_linear E n nq U yU) (symmetric_linear E n nq W yW) (fn (x : Vec) => (symmetric_multiples E U yU c x)) (fn (x : Vec) => (symmetric_multiples E W yW c x)) (fn (x : Vec) (h : (IsDualTo E rpart N x)) => (dual_gap_kept E rpart ipart join p n nq N c U W yU yW kN x h)) x h) ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
-  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
-  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
+Section ;
+open the_complex_numbers ;
+Section (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) 
+  (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
   (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R)) 
-  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X)))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z))))) (pr : (SimpleProducts (cf_reals Z) X L)) (q : (SpaceLaws Z G m B Q)) (M : (rel (ring (cf_reals Z))))
+  (pr : (SimpleProducts (cf_reals Z) X L)) (q : (SpaceLaws Z G m B Q)) (M : (rel (ring (cf_reals Z))))
   (V : (NumFun (cf_reals Z) X)) (T : (Pi (x : X) -> prop)) (T0 : (IsNull (cf_reals Z) X L I T)) (mV : (IsMeasurable (cf_reals Z) X L I V)) (b : (BoundedOutside (cf_reals Z) X V M T)) (W : (Map G G)) (j : (MapsVectors (ComplexFun Z X) (IsL2 Z X L I rpart ipart) G R (mulReal Z X V) W))
   (V' : (NumFun (cf_reals Z) X)) (T' : (Pi (x : X) -> prop)) (T'0 : (IsNull (cf_reals Z) X L I T')) (mV' : (IsMeasurable (cf_reals Z) X L I V')) (b' : (BoundedOutside (cf_reals Z) X V' M T')) (W' : (Map G G)) (j' : (MapsVectors (ComplexFun Z X) (IsL2 Z X L I rpart ipart) G R (mulReal Z X V') W'))
  ;
+let cc := (countable_choice (Pi (n : Nat) -> (NumFun (cf_reals Z) X))) ;
+let un := (unique_choice Nat (rel (ring (cf_reals Z)))) ;
+let uc := (unique_choice X (rel (ring (cf_reals Z)))) ;
 open l2_signs Z X L I rpart ipart ;
 open normed_signs (cf_reals Z) ;
 open complex_signs Z ;
@@ -63,47 +71,48 @@ Schema either_null : (IsNull (cf_reals Z) X L I TT) := (null_or K X L I w T T0 T
 Schema gap_bounded : (BoundedOutside K X dV (M + M) TT) :=
   (fn (x : X) (t : (Not (Or (T x) (T' x)))) => (fle_trans K (|(V' x) - (V x)|) (|V' x| + |V x|) (M + M) (abs_gap_below K (V' x) (V x)) (fle_add_both K (|V' x|) M (|V x|) M (b' x (fn (h : T' x) => (t (or_right (T x) (T' x) h)))) (b x (fn (h : T x) => (t (or_left (T x) (T' x) h))))))) ;
 Schema size_bounded : (BoundedOutside K X sV (M + M) TT) :=
-  (fn (x : X) (t : (Not (Or (T x) (T' x)))) => (transport Scalar (z. z <= M + M) (|(V' x) - (V x)|) (||(V' x) - (V x)||) (eq_sym Scalar (||(V' x) - (V x)||) (|(V' x) - (V x)|) (fabs_of_nonneg K (|(V' x) - (V x)|) (fabs_nonneg K ((V' x) - (V x))))) ((gap_bounded em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') x t))) ;
-Schema gap_measurable : (IsMeasurable K X L I dV) := (measurable_difference em K complete X L I w cc un uc V' mV' V mV) ;
-Schema size_measurable : (IsMeasurable K X L I sV) := (measurable_abs em K complete X L I w cc un uc dV (gap_measurable em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j')) ;
-Schema first_multiple_in (f : Fun) (a : (InL2 f)) : (InL2 ((mulReal Z X V) f)) := (l2_multiplied_in em Z complete X L I w rpart ipart join p V T T0 cc un uc pr mV M b f a) ;
-Schema second_multiple_in (f : Fun) (a : (InL2 f)) : (InL2 ((mulReal Z X V') f)) := (l2_multiplied_in em Z complete X L I w rpart ipart join p V' T' T'0 cc un uc pr mV' M b' f a) ;
-Schema gap_in (f : Fun) (a : (InL2 f)) : (InL2 ((mulReal Z X dV) f)) := (l2_multiplied_in em Z complete X L I w rpart ipart join p dV TT (either_null em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') cc un uc pr (gap_measurable em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') (M + M) (gap_bounded em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') f a) ;
-Schema size_in (f : Fun) (a : (InL2 f)) : (InL2 ((mulReal Z X sV) f)) := (l2_multiplied_in em Z complete X L I w rpart ipart join p sV TT (either_null em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') cc un uc pr (size_measurable em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') (M + M) (size_bounded em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') f a) ;
+  (fn (x : X) (t : (Not (Or (T x) (T' x)))) => (transport Scalar (z. z <= M + M) (|(V' x) - (V x)|) (||(V' x) - (V x)||) (eq_sym Scalar (||(V' x) - (V x)||) (|(V' x) - (V x)|) (fabs_of_nonneg K (|(V' x) - (V x)|) (fabs_nonneg K ((V' x) - (V x))))) ((gap_bounded X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') x t))) ;
+Schema gap_measurable : (IsMeasurable K X L I dV) := (measurable_difference excluded_middle K complete X L I w cc un uc V' mV' V mV) ;
+Schema size_measurable : (IsMeasurable K X L I sV) := (measurable_abs excluded_middle K complete X L I w cc un uc dV (gap_measurable X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j')) ;
+Schema first_multiple_in (f : Fun) (a : (InL2 f)) : (InL2 ((mulReal Z X V) f)) := (l2_multiplied_in excluded_middle Z complete X L I w rpart ipart join p V T T0 cc un uc pr mV M b f a) ;
+Schema second_multiple_in (f : Fun) (a : (InL2 f)) : (InL2 ((mulReal Z X V') f)) := (l2_multiplied_in excluded_middle Z complete X L I w rpart ipart join p V' T' T'0 cc un uc pr mV' M b' f a) ;
+Schema gap_in (f : Fun) (a : (InL2 f)) : (InL2 ((mulReal Z X dV) f)) := (l2_multiplied_in excluded_middle Z complete X L I w rpart ipart join p dV TT (either_null X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') cc un uc pr (gap_measurable X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') (M + M) (gap_bounded X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') f a) ;
+Schema size_in (f : Fun) (a : (InL2 f)) : (InL2 ((mulReal Z X sV) f)) := (l2_multiplied_in excluded_middle Z complete X L I w rpart ipart join p sV TT (either_null X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') cc un uc pr (size_measurable X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') (M + M) (size_bounded X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') f a) ;
 Schema gap_same_function (f : Fun) : ((Same ((Sum ((mulReal Z X V') f)) (Neg ((mulReal Z X V) f)))) ((mulReal Z X dV) f)) :=
   (same_everywhere Z X L I w ((Sum ((mulReal Z X V') f)) (Neg ((mulReal Z X V) f))) ((mulReal Z X dV) f) (fn (x : X) => (real_multiple_difference Z (V' x) (V x) ((V' x) - (V x)) (refl ((V' x) - (V x))) (f x)))) ;
 Schema gap_maps : (MapsVectors Fun InL2 G R (mulReal Z X dV) dW) :=
   (fn (f : Fun) (a : (InL2 f)) (v : (el G)) (u : (R f v)) =>
-    (class_of_same em Z complete X L I w rpart ipart join p l G m B Q R s ((Sum ((mulReal Z X V') f)) (Neg ((mulReal Z X V) f))) ((mulReal Z X dV) f)
-      ((fst (fst (fst Gr))) ((mulReal Z X V') f) (Neg ((mulReal Z X V) f)) (second_multiple_in em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' f a) ((fst (snd (fst Gr))) ((mulReal Z X V) f) (first_multiple_in em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' f a))) (gap_in em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' f a) (gap_same_function em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' f) (gadd G (W' v) (gneg G (W v)))
-      ((fst (snd (snd (snd (snd (fst s)))))) ((mulReal Z X V') f) (Neg ((mulReal Z X V) f)) (second_multiple_in em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' f a) ((fst (snd (fst Gr))) ((mulReal Z X V) f) (first_multiple_in em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' f a)) (W' v) (gneg G (W v)) (j' f a v u)
-        ((fst (snd (snd (snd (snd (snd (fst s))))))) ((mulReal Z X V) f) (first_multiple_in em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' f a) (W v) (j f a v u))))) ;
+    (class_of_same X L I w l G m B Q R s ((Sum ((mulReal Z X V') f)) (Neg ((mulReal Z X V) f))) ((mulReal Z X dV) f)
+      ((fst (fst (fst Gr))) ((mulReal Z X V') f) (Neg ((mulReal Z X V) f)) (second_multiple_in X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' f a) ((fst (snd (fst Gr))) ((mulReal Z X V) f) (first_multiple_in X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' f a))) (gap_in X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' f a) (gap_same_function X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' f) (gadd G (W' v) (gneg G (W v)))
+      ((fst (snd (snd (snd (snd (fst s)))))) ((mulReal Z X V') f) (Neg ((mulReal Z X V) f)) (second_multiple_in X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' f a) ((fst (snd (fst Gr))) ((mulReal Z X V) f) (first_multiple_in X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' f a)) (W' v) (gneg G (W v)) (j' f a v u)
+        ((fst (snd (snd (snd (snd (snd (fst s))))))) ((mulReal Z X V) f) (first_multiple_in X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' f a) (W v) (j f a v u))))) ;
 Schema gap_symmetric : SymmetricOperator Space dW :=
-  (multiplier_operator_symmetric em Z complete X L I w rpart ipart join p dV TT (either_null em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') cc un uc pr (gap_measurable em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') (M + M) (gap_bounded em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') l G m B Q R s q dW (gap_maps em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j')) ;
-Schema size_operator_exists (uv : (UniqueChoice (el G) (el G))) : (Exists (N : (Map G G)) * (MapsVectors Fun InL2 G R (mulReal Z X sV) N)) :=
-  (multiplier_operator_exists em Z complete X L I w rpart ipart join p sV TT (either_null em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') cc un uc pr (size_measurable em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') (M + M) (size_bounded em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') l G m B Q R s uv) ;
+  (multiplier_operator_symmetric excluded_middle Z complete X L I w rpart ipart join p dV TT (either_null X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') cc un uc pr (gap_measurable X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') (M + M) (gap_bounded X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') l G m B Q R s q dW (gap_maps X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j')) ;
+Schema size_operator_exists : (Exists (N : (Map G G)) * (MapsVectors Fun InL2 G R (mulReal Z X sV) N)) :=
+  (multiplier_operator_exists excluded_middle Z complete X L I w rpart ipart join p sV TT (either_null X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') cc un uc pr (size_measurable X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') (M + M) (size_bounded X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') l G m B Q R s uv) where uv := (unique_choice (el G) (el G)) ;
 Section (N : (Map G G)) (jN : (MapsVectors (ComplexFun Z X) (IsL2 Z X L I rpart ipart) G R (mulReal Z X (fn (x : X) => (fabs (cf_reals Z) (rsub (ring (cf_reals Z)) (V' x) (V x))))) N)) ;
 Schema size_operator_symmetric : SymmetricOperator Space N :=
-  (multiplier_operator_symmetric em Z complete X L I w rpart ipart join p sV TT (either_null em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') cc un uc pr (size_measurable em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') (M + M) (size_bounded em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') l G m B Q R s q N jN) ;
+  (multiplier_operator_symmetric excluded_middle Z complete X L I w rpart ipart join p sV TT (either_null X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') cc un uc pr (size_measurable X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') (M + M) (size_bounded X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') l G m B Q R s q N jN) ;
 Schema size_class_above (k : (el G)) (h : (IsNonnegClass Z X L I rpart ipart G R k)) : (IsNonnegClass Z X L I rpart ipart G R (gadd G (N k) (gneg G (dW k)))) :=
-  (nonneg_class_gap em Z complete X L I w rpart ipart join p l G m B Q R s dV sV (fn (x : X) => False) (null_empty K X L I w) (fn (x : X) (t : (Not False)) => (fle_abs K ((V' x) - (V x)))) (fn (f : Fun) (a : (InL2 f)) => (size_in em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' f a)) (fn (f : Fun) (a : (InL2 f)) => (gap_in em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' f a)) N dW jN (gap_maps em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') k h) ;
+  (nonneg_class_gap X L I w l G m B Q R s dV sV (fn (x : X) => False) (null_empty K X L I w) (fn (x : X) (t : (Not False)) => (fle_abs K ((V' x) - (V x)))) (fn (f : Fun) (a : (InL2 f)) => (size_in X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' f a)) (fn (f : Fun) (a : (InL2 f)) => (gap_in X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' f a)) N dW jN (gap_maps X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') k h) ;
 Schema size_operator_above (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) (c : (rel (cf_ring Z))) (x : (el G)) (h : (NumberCone Space rpart n nq (fn (x : (el G)) => (IsNonnegClass Z X L I rpart ipart G R x)) c x)) :
     (NumberCone Space rpart n nq (fn (x : (el G)) => (IsNonnegClass Z X L I rpart ipart G R x)) c (gadd G (N x) (gneg G (dW x)))) :=
-  (cone_gap_of_symmetric Space rpart ipart join p n nq (fn (x : (el G)) => (IsNonnegClass Z X L I rpart ipart G R x)) c N dW (size_operator_symmetric em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' N jN) (gap_symmetric em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') (fn (k : (el G)) (h : (IsNonnegClass Z X L I rpart ipart G R k)) => (size_class_above em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' N jN k h)) x h) ;
+  (cone_gap_of_symmetric Space rpart ipart join p n nq (fn (x : (el G)) => (IsNonnegClass Z X L I rpart ipart G R x)) c N dW (size_operator_symmetric X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' N jN) (gap_symmetric X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j') (fn (k : (el G)) (h : (IsNonnegClass Z X L I rpart ipart G R k)) => (size_class_above X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' N jN k h)) x h) ;
 Schema size_maps_swapped : (MapsVectors Fun InL2 G R (mulReal Z X (fn (x : X) => |(V x) - (V' x)|)) N) :=
   (fn (f : Fun) (a : (InL2 f)) (v : (el G)) (u : (R f v)) =>
-    (class_of_same em Z complete X L I w rpart ipart join p l G m B Q R s ((mulReal Z X sV) f) ((mulReal Z X (fn (x : X) => |(V x) - (V' x)|)) f)
-      (size_in em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' f a) (size_in em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V' T' T'0 mV' b' W' j' V T T0 mV b W j f a)
+    (class_of_same X L I w l G m B Q R s ((mulReal Z X sV) f) ((mulReal Z X (fn (x : X) => |(V x) - (V' x)|)) f)
+      (size_in X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' f a) (size_in X L I w l G m B Q R s pr q M V' T' T'0 mV' b' W' j' V T T0 mV b W j f a)
       (same_everywhere Z X L I w ((mulReal Z X sV) f) ((mulReal Z X (fn (x : X) => |(V x) - (V' x)|)) f) (fn (x : X) => (eq_map Scalar (rel (cf_ring Z)) (z. ((mulReal Z X (fn (x : X) => z)) f) x) (|(V' x) - (V x)|) (|(V x) - (V' x)|) (abs_swap_change K (V x) (V' x)))))
       (N v) (jN f a v u))) ;
 Section (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n)) (c : (rel (cf_ring Z))) ;
 let H := (normedFrom Space n nq) ;
 abbrevFm InNumberCone (x : (el G)) := (NumberCone (mkInnerProductSpace Z G m B Q q) rpart n nq (fn (x : (el G)) => (IsNonnegClass Z X L I rpart ipart G R x)) c x) ;
-let IsIn := (fn (x : (el G)) => (InNumberCone em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' N jN n nq c x)) ;
+let IsIn := (fn (x : (el G)) => (InNumberCone X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' N jN n nq c x)) ;
 Schema size_operator_below (x : (el G)) (h : IsIn x) : IsIn (gadd G (N x) (dW x)) :=
-  (transport (el G) (z. IsIn z) (gadd G (N x) (gneg G (gadd G (W x) (gneg G (W' x))))) (gadd G (N x) (dW x)) (gap_turned K H (N x) (W x) (W' x)) (size_operator_above em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V' T' T'0 mV' b' W' j' V T T0 mV b W j N (size_maps_swapped em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' N jN) n nq c x h)) ;
+  (transport (el G) (z. IsIn z) (gadd G (N x) (gneg G (gadd G (W x) (gneg G (W' x))))) (gadd G (N x) (dW x)) (gap_turned K H (N x) (W x) (W' x)) (size_operator_above X L I w l G m B Q R s pr q M V' T' T'0 mV' b' W' j' V T T0 mV b W j N (size_maps_swapped X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' N jN) n nq c x h)) ;
 Schema size_operator_kept (x : (el G)) (h : IsIn x) : IsIn (N x) :=
-  (mean_in_cone K H (fn (x : (el G)) => IsIn x) (number_cone_closed Space rpart ipart join p n nq (fn (x : (el G)) => (IsNonnegClass Z X L I rpart ipart G R x)) c) (N x) (dW x) (size_operator_above em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' N jN n nq c x h) (size_operator_below em Z complete X L I w rpart ipart join p l G m B Q R s cc un uc pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' N jN n nq c x h)) ;
+  (mean_in_cone K H (fn (x : (el G)) => IsIn x) (number_cone_closed Space rpart ipart join p n nq (fn (x : (el G)) => (IsNonnegClass Z X L I rpart ipart G R x)) c) (N x) (dW x) (size_operator_above X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' N jN n nq c x h) (size_operator_below X L I w l G m B Q R s pr q M V T T0 mV b W j V' T' T'0 mV' b' W' j' N jN n nq c x h)) ;
+End ;
 End ;
 End ;
 End ;

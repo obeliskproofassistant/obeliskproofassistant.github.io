@@ -7,6 +7,9 @@
 #   drift_square_below       |c|^2 <= s Re <y, z>
 # For the second derivative of these waves: waves_twice.obt.
 use "waves_twice.obt" ;
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../integration/the_complex_numbers.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -25,8 +28,9 @@ Schema value_below_square (V : Scalar) (V0 : 0 <= V) : V <= (1 + V) * (1 + V) :=
 Schema weighted_parts_sum (V a b : Scalar) : a * (V * a) + b * (V * b) = V * (a * a + b * b) := (calc a * (V * a) + b * (V * b) = V * (a * a + b * b) by algebra) ;
 End ;
 
-Section (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
-  (full : (Forall (s t : (rel (ring (cf_reals Z)))) -> Id (rel (ring (cf_reals Z))) (ipart (join s t)) t)) ;
+Section ;
+open the_complex_numbers ;
+Section (full : (Forall (s t : (rel (ring (cf_reals Z)))) -> Id (rel (ring (cf_reals Z))) (ipart (join s t)) t)) ;
 open normed_signs (cf_reals Z) ;
 open complex_signs Z ;
 Schema joined_square (c s : Scalar) : sqabs (join c s) = c * c + s * s := (eq_trans (square_by_parts p) (eq_map2 (a. b. a * a + b * b) (join_real_part p c s) (full c s))) ;
@@ -42,26 +46,32 @@ Schema error_imaginary (c s h a : Scalar) : ipart (errorAt c s h a) = s - h * a 
       (eq_trans (sum_imag_part p (join c s) (-_Z (complex 1))) (eq_map2 (x. y. x + y) (full c s) (eq_trans (neg_imag_part p (complex 1)) (eq_map (z. -z) (real_imag_part p 1)))))
       (eq_trans (neg_imag_part p (complex h *_Z join 0 a)) (eq_map (z. -z) (eq_trans (real_times_imag_part p h (join 0 a)) (eq_map (z. h * z) (full 0 a))))))
     (imaginary_error_part s h a))) ;
-Schema error_square (c s h a : Scalar) : sqabs (errorAt c s h a) = (c - 1) * (c - 1) + (s - h * a) * (s - h * a) := (eq_trans (square_by_parts p) (eq_map2 (x. y. x * x + y * y) (error_real p full c s h a) (error_imaginary p full c s h a))) ;
+Schema error_square (c s h a : Scalar) : sqabs (errorAt c s h a) = (c - 1) * (c - 1) + (s - h * a) * (s - h * a) := (eq_trans (square_by_parts p) (eq_map2 (x. y. x * x + y * y) (error_real full c s h a) (error_imaginary full c s h a))) ;
 Schema error_ring_law (w o j h f : Complex) (e : o *_Z f =_Z f) : (w *_Z f +_Z (-_Z f)) +_Z (-_Z (h *_Z (j *_Z f))) =_Z ((w +_Z (-_Z o)) +_Z (-_Z (h *_Z j))) *_Z f :=
   (calc (w *_Z f +_Z (-_Z f)) +_Z (-_Z (h *_Z (j *_Z f))) =_Z (w *_Z f +_Z (-_Z (o *_Z f))) +_Z (-_Z (h *_Z (j *_Z f))) by sym e at f =_Z ((w +_Z (-_Z o)) +_Z (-_Z (h *_Z j))) *_Z f by algebra) ;
 Section (Co Si : (Pi (x : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (cs : IsCosineSine (cf_reals Z) Co Si) (N : (rel (ring (cf_reals Z)))) (N0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) N)) (er : HasStepErrors (cf_reals Z) Co Si cs N) ;
 Schema wave_error_size (h a : Scalar) : sqabs (errorAt (Co (h * a)) (Si (h * a)) h a) <= (1 + 1) * ((N * ((h * a) * (h * a))) * (N * ((h * a) * (h * a)))) :=
-  (fle_trans (fle_of_eq (error_square p full (Co (h * a)) (Si (h * a)) h a)) (two_errors_below (fmul_nonneg N0 (fsquare_nonneg (h * a))) (snd (er (h * a))) (fst (er (h * a))))) ;
+  (fle_trans (fle_of_eq (error_square full (Co (h * a)) (Si (h * a)) h a)) (two_errors_below (fmul_nonneg N0 (fsquare_nonneg (h * a))) (snd (er (h * a))) (fst (er (h * a))))) ;
 End ;
 # Re (conj(f) V f) = V |f|^2
 Schema real_form_value (V : Scalar) (f : Complex) : rpart (rmul (cf_ring Z) ((cf_conj Z) f) (complex V *_Z f)) = V * sqabs f :=
   (eq_trans (product_real_part p) (eq_trans (eq_map2 (x. y. rpart f * x + ipart f * y) (real_times_real_part p V f) (real_times_imag_part p V f)) (eq_trans (weighted_parts_sum V (rpart f) (ipart f)) (eq_map (z. V * z) (eq_sym (square_by_parts p f)))))) ;
 End ;
+End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (complete : (SupremumLaw (cf_reals Z))) (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
-  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z)))))
-  (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join)) (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
+Section ;
+open the_complex_numbers ;
+Section (X : (LargeType 0)) (L : (Pi (f : (NumFun (cf_reals Z) X)) -> prop))
+  (I : (Pi (f : (NumFun (cf_reals Z) X)) -> (rel (ring (cf_reals Z))))) (w : (IsSimpleIntegral (cf_reals Z) X L I)) 
+  (l : (L2Laws Z X L I rpart ipart)) (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G))
   (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z X)) (v : (el G)) -> prop)) (s : (IsL2Space Z X L I rpart ipart G m B Q R))
-  (cc : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) X)))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice X (rel (ring (cf_reals Z))))) (pr : (SimpleProducts (cf_reals Z) X L)) (q : (SpaceLaws Z G m B Q))
+  (pr : (SimpleProducts (cf_reals Z) X L)) (q : (SpaceLaws Z G m B Q))
   (full : (Forall (s t : (rel (ring (cf_reals Z)))) -> Id (rel (ring (cf_reals Z))) (ipart (join s t)) t)) (a V : (NumFun (cf_reals Z) X)) (ma : (IsMeasurable (cf_reals Z) X L I a)) (V0 : (Forall (x : X) -> (fle (cf_reals Z) (rzero (ring (cf_reals Z))) (V x))))
   (c : (rel (ring (cf_reals Z)))) (c0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) c)) (o : (Forall (x : X) -> (fle (cf_reals Z) (rmul (ring (cf_reals Z)) (a x) (a x)) (rmul (ring (cf_reals Z)) c (V x)))))
   (co : (Forall (c : (rel (ring (cf_reals Z)))) -> (IsMeasurable (cf_reals Z) X L I (fn (x : X) => c)))) ;
+let cc := (countable_choice (Pi (n : Nat) -> (NumFun (cf_reals Z) X))) ;
+let un := (unique_choice Nat (rel (ring (cf_reals Z)))) ;
+let uc := (unique_choice X (rel (ring (cf_reals Z)))) ;
 open l2_signs Z X L I rpart ipart ;
 open normed_signs (cf_reals Z) ;
 open complex_signs Z ;
@@ -71,46 +81,47 @@ let MulC W := (mulComplex Z X W) ;
 let J := (fn (x : X) => join 0 (a x)) ;
 Section (f : Fun) (af : (InL2 f)) (aV : (InL2 (Mul V f))) ;
 Schema drift_size_at (x : X) : sqabs ((MulC J f) x) = (a x * a x) * sqabs (f x) :=
-  (eq_trans (product_square_size em complete w p) (eq_map (z. z * sqabs (f x)) (eq_trans (joined_square p full 0 (a x)) (calc 0 * 0 + a x * a x = a x * a x by algebra)))) ;
+  (eq_trans (product_square_size excluded_middle complete w p) (eq_map (z. z * sqabs (f x)) (eq_trans (joined_square full 0 (a x)) (calc 0 * 0 + a x * a x = a x * a x by algebra)))) ;
 Schema one_plus_value (x : X) : sqabs ((Sum f (Mul V f)) x) = ((1 + V x) * (1 + V x)) * sqabs (f x) :=
-  (eq_trans (eq_map (z. sqabs z) (eq_trans (eq_map (z. z +_Z complex (V x) *_Z f x) (eq_sym (real_one_keeps p (f x)))) (real_sum_times 1 (V x) (f x)))) (real_times_square p (1 + V x) (f x))) ;
-Schema drift_measurable : (HasMeasurableParts em Z complete X L I w rpart ipart join p J) :=
-  (both (measurable_same em complete w (co 0) (fn (x : X) => eq_sym (join_real_part p 0 (a x)))) (measurable_same em complete w ma (fn (x : X) => eq_sym (full 0 (a x))))) ;
+  (eq_trans (eq_map (z. sqabs z) (eq_trans (eq_map (z. z +_Z complex (V x) *_Z f x) (eq_sym (real_one_keeps (f x)))) (real_sum_times 1 (V x) (f x)))) (real_times_square p (1 + V x) (f x))) ;
+Schema drift_measurable : (HasMeasurableParts excluded_middle Z complete X L I w rpart ipart join p J) :=
+  (both (measurable_same excluded_middle complete w (co 0) (fn (x : X) => eq_sym (join_real_part p 0 (a x)))) (measurable_same excluded_middle complete w ma (fn (x : X) => eq_sym (full 0 (a x))))) ;
 Schema drift_in : (InL2 (MulC J f)) :=
-  (l2_dominated em Z complete X L I w rpart ipart join p cc un uc pr (Sum f (Mul V f)) (l2_sum em complete w p cc un uc pr af aV) c (fn (x : X) => False) (null_empty w) (MulC J f) (product_parts_measurable cc un uc pr (drift_measurable em complete w p l s cc un uc pr q full ma V0 c0 o co af aV) (l2_parts_measurable cc un uc pr af))
-    (fn (x : X) (n : (Not False)) => fle_trans (fle_of_eq (drift_size_at em complete w p l s cc un uc pr q full ma V0 c0 o co af aV x)) (fle_trans (fmul_le_right (square_nonneg_parts p (f x)) (fle_trans (o x) (fmul_le c0 (value_below_square (V0 x)))))
-      (fle_of_eq (eq_trans (calc (c * ((1 + V x) * (1 + V x))) * sqabs (f x) = c * (((1 + V x) * (1 + V x)) * sqabs (f x)) by algebra) (eq_map (z. c * z) (eq_sym (one_plus_value em complete w p l s cc un uc pr q full ma V0 c0 o co af aV x)))))))) ;
+  (l2_dominated excluded_middle Z complete X L I w rpart ipart join p cc un uc pr (Sum f (Mul V f)) (l2_sum excluded_middle complete w p cc un uc pr af aV) c (fn (x : X) => False) (null_empty w) (MulC J f) (product_parts_measurable cc un uc pr (drift_measurable w l s pr q full ma V0 c0 o co af aV) (l2_parts_measurable cc un uc pr af))
+    (fn (x : X) (n : (Not False)) => fle_trans (fle_of_eq (drift_size_at w l s pr q full ma V0 c0 o co af aV x)) (fle_trans (fmul_le_right (square_nonneg_parts p (f x)) (fle_trans (o x) (fmul_le c0 (value_below_square (V0 x)))))
+      (fle_of_eq (eq_trans (calc (c * ((1 + V x) * (1 + V x))) * sqabs (f x) = c * (((1 + V x) * (1 + V x)) * sqabs (f x)) by algebra) (eq_map (z. c * z) (eq_sym (one_plus_value w l s pr q full ma V0 c0 o co af aV x)))))))) ;
 let K0 := (cf_reals Z) ;
-let Graph W := (ComplexGraph em Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W) ;
+let Graph W := (ComplexGraph excluded_middle Z complete X L I w rpart ipart join p cc un uc pr l G m B Q R s W) ;
 let sums := (fst (snd (snd (snd (snd (fst s)))))) ;
 let negs := (fst (snd (snd (snd (snd (snd (fst s))))))) ;
 let scales := (snd (snd (snd (snd (snd (snd (fst s))))))) ;
 let val x y := (rpart (B x y)) ;
 Section (y z d : (el G)) (i : (R f y)) (j : (R (Mul V f) z)) (r : (R (MulC J f) d)) ;
 Schema drift_square_below : Q d <= c * val y z :=
-  (integral_is_monotone em complete w (class_square_integral em complete w p cc un uc pr l s (drift_in em complete w p l s cc un uc pr q full ma V0 c0 o co af aV) r)
-    (integral_is_multiple em complete w c (integral_is_same em K complete X L I w (fn (x : X) => (rpart (rmul (cf_ring Z) ((cf_conj Z) (f x)) ((Mul V f) x)))) (val y z) (fst ((fst (snd s)) f (Mul V f) af aV y z i j)) (fn (x : X) => V x * sqabs (f x)) (fn (x : X) => real_form_value p full (V x) (f x))))
-    (fn (x : X) => fle_trans (fle_of_eq (drift_size_at em complete w p l s cc un uc pr q full ma V0 c0 o co af aV x)) (fle_trans (fmul_le_right (square_nonneg_parts p (f x)) (o x)) (fle_of_eq (calc (c * V x) * sqabs (f x) = c * (V x * sqabs (f x)) by algebra))))) ;
+  (integral_is_monotone excluded_middle complete w (class_square_integral excluded_middle complete w p cc un uc pr l s (drift_in w l s pr q full ma V0 c0 o co af aV) r)
+    (integral_is_multiple excluded_middle complete w c (integral_is_same excluded_middle K complete X L I w (fn (x : X) => (rpart (rmul (cf_ring Z) ((cf_conj Z) (f x)) ((Mul V f) x)))) (val y z) (fst ((fst (snd s)) f (Mul V f) af aV y z i j)) (fn (x : X) => V x * sqabs (f x)) (fn (x : X) => real_form_value full (V x) (f x))))
+    (fn (x : X) => fle_trans (fle_of_eq (drift_size_at w l s pr q full ma V0 c0 o co af aV x)) (fle_trans (fmul_le_right (square_nonneg_parts p (f x)) (o x)) (fle_of_eq (calc (c * V x) * sqabs (f x) = c * (V x * sqabs (f x)) by algebra))))) ;
 Section (Co Si : (Pi (x : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (cs : IsCosineSine (cf_reals Z) Co Si) (N : (rel (ring (cf_reals Z)))) (N0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) N)) (er : HasStepErrors (cf_reals Z) Co Si cs N)
   (W : Fun) (h : (rel (ring (cf_reals Z)))) (law : (Forall (x : X) -> W x =_Z join (Co (h * a x)) (Si (h * a x)))) ;
 let Gap := ((Sum ((Sum (MulC W f)) (Neg f))) (Neg ((Scale (complex h)) (MulC J f)))) ;
 Schema drift_gap_at (x : X) : Gap x =_Z ((join (Co (h * a x)) (Si (h * a x)) +_Z (-_Z (complex 1))) +_Z (-_Z (complex h *_Z join 0 (a x)))) *_Z (f x) :=
-  (eq_trans (error_ring_law p full (W x) (join 0 (a x)) (complex h) (real_one_keeps p (f x))) (eq_map (z. ((z +_Z (-_Z (complex 1))) +_Z (-_Z (complex h *_Z join 0 (a x)))) *_Z (f x)) (law x))) ;
+  (eq_trans (error_ring_law full (W x) (join 0 (a x)) (complex h) (real_one_keeps (f x))) (eq_map (z. ((z +_Z (-_Z (complex 1))) +_Z (-_Z (complex h *_Z join 0 (a x)))) *_Z (f x)) (law x))) ;
 let Err x := ((join (Co (h * a x)) (Si (h * a x)) +_Z (-_Z (complex 1))) +_Z (-_Z (complex h *_Z join 0 (a x)))) ;
 Schema drift_gap_size (x : X) : sqabs (Gap x) = sqabs (Err x) * sqabs (f x) :=
-  (eq_trans (eq_map (z. sqabs z) (drift_gap_at em complete w p l s cc un uc pr q full ma V0 c0 o co af aV i j r N0 er law x)) (product_square_size em complete w p)) ;
+  (eq_trans (eq_map (z. sqabs z) (drift_gap_at w l s pr q full ma V0 c0 o co af aV i j r N0 er law x)) (product_square_size excluded_middle complete w p)) ;
 Schema drift_gap_small (x : X) : sqabs (Gap x) <= ((1 + 1) * ((N * c) * (N * c)) * ((h * h) * (h * h))) * sqabs ((Mul V f) x) :=
-  (square_gap_numbers (drift_gap_size em complete w p l s cc un uc pr q full ma V0 c0 o co af aV i j r N0 er law x) (square_nonneg_parts p (f x)) (wave_error_size p full N0 er h (a x)) (error_with_values N h c0 (V0 x) (o x)) (real_times_square p (V x) (f x))) ;
+  (square_gap_numbers (drift_gap_size w l s pr q full ma V0 c0 o co af aV i j r N0 er law x) (square_nonneg_parts p (f x)) (wave_error_size full N0 er h (a x)) (error_with_values N h c0 (V0 x) (o x)) (real_times_square p (V x) (f x))) ;
 Section (b : (el G)) (g : Graph W y b) ;
 let moved := (graph_on_class q af i g) ;
-let firstIn := (l2_sum em complete w p cc un uc pr (fst moved) (l2_neg em complete w p cc un uc pr af)) ;
-let secondIn := (l2_scale em complete w p cc un uc pr (complex h) (drift_in em complete w p l s cc un uc pr q full ma V0 c0 o co af aV)) ;
+let firstIn := (l2_sum excluded_middle complete w p cc un uc pr (fst moved) (l2_neg excluded_middle complete w p cc un uc pr af)) ;
+let secondIn := (l2_scale excluded_middle complete w p cc un uc pr (complex h) (drift_in w l s pr q full ma V0 c0 o co af aV)) ;
 Schema drift_gap_class : (R Gap (gadd G (gadd G b (gneg G y)) (gneg G ((m (complex h)) d)))) :=
-  (sums ((Sum (MulC W f)) (Neg f)) (Neg ((Scale (complex h)) (MulC J f))) firstIn (l2_neg em complete w p cc un uc pr secondIn) (gadd G b (gneg G y)) (gneg G ((m (complex h)) d))
-    (sums (MulC W f) (Neg f) (fst moved) (l2_neg em complete w p cc un uc pr af) b (gneg G y) (snd moved) (negs f af y i))
-    (negs ((Scale (complex h)) (MulC J f)) secondIn ((m (complex h)) d) (scales (MulC J f) (drift_in em complete w p l s cc un uc pr q full ma V0 c0 o co af aV) (complex h) d r))) ;
+  (sums ((Sum (MulC W f)) (Neg f)) (Neg ((Scale (complex h)) (MulC J f))) firstIn (l2_neg excluded_middle complete w p cc un uc pr secondIn) (gadd G b (gneg G y)) (gneg G ((m (complex h)) d))
+    (sums (MulC W f) (Neg f) (fst moved) (l2_neg excluded_middle complete w p cc un uc pr af) b (gneg G y) (snd moved) (negs f af y i))
+    (negs ((Scale (complex h)) (MulC J f)) secondIn ((m (complex h)) d) (scales (MulC J f) (drift_in w l s pr q full ma V0 c0 o co af aV) (complex h) d r))) ;
 Schema drift_gap_square : Q (gadd G (gadd G b (gneg G y)) (gneg G ((m (complex h)) d))) <= ((1 + 1) * ((N * c) * (N * c)) * ((h * h) * (h * h))) * Q z :=
-  (square_below_pointwise em complete w p cc un uc pr l s aV (l2_sum em complete w p cc un uc pr firstIn (l2_neg em complete w p cc un uc pr secondIn)) j (drift_gap_class q full ma V0 c0 o co af aV i j r N0 er law g) (null_empty w) (fn (x : X) (n : (Not False)) => drift_gap_small em complete w p l s cc un uc pr q full ma V0 c0 o co af aV i j r N0 er law x)) ;
+  (square_below_pointwise excluded_middle complete w p cc un uc pr l s aV (l2_sum excluded_middle complete w p cc un uc pr firstIn (l2_neg excluded_middle complete w p cc un uc pr secondIn)) j (drift_gap_class q full ma V0 c0 o co af aV i j r N0 er law g) (null_empty w) (fn (x : X) (n : (Not False)) => drift_gap_small w l s pr q full ma V0 c0 o co af aV i j r N0 er law x)) ;
+End ;
 End ;
 End ;
 End ;

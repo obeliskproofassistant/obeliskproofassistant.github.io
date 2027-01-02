@@ -9,6 +9,8 @@
 # Proof: bridge_moments (bridge_moment.obt) on the line with the rates 1/(4p) and 1/(4r), and power_moment (shifted_moment.obt) for K^n.
 use "bridge_moment.obt";
 use "gauss_kernel.obt";
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (q u v : (rel (ring K))) ;
 open normed_signs K ;
@@ -91,16 +93,18 @@ Schema spread_below (h : Scalar) (h0 : 0 < h) : half * h + half * (inv h * inv (
   (fle_add_both fle_refl (fmul_le (fst (fhalf_pos K)) (fmul_le (fst (finv_pos h0)) (inverse_total_below p0 r0)))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (SJ : BumpIntegral K F J) (W W' W2 : NumFun K (el (vecs F))) (W20 : (Forall (x : (el (vecs F))) -> (fle K (rzero (ring K)) (W2 x)))) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (F : NormedSpace K) (J : (Pi (f : NumFun K (el (vecs F))) -> (rel (ring K)))) (SJ : BumpIntegral K F J) (W W' W2 : NumFun K (el (vecs F))) (W20 : (Forall (x : (el (vecs F))) -> (fle K (rzero (ring K)) (W2 x)))) ;
 open normed_signs K ;
 Schema shifted_moments_weaker (a b c c' : Scalar) (l : c <= c') (h : HasShiftedMoments K F J W W' W2 a b c) : HasShiftedMoments K F J W W' W2 a b c' :=
   (fn (x y : (Vec F)) => (both (fst (h x y))
-    (moment_weaker em complete SJ (W20 (x -_F y)) (fle_add_both fle_refl l) (snd (h x y))))) ;
+    (moment_weaker complete SJ (W20 (x -_F y)) (fle_add_both fle_refl l) (snd (h x y))))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) (cc : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (rel (ring K)) (rel (ring K))) (cp : CountableChoice (Pi (n : Nat) -> NumFun K (XYPairs (rel (ring K)) (rel (ring K))))) (uq : UniqueChoice (XYPairs (rel (ring K)) (rel (ring K))) (rel (ring K))) (up : UniqueChoice (rel (ring K)) (PairOf K (normedProduct K (fieldNormed K) (fieldNormed K)) (fieldNormed K)))
-  (cn : (Forall (n : Nat) -> CountableChoice (Pi (i : Nat) -> NumFun K (el (vecs (normedPower K n)))))) (ux : (Forall (n : Nat) -> UniqueChoice (el (vecs (normedPower K n))) (rel (ring K))))
+Section (K : OrderedField) (complete : SupremumLaw K) (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) 
   (a : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ja : (Forall (t : (rel (ring K))) (t0 : (flt K (rzero (ring K)) t)) -> (IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d (heatRate K t)) (a t)))) (p r : (rel (ring K))) (p0 : (flt K (rzero (ring K)) p)) (r0 : (flt K (rzero (ring K)) r)) (h : (rel (ring K))) (h0 : (flt K (rzero (ring K)) h)) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K (rel (ring K)))) ;
+let un := (unique_choice Nat (rel (ring K))) ;
+let uc := (unique_choice (rel (ring K)) (rel (ring K))) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let gauss t := (gaussWeight K d (a t) (heatRate K t)) ;
@@ -108,17 +112,17 @@ let s := (p * inv (p + r)) ;
 let spread := (half * h + half * (inv h * (half * (p + r)))) ;
 Schema first_share_total : (IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d ((p * inv (p + r)) * heatRate K p)) (a (p + r))) :=
   (transport (z. (IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (bell K d z) (a (p + r)))) (eq_sym (share_of_first p0 r0)) (ja (p + r) (times_positive p0 r0))) ;
-Schema later_gauss_nonneg (y : Scalar) : 0 <= (gauss (p + r)) y := (gauss_weight_nonneg em complete i v cc un uc (heat_rate_positive (times_positive p0 r0)) (ja (p + r) (times_positive p0 r0))) ;
+Schema later_gauss_nonneg (y : Scalar) : 0 <= (gauss (p + r)) y := (gauss_weight_nonneg complete i v (heat_rate_positive (times_positive p0 r0)) (ja (p + r) (times_positive p0 r0))) ;
 Schema line_bridge : HasShiftedMoments K Line I (gauss p) (gauss r) (gauss (p + r)) (1 - s) s (half * h + half * (inv h * inv ((heatRate K p + heatRate K r) + (heatRate K p + heatRate K r)))) :=
   (transport (z. HasShiftedMoments K Line I (gauss p) (gauss r) (gaussWeight K d (a (p + r)) z) (1 - s) s (half * h + half * (inv h * inv ((heatRate K p + heatRate K r) + (heatRate K p + heatRate K r))))) (share_of_first p0 r0)
-    (exists_elim (D. jD. (bridge_moments em complete i v cc un uc cp uq up (heat_rate_positive p0) (heat_rate_positive r0) (time_share_positive p0 r0) (share_below_one p0 r0) (share_of_rates p0 r0) (ja p p0) (ja r r0) jD (first_share_total em complete i v cc un uc cp uq up cn ux ja p0 r0 h0) h0))
-      (bell_integrable em complete i v cc un uc (total_positive p0 r0)))) ;
+    (exists_elim (D. jD. (bridge_moments complete i v (heat_rate_positive p0) (heat_rate_positive r0) (time_share_positive p0 r0) (share_below_one p0 r0) (share_of_rates p0 r0) (ja p p0) (ja r r0) jD (first_share_total complete i v ja p0 r0 h0) h0))
+      (bell_integrable excluded_middle complete i v cc un uc (total_positive p0 r0)))) ;
 Schema heat_bridge_below (c1 : Scalar) (l1 : half * h + half * (inv h * inv ((heatRate K p + heatRate K r) + (heatRate K p + heatRate K r))) <= c1) (n : Nat) : HasShiftedMoments K (normedPower K n) (powerIntegral K I n) (powerWeight K (gauss p) n) (powerWeight K (gauss r) n) (powerWeight K (gauss (p + r)) n) (1 - s) s (c1 * fnat K n) :=
-  (power_moment em complete (line_integral_laws em complete v) un
-    (shifted_moments_weaker em complete (line_integral_laws em complete v) (fn (y : Scalar) => (later_gauss_nonneg em complete i v cc un uc cp uq up cn ux ja p0 r0 h0)) l1 (line_bridge em complete i v cc un uc cp uq up cn ux ja p0 r0 h0))
-    (fn (y : Scalar) => (later_gauss_nonneg em complete i v cc un uc cp uq up cn ux ja p0 r0 h0)) cn ux) ;
+  (power_moment complete (line_integral_laws excluded_middle complete v)
+    (shifted_moments_weaker complete (line_integral_laws excluded_middle complete v) (fn (y : Scalar) => (later_gauss_nonneg complete i v ja p0 r0 h0)) l1 (line_bridge complete i v ja p0 r0 h0))
+    (fn (y : Scalar) => (later_gauss_nonneg complete i v ja p0 r0 h0))) ;
 Schema heat_bridge (n : Nat) : HasShiftedMoments K (normedPower K n) (powerIntegral K I n) (powerWeight K (gauss p) n) (powerWeight K (gauss r) n) (powerWeight K (gauss (p + r)) n) (1 - s) s (spread * fnat K n) :=
-  (heat_bridge_below em complete i v cc un uc cp uq up cn ux ja p0 r0 h0 (spread_below p0 r0 h0)) ;
+  (heat_bridge_below complete i v ja p0 r0 h0 (spread_below p0 r0 h0)) ;
 Schema heat_bridge_root (l : (p * r + p * r) * inv (p + r) <= h * h) (n : Nat) : HasShiftedMoments K (normedPower K n) (powerIntegral K I n) (powerWeight K (gauss p) n) (powerWeight K (gauss r) n) (powerWeight K (gauss (p + r)) n) (1 - s) s (h * fnat K n) :=
-  (heat_bridge_below em complete i v cc un uc cp uq up cn ux ja p0 r0 h0 (spread_of_root p0 r0 h0 l)) ;
+  (heat_bridge_below complete i v ja p0 r0 h0 (spread_of_root p0 r0 h0 l)) ;
 End ;

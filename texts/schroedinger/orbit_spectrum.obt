@@ -14,9 +14,11 @@
 # such a bound has a bounded inverse of s - T (lower_bound_inverse in selfadjoint_spectrum.obt).
 # For the translations of V_x on L^2 see l2_orbit_spectrum.obt and, with the Laplacian, laplace_schroedinger.obt.
 # For the spectrum of A + V itself see operator_orbit_spectrum.obt. NOT formalised: part (2) on ergodic measures.
-# Premises: em (excluded middle), uc (unique choice, to make the inverse a function).
+# Premises and axioms: em (excluded middle), uc (unique choice, to make the inverse a function).
 use "strong_potentials.obt";
 use "../functional_analysis/selfadjoint_spectrum.obt";
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (E : InnerProductSpace) ;
 open inner_signs E ;
@@ -102,41 +104,41 @@ Schema inverse_gives_bound (A : Operator E) (d : Real) (J : Operator E) (i : Lin
         (fle_trans Reals (sqnorm (J (A x))) (d *_R sqnorm (A x)) ((1_R +_R d) *_R sqnorm (A x)) ((snd (snd (snd i))) (A x)) (larger_factor Reals d (sqnorm (A x)) (square_nonneg E (A x))))))) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) ;
+Section (E : InnerProductSpace) ;
 open inner_signs E ;
-Schema limit_in_resolvent (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T : Operator E) (l : IsLinearOperator E T) (b : Real) (bT : OperatorBoundedBy E T b) (t : SelfAdjoint E T)
+Schema limit_in_resolvent (h : HilbertSpace E) (T : Operator E) (l : IsLinearOperator E T) (b : Real) (bT : OperatorBoundedBy E T b) (t : SelfAdjoint E T)
     (S : Operator E) (c : IsLimitOfMoved E T S) (s : Complex) (r : InResolventOf E S s) : InResolventOf E T s :=
   (or_elim (imaginarySquare E s =_R 0_R) (imaginarySquare E s ≠_R 0_R) (InResolventOf E T s)
     (e. exists_elim (d. a. exists_elim (J. i.
       (exists_intro (d. (Exists (S : Operator E) * LinearInverse E (shiftOf E T s) d S)) (finv Reals (fhalf Reals *_R finv Reals (1_R +_R d)))
-        (lower_bound_inverse em E uc h (shiftOf E T s) (shift_linear E T l s) (shiftBound E b s) (shift_bounded E T b bT s) (fhalf Reals *_R finv Reals (1_R +_R d))
+        (lower_bound_inverse excluded_middle E uc h (shiftOf E T s) (shift_linear E T l s) (shiftBound E b s) (shift_bounded E T b bT s) (fhalf Reals *_R finv Reals (1_R +_R d))
           (limit_lower_bound E T S c s (finv Reals (1_R +_R d)) (inverse_gives_bound E (shiftOf E S s) d J i))
           (real_shift_no_perp E T t s e (fhalf Reals *_R finv Reals (1_R +_R d)) (limit_lower_bound E T S c s (finv Reals (1_R +_R d)) (inverse_gives_bound E (shiftOf E S s) d J i)))))) a) r)
-    (n. selfadjoint_resolvent em E uc h T l b bT t s n)
-    (feq_or_ne Reals (imaginarySquare E s) 0_R)) ;
+    (n. selfadjoint_resolvent excluded_middle E uc h T l b bT t s n)
+    (feq_or_ne Reals (imaginarySquare E s) 0_R)) where uc := (unique_choice Vec Vec) ;
 
 # the spectrum of T is contained in the spectrum of S
-Schema limit_spectrum_inclusion (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T : Operator E) (l : IsLinearOperator E T) (b : Real) (bT : OperatorBoundedBy E T b) (t : SelfAdjoint E T)
+Schema limit_spectrum_inclusion (h : HilbertSpace E) (T : Operator E) (l : IsLinearOperator E T) (b : Real) (bT : OperatorBoundedBy E T b) (t : SelfAdjoint E T)
     (S : Operator E) (c : IsLimitOfMoved E T S) (s : Complex) (i : InSpectrumOf E T s) : InSpectrumOf E S s :=
-  (fn (r : InResolventOf E S s) => i (limit_in_resolvent em E uc h T l b bT t S c s r)) ;
+  (fn (r : InResolventOf E S s) => i (limit_in_resolvent E h T l b bT t S c s r)) ;
 
 # T and S have the same spectrum, if each is a limit of the other: points with the same orbit closure
-Schema limit_spectra_equal (uc : UniqueChoice Vec Vec) (h : HilbertSpace E) (T : Operator E) (l : IsLinearOperator E T) (b : Real) (bT : OperatorBoundedBy E T b) (t : SelfAdjoint E T)
+Schema limit_spectra_equal (h : HilbertSpace E) (T : Operator E) (l : IsLinearOperator E T) (b : Real) (bT : OperatorBoundedBy E T b) (t : SelfAdjoint E T)
     (S : Operator E) (l' : IsLinearOperator E S) (b' : Real) (bS : OperatorBoundedBy E S b') (t' : SelfAdjoint E S) (c : IsLimitOfMoved E T S) (c' : IsLimitOfMoved E S T) (s : Complex)
     : Both (Forall (i : InSpectrumOf E T s) -> InSpectrumOf E S s) (Forall (i : InSpectrumOf E S s) -> InSpectrumOf E T s) :=
   (both (Forall (i : InSpectrumOf E T s) -> InSpectrumOf E S s) (Forall (i : InSpectrumOf E S s) -> InSpectrumOf E T s)
-    (fn (i : InSpectrumOf E T s) => limit_spectrum_inclusion em E uc h T l b bT t S c s i)
-    (fn (i : InSpectrumOf E S s) => limit_spectrum_inclusion em E uc h S l' b' bS t' T c' s i)) ;
+    (fn (i : InSpectrumOf E T s) => limit_spectrum_inclusion E h T l b bT t S c s i)
+    (fn (i : InSpectrumOf E S s) => limit_spectrum_inclusion E h S l' b' bS t' T c' s i)) ;
 End ;
 
 # ---- the semigroups of A + V ----
 
 # If the moved potentials U_k V U_k^(-1) converge to V', where the U_k are unitary and commute with A, then e^(-t(A + V')) is a limit of the moved e^(-t(A + V)).
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (h : HilbertSpace E) ;
+Section (E : InnerProductSpace) (h : HilbertSpace E) ;
 open inner_signs E ;
 Section (n : Map (vectors E) R) (nq : NormOf E n) ;
 let N := (normedFrom E n nq) ;
-Section (uc : UniqueChoice (Sigma (t : Real) * Vec) Vec) (G : Relation E) (s : SelfAdjointGraph E G) (dense : DenseDomain E G) (p : PositiveGraph E G)
+Section (G : Relation E) (s : SelfAdjointGraph E G) (dense : DenseDomain E G) (p : PositiveGraph E G)
     (M : Real) (M0 : 0_R <=_R M) (d : (Pi (t : Real) -> Real)) (i : IsDecay Reals M d)
     (V : Operator E) (sV : SymmetricOperator E V) (v : BoundedBy Reals N N V M) (V' : Operator E) (sV' : SymmetricOperator E V') (v' : BoundedBy Reals N N V' M)
     (S S' : (Pi (t : Real) -> Operator E)) (gS : IsSymmetricGrowing E n nq (SumWith E G V) d S) (gS' : IsSymmetricGrowing E n nq (SumWith E G V') d S')
@@ -169,32 +171,32 @@ Schema back_keeps (k : Nat) (x y : Vec) (g : G x y) : G ((W k) x) ((W k) y) :=
 
 # U_k S(t) U_k^(-1) is the semigroup of A + U_k V U_k^(-1)
 Schema moved_semigroups (k : Nat) : IsGrowingSemigroup Reals N (x. y. (SumWith E G (Moved k)) x y) d (fn (t : Real) (x : Vec) => (U k) ((S t) ((W k) x))) :=
-  (exists_elim (T. g. moved_back_growing em E h n nq uc G s dense p (Moved k) (moved_symmetric em E h n nq uc G s dense p M M0 d i V sV v V' sV' v' S S' gS gS' U W pairs keeps z k) M M0
-      (moved_bounded em E h n nq uc G s dense p M M0 d i V sV v V' sV' v' S S' gS gS' U W pairs keeps z k) d i V T S g gS (W k) (U k)
-      (back_is_unitary em E h n nq uc G s dense p M M0 d i V sV v V' sV' v' S S' gS gS' U W pairs keeps z k) (unitary_adjoint_back E (U k) (W k) (l k) (a k))
-      (fn (x y : Vec) (g : G x y) => back_keeps em E h n nq uc G s dense p M M0 d i V sV v V' sV' v' S S' gS gS' U W pairs keeps z k x y g)
+  (exists_elim (T. g. moved_back_growing E h n nq G s dense p (Moved k) (moved_symmetric E h n nq G s dense p M M0 d i V sV v V' sV' v' S S' gS gS' U W pairs keeps z k) M M0
+      (moved_bounded E h n nq G s dense p M M0 d i V sV v V' sV' v' S S' gS gS' U W pairs keeps z k) d i V T S g gS (W k) (U k)
+      (back_is_unitary E h n nq G s dense p M M0 d i V sV v V' sV' v' S S' gS gS' U W pairs keeps z k) (unitary_adjoint_back E (U k) (W k) (l k) (a k))
+      (fn (x y : Vec) (g : G x y) => back_keeps E h n nq G s dense p M M0 d i V sV v V' sV' v' S S' gS gS' U W pairs keeps z k x y g)
       (fn (x : Vec) => eq_sym Vec ((W k) ((U k) (V ((W k) x)))) (V ((W k) x)) (unitary_back E (U k) (W k) (l k) (a k) (V ((W k) x)))))
-    (perturbed_semigroup_exists em E h n nq uc G s dense p (Moved k) (moved_symmetric em E h n nq uc G s dense p M M0 d i V sV v V' sV' v' S S' gS gS' U W pairs keeps z k) M M0
-      (moved_bounded em E h n nq uc G s dense p M M0 d i V sV v V' sV' v' S S' gS gS' U W pairs keeps z k) d i)) ;
+    (perturbed_semigroup_exists E h n nq G s dense p (Moved k) (moved_symmetric E h n nq G s dense p M M0 d i V sV v V' sV' v' S S' gS gS' U W pairs keeps z k) M M0
+      (moved_bounded E h n nq G s dense p M M0 d i V sV v V' sV' v' S S' gS gS' U W pairs keeps z k) d i)) ;
 
-Section (cc : CountableChoice (Path Reals N)) (uv : UniqueChoice Real Vec) (t : Real) (t0 : 0_R <=_R t) ;
+Section (t : Real) (t0 : 0_R <=_R t) ;
 Schema semigroup_is_limit : IsLimitOfMoved E (S' t) (S t) :=
   (fn (x : Vec) (e : Real) (e0 : pos E e) => exists_elim (r. b. exists_elim (K. c.
       exists_intro (Y. (Exists (B : Operator E) * Both (IsUnitaryPair E Y B) (sqnorm (vsub E ((S' t) x) (Y ((S t) (B x)))) <=_R e))) (U K)
         (exists_intro (B. Both (IsUnitaryPair E (U K) B) (sqnorm (vsub E ((S' t) x) ((U K) ((S t) (B x)))) <=_R e)) (W K)
           (both (IsUnitaryPair E (U K) (W K)) (sqnorm (vsub E ((S' t) x) ((U K) ((S t) ((W K) x)))) <=_R e) (pairs K)
             (square_distance_near E n nq ((S' t) x) ((U K) ((S t) ((W K) x))) r e (snd b) (near_flip Reals N r ((U K) ((S t) ((W K) x))) ((S' t) x) (transport Nat (j. IsNear Reals N r ((U j) ((S t) ((W j) x))) ((S' t) x)) (nadd K zero) K (refl K) (c zero)))))))
-      ((semigroups_converge em E h n nq uc G s dense p M M0 d i (fn (k : Nat) => Moved k) (fn (k : Nat) => moved_symmetric em E h n nq uc G s dense p M M0 d i V sV v V' sV' v' S S' gS gS' U W pairs keeps z k)
-        (fn (k : Nat) => moved_bounded em E h n nq uc G s dense p M M0 d i V sV v V' sV' v' S S' gS gS' U W pairs keeps z k) V' sV' v' (fn (k : Nat) (t : Real) (x : Vec) => (U k) ((S t) ((W k) x))) S'
-        (fn (k : Nat) => moved_semigroups em E h n nq uc G s dense p M M0 d i V sV v V' sV' v' S S' gS gS' U W pairs keeps z k) (fst gS') z cc uv t t0 x) r (fst b)))
+      ((semigroups_converge E h n nq G s dense p M M0 d i (fn (k : Nat) => Moved k) (fn (k : Nat) => moved_symmetric E h n nq G s dense p M M0 d i V sV v V' sV' v' S S' gS gS' U W pairs keeps z k)
+        (fn (k : Nat) => moved_bounded E h n nq G s dense p M M0 d i V sV v V' sV' v' S S' gS gS' U W pairs keeps z k) V' sV' v' (fn (k : Nat) (t : Real) (x : Vec) => (U k) ((S t) ((W k) x))) S'
+        (fn (k : Nat) => moved_semigroups E h n nq G s dense p M M0 d i V sV v V' sV' v' S S' gS gS' U W pairs keeps z k) (fst gS') z t t0 x) r (fst b)))
     (positive_root Reals (fst h) e e0)) ;
 
 # the spectrum of e^(-t(A + V')) is contained in that of e^(-t(A + V))
-Schema orbit_spectrum (ux : UniqueChoice Vec Vec) (r : Complex) (j : InSpectrumOf E (S' t) r) : InSpectrumOf E (S t) r :=
-  (limit_spectrum_inclusion em E ux h (S' t) (adjoint_linear E (S' t) (S' t) ((snd gS') t t0)) (finv Reals (d t) *_R finv Reals (d t))
+Schema orbit_spectrum (r : Complex) (j : InSpectrumOf E (S' t) r) : InSpectrumOf E (S t) r :=
+  (limit_spectrum_inclusion E h (S' t) (adjoint_linear E (S' t) (S' t) ((snd gS') t t0)) (finv Reals (d t) *_R finv Reals (d t))
     (both (0_R <=_R finv Reals (d t) *_R finv Reals (d t)) (Forall (x : Vec) -> sqnorm ((S' t) x) <=_R finv Reals (d t) *_R finv Reals (d t) *_R sqnorm x)
       (fsquare_nonneg Reals (finv Reals (d t))) (squares_of_norm_bound E n nq (S' t) (finv Reals (d t)) ((fst (snd (snd (fst gS')))) t t0))) ((snd gS') t t0) (S t)
-    (semigroup_is_limit em E h n nq uc G s dense p M M0 d i V sV v V' sV' v' S S' gS gS' U W pairs keeps z cc uv t t0) r j) ;
+    (semigroup_is_limit E h n nq G s dense p M M0 d i V sV v V' sV' v' S S' gS gS' U W pairs keeps z t t0) r j) ;
 End ;
 End ;
 End ;

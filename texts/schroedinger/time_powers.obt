@@ -9,6 +9,8 @@
 # Proof of the third: with t = y^2 the integral of t^(3/2) e^(-t) over [0, R^2] becomes that of 2 y^4 e^(-y^2) over [0, R], and this function is (3/2) e^(-y^2) minus the derivative of
 # (y^3 + (3/2) y) e^(-y^2), which is 0 at y = 0 and >= 0 at y = R.
 use "time_integral_bounds.obt" ;
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -17,40 +19,42 @@ open normed_signs K ;
 abbrevFm IsRootFunction (rt : (Pi (t : Scalar) -> Scalar)) := (Forall (t : Scalar) (t0 : 0 <= t) -> Both (0 <= rt t) (rt t * rt t = t)) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun K (rel (ring K)))) (un : UniqueChoice Nat (rel (ring K))) (uc : UniqueChoice (rel (ring K)) (rel (ring K))) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (I : (Pi (f : NumFun K (rel (ring K))) -> (rel (ring K)))) (v : GivesLineValues K I) ;
+let cc := (countable_choice (Pi (n : Nat) -> NumFun K (rel (ring K)))) ;
+let un := (unique_choice Nat (rel (ring K))) ;
+let uc := (unique_choice (rel (ring K)) (rel (ring K))) ;
 open normed_signs K ;
 let Line := (fieldNormed K) ;
 let Bump := (fn (f : NumFun K Scalar) => (IsBump K (fieldNormed K) f)) ;
-let laws := (line_integral_laws em K complete I v) ;
+let laws := (line_integral_laws excluded_middle K complete I v) ;
 Schema continuous_has_integral (f : (Pi (t : Scalar) -> Scalar)) (c : IsContinuousMap K Line Line f) (a b : Scalar) (l : a <= b) : (Exists (x : Scalar) * IsCurveIntegral K Line f a b x) :=
-  (curve_integral_exists em complete (field_banach complete) (fn (S : (Pi (n : Nat) (f : NumFun K Scalar) -> prop)) (h : (Forall (n : Nat) -> (Exists (f : NumFun K Scalar) * (S n) f))) => function_choice cc h) uc l (curve_of_continuous em complete c a b)) ;
+  (curve_integral_exists excluded_middle complete (field_banach complete) (fn (S : (Pi (n : Nat) (f : NumFun K Scalar) -> prop)) (h : (Forall (n : Nat) -> (Exists (f : NumFun K Scalar) * (S n) f))) => function_choice cc h) uc l (curve_of_continuous complete c a b)) ;
 Section (f : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (fc : IsContinuousMap K (fieldNormed K) (fieldNormed K) f) (C : (rel (ring K))) (f0 : (Forall (t : (rel (ring K))) -> 0 <= f t)) (fC : (Forall (t : (rel (ring K))) -> f t <= C))
   (ev : (Forall (t : (rel (ring K))) -> f (0 - t) = f t)) (R : (rel (ring K))) (R0 : 0 <= R) ;
 let w := (fn (t : Scalar) => f t * plateau K Line R t) ;
 Schema window_continuous : IsContinuousMap K Line Line w := (fn (s : Scalar) => times_continuous (fc s) ((slope_is_continuous (fst (fzero_lt_one K)) (plateau_slope Line R)) s)) ;
 Schema window_nonneg (s : Scalar) : 0 <= w s := (fmul_nonneg (f0 s) plateau_nonneg) ;
 Schema window_below (s : Scalar) : w s <= f s := (fle_trans (fmul_le (f0 s) plateau_le_one) (fle_of_eq (calc f s * 1 = f s by algebra))) ;
-Schema window_size (s : Scalar) : |w s| <= C := (fle_trans (fle_of_eq (fabs_of_nonneg (window_nonneg em complete v cc un uc fc f0 fC ev R0 s))) (fle_trans (window_below em complete v cc un uc fc f0 fC ev R0 s) (fC s))) ;
-Schema window_even (s : Scalar) : w (0 - s) = w s := (eq_map2 (x. y. x * y) (ev s) (even_plateau em complete R s)) ;
+Schema window_size (s : Scalar) : |w s| <= C := (fle_trans (fle_of_eq (fabs_of_nonneg (window_nonneg complete v fc f0 fC ev R0 s))) (fle_trans (window_below complete v fc f0 fC ev R0 s) (fC s))) ;
+Schema window_even (s : Scalar) : w (0 - s) = w s := (eq_map2 (x. y. x * y) (ev s) (even_plateau complete R s)) ;
 Schema window_vanishes : VanishesFrom K Line w (R + 1) := (fn (s : Scalar) (l : R + 1 <= |s|) => eq_trans (eq_map (z. f s * z) ((plateau_vanishes Line R) s l)) (calc f s * 0 = 0 by algebra)) ;
 Schema window_is_same (s : Scalar) (s0 : 0 <= s) (l : s <= R) : f s = w s :=
   (eq_sym (eq_trans (eq_map (z. f s * z) (plateau_one K Line R s (fle_trans (fle_of_eq (fabs_of_nonneg s0)) l))) (calc f s * 1 = f s by algebra))) ;
 Schema longer_end : Both (0 <= R + 1) (Both (0 <= R + 1 + 1) (R <= R + 1 + 1)) :=
   ((fn (z : 0 <= 1) => (fn (r : 0 <= R + 1) => both r (both (fadd_nonneg r z) (fle_trans (fle_add_nonneg z) (fle_add_nonneg (R + 1) z)))) (fadd_nonneg R0 z)) (fst (fzero_lt_one K))) ;
 Schema longer_is_larger (x y : Scalar) (i : IsCurveIntegral K Line f 0 R x) (j : IsCurveIntegral K Line w 0 (R + 1 + 1) y) : x <= y :=
-  (exists_elim (F. k. (fle_trans (fle_of_eq K x (F R - F 0) (curve_integral_unique em K Line complete f w 0 R R0 x (F R - F 0) i (exists_intro F (both (primitive_within (fle_refl 0) (snd (snd (longer_end em complete v cc un uc fc f0 fC ev R0))) (fst k)) refl))
-        (fn (s : Scalar) (s0 : 0 <= s) (l : s <= R) => window_is_same em complete v cc un uc fc f0 fC ev R0 s0 l)))
-      (fle_trans (fle_add_both (fle_of_sub (rising_primitive em complete (snd (snd (longer_end em complete v cc un uc fc f0 fC ev R0))) (primitive_within R0 (fle_refl (R + 1 + 1)) (fst k))
-          (fn (s : Scalar) (l : R <= s) (m : s <= R + 1 + 1) => both (window_nonneg em complete v cc un uc fc f0 fC ev R0 s) (fle_trans (window_below em complete v cc un uc fc f0 fC ev R0 s) (fC s)))))
+  (exists_elim (F. k. (fle_trans (fle_of_eq K x (F R - F 0) (curve_integral_unique excluded_middle K Line complete f w 0 R R0 x (F R - F 0) i (exists_intro F (both (primitive_within (fle_refl 0) (snd (snd (longer_end complete v fc f0 fC ev R0))) (fst k)) refl))
+        (fn (s : Scalar) (s0 : 0 <= s) (l : s <= R) => window_is_same complete v fc f0 fC ev R0 s0 l)))
+      (fle_trans (fle_add_both (fle_of_sub (rising_primitive excluded_middle complete (snd (snd (longer_end complete v fc f0 fC ev R0))) (primitive_within R0 (fle_refl (R + 1 + 1)) (fst k))
+          (fn (s : Scalar) (l : R <= s) (m : s <= R + 1 + 1) => both (window_nonneg complete v fc f0 fC ev R0 s) (fle_trans (window_below complete v fc f0 fC ev R0 s) (fC s)))))
           (fle_refl (-(F 0)))) (fle_of_eq (eq_sym (snd k)))))) j) ;
 Schema even_half_at_most (J x : Scalar) (o : IntegralIs K Scalar Bump I f J) (i : IsCurveIntegral K Line f 0 R x) : x <= half * J :=
-  (exists_elim (z. j. (exists_elim (y. h. (fle_trans (longer_is_larger em complete v cc un uc fc f0 fC ev R0 i (fst h))
-        (fle_eq (fhalf_double y) refl (fmul_le (fst (fhalf_pos K)) (fle_trans (fle_of_eq (eq_sym (snd h))) (integral_is_monotone em complete laws
-          (both_integrals_equal em complete v cc un uc (fst (longer_end em complete v cc un uc fc f0 fC ev R0)) (fle_trans (f0 0) (fC 0)) (fn (s : Scalar) => window_size em complete v cc un uc fc f0 fC ev R0 s)
-            (window_vanishes em complete v cc un uc fc f0 fC ev R0) (window_continuous em complete v cc un uc fc f0 fC ev R0) j) o (fn (s : Scalar) => window_below em complete v cc un uc fc f0 fC ev R0 s)))))))
-      (whole_from_half em complete (fst (snd (longer_end em complete v cc un uc fc f0 fC ev R0))) (fn (s : Scalar) => window_even em complete v cc un uc fc f0 fC ev R0 s) j)))
-    (continuous_has_integral em complete v cc un uc (window_continuous em complete v cc un uc fc f0 fC ev R0) (around_zero (fst (snd (longer_end em complete v cc un uc fc f0 fC ev R0)))))) ;
+  (exists_elim (z. j. (exists_elim (y. h. (fle_trans (longer_is_larger complete v fc f0 fC ev R0 i (fst h))
+        (fle_eq (fhalf_double y) refl (fmul_le (fst (fhalf_pos K)) (fle_trans (fle_of_eq (eq_sym (snd h))) (integral_is_monotone excluded_middle complete laws
+          (both_integrals_equal excluded_middle complete v cc un uc (fst (longer_end complete v fc f0 fC ev R0)) (fle_trans (f0 0) (fC 0)) (fn (s : Scalar) => window_size complete v fc f0 fC ev R0 s)
+            (window_vanishes complete v fc f0 fC ev R0) (window_continuous complete v fc f0 fC ev R0) j) o (fn (s : Scalar) => window_below complete v fc f0 fC ev R0 s)))))))
+      (whole_from_half complete (fst (snd (longer_end complete v fc f0 fC ev R0))) (fn (s : Scalar) => window_even complete v fc f0 fC ev R0 s) j)))
+    (continuous_has_integral complete v (window_continuous complete v fc f0 fC ev R0) (around_zero (fst (snd (longer_end complete v fc f0 fC ev R0)))))) ;
 End ;
 Section (d : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) ;
 Schema opposite_decay_primitive (T : Scalar) : IsCurvePrimitive K Line d (fn (t : Scalar) => -(d t)) 0 T :=
@@ -58,70 +62,70 @@ Schema opposite_decay_primitive (T : Scalar) : IsCurvePrimitive K Line d (fn (t 
     (fn (s t : Scalar) (s0 : 0 <= s) (l : s <= t) (m : t <= T) => fle_trans (decay_change i s0 l) (fle_of_eq (calc t - s = 1 * (t - s) by algebra)))) ;
 Schema from_primitive (u F : (Pi (t : Scalar) -> Scalar)) (T B : Scalar) (p : IsCurvePrimitive K Line u F 0 T) (l : F T - F 0 <= B) (q : (Pi (t : Scalar) -> Scalar)) (e : (Forall (t : Scalar) -> u t = d (1 * t) * q t)) :
   (Exists (x : Scalar) * Both (IsCurveIntegral K Line (fn (t : Scalar) => d (1 * t) * q t) 0 T x) (x <= B)) :=
-  (exists_intro (F T - F 0) (both (curve_integral_same em K Line u (fn (t : Scalar) => d (1 * t) * q t) 0 T (F T - F 0) (fn (t : Scalar) (t0 : 0 <= t) (m : t <= T) => e t) (exists_intro F (both p refl))) l)) ;
+  (exists_intro (F T - F 0) (both (curve_integral_same excluded_middle K Line u (fn (t : Scalar) => d (1 * t) * q t) 0 T (F T - F 0) (fn (t : Scalar) (t0 : 0 <= t) (m : t <= T) => e t) (exists_intro F (both p refl))) l)) ;
 Schema one_part (T : Scalar) (T0 : 0 <= T) : (Exists (x : Scalar) * Both (IsCurveIntegral K Line (fn (t : Scalar) => d (1 * t) * 1) 0 T x) (x <= 1)) :=
-  (from_primitive em K complete I v cc un uc d i d (fn (t : Scalar) => -(d t)) T 1 (opposite_decay_primitive em complete v cc un uc i T)
+  (from_primitive K complete I v d i d (fn (t : Scalar) => -(d t)) T 1 (opposite_decay_primitive complete v i T)
     (calc -(d T) - (-(d 0)) = d 0 - d T by algebra <= 1 - 0 by fle_add_both (decay_le_one i (fle_refl 0)) (fle_neg (decay_nonneg i T0)) = 1 by algebra)
     (fn (t : Scalar) => 1) (fn (t : Scalar) => eq_trans (eq_map (z. d z) (calc t = 1 * t by algebra)) (calc d (1 * t) = d (1 * t) * 1 by algebra))) ;
 Schema time_part (T : Scalar) (T0 : 0 <= T) : (Exists (x : Scalar) * Both (IsCurveIntegral K Line (fn (t : Scalar) => d (1 * t) * t) 0 T x) (x <= 1)) :=
   ((fn (p : IsCurvePrimitive K Line (fn (t : Scalar) => 1) (fn (t : Scalar) => t) 0 T) => (fn (o : IsCurvePrimitive K Line d (fn (t : Scalar) => -(d t)) 0 T) =>
-    (from_primitive em K complete I v cc un uc d i (fn (t : Scalar) => (1 * (-(d t)) + t * d t) + d t) (fn (t : Scalar) => t * (-(d t)) + (-(d t))) T 1 (primitive_sum (primitive_product p o (primitive_continuous p) (primitive_continuous o)) o)
+    (from_primitive K complete I v d i (fn (t : Scalar) => (1 * (-(d t)) + t * d t) + d t) (fn (t : Scalar) => t * (-(d t)) + (-(d t))) T 1 (primitive_sum (primitive_product p o (primitive_continuous p) (primitive_continuous o)) o)
       (calc (T * (-(d T)) + (-(d T))) - (0 * (-(d 0)) + (-(d 0))) = d 0 - (T * d T + d T) by algebra
         <= 1 - 0 by fle_add_both (decay_le_one i (fle_refl 0)) (fle_neg (fadd_nonneg (fmul_nonneg T0 (decay_nonneg i T0)) (decay_nonneg i T0))) = 1 by algebra)
       (fn (t : Scalar) => t) (fn (t : Scalar) => eq_trans (calc (1 * (-(d t)) + t * d t) + d t = d t * t by algebra) (eq_map (z. d z * t) (calc t = 1 * t by algebra))))))
-    (one_primitive em complete 0 T) (opposite_decay_primitive em complete v cc un uc i T)) ;
+    (one_primitive excluded_middle complete 0 T) (opposite_decay_primitive complete v i T)) ;
 Schema first_power_bound (t : Scalar) (t0 : 0 <= t) : |t| <= 1 * powered K (1 + t) 1 (succ zero) :=
   (calc |t| = t by fabs_of_nonneg t0 <= t + 1 by fle_add_nonneg (fst (fzero_lt_one K)) = 1 * ((1 + t) * 1) by algebra) ;
 Schema total_of_one (g : Scalar) (j : IsTimeIntegral K I d 1 (fn (t : Scalar) => 1) g) : g <= 1 :=
-  (time_integral_at_most em K complete I v cc un uc d i 1 fzero_lt_one (fn (t : Scalar) => 1) (constant_continuous K Line Line 1) (fn (t : Scalar) (t0 : 0 <= t) => fst (fzero_lt_one K)) 1 (fst (fzero_lt_one K)) zero
+  (time_integral_at_most K complete I v d i 1 fzero_lt_one (fn (t : Scalar) => 1) (constant_continuous K Line Line 1) (fn (t : Scalar) (t0 : 0 <= t) => fst (fzero_lt_one K)) 1 (fst (fzero_lt_one K)) zero
     (fn (t : Scalar) (t0 : 0 <= t) => fle_of_eq (eq_trans (fabs_of_nonneg (fst (fzero_lt_one K))) (calc 1 = 1 * 1 by algebra)))
-    1 (fn (T : Scalar) (T0 : 0 <= T) => one_part em complete v cc un uc i T0) g j) ;
+    1 (fn (T : Scalar) (T0 : 0 <= T) => one_part complete v i T0) g j) ;
 Schema total_of_time (g : Scalar) (j : IsTimeIntegral K I d 1 (fn (t : Scalar) => t) g) : g <= 1 :=
-  (time_integral_at_most em K complete I v cc un uc d i 1 fzero_lt_one (fn (t : Scalar) => t) (size_is_continuous em complete v cc un uc i (fzero_lt_one K)) (fn (t : Scalar) (t0 : 0 <= t) => t0) 1 (fst (fzero_lt_one K)) (succ zero)
-    (fn (t : Scalar) (t0 : 0 <= t) => first_power_bound em complete v cc un uc i t0)
-    1 (fn (T : Scalar) (T0 : 0 <= T) => time_part em complete v cc un uc i T0) g j) ;
+  (time_integral_at_most K complete I v d i 1 fzero_lt_one (fn (t : Scalar) => t) (size_is_continuous complete v i (fzero_lt_one K)) (fn (t : Scalar) (t0 : 0 <= t) => t0) 1 (fst (fzero_lt_one K)) (succ zero)
+    (fn (t : Scalar) (t0 : 0 <= t) => first_power_bound complete v i t0)
+    1 (fn (T : Scalar) (T0 : 0 <= T) => time_part complete v i T0) g j) ;
 Section (rt : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (ir : IsRootFunction K rt) ;
 let e := (fn (y : Scalar) => d (y * y)) ;
 Schema root_on_square (y : Scalar) (y0 : 0 <= y) : rt (y * y) = y := (fsquare_cancel (fst (ir (y * y) fsquare_nonneg)) y0 (snd (ir (y * y) fsquare_nonneg))) ;
 Schema root_of_size_near (x y r : Scalar) (r0 : 0 < r) (l : |x - y| <= half * (r * r)) : |rt (|x|) - rt (|y|)| <= r :=
-  (close_roots em complete (fst (ir (|x|) (fabs_nonneg x))) (fst (ir (|y|) (fabs_nonneg y))) (fst r0) (snd (ir (|x|) (fabs_nonneg x))) (snd (ir (|y|) (fabs_nonneg y)))
+  (close_roots excluded_middle complete (fst (ir (|x|) (fabs_nonneg x))) (fst (ir (|y|) (fabs_nonneg y))) (fst r0) (snd (ir (|x|) (fabs_nonneg x))) (snd (ir (|y|) (fabs_nonneg y)))
     (fle_trans (norm_moves_less K Line x y) (fle_trans (fle_add_nonneg (fabs_nonneg (x - y))) (fle_of_eq (calc |x - y| + |x - y| = |x - y| * (1 + 1) by algebra)))) l) ;
 Schema root_of_size_continuous : IsContinuousMap K Line Line (fn (s : Scalar) => rt (|s|)) :=
   (fn (s : Scalar) (r : Scalar) (r0 : 0 < r) => exists_intro (half * ((half * r) * (half * r))) (both (fmul_pos fhalf_pos (fmul_pos (fhalf_of_pos r0) (fhalf_of_pos r0)))
-    (fn (x : Scalar) (l : |x - s| < half * ((half * r) * (half * r))) => fle_lt_trans (root_of_size_near em complete v cc un uc i ir (fhalf_of_pos r0) (fst l)) (half_strict r0)))) ;
+    (fn (x : Scalar) (l : |x - s| < half * ((half * r) * (half * r))) => fle_lt_trans (root_of_size_near complete v i ir (fhalf_of_pos r0) (fst l)) (half_strict r0)))) ;
 Schema root_at_most (t : Scalar) (t0 : 0 <= t) : rt t <= 1 + t :=
   ((fn (z : 0 <= 1 + t) => (fle_trans (fle_abs (rt t)) (fle_of_square_le z (calc |rt t| * |rt t| = rt t * rt t by fabs_square = t by snd (ir t t0) <= t + (1 + (t + t * t)) by fle_add_nonneg
       (fadd_nonneg (fst (fzero_lt_one K)) (fadd_nonneg t0 fsquare_nonneg)) = (1 + t) * (1 + t) by algebra))))
     (fadd_nonneg (fst (fzero_lt_one K)) t0)) ;
 Schema three_halves_bound (t : Scalar) (t0 : 0 <= t) : |t * rt t| <= 1 * powered K (1 + t) 1 (succ (succ zero)) :=
-  ((fn (r0 : 0 <= rt t) => (calc |t * rt t| = t * rt t by fabs_of_nonneg (fmul_nonneg t0 r0) <= (1 + t) * (1 + t) by fle_trans (fmul_le t0 (root_at_most em complete v cc un uc i ir t0))
+  ((fn (r0 : 0 <= rt t) => (calc |t * rt t| = t * rt t by fabs_of_nonneg (fmul_nonneg t0 r0) <= (1 + t) * (1 + t) by fle_trans (fmul_le t0 (root_at_most complete v i ir t0))
       (fmul_le_right (fadd_nonneg (fst (fzero_lt_one K)) t0) (fle_trans (fle_add_nonneg t (fst (fzero_lt_one K))) (fle_of_eq (calc t + 1 = 1 + t by algebra))))
     = 1 * ((1 + t) * ((1 + t) * 1)) by algebra)) (fst (ir t t0))) ;
 Schema three_halves_continuous : IsContinuousMap K Line Line (fn (s : Scalar) => |s| * rt (|s|)) :=
-  (fn (s : Scalar) => times_continuous ((size_is_continuous em complete v cc un uc i (fzero_lt_one K)) s) ((root_of_size_continuous em complete v cc un uc i ir) s)) ;
+  (fn (s : Scalar) => times_continuous ((size_is_continuous complete v i (fzero_lt_one K)) s) ((root_of_size_continuous complete v i ir) s)) ;
 # ---- the substitution t = y^2 ----
 Schema square_on_interval (R : Scalar) (R0 : 0 <= R) : GrowsIntoInterval K (fn (y : Scalar) => y * y) 0 (R * R) 0 R (R + R) :=
   (both (fn (x : Scalar) (x0 : 0 <= x) (l : x <= R) => both fsquare_nonneg (fsquare_le x0 l))
     (fn (x y : Scalar) (x0 : 0 <= x) (l : x <= y) (m : y <= R) => both (fsquare_le x0 l)
       (calc y * y - x * x = (y - x) * (y + x) by algebra <= (y - x) * (R + R) by fmul_le (fsub_nonneg l) (fle_add_both m (fle_trans l m))))) ;
-Schema square_primitive (R : Scalar) : IsCurvePrimitive K Line (fn (y : Scalar) => 1 * y + y * 1) (fn (y : Scalar) => y * y) 0 R := (time_primitive em complete 0 R) ;
+Schema square_primitive (R : Scalar) : IsCurvePrimitive K Line (fn (y : Scalar) => 1 * y + y * 1) (fn (y : Scalar) => y * y) 0 R := (time_primitive excluded_middle complete 0 R) ;
 Schema bell_primitive (R : Scalar) (R0 : 0 <= R) : IsCurvePrimitive K Line (fn (y : Scalar) => d (y * y) * (1 * y + y * 1)) (fn (y : Scalar) => -(d (y * y))) 0 R :=
-  (substituted_primitive em complete (fadd_nonneg R0 R0)
-    (opposite_decay_primitive em complete v cc un uc i (R * R)) (square_primitive em complete v cc un uc i ir R) (square_on_interval em complete v cc un uc i ir R0)) ;
+  (substituted_primitive excluded_middle complete (fadd_nonneg R0 R0)
+    (opposite_decay_primitive complete v i (R * R)) (square_primitive complete v i ir R) (square_on_interval complete v i ir R0)) ;
 # (y^3 + (3/2) y)' = 3 y^2 + 3/2
 Schema cubic_primitive (R : Scalar) : IsCurvePrimitive K Line (fn (y : Scalar) => (1 * (y * y) + y * (1 * y + y * 1)) + (1 + half)) (fn (y : Scalar) => y * (y * y) + y * (1 + half)) 0 R :=
   ((fn (p : IsCurvePrimitive K Line (fn (y : Scalar) => 1) (fn (y : Scalar) => y) 0 R) => (fn (q : IsCurvePrimitive K Line (fn (y : Scalar) => 1 * y + y * 1) (fn (y : Scalar) => y * y) 0 R) =>
-      (primitive_sum (primitive_product p q (primitive_continuous p) (primitive_continuous q)) (primitive_constant K Line (1 + half) 0 R))) (square_primitive em complete v cc un uc i ir R)) (one_primitive em complete 0 R)) ;
+      (primitive_sum (primitive_product p q (primitive_continuous p) (primitive_continuous q)) (primitive_constant K Line (1 + half) 0 R))) (square_primitive complete v i ir R)) (one_primitive excluded_middle complete 0 R)) ;
 Schema cubic_bell_primitive (R : Scalar) (R0 : 0 <= R) : IsCurvePrimitive K Line
   (fn (y : Scalar) => (d (y * y) * (1 * y + y * 1)) * (y * (y * y) + y * (1 + half)) + (-(d (y * y))) * ((1 * (y * y) + y * (1 * y + y * 1)) + (1 + half))) (fn (y : Scalar) => (-(d (y * y))) * (y * (y * y) + y * (1 + half))) 0 R :=
   ((fn (p : IsCurvePrimitive K Line (fn (y : Scalar) => d (y * y) * (1 * y + y * 1)) (fn (y : Scalar) => -(d (y * y))) 0 R) =>
       (fn (q : IsCurvePrimitive K Line (fn (y : Scalar) => (1 * (y * y) + y * (1 * y + y * 1)) + (1 + half)) (fn (y : Scalar) => y * (y * y) + y * (1 + half)) 0 R) =>
-        primitive_product p q (primitive_continuous p) (primitive_continuous q)) (cubic_primitive em complete v cc un uc i ir R)) (bell_primitive em complete v cc un uc i ir R0)) ;
+        primitive_product p q (primitive_continuous p) (primitive_continuous q)) (cubic_primitive complete v i ir R)) (bell_primitive complete v i ir R0)) ;
 Schema slopes_grouped (x y L a : Scalar) : ((x * L) * (y * (y * y) + y * a) + (-x) * ((1 * (y * y) + y * L) + a)) + a * x = (x * (y * y * y)) * L + (x * y) * (L * a - (y + L)) :=
   (calc ((x * L) * (y * (y * y) + y * a) + (-x) * ((1 * (y * y) + y * L) + a)) + a * x = (x * (y * y * y)) * L + (x * y) * (L * a - (y + L)) by algebra) ;
 Schema slopes_of_substitution (y x z : Scalar) (y0 : 0 <= y) (o : z = y) : (x * (y * y * z)) * (1 * y + y * 1) = ((x * (1 * y + y * 1)) * (y * (y * y) + y * (1 + half)) + (-x) * ((1 * (y * y) + y * (1 * y + y * 1)) + (1 + half))) + (1 + half) * x :=
   (eq_trans (eq_map (r. (x * (y * y * r)) * (1 * y + y * 1)) o)
-    (eq_sym (eq_trans (slopes_grouped em complete v cc un uc i ir x y (1 * y + y * 1) (1 + half))
+    (eq_sym (eq_trans (slopes_grouped complete v i ir x y (1 * y + y * 1) (1 + half))
       (eq_trans (eq_map (r. (x * (y * y * y)) * (1 * y + y * 1) + (x * y) * r) (eq_trans (calc (1 * y + y * 1) * (1 + half) - (y + (1 * y + y * 1)) = y * ((half + half) - 1) by algebra)
           (eq_trans (eq_map (r. y * (r - 1)) (fhalf_and_half K)) (calc y * (1 - 1) = 0 by algebra))))
         (calc (x * (y * y * y)) * (1 * y + y * 1) + (x * y) * 0 = (x * (y * y * y)) * (1 * y + y * 1) by algebra))))) ;
@@ -131,37 +135,37 @@ Schema bell_map_continuous : IsContinuousMap K Line Line (fn (y : Scalar) => d (
     ((square_map_continuous 1 s) r r0)) ;
 Schema substitution_ends (F G : (Pi (t : Scalar) -> Scalar)) (R : Scalar) (R0 : 0 <= R)
   (f : IsCurvePrimitive K Line (fn (t : Scalar) => d t * (t * rt t)) F 0 (R * R)) (g : IsCurvePrimitive K Line e G 0 R) : F (R * R) - F (0 * 0) = ((-(d (R * R))) * (R * (R * R) + R * (1 + half)) + (1 + half) * G R) - ((-(d (0 * 0))) * (0 * (0 * 0) + 0 * (1 + half)) + (1 + half) * G 0) :=
-  (primitives_agree em complete R0
-    (substituted_primitive em complete (fadd_nonneg R0 R0) f (square_primitive em complete v cc un uc i ir R) (square_on_interval em complete v cc un uc i ir R0))
-    (primitive_sum (cubic_bell_primitive em complete v cc un uc i ir R0) (primitive_through (rate_factor_linear em complete (1 + half)) fabs_nonneg (rate_factor_bounded em complete (1 + half)) g))
-    (fn (y : Scalar) (y0 : 0 <= y) (l : y <= R) => slopes_of_substitution em complete v cc un uc i ir (d (y * y)) y0 (root_on_square em complete v cc un uc i ir y0))) ;
+  (primitives_agree excluded_middle complete R0
+    (substituted_primitive excluded_middle complete (fadd_nonneg R0 R0) f (square_primitive complete v i ir R) (square_on_interval complete v i ir R0))
+    (primitive_sum (cubic_bell_primitive complete v i ir R0) (primitive_through (rate_factor_linear excluded_middle complete (1 + half)) fabs_nonneg (rate_factor_bounded excluded_middle complete (1 + half)) g))
+    (fn (y : Scalar) (y0 : 0 <= y) (l : y <= R) => slopes_of_substitution complete v i ir (d (y * y)) y0 (root_on_square complete v i ir y0))) ;
 Schema ends_bounded (x p q G0 G1 B : Scalar) (x0 : 0 <= x) (p0 : 0 <= p) (b : G1 - G0 <= B) : ((-x) * p + (1 + half) * G1) - ((-q) * (0 * (0 * 0) + 0 * (1 + half)) + (1 + half) * G0) <= (1 + half) * B :=
   (calc ((-x) * p + (1 + half) * G1) - ((-q) * (0 * (0 * 0) + 0 * (1 + half)) + (1 + half) * G0) = (1 + half) * (G1 - G0) - x * p by algebra
     <= (1 + half) * B - 0 by fle_add_both (fmul_le (fadd_nonneg (fst (fzero_lt_one K)) (fst (fhalf_pos K))) b) (fle_neg (fmul_nonneg x0 p0)) = (1 + half) * B by algebra) ;
 Section (A : (rel (ring K))) (ja : IntegralIs K (rel (ring K)) (fn (f : NumFun K (rel (ring K))) => (IsBump K (fieldNormed K) f)) I (fn (y : (rel (ring K))) => d (y * y)) A) ;
 Schema bell_half_below (R : Scalar) (R0 : 0 <= R) (G : (Pi (t : Scalar) -> Scalar)) (g : IsCurvePrimitive K Line e G 0 R) : G R - G 0 <= half * A :=
-  (even_half_at_most em K complete I v cc un uc e (bell_map_continuous em complete v cc un uc i ir) 1 (fn (y : Scalar) => decay_nonneg K d i (y * y) fsquare_nonneg) (fn (y : Scalar) => decay_le_one K d i (y * y) fsquare_nonneg)
+  (even_half_at_most K complete I v e (bell_map_continuous complete v i ir) 1 (fn (y : Scalar) => decay_nonneg K d i (y * y) fsquare_nonneg) (fn (y : Scalar) => decay_le_one K d i (y * y) fsquare_nonneg)
     (fn (y : Scalar) => eq_map (z. d z) (calc (0 - y) * (0 - y) = y * y by algebra)) R R0 A (G R - G 0) ja (exists_intro G (both g refl))) ;
 Schema three_halves_to_square (R : Scalar) (R0 : 0 <= R) (x : Scalar) (j : IsCurveIntegral K Line (fn (t : Scalar) => d t * (t * rt t)) 0 (R * R) x) : x <= (1 + half) * (half * A) :=
   (exists_elim (F. f. (exists_elim (z. k. (exists_elim (G. g. (fle_trans (fle_of_eq (snd f)) (fle_trans (fle_of_eq (eq_map (r. F (R * R) - F r) (calc 0 = 0 * 0 by algebra)))
-        (fle_trans (fle_of_eq (substitution_ends em complete v cc un uc i ir R0 (fst f) (fst g)))
-          (ends_bounded em complete v cc un uc i ir (d (0 * 0)) (decay_nonneg i (fsquare_nonneg R)) (fadd_nonneg (fmul_nonneg R0 (fsquare_nonneg R)) (fmul_nonneg R0 (fadd_nonneg (fst (fzero_lt_one K)) (fst (fhalf_pos K)))))
-            (bell_half_below em complete v cc un uc i ir ja R0 (fst g)))))))
-      k)) (continuous_has_integral em complete v cc un uc (bell_map_continuous em complete v cc un uc i ir) R0))) j) ;
+        (fle_trans (fle_of_eq (substitution_ends complete v i ir R0 (fst f) (fst g)))
+          (ends_bounded complete v i ir (d (0 * 0)) (decay_nonneg i (fsquare_nonneg R)) (fadd_nonneg (fmul_nonneg R0 (fsquare_nonneg R)) (fmul_nonneg R0 (fadd_nonneg (fst (fzero_lt_one K)) (fst (fhalf_pos K)))))
+            (bell_half_below complete v i ir ja R0 (fst g)))))))
+      k)) (continuous_has_integral complete v (bell_map_continuous complete v i ir) R0))) j) ;
 Schema three_halves_part (T : Scalar) (T0 : 0 <= T) : (Exists (x : Scalar) * Both (IsCurveIntegral K Line (fn (t : Scalar) => d (1 * t) * (t * rt t)) 0 T x) (x <= (1 + half) * (half * A))) :=
   ((fn (V : IsContinuousMap K Line Line (fn (s : Scalar) => d (|1 * s|) * (|s| * rt (|s|)))) => (exists_elim (x. j. exists_intro x (both
-        (curve_integral_same em
+        (curve_integral_same excluded_middle
           (fn (t : Scalar) (t0 : 0 <= t) (l : t <= T) => eq_map2 (a. b. d a * (b * rt b)) (fabs_of_nonneg (fmul_nonneg (fst (fzero_lt_one K)) t0)) (fabs_of_nonneg t0)) j)
-        (three_halves_to_square em complete v cc un uc i ir ja (fst (ir T T0))
+        (three_halves_to_square complete v i ir ja (fst (ir T T0))
           (transport (z. IsCurveIntegral K Line (fn (t : Scalar) => d t * (t * rt t)) 0 z x) (eq_sym (snd (ir T T0)))
-            (curve_integral_same em
+            (curve_integral_same excluded_middle
               (fn (t : Scalar) (t0 : 0 <= t) (l : t <= T) => eq_map2 (a. b. d a * (b * rt b)) (eq_trans (fabs_of_nonneg (fmul_nonneg (fst (fzero_lt_one K)) t0)) (calc 1 * t = t by algebra)) (fabs_of_nonneg t0)) j)))))
-      (continuous_has_integral em complete v cc un uc V T0)))
-    (fn (s : Scalar) => times_continuous ((slope_is_continuous (fst (fzero_lt_one K)) (rate_size_slope em complete i (fst (fzero_lt_one K)))) s) ((three_halves_continuous em complete v cc un uc i ir) s))) ;
+      (continuous_has_integral complete v V T0)))
+    (fn (s : Scalar) => times_continuous ((slope_is_continuous (fst (fzero_lt_one K)) (rate_size_slope excluded_middle complete i (fst (fzero_lt_one K)))) s) ((three_halves_continuous complete v i ir) s))) ;
 Schema total_of_three_halves (g : Scalar) (j : IsTimeIntegral K I d 1 (fn (t : Scalar) => t * rt t) g) : g <= (1 + half) * (half * A) :=
-  (time_integral_at_most em K complete I v cc un uc d i 1 fzero_lt_one (fn (t : Scalar) => t * rt t) (three_halves_continuous em complete v cc un uc i ir) (fn (t : Scalar) (t0 : 0 <= t) => fmul_nonneg t0 (fst (ir t t0))) 1 (fst (fzero_lt_one K)) (succ (succ zero))
-    (fn (t : Scalar) (t0 : 0 <= t) => three_halves_bound em complete v cc un uc i ir t0) ((1 + half) * (half * A))
-    (fn (T : Scalar) (T0 : 0 <= T) => three_halves_part em complete v cc un uc i ir ja T0) g j) ;
+  (time_integral_at_most K complete I v d i 1 fzero_lt_one (fn (t : Scalar) => t * rt t) (three_halves_continuous complete v i ir) (fn (t : Scalar) (t0 : 0 <= t) => fmul_nonneg t0 (fst (ir t t0))) 1 (fst (fzero_lt_one K)) (succ (succ zero))
+    (fn (t : Scalar) (t0 : 0 <= t) => three_halves_bound complete v i ir t0) ((1 + half) * (half * A))
+    (fn (T : Scalar) (T0 : 0 <= T) => three_halves_part complete v i ir ja T0) g j) ;
 End ;
 End ;
 End ;

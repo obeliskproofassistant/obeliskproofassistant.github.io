@@ -15,10 +15,11 @@ use "../analysis/cosine_laws.obt";
 use "../analysis/map_pair.obt";
 use "../integration/product_integral.obt";
 use "parameter_continuity.obt";
+use "../common/excluded_middle.obt" ;
 
 Section (K : OrderedField) (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si) ;
 open normed_signs K ;
-Schema sine_near (e r : Scalar) (c : CloseToStart K Co Si e r) (t : Scalar) (l : |t| <= r) : |Si t| <= e :=
+Schema shear_sine_near (e r : Scalar) (c : CloseToStart K Co Si e r) (t : Scalar) (l : |t| <= r) : |Si t| <= e :=
   (or_elim (0 <= t) (t <= 0) (|Si t| <= e)
     (a. (fst ((c t) a (fle_trans K t (|t|) r (fle_abs K t) l))))
     (a. (transport Scalar (z. z <= e) (|Si (-t)|) (|Si t|)
@@ -27,7 +28,7 @@ Schema sine_near (e r : Scalar) (c : CloseToStart K Co Si e r) (t : Scalar) (l :
     (fle_total K 0 t)) ;
 Schema cosine_forward (e r : Scalar) (c : CloseToStart K Co Si (half * e) r) (x y : Scalar) (a : x <= y) (l : |y - x| <= r) : |Co y - Co x| <= e :=
   (transport Scalar (z. |Co z - Co x| <= e) (x + (y - x)) y (calc x + (y - x) = y by algebra) (cosine_moves K Co Si cs e r c x (y - x) (fsub_nonneg K x y a) (fle_trans K (y - x) (|y - x|) r (fle_abs K (y - x)) l))) ;
-Schema cosine_near (e r : Scalar) (c : CloseToStart K Co Si (half * e) r) (x y : Scalar) (l : |y - x| <= r) : |Co y - Co x| <= e :=
+Schema shear_cosine_near (e r : Scalar) (c : CloseToStart K Co Si (half * e) r) (x y : Scalar) (l : |y - x| <= r) : |Co y - Co x| <= e :=
   (or_elim (x <= y) (y <= x) (|Co y - Co x| <= e)
     (a. (cosine_forward K Co Si cs e r c x y a l))
     (a. (transport Scalar (z. z <= e) (|Co x - Co y|) (|Co y - Co x|) (abs_swap K (Co x) (Co y)) (cosine_forward K Co Si cs e r c y x a (transport Scalar (z. z <= r) (|y - x|) (|x - y|) (abs_swap K y x) l))))
@@ -83,7 +84,7 @@ open normed_signs K ;
 abbrevFm IsDirection := (Both (Forall (u c : Vec E) -> l (u +_E c) = l u + l c) (Both (Forall (u : Vec E) -> |l u| <= |u|_E) (Forall (x : Scalar) -> (Exists (c : Vec E) * l c = x)))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si) (h : (rel (ring K))) (qt : IsQuarterTurn K Co h)
+Section (K : OrderedField) (complete : SupremumLaw K) (Co Si : (Pi (x : (rel (ring K))) -> (rel (ring K)))) (cs : IsCosineSine K Co Si) (h : (rel (ring K))) (qt : IsQuarterTurn K Co h)
   (E : NormedSpace K) (l : (Pi (u : (el (vecs E))) -> (rel (ring K)))) (dl : IsDirection K Co Si (radd (ring K) (radd (ring K) h h) (radd (ring K) h h)) E l) ;
 open normed_signs K ;
 let turn := ((h + h) + (h + h)) ;
@@ -93,7 +94,7 @@ let act u z := (shearAct K Co Si turn E l u z) ;
 let vl z := (sampleOf K Co Si turn E l z) ;
 let gapP z o := (planeDistance K Co Si turn E l z o) ;
 Schema half_turn_positive : 0 < h + h := (fadd_pos_right K h h (fst (fst qt)) (fst qt)) ;
-Schema turn_positive : 0 < turn := (fadd_pos_right K (h + h) (h + h) (fst (half_turn_positive em K complete Co Si cs h qt E l dl)) (half_turn_positive em K complete Co Si cs h qt E l dl)) ;
+Schema turn_positive : 0 < turn := (fadd_pos_right K (h + h) (h + h) (fst (half_turn_positive K complete Co Si cs h qt E l dl)) (half_turn_positive K complete Co Si cs h qt E l dl)) ;
 Schema sine_at_start : Si (turn * 0) = 0 := (eq_trans Scalar (Si (turn * 0)) (Si 0) 0 (eq_map Scalar Scalar (z. Si z) (turn * 0) 0 (ring_mul_zero (ring K) turn)) (sine_of_zero K Co Si cs)) ;
 Schema shear_law (u c : Vec E) (z : Plane) : vl (act u (act c z)) = vl (act (u +_E c) z) :=
   (eq_map Scalar Scalar (y. Co (turn * y)) ((snd z + l c * Si (turn * fst z)) + l u * Si (turn * fst z)) (snd z + l (u +_E c) * Si (turn * fst z))
@@ -101,52 +102,52 @@ Schema shear_law (u c : Vec E) (z : Plane) : vl (act u (act c z)) = vl (act (u +
       (calc (snd z + l c * Si (turn * fst z)) + l u * Si (turn * fst z) = snd z + (l u + l c) * Si (turn * fst z) by algebra)
       (eq_map Scalar Scalar (y. snd z + y * Si (turn * fst z)) (l u + l c) (l (u +_E c)) (eq_sym Scalar (l (u +_E c)) (l u + l c) (((fst dl) u) c))))) ;
 Schema column_kept (b y : Scalar) : y + b * Si (turn * 0) = y :=
-  (eq_trans Scalar (y + b * Si (turn * 0)) (y + b * 0) y (eq_map Scalar Scalar (z. y + b * z) (Si (turn * 0)) 0 (sine_at_start em K complete Co Si cs h qt E l dl)) (calc y + b * 0 = y by algebra)) ;
-Schema shear_still (u : Vec E) (y : Scalar) : vl (act u (spot 0 y)) = vl (spot 0 y) := (eq_map Scalar Scalar (z. Co (turn * z)) (y + l u * Si (turn * 0)) y (column_kept em K complete Co Si cs h qt E l dl (l u) y)) ;
+  (eq_trans Scalar (y + b * Si (turn * 0)) (y + b * 0) y (eq_map Scalar Scalar (z. y + b * z) (Si (turn * 0)) 0 (sine_at_start K complete Co Si cs h qt E l dl)) (calc y + b * 0 = y by algebra)) ;
+Schema shear_still (u : Vec E) (y : Scalar) : vl (act u (spot 0 y)) = vl (spot 0 y) := (eq_map Scalar Scalar (z. Co (turn * z)) (y + l u * Si (turn * 0)) y (column_kept K complete Co Si cs h qt E l dl (l u) y)) ;
 Schema sample_bounded (z : Plane) : |vl z| <= 1 := (cosine_bounded K Co Si cs (turn * snd z)) ;
 Schema sample_near (o : Plane) (e : Scalar) (e0 : 0 < e) : (Exists (d : Scalar) * Both (0 < d) (Forall (z : Plane) (g : gapP z o < d) -> |vl z - vl o| <= e)) :=
   (exists_elim (r. k. (exists_intro (d. Both (0 < d) (Forall (z : Plane) (g : gapP z o < d) -> |vl z - vl o| <= e)) (r * inv turn)
-      (both (0 < r * inv turn) (Forall (z : Plane) (g : gapP z o < r * inv turn) -> |vl z - vl o| <= e) (fmul_pos K r (inv turn) (fst k) (finv_pos K turn (turn_positive em K complete Co Si cs h qt E l dl)))
-        (fn (z : Plane) (g : gapP z o < r * inv turn) => (cosine_near K Co Si cs e r (snd k) (turn * snd o) (turn * snd z)
+      (both (0 < r * inv turn) (Forall (z : Plane) (g : gapP z o < r * inv turn) -> |vl z - vl o| <= e) (fmul_pos K r (inv turn) (fst k) (finv_pos K turn (turn_positive K complete Co Si cs h qt E l dl)))
+        (fn (z : Plane) (g : gapP z o < r * inv turn) => (shear_cosine_near K Co Si cs e r (snd k) (turn * snd o) (turn * snd z)
           (transport Scalar (y. |y| <= r) (turn * (snd z - snd o)) (turn * snd z - turn * snd o) (calc turn * (snd z - snd o) = turn * snd z - turn * snd o by algebra)
-            (times_small K Co Si cs turn (snd z - snd o) r (turn_positive em K complete Co Si cs h qt E l dl) (fle_trans K (|snd z - snd o|) (gapP z o) (r * inv turn)
+            (times_small K Co Si cs turn (snd z - snd o) r (turn_positive K complete Co Si cs h qt E l dl) (fle_trans K (|snd z - snd o|) (gapP z o) (r * inv turn)
               (fle_eq K (|snd z - snd o| + 0) (|snd z - snd o|) (|snd z - snd o| + |fst z - fst o|) (gapP z o) (calc |snd z - snd o| + 0 = |snd z - snd o| by algebra) (calc |snd z - snd o| + |fst z - fst o| = |fst z - fst o| + |snd z - snd o| by algebra)
                 (fle_add_both K (|snd z - snd o|) (|snd z - snd o|) 0 (|fst z - fst o|) (fle_refl K (|snd z - snd o|)) (fabs_nonneg K (fst z - fst o)))) (fst g)))))))))
     (close_to_start K Co Si cs (half * e) (fhalf_of_pos K e e0))) ;
 Schema direction_gap (a u : Vec E) : l (u -_E a) + l a = l u := (eq_trans Scalar (l (u -_E a) + l a) (l (u -_E a +_E a)) (l u) (eq_sym Scalar (l (u -_E a +_E a)) (l (u -_E a) + l a) (((fst dl) (u -_E a)) a)) (eq_map (Vec E) Scalar (z. l z) (u -_E a +_E a) u (group_sub_add (vecs E) u a))) ;
 Schema direction_moves (a u : Vec E) (y s r : Scalar) (s1 : |s| <= 1) (g : |u -_E a|_E < r * inv turn) : |turn * (y + l u * s) - turn * (y + l a * s)| <= r :=
-  (wave_moved K Co Si cs turn y s (l (u -_E a)) (l u) (l a) r (turn_positive em K complete Co Si cs h qt E l dl) (direction_gap em K complete Co Si cs h qt E l dl a u) (product_with_small K Co Si cs (l (u -_E a)) s (|u -_E a|_E) (r * inv turn) ((fst (snd dl)) (u -_E a)) s1 g)) ;
+  (wave_moved K Co Si cs turn y s (l (u -_E a)) (l u) (l a) r (turn_positive K complete Co Si cs h qt E l dl) (direction_gap K complete Co Si cs h qt E l dl a u) (product_with_small K Co Si cs (l (u -_E a)) s (|u -_E a|_E) (r * inv turn) ((fst (snd dl)) (u -_E a)) s1 g)) ;
 Schema shear_potential_continuous (z : Plane) : IsContinuousMap K E (fieldNormed K) (fn (u : Vec E) => vl (act u z)) :=
   (fn (a : Vec E) (e : Scalar) (e0 : 0 < e) => (exists_elim (r. k. (exists_intro (d. Both (0 < d) (Forall (u : Vec E) (g : |u -_E a|_E < d) -> |vl (act u z) - vl (act a z)| < e)) (r * inv turn)
-      (both (0 < r * inv turn) (Forall (u : Vec E) (g : |u -_E a|_E < r * inv turn) -> |vl (act u z) - vl (act a z)| < e) (fmul_pos K r (inv turn) (fst k) (finv_pos K turn (turn_positive em K complete Co Si cs h qt E l dl)))
+      (both (0 < r * inv turn) (Forall (u : Vec E) (g : |u -_E a|_E < r * inv turn) -> |vl (act u z) - vl (act a z)| < e) (fmul_pos K r (inv turn) (fst k) (finv_pos K turn (turn_positive K complete Co Si cs h qt E l dl)))
         (fn (u : Vec E) (g : |u -_E a|_E < r * inv turn) => (fle_lt_trans K (|vl (act u z) - vl (act a z)|) (half * e) e
-          (cosine_near K Co Si cs (half * e) r (snd k) (turn * snd (act a z)) (turn * snd (act u z)) (direction_moves em K complete Co Si cs h qt E l dl a u (snd z) (Si (turn * fst z)) r (sine_bounded K Co Si cs (turn * fst z)) g)) (half_strict K e e0))))))
+          (shear_cosine_near K Co Si cs (half * e) r (snd k) (turn * snd (act a z)) (turn * snd (act u z)) (direction_moves K complete Co Si cs h qt E l dl a u (snd z) (Si (turn * fst z)) r (sine_bounded K Co Si cs (turn * fst z)) g)) (half_strict K e e0))))))
     (close_to_start K Co Si cs (half * (half * e)) (fhalf_of_pos K (half * e) (fhalf_of_pos K e e0))))) ;
 Schema norm_near (y u : Vec E) (g : |y -_E u|_E <= 1) : |y|_E <= |u|_E + 1 :=
   (fle_eq K (|(y -_E u) +_E u|_E) (|y|_E) (1 + |u|_E) (|u|_E + 1) (eq_map (Vec E) Scalar (z. |z|_E) ((y -_E u) +_E u) y (group_sub_add (vecs E) y u)) (calc 1 + |u|_E = |u|_E + 1 by algebra)
     (fle_trans K (|(y -_E u) +_E u|_E) (|y -_E u|_E + |u|_E) (1 + |u|_E) (norm_triangle K E (y -_E u) u) (fle_add_both K (|y -_E u|_E) 1 (|u|_E) (|u|_E) g (fle_refl K (|u|_E))))) ;
 Schema shear_near_with (u : Vec E) (y0 e n r d : Scalar) (c : CloseToStart K Co Si n r) (k : (|u|_E + 1) * n <= half * e) (d1 : d <= 1) (d2 : d <= half * e) (d3 : d <= r * inv turn) (y : Vec E) (z : Plane) (a : |y -_E u|_E < d) (g : gapP z (spot 0 y0) < d) :
     gapP (act y z) (act u (spot 0 y0)) < e :=
-  (transport Scalar (v. |fst z - 0| + |(snd z + l y * Si (turn * fst z)) - v| < e) y0 (y0 + l u * Si (turn * 0)) (eq_sym Scalar (y0 + l u * Si (turn * 0)) y0 (column_kept em K complete Co Si cs h qt E l dl (l u) y0))
-    (column_sum_near K Co Si cs (fst z) y0 (snd z) (l y) (Si (turn * fst z)) (|u|_E + 1) n d e g d2 (fle_trans K (|l y|) (|y|_E) (|u|_E + 1) ((fst (snd dl)) y) (norm_near em K complete Co Si cs h qt E l dl y u (fle_trans K (|y -_E u|_E) d 1 (fst a) d1)))
-      (sine_near K Co Si cs n r c (turn * fst z) (times_small K Co Si cs turn (fst z) r (turn_positive em K complete Co Si cs h qt E l dl) (fle_trans K (|fst z|) (gapP z (spot 0 y0)) (r * inv turn) (column_gap_below K Co Si cs (fst z) (snd z) y0) (fle_trans K (gapP z (spot 0 y0)) d (r * inv turn) (fst g) d3)))) k)) ;
+  (transport Scalar (v. |fst z - 0| + |(snd z + l y * Si (turn * fst z)) - v| < e) y0 (y0 + l u * Si (turn * 0)) (eq_sym Scalar (y0 + l u * Si (turn * 0)) y0 (column_kept K complete Co Si cs h qt E l dl (l u) y0))
+    (column_sum_near K Co Si cs (fst z) y0 (snd z) (l y) (Si (turn * fst z)) (|u|_E + 1) n d e g d2 (fle_trans K (|l y|) (|y|_E) (|u|_E + 1) ((fst (snd dl)) y) (norm_near K complete Co Si cs h qt E l dl y u (fle_trans K (|y -_E u|_E) d 1 (fst a) d1)))
+      (shear_sine_near K Co Si cs n r c (turn * fst z) (times_small K Co Si cs turn (fst z) r (turn_positive K complete Co Si cs h qt E l dl) (fle_trans K (|fst z|) (gapP z (spot 0 y0)) (r * inv turn) (column_gap_below K Co Si cs (fst z) (snd z) y0) (fle_trans K (gapP z (spot 0 y0)) d (r * inv turn) (fst g) d3)))) k)) ;
 Schema shear_near (y0 : Scalar) (u : Vec E) (e : Scalar) (e0 : 0 < e) :
     (Exists (d : Scalar) * Both (0 < d) (Forall (y : Vec E) (z : Plane) (a : |y -_E u|_E < d) (g : gapP z (spot 0 y0) < d) -> gapP (act y z) (act u (spot 0 y0)) < e)) :=
   ((fn (A0 : 0 <= |u|_E + 1) => (exists_elim (r. c. (exists_elim (d. o. (exists_intro (d. Both (0 < d) (Forall (y : Vec E) (z : Plane) (a : |y -_E u|_E < d) (g : gapP z (spot 0 y0) < d) -> gapP (act y z) (act u (spot 0 y0)) < e)) d
       (both (0 < d) (Forall (y : Vec E) (z : Plane) (a : |y -_E u|_E < d) (g : gapP z (spot 0 y0) < d) -> gapP (act y z) (act u (spot 0 y0)) < e) (fst o)
-        (fn (y : Vec E) (z : Plane) (a : |y -_E u|_E < d) (g : gapP z (spot 0 y0) < d) => (shear_near_with em K complete Co Si cs h qt E l dl u y0 e (smallEnough K (|u|_E + 1) * (half * e)) r d (snd c) (snd (small_multiple K (|u|_E + 1) (half * e) A0 (fhalf_of_pos K e e0))) (fst (snd o)) (fst (snd (snd o))) (snd (snd (snd o))) y z a g)))))
-      (three_bounds K Co Si cs 1 (half * e) (r * inv turn) (fzero_lt_one K) (fhalf_of_pos K e e0) (fmul_pos K r (inv turn) (fst c) (finv_pos K turn (turn_positive em K complete Co Si cs h qt E l dl))))))
+        (fn (y : Vec E) (z : Plane) (a : |y -_E u|_E < d) (g : gapP z (spot 0 y0) < d) => (shear_near_with K complete Co Si cs h qt E l dl u y0 e (smallEnough K (|u|_E + 1) * (half * e)) r d (snd c) (snd (small_multiple K (|u|_E + 1) (half * e) A0 (fhalf_of_pos K e e0))) (fst (snd o)) (fst (snd (snd o))) (snd (snd (snd o))) y z a g)))))
+      (three_bounds K Co Si cs 1 (half * e) (r * inv turn) (fzero_lt_one K) (fhalf_of_pos K e e0) (fmul_pos K r (inv turn) (fst c) (finv_pos K turn (turn_positive K complete Co Si cs h qt E l dl))))))
     (close_to_start K Co Si cs (smallEnough K (|u|_E + 1) * (half * e)) (fst (small_multiple K (|u|_E + 1) (half * e) A0 (fhalf_of_pos K e e0))))))
     (fadd_nonneg K (|u|_E) 1 (norm_nonneg K E u) (fst (fzero_lt_one K)))) ;
 Schema sample_at_start : vl (spot 0 0) = 1 := (eq_trans Scalar (Co (turn * 0)) (Co 0) 1 (eq_map Scalar Scalar (z. Co z) (turn * 0) 0 (ring_mul_zero (ring K) turn)) (cosine_of_zero K Co Si cs)) ;
 Schema half_of_turn : turn * half = h + h := (eq_trans Scalar (turn * half) (half * turn) (h + h) (rmul_comm (ring K) turn half) (fhalf_double K (h + h))) ;
 Schema sample_at_half : vl (spot 0 half) = -1 :=
-  (eq_trans Scalar (Co (turn * half)) (Co (h + h)) (-1) (eq_map Scalar Scalar (z. Co z) (turn * half) (h + h) (half_of_turn em K complete Co Si cs h qt E l dl))
+  (eq_trans Scalar (Co (turn * half)) (Co (h + h)) (-1) (eq_map Scalar Scalar (z. Co z) (turn * half) (h + h) (half_of_turn K complete Co Si cs h qt E l dl))
     (eq_trans Scalar (Co (h + h)) (Co h * Co h + Co h * Co h - 1) (-1) (cosine_double K Co Si cs h) (eq_trans Scalar (Co h * Co h + Co h * Co h - 1) (0 * 0 + 0 * 0 - 1) (-1) (eq_map Scalar Scalar (z. z * z + z * z - 1) (Co h) 0 (fst (snd qt))) (calc 0 * 0 + 0 * 0 - 1 = -1 by algebra)))) ;
 Schema shear_reaches (e : Scalar) (e0 : 0 < e) (small : e <= half * half) : (Exists (c : Vec E) * gapP (act c (spot e 0)) (spot 0 half) <= e) :=
   ((fn (sp : 0 < Si (turn * e)) => (exists_elim (c. j. (exists_intro (c. gapP (act c (spot e 0)) (spot 0 half) <= e) c
           (fle_of_eq K (gapP (act c (spot e 0)) (spot 0 half)) e (half_reached K Co Si cs e (l c) (Si (turn * e)) half (fst e0) (fpos_ne_zero K (Si (turn * e)) sp) j))))
       ((snd (snd dl)) (half * inv (Si (turn * e))))))
-    (sine_positive em K complete Co Si cs h qt (turn * e) (fmul_pos K turn e (turn_positive em K complete Co Si cs h qt E l dl) e0)
-      (flt_eq K (turn * e) (turn * e) (turn * half) (h + h) (refl (turn * e)) (half_of_turn em K complete Co Si cs h qt E l dl) (fmul_lt_left K e half turn (turn_positive em K complete Co Si cs h qt E l dl) (fle_lt_trans K e (half * half) half small (half_strict K half (fhalf_pos K))))))) ;
+    (sine_positive excluded_middle K complete Co Si cs h qt (turn * e) (fmul_pos K turn e (turn_positive K complete Co Si cs h qt E l dl) e0)
+      (flt_eq K (turn * e) (turn * e) (turn * half) (h + h) (refl (turn * e)) (half_of_turn K complete Co Si cs h qt E l dl) (fmul_lt_left K e half turn (turn_positive K complete Co Si cs h qt E l dl) (fle_lt_trans K e (half * half) half small (half_strict K half (fhalf_pos K))))))) ;
 End ;

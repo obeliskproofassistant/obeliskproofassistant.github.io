@@ -14,6 +14,10 @@ use "drift_below_laplacian.obt" ;
 use "heat_family.obt" ;
 use "weighted_energy.obt" ;
 use "../functional_analysis/rescaled_decay.obt" ;
+use "../common/choice_axioms.obt" ;
+use "../common/excluded_middle.obt" ;
+use "../integration/the_complex_numbers.obt" ;
+use "the_square_integrable_functions.obt" ;
 
 Section (K : OrderedField) ;
 open normed_signs K ;
@@ -23,12 +27,12 @@ Schema below_half_twice (q s r c : Scalar) (h : q <= s * r) (e : c = r + r) : q 
   (fle_trans h (fle_of_eq (eq_sym (eq_trans (eq_map (z. (half * s) * z) e) (eq_trans (calc (half * s) * (r + r) = (half + half) * (s * r) by algebra) (eq_trans (eq_map (z. z * (s * r)) (fhalf_and_half K)) (calc 1 * (s * r) = s * r by algebra))))))) ;
 End ;
 
-Section (em : ExcludedMiddle) (K : OrderedField) (complete : SupremumLaw K) (d X : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (ex : IsRealExponential K X) ;
+Section (K : OrderedField) (complete : SupremumLaw K) (d X : (Pi (t : (rel (ring K))) -> (rel (ring K)))) (i : IsDecay K (rone (ring K)) d) (ex : IsRealExponential K X) ;
 open normed_signs K ;
 # e^(tm) = 1/d(tm)
 Schema tilt_number_inverse (m t : Scalar) (m0 : 0 <= m) (t0 : 0 <= t) : X (t * m) = inv (d (t * m)) :=
   (other_factor (fst ((fst (snd i)) (t * m) (fmul_nonneg t0 m0)))
-    (eq_trans (eq_map (z. z * X (t * m)) (decay_by_exponential em complete i ex (fmul_nonneg t0 m0))) (eq_trans (calc X (-(t * m)) * X (t * m) = X (t * m) * X (-(t * m)) by algebra) (real_exponential_inverse (fst (fst ex)) (snd (fst ex)) (fst (snd ex)) (t * m))))) ;
+    (eq_trans (eq_map (z. z * X (t * m)) (decay_by_exponential complete i ex (fmul_nonneg t0 m0))) (eq_trans (calc X (-(t * m)) * X (t * m) = X (t * m) * X (-(t * m)) by algebra) (real_exponential_inverse (fst (fst ex)) (snd (fst ex)) (fst (snd ex)) (t * m))))) ;
 End ;
 
 Section (E : InnerProductSpace) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
@@ -65,10 +69,10 @@ abbrevFm HasConjugatedSemigroup (P Y : TimeFamily Reals N) (V : Operator E) (m :
   (Exists (S : TimeFamily Reals N) * Both (IsGrowingSemigroup Reals N (x. y. (sumGraph Reals N (x. y. (GraphSum E (slopeGraph E n nq P) (slopeGraph E n nq Y)) x y) V) x (y + complex m \Scaling x)) (productDecay Reals d d') S) (IsCarriedTo E n nq Rel S T)) ;
 End ;
 
-Section (em : ExcludedMiddle) (E : InnerProductSpace) (hs : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) (cc : CountableChoice (Path (RealField E) (normedFrom E n nq))) (uc : UniqueChoice (Sigma (t : rel (ring (RealField E))) * Vector E) (Vector E)) ;
+Section (E : InnerProductSpace) (hs : HilbertSpace E) (n : Map (vectors E) (Rx E)) (nq : NormOf E n) ;
 open inner_signs E ;
 let N := (normedFrom E n nq) ;
-Section (P Y : TimeFamily Reals N) (c : Real) (drifts : IsDriftPair em E hs n nq cc uc P Y c) (V : Operator E) (lV : IsLinearOperator E V) (M : Real) (M0 : 0_R <=_R M) (bV : BoundedBy Reals N N V M) (d : (Pi (t : Real) -> Real)) (i : IsDecay Reals M d)
+Section (P Y : TimeFamily Reals N) (c : Real) (drifts : IsDriftPair E hs n nq P Y c) (V : Operator E) (lV : IsLinearOperator E V) (M : Real) (M0 : 0_R <=_R M) (bV : BoundedBy Reals N N V M) (d : (Pi (t : Real) -> Real)) (i : IsDecay Reals M d)
   (m : Real) (m0 : 0_R <=_R m) ;
 # The graph of A + D + V - m, where A and D are the operators of P and Y.
 # Example: P the heat semigroup on L^2(K^r), Y the translations by 2 t a, V = 0 and m = |a|^2: -L - 2 a . grad - |a|^2 = e^(-a . x) (-L) e^(a . x).
@@ -76,7 +80,7 @@ let H := (fn (x y : Vec) => (sumGraph Reals N (x. y. (GraphSum E (slopeGraph E n
 # 2 Re <x, H x> + 2 m |x|^2 = 2 <x, A x> + 2 Re <x, V x>
 Schema shifted_form (x w : Vec) (g : (sumGraph Reals N (x. y. (GraphSum E (slopeGraph E n nq P) (slopeGraph E n nq Y)) x y) V) x (w + complex m \Scaling x)) : (Exists (z : Vec) * Both ((slopeGraph E n nq P) x z) (Cross E x w +_R m *_R (sqnorm x +_R sqnorm x) =_R Cross E x z +_R Cross E x (V x))) :=
   (form_with_shift nq (pair_form drifts g)) ;
-Section (d' : (Pi (t : (el (Rx E))) -> (el (Rx E)))) (j : IsDecay (RealField E) m d') (Rel : Relation E) (k : (Pi (t : (el (Rx E))) -> (el (Rx E)))) (kd : (Forall (t : Real) (t0 : 0_R <=_R t) -> k t =_R finv Reals (d' t))) (carried : IsCarriedWith em E hs n nq cc uc Rel k P Y V)
+Section (d' : (Pi (t : (el (Rx E))) -> (el (Rx E)))) (j : IsDecay (RealField E) m d') (Rel : Relation E) (k : (Pi (t : (el (Rx E))) -> (el (Rx E)))) (kd : (Forall (t : Real) (t0 : 0_R <=_R t) -> k t =_R finv Reals (d' t))) (carried : IsCarriedWith E hs n nq Rel k P Y V)
   (T : TimeFamily Reals N) (gT : IsGrowingSemigroup Reals N (x. y. (sumGraph Reals N (x. y. (slopeGraph E n nq P) x y) V) x y) d T) ;
 Schema pair_carried_rule (T' : TimeFamily Reals N) (g' : IsGrowingSemigroup Reals N (x. y. (sumGraph Reals N (x. y. (GraphSum E (slopeGraph E n nq P) (slopeGraph E n nq Y)) x y) V) x y) d T') : (Forall (v u : Vec) (o : Rel v u) (t : Real) (t0 : 0_R <=_R t) -> Rel (complex (k t) \Scaling (T' t) v) ((T t) u)) :=
   ((pair_rule drifts lV M0 bV i) Rel k carried T T' gT g') ;
@@ -89,69 +93,71 @@ End ;
 End ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
-  (r : Nat) (J : (Pi (f : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (v : GivesLineValues (cf_reals Z) J)
-  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice (el (vecs (normedPower (cf_reals Z) r))) (rel (ring (cf_reals Z)))))
-  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r))))) (v : (el G)) -> prop))
-  (s : (IsL2Space Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
-  (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
-  (d : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (i : IsDecay (cf_reals Z) (rone (ring (cf_reals Z))) d)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z))))))
-  (cl : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) (ux : UniqueChoice (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (uq : UniqueChoice (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (rel (ring (cf_reals Z))))
-  (up : UniqueChoice (rel (ring (cf_reals Z))) (PairOf (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) (fieldNormed (cf_reals Z))))
-  (full : (Forall (s t : (rel (ring (cf_reals Z)))) -> Id (rel (ring (cf_reals Z))) (ipart (join s t)) t))
-  (D : (Pi (j : Nat) -> (Pi (y : (rel (ring (cf_reals Z)))) -> (Map G G)))) (hD : (IsHeatOf Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R q n nq d J (fn (j : Nat) => (gadd (vecs (normedPower (cf_reals Z) r)) (axis (cf_reals Z) r j) (axis (cf_reals Z) r j))) D))
+Section ;
+open the_complex_numbers ;
+Section ;
+open the_square_integrable_functions ;
+let d := (decay) ;
+let i := (decay_laws) ;
+let D := (heatSteps) ;
+let hD := (heat_steps_laws) ;
+let V := (l2Translation) ;
+let jV := (l2_translations) ;
+Section (full : (Forall (s t : (rel (ring (cf_reals Z)))) -> Id (rel (ring (cf_reals Z))) (ipart (join s t)) t))
   (F W : (Map G G)) (u : IsUnitaryBetween (mkInnerProductSpace Z G m B Q q) (overOwn (mkInnerProductSpace Z G m B Q q)) F W) (Co Si : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (cs : IsCosineSine (cf_reals Z) Co Si)
-  (ts : TurnsTranslations em Z rpart ipart join p r J v cp un uc G m B Q R s q hE F Co Si)
-  (a : (el (vecs (normedPower (cf_reals Z) r)))) (V : (Pi (c : (el (vecs (normedPower (cf_reals Z) r)))) -> (Map G G))) (jV : (AreTranslations Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G R V))
-  (uv : (UniqueChoice (el G) (el G))) (cg : CountableChoice (el G)) (cn : CountableChoice (Path (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq))) (ut : (UniqueChoice (Sigma (y : (rel (ring (cf_reals Z)))) * (el G)) (el G))) ;
+  (ts : TurnsTranslations F Co Si)
+  (a : (el (vecs (normedPower (cf_reals Z) r)))) ;
 open normed_signs (cf_reals Z) ;
 let Space := (mkInnerProductSpace Z G m B Q q) ;
 let Power := (normedPower (cf_reals Z) r) ;
 Schema translations_below : HasSlopesBelow Space n nq (slopeGraph Space n nq (familyProduct Space n nq D r)) (fn (t : (rel (ring (cf_reals Z)))) => V (scaled (normedPower (cf_reals Z) r) t a)) (half * (squaredLength (cf_reals Z) r) a) :=
   (fn (x z : (el G)) (g : (slopeGraph Space n nq (familyProduct Space n nq D r)) x z) => (exists_elim (y. k. exists_intro y (both (below_half_twice (fst k) (cross_as_part Space rpart ipart join p x z)) (snd k)))
-    (translations_have_slope i cc cl ux uq up full hD u cs ts (translations_along jV a) uv cg cn ut g))) ;
+    (translations_have_slope full u cs ts (translations_along jV a) g))) ;
+End ;
+End ;
 End ;
 
-Section (em : ExcludedMiddle) (Z : ComplexField) (rpart ipart : (Pi (z : (rel (cf_ring Z))) -> (rel (ring (cf_reals Z))))) (join : (Pi (s t : (rel (ring (cf_reals Z)))) -> (rel (cf_ring Z)))) (p : (HasRealParts Z rpart ipart join))
-  (r : Nat) (J : (Pi (f : NumFun (cf_reals Z) (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (v : GivesLineValues (cf_reals Z) J) (complete : (SupremumLaw (cf_reals Z)))
-  (cp : (CountableChoice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))))) (un : (UniqueChoice Nat (rel (ring (cf_reals Z))))) (uc : (UniqueChoice (el (vecs (normedPower (cf_reals Z) r))) (rel (ring (cf_reals Z)))))
-  (G : AbelianGroup) (m : (Scaling (additive (cf_ring Z)) G)) (B : (Form G (additive (cf_ring Z)))) (Q : (Map G (additive (ring (cf_reals Z))))) (R : (Pi (f : (ComplexFun Z (el (vecs (normedPower (cf_reals Z) r))))) (v : (el G)) -> prop))
-  (s : (IsL2Space Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R)) (q : (SpaceLaws Z G m B Q))
-  (hE : (HilbertSpace (mkInnerProductSpace Z G m B Q q))) (n : (Map G (additive (ring (cf_reals Z))))) (nq : (NormOf (mkInnerProductSpace Z G m B Q q) n))
-  (d : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (i : IsDecay (cf_reals Z) (rone (ring (cf_reals Z))) d)
-  (cc : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z))))))
-  (cl : CountableChoice (Pi (n : Nat) -> NumFun (cf_reals Z) (rel (ring (cf_reals Z))))) (ux : UniqueChoice (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (uq : UniqueChoice (XYPairs (rel (ring (cf_reals Z))) (rel (ring (cf_reals Z)))) (rel (ring (cf_reals Z))))
-  (up : UniqueChoice (rel (ring (cf_reals Z))) (PairOf (cf_reals Z) (normedProduct (cf_reals Z) (fieldNormed (cf_reals Z)) (fieldNormed (cf_reals Z))) (fieldNormed (cf_reals Z))))
-  (V : (Pi (c : (el (vecs (normedPower (cf_reals Z) r)))) -> (Map G G))) (jV : (AreTranslations Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G R V))
-  (X : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (ex : IsRealExponential (cf_reals Z) X) (b : (el (vecs (normedPower (cf_reals Z) r))))
+Section ;
+open the_complex_numbers ;
+Section ;
+open the_square_integrable_functions ;
+let d := (decay) ;
+let i := (decay_laws) ;
+let V := (l2Translation) ;
+let jV := (l2_translations) ;
+Section (X : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (ex : IsRealExponential (cf_reals Z) X) (b : (el (vecs (normedPower (cf_reals Z) r))))
   (T : (Pi (t : (rel (ring (cf_reals Z)))) -> (Map G G))) (hT : (IsHeatLike (mkInnerProductSpace Z G m B Q q) n nq T)) (mass : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (rho : (Pi (t : (rel (ring (cf_reals Z)))) -> (el G)))
   (rows : (Forall (t : (rel (ring (cf_reals Z)))) (t0 : (flt (cf_reals Z) (rzero (ring (cf_reals Z))) t)) -> (IsHeatRow Z (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) rpart ipart G m B Q R q n nq V (T t) (powerWeight (cf_reals Z) (gaussWeight (cf_reals Z) d (mass t) (heatRate (cf_reals Z) t)) r) (rho t))))
-  (cn : CountableChoice (Path (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq))) (ut : UniqueChoice (Sigma (t : rel (ring (cf_reals Z))) * (el G)) (el G)) (c : (rel (ring (cf_reals Z))))
+  (c : (rel (ring (cf_reals Z))))
   (sl : HasSlopesBelow (mkInnerProductSpace Z G m B Q q) n nq (slopeGraph (mkInnerProductSpace Z G m B Q q) n nq T) (fn (t : (rel (ring (cf_reals Z)))) => V (scaled (normedPower (cf_reals Z) r) t (gadd (vecs (normedPower (cf_reals Z) r)) b b))) c)
   (W : (Map G G)) (lW : IsLinearOperator (mkInnerProductSpace Z G m B Q q) W) (M1 : (rel (ring (cf_reals Z)))) (M0 : (fle (cf_reals Z) (rzero (ring (cf_reals Z))) M1)) (bW : BoundedBy (cf_reals Z) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) W M1) (d1 : (Pi (t : (rel (ring (cf_reals Z)))) -> (rel (ring (cf_reals Z))))) (i1 : IsDecay (cf_reals Z) M1 d1) ;
+let cp := (countable_choice (Pi (n : Nat) -> (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r)))))) ;
+let un := (unique_choice Nat (rel (ring (cf_reals Z)))) ;
+let uc := (unique_choice (el (vecs (normedPower (cf_reals Z) r))) (rel (ring (cf_reals Z)))) ;
 let Space := (mkInnerProductSpace Z G m B Q q) ;
 let N := (normedFrom (mkInnerProductSpace Z G m B Q q) n nq) ;
-let simple := (power_simple_integral em Z complete rpart ipart join p J v r) ;
-let moves := (power_translated em (cf_reals Z) complete J v r) ;
-let laws := (power_l2_laws em Z complete rpart ipart join p J v r cp un uc) ;
+let simple := (power_simple_integral excluded_middle Z complete rpart ipart join p J v r) ;
+let moves := (power_translated excluded_middle (cf_reals Z) complete J v r) ;
+let laws := (power_l2_laws excluded_middle Z complete rpart ipart join p J v r cp un uc) ;
 let Weight := (tiltWeight (cf_reals Z) r X b) ;
 open l2_signs Z (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) rpart ipart ;
 open normed_signs (cf_reals Z) ;
 open complex_signs Z ;
 let Y := (fn (t : (rel (ring (cf_reals Z)))) => V (scaled (normedPower (cf_reals Z) r) t (gadd (vecs (normedPower (cf_reals Z) r)) b b))) ;
 # u = e^(b . x) v
-let Tilted := (MultiplierGraph em Z complete (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) simple rpart ipart join p cp un uc (bump_products (cf_reals Z) (normedPower (cf_reals Z) r)) laws G m B Q R s (tiltWeight (cf_reals Z) r X b)) ;
-Schema tilt_drift : IsDriftPair em Space hE n nq cn ut T Y c := (rows_drift em Z complete rpart ipart join p (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) simple moves cp un uc G m B Q R s q laws n nq V jV (tiltWeight (cf_reals Z) r X b) (fn (x y : (el (vecs (normedPower (cf_reals Z) r)))) => tilt_of_sum ex) (tilt_start ex) T hT (fn (t : (rel (ring (cf_reals Z)))) => (powerWeight (cf_reals Z) (gaussWeight (cf_reals Z) d (mass t) (heatRate (cf_reals Z) t)) r)) rho rows (gadd (vecs (normedPower (cf_reals Z) r)) b b) hE cn ut c sl W lW M1 M0 bW d1 i1) ;
+let Tilted := (MultiplierGraph excluded_middle Z complete (el (vecs (normedPower (cf_reals Z) r))) (fn (f : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) => (IsBump (cf_reals Z) (normedPower (cf_reals Z) r) f)) (powerIntegral (cf_reals Z) J r) simple rpart ipart join p cp un uc (bump_products (cf_reals Z) (normedPower (cf_reals Z) r)) laws G m B Q R s (tiltWeight (cf_reals Z) r X b)) ;
+Schema tilt_drift : IsDriftPair Space hE n nq T Y c := (rows_drift (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) simple moves G m B Q R s q laws n nq V jV (tiltWeight (cf_reals Z) r X b) (fn (x y : (el (vecs (normedPower (cf_reals Z) r)))) => tilt_of_sum ex) (tilt_start ex) T hT (fn (t : (rel (ring (cf_reals Z)))) => (powerWeight (cf_reals Z) (gaussWeight (cf_reals Z) d (mass t) (heatRate (cf_reals Z) t)) r)) rho rows (gadd (vecs (normedPower (cf_reals Z) r)) b b) hE c sl W lW M1 M0 bW d1 i1) ;
 Schema tilt_is_carried (V0 : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) (bi : (Forall (f : Fun) (o : (InL2 f)) -> (InL2 ((mulReal Z (el (vecs (normedPower (cf_reals Z) r))) V0) f)))) (jW : (MapsVectors Fun InL2 G R (mulReal Z (el (vecs (normedPower (cf_reals Z) r))) V0) W)) :
-    IsCarriedWith em Space hE n nq cn ut Tilted (fn (t : (rel (ring (cf_reals Z)))) => X (t * (squaredLength (cf_reals Z) r) b)) T Y W :=
-  (rows_carried em Z complete rpart ipart join p (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) simple moves cp un uc G m B Q R s q laws n nq V jV (tiltWeight (cf_reals Z) r X b) (fn (x y : (el (vecs (normedPower (cf_reals Z) r)))) => tilt_of_sum ex) (tilt_start ex) T hT (fn (t : (rel (ring (cf_reals Z)))) => (powerWeight (cf_reals Z) (gaussWeight (cf_reals Z) d (mass t) (heatRate (cf_reals Z) t)) r)) rho rows (gadd (vecs (normedPower (cf_reals Z) r)) b b) hE cn ut c sl W lW M1 M0 bW d1 i1 (tilt_measurable em complete i ex simple cp un uc) (fn (t : (rel (ring (cf_reals Z)))) => X (t * (squaredLength (cf_reals Z) r) b))
-    (fn (x y : (rel (ring (cf_reals Z)))) => tilt_number_products ex) (tilt_number_start ex) (fn (t : (rel (ring (cf_reals Z)))) (t0 : 0 < t) (x : (el (vecs (normedPower (cf_reals Z) r)))) => heat_kernel_tilted em complete i ex t0) V0 bi jW) ;
+    IsCarriedWith Space hE n nq Tilted (fn (t : (rel (ring (cf_reals Z)))) => X (t * (squaredLength (cf_reals Z) r) b)) T Y W :=
+  (rows_carried (normedPower (cf_reals Z) r) (powerIntegral (cf_reals Z) J r) simple moves G m B Q R s q laws n nq V jV (tiltWeight (cf_reals Z) r X b) (fn (x y : (el (vecs (normedPower (cf_reals Z) r)))) => tilt_of_sum ex) (tilt_start ex) T hT (fn (t : (rel (ring (cf_reals Z)))) => (powerWeight (cf_reals Z) (gaussWeight (cf_reals Z) d (mass t) (heatRate (cf_reals Z) t)) r)) rho rows (gadd (vecs (normedPower (cf_reals Z) r)) b b) hE c sl W lW M1 M0 bW d1 i1 (tilt_measurable complete i ex simple) (fn (t : (rel (ring (cf_reals Z)))) => X (t * (squaredLength (cf_reals Z) r) b))
+    (fn (x y : (rel (ring (cf_reals Z)))) => tilt_number_products ex) (tilt_number_start ex) (fn (t : (rel (ring (cf_reals Z)))) (t0 : 0 < t) (x : (el (vecs (normedPower (cf_reals Z) r)))) => heat_kernel_tilted complete i ex t0) V0 bi jW) ;
 # e^(-t(-L + W)) (e^(b . x) v) = e^(b . x) S(t) v, where S is the semigroup of H = -L - 2 b . grad + W - |b|^2, and |S(t)| <= e^(t (M1 + |b|^2)).
 # The form of H is in shifted_form, and the kernel of S(t) in conjugated_kernel.obt.
 Schema davies_conjugated_semigroup (V0 : (NumFun (cf_reals Z) (el (vecs (normedPower (cf_reals Z) r))))) (bi : (Forall (f : Fun) (o : (InL2 f)) -> (InL2 ((mulReal Z (el (vecs (normedPower (cf_reals Z) r))) V0) f)))) (jW : (MapsVectors Fun InL2 G R (mulReal Z (el (vecs (normedPower (cf_reals Z) r))) V0) W))
   (T1 : TimeFamily (cf_reals Z) N) (g1 : IsGrowingSemigroup (cf_reals Z) N (x. y. (sumGraph (cf_reals Z) N (x. y. (slopeGraph Space n nq T) x y) W) x y) d1 T1) :
   HasConjugatedSemigroup Space n nq T Y W ((squaredLength (cf_reals Z) r) b) d1 (fn (t : (rel (ring (cf_reals Z)))) => d (t * (squaredLength (cf_reals Z) r) b)) Tilted T1 :=
-  (shifted_conjugation em Space hE n nq cn ut T Y c (tilt_drift p v complete cp un uc s i cc cl ux uq up jV ex hT rows sl lW M0 bW i1) W lW M1 M0 bW d1 i1 ((squaredLength (cf_reals Z) r) b) ((length_square_nonneg (cf_reals Z) r) b) (fn (t : (rel (ring (cf_reals Z)))) => d (t * (squaredLength (cf_reals Z) r) b)) (rescaled_decay i ((length_square_nonneg (cf_reals Z) r) b))
-    Tilted (fn (t : (rel (ring (cf_reals Z)))) => X (t * (squaredLength (cf_reals Z) r) b)) (fn (t : (rel (ring (cf_reals Z)))) (t0 : 0 <= t) => tilt_number_inverse em complete i ex ((length_square_nonneg (cf_reals Z) r) b) t0) (tilt_is_carried i cc cl ux uq up jV ex hT rows sl lW M0 bW i1 bi jW) T1 g1) ;
+  (shifted_conjugation Space hE n nq T Y c (tilt_drift ex hT rows sl lW M0 bW i1) W lW M1 M0 bW d1 i1 ((squaredLength (cf_reals Z) r) b) ((length_square_nonneg (cf_reals Z) r) b) (fn (t : (rel (ring (cf_reals Z)))) => d (t * (squaredLength (cf_reals Z) r) b)) (rescaled_decay i ((length_square_nonneg (cf_reals Z) r) b))
+    Tilted (fn (t : (rel (ring (cf_reals Z)))) => X (t * (squaredLength (cf_reals Z) r) b)) (fn (t : (rel (ring (cf_reals Z)))) (t0 : 0 <= t) => tilt_number_inverse complete i ex ((length_square_nonneg (cf_reals Z) r) b) t0) (tilt_is_carried ex hT rows sl lW M0 bW i1 bi jW) T1 g1) ;
+End ;
+End ;
 End ;
